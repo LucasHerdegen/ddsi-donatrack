@@ -1,0 +1,11 @@
+version: '3.8'
+services:
+  mysql-db:
+    image: mysql:8.0
+    container_name: donatrack-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: donatrack_db
+    ports:
+      - "3306:3306"
+    restart: unless-stopped
