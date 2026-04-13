@@ -1,0 +1,70 @@
+@startuml
+'https://plantuml.com/class-diagram
+
+abstract class Donante
+{
+
+}
+
+class PersonaHumana
+{
+    - nombre: string
+    - apellido: string
+    - edad: int
+    - documento: int
+    - genero: bool
+    - direccion: string
+    - email: string
+    - telefono?: string
+    - contactoPredeterminado: string
+}
+
+class PersonaJuridica
+{
+    - razonSocial: string
+    - tipo: TipoOrganizacion
+    - rubro: string
+    - contacto: string
+}
+
+enum TipoOrganizacion
+{
+    GUBERNAMENTAL
+    ONG
+    EMPRESA
+    INSTITUCION
+}
+
+class Donacion
+{
+    - donante: Donante
+    - descripcion: string
+    - bienes: List<Bien>
+}
+
+class Bien
+{
+    - descripcion: string
+    - foto?: string
+    - categoria: Categoria
+    - perecedero: bool
+    - fecha?: Date
+    - magnitud: string
+    - usado: bool
+}
+
+class Categoria
+{
+    - subCategorias: List<string>
+    - estado?: bool
+}
+
+class EntidadBeneficiaria
+{
+    - razonSocial: string
+    - direccion: string
+    - telefono: string
+    - emails: List<string>
+}
+
+@enduml
