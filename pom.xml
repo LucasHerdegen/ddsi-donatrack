@@ -8,7 +8,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>3.2.4</version>
+    <version>3.4.4</version>
     <relativePath/>
   </parent>
 
@@ -26,6 +26,11 @@
     <maven.compiler.release>21</maven.compiler.release>
   </properties>
 
+  <modules>
+    <module>servicio-donaciones</module>
+    <module>servicio-notificaciones</module>
+  </modules>
+
   <dependencies>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
@@ -37,7 +42,7 @@
     <dependency>
       <groupId>org.assertj</groupId>
       <artifactId>assertj-core</artifactId>
-      <version>3.25.3</version>
+      <version>3.27.7</version>
       <scope>test</scope>
     </dependency>
 
