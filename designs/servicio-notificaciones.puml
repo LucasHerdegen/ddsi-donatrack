@@ -1,0 +1,11 @@
+@startuml
+class Notificacion
+{
+    - destinatario : MedioDeContacto
+    - mensaje : String
+    - completada : bool
+
+    + completar() : void
+}
+
+@enduml

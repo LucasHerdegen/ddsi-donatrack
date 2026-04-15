@@ -1,0 +1,89 @@
+@startuml
+left to right direction
+
+actor Donante
+actor "Entidad Beneficiaria" as AEB
+actor Administrador
+
+rectangle "Sistema DonaTrack" {
+    usecase "Iniciar Sesión" as UCIS
+
+    usecase "Filtrar Donaciones" as UCFD
+    usecase "Navegar por Entidades Beneficiarias" as UCNEB
+    usecase "Consultar Misiones a Realizar" as UCCMR
+    usecase "Consultar Insignias Obtenidas" as UCCIO
+    ' usecase "Recibir Notifiaciones" as UCRN
+    usecase "Seguir Mapa Entregas Activas" as UCSMEA
+
+    usecase "Registrar Necesidades Materiales" as UCRNM
+    usecase "Consultar Estado Donaciones" as UCCED
+    usecase "Confirmar Recepcion de Donacion" as UCCRD
+    usecase "Cargar Foto" as UCCF
+
+    usecase "Registrar Persona Donante" as UCRPD
+    usecase "Registrar Donaciones" as UCRD
+    usecase "Actualizar el Estado Donaciones Disponibles" as UCAEDD
+    usecase "Seleccionar Entidad Beneficiaria Final" as UCSEBF
+    usecase "Administrar Camiones Disponibles" as UCACD
+    usecase "Consultar Ranking Mensual de Donantes" as UCCRMD
+    usecase "Consultar Rankings Históricos" as UCCRH
+    usecase "Importar Donantes" as UCID
+}
+
+UCFD "<<include>>" <.. UCIS
+Donante -- UCFD
+
+UCNEB "<<include>>" <.. UCIS
+Donante -- UCNEB
+
+UCCMR "<<include>>" <.. UCIS
+Donante -- UCCMR
+
+UCCIO "<<include>>" <.. UCIS
+Donante -- UCCIO
+
+'UCRN "<<include>>" <.. UCIS
+'Donante -- ICRN
+
+UCSMEA "<<include>>" <.. UCIS
+Donante -- UCSMEA
+
+UCRNM "<<include>>" <.. UCIS
+AEB -- UCRNM
+
+UCCED "<<include>>"<.. UCIS
+AEB -- UCCED
+
+UCCRD "<<include>>"<.. UCIS
+AEB -- UCCRD
+
+UCCRD "<<include>>"<.. UCCF
+
+
+'AEB -- UCRN
+AEB -- UCSMEA
+
+UCRPD "<<include>>"<.. UCIS
+Administrador -- UCRPD
+
+UCRD "<<include>>"<.. UCIS
+Administrador -- UCRD
+
+UCAEDD "<<include>>"<.. UCIS
+Administrador -- UCAEDD
+
+UCSEBF "<<include>>"<.. UCIS
+Administrador -- UCSEBF
+
+UCACD "<<include>>" <.. UCIS
+Administrador -- UCACD
+
+UCCRMD "<<include>>" <.. UCIS
+Administrador -- UCCRMD
+
+UCCRH "<<include>>" <.. UCIS
+Administrador -- UCCRH
+
+UCID "<<include>>"<.. UCIS
+Administrador -- UCID
+@enduml
