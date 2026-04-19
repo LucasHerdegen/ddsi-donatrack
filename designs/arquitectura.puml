@@ -1,0 +1,76 @@
+@startuml
+left to right direction
+
+skinparam defaulttextalignment center
+skinparam rectangleBorderStyle dashed
+
+node "Computadora Personal" {
+    component "Navegador Web" as NW
+}
+rectangle "FrontEnd y Orquestación"{
+    node "Servidor FrontEnd" {
+        component "App FrontEnd" as AFE
+    }
+}
+
+rectangle "Autenticación" {
+    node "Servidor Autenticación" {
+        component "Servicio Autenticación" as SA
+    }
+}
+
+rectangle "Dominio" {
+    node "Servidor de Gestión de\nDonantes, Donaciones y\nEntidades Beneficiarias" {
+        component "Servicio de Gestión de\nDonantes, Donaciones y\nEntidades Beneficiarias" as SD
+    }
+
+    node "Servidor de Logística y\n Gestión de camiones y entregas" {
+        component "Servicio de Logística y\nGestión de camiones y\nentregas" as SL
+    }
+
+    node "Servidor de Incentivo a\nDonantes y Misiones" {
+        component "Servicio de Incentivo a\nDonantes y Misiones" as SI
+    }
+
+    node "Servidor de Notificaciones"{
+        component "Servicio de Notificaciones" as SN
+    }
+}
+
+rectangle "Persistencia" {
+    node "Servidor de Base de datos"  {
+        component "Monitor de Base de Datos (MySQL8)" as DB
+    }
+}
+
+interface HTTPS
+interface "HTTPS - API REST" as APISD
+interface "HTTPS - API REST" as APISL
+interface "HTTPS - API REST" as APISI
+interface "HTTPS - API REST" as APISN
+
+
+HTTPS -- AFE
+NW --( HTTPS
+
+AFE ..> SA
+
+APISD -- SD
+AFE --( APISD
+
+APISL -- SL
+AFE --( APISL
+
+APISI -- SI
+AFE --( APISI
+
+APISN -- SN
+AFE --( APISN
+
+
+SD -- DB : TCP/IP
+SL -- DB : TCP/IP
+SI -- DB : TCP/IP
+SN -- DB : TCP/IP
+
+@enduml
