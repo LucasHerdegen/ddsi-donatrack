@@ -1,12 +1,21 @@
 @startuml
 left to right direction
 
-abstract class Entidad
+class Contacto
 {
     - medios : List<MedioDeContacto>
+    + agregarMedioDeContacto(medio: MedioDeContacto): void
+    + eliminarMedioDeContacto(medio: MedioDeContacto): void
+    + medioPrincipal(): MedioDeContacto
 }
 
-class PersonaDonante extends Entidad
+interface Donante
+{
+    + notificar(): void
+}
+
+
+class PersonaDonante implements Donante
 {
     - nombre: string
     - apellido: string
@@ -14,6 +23,7 @@ class PersonaDonante extends Entidad
     - documento: int
     - genero: String
     - direccion: string
+    - contacto: Contacto
 }
 
 enum TipoContacto
@@ -30,11 +40,12 @@ class MedioDeContacto
     - predeterminado : bool
 }
 
-class PersonaJuridica extends Entidad
+class DonanteJuridico implements Donante
 {
     - razonSocial: string
     - tipo: TipoOrganizacion
     - rubro: string
+    - contacto: Contacto
 }
 
 enum TipoOrganizacion
@@ -47,26 +58,51 @@ enum TipoOrganizacion
 
 class Donacion
 {
-    - donante: Entidad
+    - fechaIngreso: Date
+    - donante: Donante
     - descripcion: string
     - bienes: List<Bien>
+    - subCategoria: SubCategoria
+
+    + segmentarDonaciones(List<Bien>,
+        Donante donante, String descripcion): List<Donacion>
 }
 
 class Bien
 {
     - descripcion: string
     - foto?: string
-    - subCategoria : SubCategoria
     - magnitud: string
     - cantidad: int
-    - fecha: Date
-    - usado: bool
+    - caducidad: Caducidad
 }
 
+interface Caducidad
+{
+    + obtenerInformacion(): string
+    + esVigente(): bool
+}
+
+class Perecedero implements Caducidad
+{
+    - fechaVencimiento: Date
+
+    + obtenerInformacion(): string
+    + esVigente(): bool
+}
+
+class NoPerecedero implements Caducidad
+{
+    - esNuevo: bool
+
+    + obtenerInformacion(): string
+    + esVigente(): bool
+}
 
 class Categoria
 {
     - subCategorias : List<SubCategoria>
+
     + pertenece(SubCategoria categoria) : bool
     + agregar(SubCategoria subCategoria) : void
 }
@@ -74,14 +110,15 @@ class Categoria
 class SubCategoria
 {
     - nombre : String
-    - perecedero : bool
+    - categoria: Categoria
 }
 
-class EntidadBeneficiaria extends Entidad
+class EntidadBeneficiaria
 {
     - razonSocial: string
     - direccion: string
     - telefono: string
+    - contacto: Contacto
 }
 
 class NecesidadMaterial
@@ -90,6 +127,7 @@ class NecesidadMaterial
     - subCategoria : SubCategoria
     - tipoNecesidad : Necesidad
     - cantidad : int
+    - cantidadRecibida: int
 
     + esSatisfecha(Donacion donacion) : bool
 }
@@ -101,6 +139,7 @@ interface Necesidad
 
 class Extraordinaria implements Necesidad
 {
+    - esUrgente
     + esSatisfecha(NecesidadMaterial necesidad, Donacion donacion) : bool
 }
 
@@ -111,14 +150,28 @@ class Recurrente implements Necesidad
 }
 
 
-Entidad "*"*-- MedioDeContacto
+Contacto "*"*-- MedioDeContacto
 MedioDeContacto --> TipoContacto
 
-PersonaJuridica --> TipoOrganizacion
+PersonaDonante --> Contacto
+DonanteJuridico --> Contacto
+
+DonanteJuridico --> TipoOrganizacion
 
 Bien o-- SubCategoria
 Categoria o-- SubCategoria
 NecesidadMaterial o-- SubCategoria
 
 NecesidadMaterial --> Necesidad
+
+
+Donacion --> Donante
+Donacion "*"*-- Bien
+
+EntidadBeneficiaria --> Contacto
+
+Donacion --> SubCategoria
+
+Bien --> Caducidad
+
 @enduml
