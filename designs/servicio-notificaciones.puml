@@ -1,4 +1,6 @@
 @startuml
+left to right direction
+
 class Notificacion
 {
     - destinatario : MedioDeContacto
@@ -7,5 +9,21 @@ class Notificacion
 
     + completar() : void
 }
+
+enum TipoContacto
+{
+    TELEFONO
+    WHATSAPP
+    EMAIL
+}
+
+class MedioDeContacto
+{
+    - medio : String
+    - tipo : TipoContacto
+}
+
+Notificacion --> MedioDeContacto
+MedioDeContacto --> TipoContacto
 
 @enduml
