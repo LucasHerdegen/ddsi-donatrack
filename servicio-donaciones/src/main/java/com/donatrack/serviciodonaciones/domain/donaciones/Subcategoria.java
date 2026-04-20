@@ -1,4 +1,4 @@
-package com.donatrack.serviciodonaciones.models;
+package com.donatrack.serviciodonaciones.domain.donaciones;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

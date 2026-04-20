@@ -1,5 +1,6 @@
-package com.donatrack.serviciodonaciones.models;
+package com.donatrack.serviciodonaciones.domain.donantes;
 
+import com.donatrack.serviciodonaciones.domain.contacto.Contacto;
 import lombok.Getter;
 import lombok.Setter;
 

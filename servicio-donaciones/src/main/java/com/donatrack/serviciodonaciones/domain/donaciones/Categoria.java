@@ -1,4 +1,4 @@
-package com.donatrack.serviciodonaciones.models;
+package com.donatrack.serviciodonaciones.domain.donaciones;
 
 import java.util.ArrayList;
 import java.util.List;
