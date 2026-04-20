@@ -5,7 +5,6 @@ import lombok.Setter;
 
 @Getter
 @Setter
-
 public class PersonaDonante implements Donante {
   @Override
   public void notificar() {
@@ -18,5 +17,5 @@ public class PersonaDonante implements Donante {
   private int documento;
   private String genero;
   private String direccion;
-  private int/*Contacto*/ contacto;
+  private Contacto contacto;
 }

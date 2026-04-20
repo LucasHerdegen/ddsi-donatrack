@@ -1,176 +1,183 @@
 @startuml
 left to right direction
 
-class Contacto
+package "contacto"
 {
-    - medios : List<MedioDeContacto>
-    + agregarMedioDeContacto(medio: MedioDeContacto): void
-    + eliminarMedioDeContacto(medio: MedioDeContacto): void
-    + medioPrincipal(): MedioDeContacto
+    class Contacto
+    {
+        - medios : List<MedioDeContacto>
+        + agregarMedioDeContacto(medio: MedioDeContacto): void
+        + eliminarMedioDeContacto(medio: MedioDeContacto): void
+        + medioPrincipal(): MedioDeContacto
+    }
+
+    class MedioDeContacto
+    {
+        - medio : String
+        - tipo : TipoContacto
+        - predeterminado : bool
+    }
+
+    enum TipoContacto
+    {
+        TELEFONO
+        WHATSAPP
+        EMAIL
+    }
 }
 
-interface Donante
+package "donantes"
 {
-    + notificar(): void
+    interface Donante
+    {
+        + notificar(): void
+    }
+
+    class PersonaDonante implements Donante
+    {
+        - nombre: string
+        - apellido: string
+        - edad: int
+        - documento: int
+        - genero: String
+        - direccion: string
+        - contacto: Contacto
+    }
+
+    class DonanteJuridico implements Donante
+    {
+        - razonSocial: string
+        - tipo: TipoOrganizacion
+        - rubro: string
+        - contacto: Contacto
+    }
+
+    enum TipoOrganizacion
+    {
+        GUBERNAMENTAL
+        ONG
+        EMPRESA
+        INSTITUCION
+    }
 }
 
-
-class PersonaDonante implements Donante
+package "donaciones"
 {
-    - nombre: string
-    - apellido: string
-    - edad: int
-    - documento: int
-    - genero: String
-    - direccion: string
-    - contacto: Contacto
+    class DonacionFactory
+    {
+        + crearDonacionesSegmentadas(bienes: List<Bien>, donante: Donante, descripcion: string): List<Donacion>
+    }
+
+    class Donacion
+    {
+        - fechaIngreso: Date
+        - donante: Donante
+        - descripcion: string
+        - bienes: List<Bien>
+        - subCategoria: SubCategoria
+    }
+
+    class Bien
+    {
+        - descripcion: string
+        - foto?: string
+        - magnitud: string
+        - cantidad: int
+        - caducidad: Caducidad
+    }
+
+    interface Caducidad
+    {
+        + obtenerInformacion(): string
+        + esVigente(): bool
+    }
+
+    class Perecedero implements Caducidad
+    {
+        - fechaVencimiento: Date
+        + obtenerInformacion(): string
+        + esVigente(): bool
+    }
+
+    class NoPerecedero implements Caducidad
+    {
+        - esNuevo: bool
+        + obtenerInformacion(): string
+        + esVigente(): bool
+    }
+
+    class Categoria
+    {
+        - subCategorias : List<SubCategoria>
+        + pertenece(SubCategoria categoria) : bool
+        + agregar(SubCategoria subCategoria) : void
+    }
+
+    class SubCategoria
+    {
+        - nombre : String
+    }
 }
 
-enum TipoContacto
+package "entidadesBeneficiarias"
 {
-    TELEFONO
-    WHATSAPP
-    EMAIL
+    class EntidadBeneficiaria
+    {
+        - razonSocial: string
+        - direccion: string
+        - telefono: string
+        - contacto: Contacto
+    }
 }
 
-class MedioDeContacto
+package "necesidades"
 {
-    - medio : String
-    - tipo : TipoContacto
-    - predeterminado : bool
+    class NecesidadMaterial
+    {
+        - descripcion : String
+        - subCategoria : SubCategoria
+        - tipoNecesidad : Necesidad
+        - cantidad : int
+        - cantidadRecibida: int
+
+        + esSatisfecha(donacion: Donacion) : bool
+    }
+
+    interface Necesidad
+    {
+        + esSatisfecha(necesidad: NecesidadMaterial, donacion: Donacion) : bool
+    }
+
+    class Extraordinaria implements Necesidad
+    {
+        - esUrgente: bool
+        + esSatisfecha(necesidad: NecesidadMaterial, donacion: Donacion) : bool
+    }
+
+    class Recurrente implements Necesidad
+    {
+        - fecha : Date
+        + esSatisfecha(necesidad: NecesidadMaterial, donacion: Donacion) : bool
+    }
 }
-
-class DonanteJuridico implements Donante
-{
-    - razonSocial: string
-    - tipo: TipoOrganizacion
-    - rubro: string
-    - contacto: Contacto
-}
-
-enum TipoOrganizacion
-{
-    GUBERNAMENTAL
-    ONG
-    EMPRESA
-    INSTITUCION
-}
-
-class Donacion
-{
-    - fechaIngreso: Date
-    - donante: Donante
-    - descripcion: string
-    - bienes: List<Bien>
-    - subCategoria: SubCategoria
-
-    + segmentarDonaciones(List<Bien>,
-        Donante donante, String descripcion): List<Donacion>
-}
-
-class Bien
-{
-    - descripcion: string
-    - foto?: string
-    - magnitud: string
-    - cantidad: int
-    - caducidad: Caducidad
-}
-
-interface Caducidad
-{
-    + obtenerInformacion(): string
-    + esVigente(): bool
-}
-
-class Perecedero implements Caducidad
-{
-    - fechaVencimiento: Date
-
-    + obtenerInformacion(): string
-    + esVigente(): bool
-}
-
-class NoPerecedero implements Caducidad
-{
-    - esNuevo: bool
-
-    + obtenerInformacion(): string
-    + esVigente(): bool
-}
-
-class Categoria
-{
-    - subCategorias : List<SubCategoria>
-
-    + pertenece(SubCategoria categoria) : bool
-    + agregar(SubCategoria subCategoria) : void
-}
-
-class SubCategoria
-{
-    - nombre : String
-}
-
-class EntidadBeneficiaria
-{
-    - razonSocial: string
-    - direccion: string
-    - telefono: string
-    - contacto: Contacto
-}
-
-class NecesidadMaterial
-{
-    - descripcion : String
-    - subCategoria : SubCategoria
-    - tipoNecesidad : Necesidad
-    - cantidad : int
-    - cantidadRecibida: int
-
-    + esSatisfecha(Donacion donacion) : bool
-}
-
-interface Necesidad
-{
-    + esSatisfecha(NecesidadMaterial necesidad, Donacion donacion) : bool
-}
-
-class Extraordinaria implements Necesidad
-{
-    - esUrgente
-    + esSatisfecha(NecesidadMaterial necesidad, Donacion donacion) : bool
-}
-
-class Recurrente implements Necesidad
-{
-    - fecha : Date
-    + esSatisfecha(NecesidadMaterial necesidad, Donacion donacion) : bool
-}
-
 
 Contacto "*"*-- MedioDeContacto
 MedioDeContacto --> TipoContacto
 
 PersonaDonante --> Contacto
 DonanteJuridico --> Contacto
-
+EntidadBeneficiaria --> Contacto
 DonanteJuridico --> TipoOrganizacion
 
+DonacionFactory ..> Donacion
 Bien o-- SubCategoria
 Categoria o-- SubCategoria
-NecesidadMaterial o-- SubCategoria
-
-NecesidadMaterial --> Necesidad
-
-
 Donacion --> Donante
 Donacion "*"*-- Bien
-
-EntidadBeneficiaria --> Contacto
-
 Donacion --> SubCategoria
-
 Bien --> Caducidad
+
+NecesidadMaterial o-- SubCategoria
+NecesidadMaterial --> Necesidad
 
 @enduml
