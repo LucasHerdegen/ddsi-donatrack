@@ -1,5 +1,5 @@
-package com.donatrack.serviciodonaciones.Donante;
+package com.donatrack.serviciodonaciones.models;
 
 public interface Donante {
-    public void notificar()
+  public void notificar();
 }

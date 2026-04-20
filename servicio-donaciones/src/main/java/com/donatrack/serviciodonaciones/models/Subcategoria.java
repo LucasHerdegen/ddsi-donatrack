@@ -1,6 +1,10 @@
 package com.donatrack.serviciodonaciones.models;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+@Getter
+@RequiredArgsConstructor
 public class Subcategoria {
-  private String nombre;
-  private Categoria categoria;
+  private final String nombre;
 }

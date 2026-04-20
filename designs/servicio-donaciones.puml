@@ -110,7 +110,6 @@ class Categoria
 class SubCategoria
 {
     - nombre : String
-    - categoria: Categoria
 }
 
 class EntidadBeneficiaria

@@ -1,16 +1,19 @@
-package com.donatrack.serviciodonaciones.Donante;
-//package com.donatrack.serviciodonaciones.Contacto;
+package com.donatrack.serviciodonaciones.models;
+
 import lombok.Getter;
 import lombok.Setter;
+
 @Getter
 @Setter
 
 public class DonanteJuridico implements Donante {
-    @Override
-    public void notificar() {//TODO}
+  @Override
+  public void notificar() {
+    // [TODO]
+  }
 
-    private String razonSocial;
-    private String direccion;
-    private String telefono;
-    private Contacto contacto;
+  private String razonSocial;
+  private String direccion;
+  private String telefono;
+  private int/*Contacto*/contacto;
 }
