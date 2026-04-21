@@ -1,0 +1,40 @@
+package com.donatrack.serviciodonaciones.domain.donaciones;
+
+import com.donatrack.serviciodonaciones.domain.donantes.Donante;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Representa una donación en el sistema de donaciones.
+ * Una donación está compuesta por una fecha de ingreso, un donante que la realiza,
+ * una descripción opcional, una lista de bienes donados, y una subcategoría que
+ * agrupa a los bienes en una clasificación específica.
+ */
+public class Donacion {
+  private final LocalDate fechaIngreso;
+  private final Donante donante;
+  private final String descripcion;
+  private final List<Bien> bienes;
+  private final Subcategoria subcategoria;
+
+  /**
+   * Constructor de la clase Donacion.
+   * Realiza una copia defensiva de la lista de bienes para evitar
+   * la exposición de la representación interna.
+   *
+   * @param fechaIngreso fecha en que ingresa la donación.
+   * @param donante donante que realiza la donación.
+   * @param descripcion descripción de la donación.
+   * @param bienes lista de bienes incluidos.
+   * @param subcategoria subcategoría de los bienes.
+   */
+  public Donacion(LocalDate fechaIngreso, Donante donante, String descripcion,
+                  List<Bien> bienes, Subcategoria subcategoria) {
+    this.fechaIngreso = fechaIngreso;
+    this.donante = donante;
+    this.descripcion = descripcion;
+    this.bienes = bienes != null ? new ArrayList<>(bienes) : null;
+    this.subcategoria = subcategoria;
+  }
+}

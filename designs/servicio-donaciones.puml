@@ -63,7 +63,7 @@ package "donantes"
 
 package "donaciones"
 {
-    class DonacionFactory
+    class FactoryDonacion
     {
         + crearDonacionesSegmentadas(bienes: List<Bien>, donante: Donante, descripcion: string): List<Donacion>
     }
@@ -84,6 +84,7 @@ package "donaciones"
         - magnitud: string
         - cantidad: int
         - caducidad: Caducidad
+        - subCategoria: SubCategoria
     }
 
     interface Caducidad
