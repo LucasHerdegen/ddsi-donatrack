@@ -7,6 +7,13 @@ import lombok.Setter;
 @Getter
 @Setter
 public class PersonaDonante implements Donante {
+  // Crespo: Esto lo agregue para poder construir a Personas donantes de forma parcial
+  public PersonaDonante(String nombre, int documento) {
+    this.nombre = nombre;
+    this.documento = documento;
+    this.contacto = new Contacto();
+  }
+
   @Override
   public void notificar() {
     // [TODO]
