@@ -3,7 +3,10 @@ package com.donatrack.serviciodonaciones.domain.donaciones;
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import lombok.AccessLevel;
+import lombok.Getter;
 
 /**
  * Representa una donación en el sistema de donaciones.
@@ -11,10 +14,12 @@ import java.util.List;
  * una descripción opcional, una lista de bienes donados, y una subcategoría que
  * agrupa a los bienes en una clasificación específica.
  */
+@Getter
 public class Donacion {
   private final LocalDate fechaIngreso;
   private final Donante donante;
   private final String descripcion;
+  @Getter(AccessLevel.NONE)
   private final List<Bien> bienes;
   private final Subcategoria subcategoria;
 
@@ -36,5 +41,24 @@ public class Donacion {
     this.descripcion = descripcion;
     this.bienes = bienes != null ? new ArrayList<>(bienes) : null;
     this.subcategoria = subcategoria;
+  }
+
+  /**
+   * Devuelve una vista inmodificable de la lista de bienes para evitar
+   * la exposición de la representación interna.
+   *
+   * @return lista de bienes.
+   */
+  public List<Bien> getBienes() {
+    return bienes != null ? Collections.unmodifiableList(bienes) : null;
+  }
+
+  /**
+   * Calcula la cantidad total de bienes incluidos en la donación.
+   *
+   * @return la suma de las cantidades de todos los bienes.
+   */
+  public int cantidad() {
+    return bienes != null ? bienes.stream().mapToInt(Bien::getCantidad).sum() : 0;
   }
 }

@@ -1,12 +1,14 @@
-package com.donatrack.serviciodonaciones.domain.entidadBeneficiaria;
+package com.donatrack.serviciodonaciones.domain.entidadbeneficiaria;
 
 import com.donatrack.serviciodonaciones.domain.contacto.Contacto;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
 public class EntidadBeneficiaria {
   private String razonSocial;
   private String direccion;
   private String telefono;
-  private Contacto contacto; // TODO Crespo
+  private Contacto contacto;
 }
