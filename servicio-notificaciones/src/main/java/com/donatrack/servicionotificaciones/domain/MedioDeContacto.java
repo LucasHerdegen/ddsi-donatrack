@@ -1,0 +1,14 @@
+package com.donatrack.servicionotificaciones.domain;
+
+import lombok.Getter;
+
+@Getter
+public class MedioDeContacto {
+  public MedioDeContacto(String medio, TipoContacto tipo) {
+    this.medio = medio;
+    this.tipo = tipo;
+  }
+
+  private String medio;
+  private TipoContacto tipo;
+}
