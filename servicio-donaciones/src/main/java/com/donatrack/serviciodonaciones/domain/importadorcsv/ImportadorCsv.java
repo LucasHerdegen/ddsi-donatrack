@@ -10,6 +10,9 @@ import java.util.stream.Stream;
 
 public class ImportadorCsv {
   public static List<Donante> importarCsv(String path) {
+    if (!path.matches(".*\\.csv$")) {
+      throw new RuntimeException("El archivo no tiene extensión .csv");
+    }
     try (Stream<String> filas = Files.lines(Paths.get(path))) {
 
       return filas.skip(1)
