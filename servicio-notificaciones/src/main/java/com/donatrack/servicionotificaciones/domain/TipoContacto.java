@@ -1,4 +1,4 @@
-package com.donatrack.servicionotificaciones.models;
+package com.donatrack.servicionotificaciones.domain;
 
 public enum TipoContacto {
   TELEFONO,
