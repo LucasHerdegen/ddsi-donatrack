@@ -1,10 +1,8 @@
 package com.donatrack.servicionotificaciones.domain;
 
 import lombok.Getter;
-import lombok.Setter;
 
 @Getter
-@Setter
 public class MedioDeContacto {
   public MedioDeContacto(String medio, TipoContacto tipo) {
     this.medio = medio;
