@@ -3,7 +3,7 @@ left to right direction
 
 package "contacto"
 {
-    class Contacto
+    class GestorContactos
     {
         - medios : List<MedioDeContacto>
         + agregarMedioDeContacto(medio: MedioDeContacto): void
@@ -41,7 +41,7 @@ package "donantes"
         - documento: int
         - genero: String
         - direccion: string
-        - contacto: Contacto
+        - contacto: GestorContactos
     }
 
     class DonanteJuridico implements Donante
@@ -49,7 +49,7 @@ package "donantes"
         - razonSocial: string
         - tipo: TipoOrganizacion
         - rubro: string
-        - contacto: Contacto
+        - contacto: GestorContactos
     }
 
     enum TipoOrganizacion
@@ -65,7 +65,7 @@ package "donaciones"
 {
     class FactoryDonacion
     {
-        + crearDonacionesSegmentadas(bienes: List<Bien>, donante: Donante, descripcion: string): List<Donacion>
+        + crearDonacionesSegmentadas(donacionEntrante: DonacionEntrante): List<Donacion>
     }
 
     class Donacion
@@ -83,40 +83,33 @@ package "donaciones"
         - foto?: string
         - magnitud: string
         - cantidad: int
-        - caducidad: Caducidad
         - subCategoria: SubCategoria
-    }
 
-    interface Caducidad
-    {
-        + obtenerInformacion(): string
-        + esVigente(): bool
-    }
-
-    class Perecedero implements Caducidad
-    {
-        - fechaVencimiento: Date
-        + obtenerInformacion(): string
-        + esVigente(): bool
-    }
-
-    class NoPerecedero implements Caducidad
-    {
+        - perecedero: bool
         - esNuevo: bool
-        + obtenerInformacion(): string
+        - fechaVencimiento: Date
+
+        + esNuevo(): bool
         + esVigente(): bool
     }
 
     class Categoria
     {
-        - subCategorias : List<SubCategoria>
-        + pertenece(SubCategoria categoria) : bool
-        + agregar(SubCategoria subCategoria) : void
+        - nombre: String
     }
 
     class SubCategoria
     {
         - nombre : String
+        - categoria: Categoria
+    }
+
+    class DonacionEntrante
+    {
+        - fechaIngreso: Date
+        - donante: Donante
+        - descripcion: string
+        - bienes: List<Bien>
     }
 }
 
@@ -127,7 +120,7 @@ package "entidadesBeneficiarias"
         - razonSocial: string
         - direccion: string
         - telefono: string
-        - contacto: Contacto
+        - contacto: GestorContactos
     }
 }
 
@@ -137,48 +130,33 @@ package "necesidades"
     {
         - descripcion : String
         - subCategoria : SubCategoria
-        - tipoNecesidad : Necesidad
         - cantidad : int
         - cantidadRecibida: int
 
-        + esSatisfecha(donacion: Donacion) : bool
-    }
-
-    interface Necesidad
-    {
-        + esSatisfecha(necesidad: NecesidadMaterial, donacion: Donacion) : bool
-    }
-
-    class Extraordinaria implements Necesidad
-    {
+        - esRecurrente: bool
+        - fecha: Date
         - esUrgente: bool
-        + esSatisfecha(necesidad: NecesidadMaterial, donacion: Donacion) : bool
-    }
 
-    class Recurrente implements Necesidad
-    {
-        - fecha : Date
-        + esSatisfecha(necesidad: NecesidadMaterial, donacion: Donacion) : bool
+        + esSatisfecha(donacion: Donacion) : bool
     }
 }
 
-Contacto "*"*-- MedioDeContacto
+GestorContactos "*"*-- MedioDeContacto
 MedioDeContacto --> TipoContacto
 
-PersonaDonante --> Contacto
-DonanteJuridico --> Contacto
-EntidadBeneficiaria --> Contacto
+PersonaDonante --> GestorContactos
+DonanteJuridico --> GestorContactos
+EntidadBeneficiaria --> GestorContactos
 DonanteJuridico --> TipoOrganizacion
 
-DonacionFactory ..> Donacion
+FactoryDonacion ..> Donacion
 Bien o-- SubCategoria
-Categoria o-- SubCategoria
+SubCategoria o-- Categoria
 Donacion --> Donante
 Donacion "*"*-- Bien
 Donacion --> SubCategoria
-Bien --> Caducidad
+FactoryDonacion ..> DonacionEntrante
 
 NecesidadMaterial o-- SubCategoria
-NecesidadMaterial --> Necesidad
 
 @enduml
