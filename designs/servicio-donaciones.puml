@@ -76,15 +76,44 @@ package "donaciones"
         - bienes: List<Bien>
     }
 
-    enum EstadoDonacion
+    interface EstadoDonacion
     {
-        EN_DEPOSITO
-        ASIGNACION_REALIZADA
-        LISTA_PARA_ENTREGAR
-        EN_TRASLADO
-        ENTREGADA
-        ENTREGA_FALLIDA
-        VENCIDA
+        + pasarSiguienteEstado(donacion: Donacion): void
+    }
+
+    class EnDeposito
+    {
+        + pasarSiguienteEstado(donacion: Donacion): void
+    }
+
+    class AsignacionRealizada
+    {
+        + pasarSiguienteEstado(donacion: Donacion): void
+    }
+
+    class ListaParaEntregar
+    {
+        + pasarSiguienteEstado(donacion: Donacion): void
+    }
+
+    class EnTraslado
+    {
+        + pasarSiguienteEstado(donacion: Donacion): void
+    }
+
+    class Entregada
+    {
+        + pasarSiguienteEstado(donacion: Donacion): void
+    }
+
+    class EntregaFaliida
+    {
+        + pasarSiguienteEstado(donacion: Donacion): void
+    }
+
+    class Vencida
+    {
+        + pasarSiguienteEstado(donacion: Donacion): void
     }
 
     class Donacion
@@ -92,12 +121,12 @@ package "donaciones"
         - fechaIngreso: Date
         - donante: Donante
         - descripcion: string
-        - estados : List<EstadoDonacion>
+        - estado : EstadoDonacion
         - bienes: List<Bien>
         - subCategoria: SubCategoria
         - entidadBeneficiaria : EntidadBeneficiaria
         - justificacion : String
-        + cambiarEstado(EstadoDonacion estadoNuevo) : void
+        + pasarSiguienteEstado() : void
     }
 
     class Bien
@@ -126,8 +155,31 @@ package "donaciones"
         - nombre : String
         - categoria: Categoria
     }
+}
 
+package "asignacionDonaciones"
+{
+    interface AlgoritmoAsignacion
+    {
+        + asignar(donacion: Donacion, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+    }
 
+    class AsignadorDonaciones
+    {
+        - algoritmos: List<AlgoritmoAsignacion>
+
+        + asignar(donacion: Donacion, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+    }
+
+    class CompatibilidadSemantica implements AlgoritmoAsignacion
+    {
+        + asignar(donacion: Donacion, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+    }
+
+    class PrioridadSubatendidos implements AlgoritmoAsignacion
+    {
+        + asignar(donacion: Donacion, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+    }
 }
 
 package "entidadesBeneficiarias"

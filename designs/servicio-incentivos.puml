@@ -1,0 +1,88 @@
+@startuml
+left to right direction
+
+class Donante
+{
+    - historialDonaciones: List<Donacion>
+    - categoria: CategoriaDonante
+}
+
+class Donacion
+{
+    - entidadBeneficiaria: EntidadBeneficiaria
+    - categoria: Categoria
+    - estado: EstadoDonacion
+}
+
+enum EstadoDonacion
+{
+    EN_DEPOSITO
+    ASIGNACION_REALIZADA
+    LISTA_PARA_ENTREGAR
+    EN_TRASLADO
+    ENTREGADA
+    ENTREGA_FALLIDA
+    VENCIDA
+}
+
+
+class EntidadBeneficiaria
+{
+
+}
+
+abstract class CategoriaDonante
+{
+    # misiones: List<Mision>
+    + pasarSiguienteCategoria(donante: Donante): void
+    + asignarInsignia(donante: Donante): void
+}
+
+interface Mision
+{
+    # nombre: string
+    # descripcion: string
+
+    + estaCompletada(donante: Donante): bool
+}
+
+class Racha implements Mision
+{
+    - mesesRacha: int
+    - objetivo: int
+    - vencimiento: Date
+
+    + estaCompletada(donante: Donante): bool
+}
+
+class Completitud implements Mision
+{
+    - objetivoCategorias: int
+
+    + estaCompletada(donante: Donante): bool
+}
+
+class HabilDonador implements Mision
+{
+    - objetivoBienes: int
+    + estaCompletada(donante: Donante): bool
+}
+
+class DonacionesExitosas implements Mision
+{
+    - objetivoDonaciones: int
+    + estaCompletada(donante: Donante): bool
+}
+
+class Categoria
+{
+    - nombre: string
+}
+
+class Ranking
+{
+    - donantes: List<Donante>
+    - fecha: Date
+}
+
+@enduml
