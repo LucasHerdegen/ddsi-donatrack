@@ -7,12 +7,19 @@ class Donante
     - categoria: CategoriaDonante
 }
 
+Donante -->"*" Donacion
+Donante --> CategoriaDonante
+
 class Donacion
 {
     - entidadBeneficiaria: EntidadBeneficiaria
     - categoria: Categoria
     - estado: EstadoDonacion
 }
+
+Donacion --> EntidadBeneficiaria
+Donacion --> Categoria
+Donacion --> EstadoDonacion
 
 enum EstadoDonacion
 {
@@ -25,7 +32,6 @@ enum EstadoDonacion
     VENCIDA
 }
 
-
 class EntidadBeneficiaria
 {
 
@@ -33,10 +39,29 @@ class EntidadBeneficiaria
 
 abstract class CategoriaDonante
 {
+    # nombre: string
     # misiones: List<Mision>
     + pasarSiguienteCategoria(donante: Donante): void
     + asignarInsignia(donante: Donante): void
+    + getNombreCategoria(): string
 }
+
+class Colaborador extends CategoriaDonante
+{
+    + pasarSiguienteCategoria(donante: Donante): void
+}
+
+class Sostenedor extends CategoriaDonante
+{
+    + pasarSiguienteCategoria(donante: Donante): void
+}
+
+class Transformador extends CategoriaDonante
+{
+    + pasarSiguienteCategoria(donante: Donante): void
+}
+
+CategoriaDonante -->"*" Mision
 
 interface Mision
 {
@@ -84,5 +109,8 @@ class Ranking
     - donantes: List<Donante>
     - fecha: Date
 }
+
+Ranking -->"*" Donante
+
 
 @enduml

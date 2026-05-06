@@ -76,42 +76,44 @@ package "donaciones"
         - bienes: List<Bien>
     }
 
-    interface EstadoDonacion
+    abstract class EstadoDonacion
+    {
+        # nombre: string
+        + pasarSiguienteEstado(donacion: Donacion): void
+        + getNombre(): string
+    }
+
+    class EnDeposito extends EstadoDonacion
     {
         + pasarSiguienteEstado(donacion: Donacion): void
     }
 
-    class EnDeposito
+    class AsignacionRealizada extends EstadoDonacion
     {
         + pasarSiguienteEstado(donacion: Donacion): void
     }
 
-    class AsignacionRealizada
+    class ListaParaEntregar extends EstadoDonacion
     {
         + pasarSiguienteEstado(donacion: Donacion): void
     }
 
-    class ListaParaEntregar
+    class EnTraslado extends EstadoDonacion
     {
         + pasarSiguienteEstado(donacion: Donacion): void
     }
 
-    class EnTraslado
+    class Entregada extends EstadoDonacion
     {
         + pasarSiguienteEstado(donacion: Donacion): void
     }
 
-    class Entregada
+    class EntregaFaliida extends EstadoDonacion
     {
         + pasarSiguienteEstado(donacion: Donacion): void
     }
 
-    class EntregaFaliida
-    {
-        + pasarSiguienteEstado(donacion: Donacion): void
-    }
-
-    class Vencida
+    class Vencida extends EstadoDonacion
     {
         + pasarSiguienteEstado(donacion: Donacion): void
     }
