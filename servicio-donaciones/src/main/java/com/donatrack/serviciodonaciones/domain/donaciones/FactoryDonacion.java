@@ -26,15 +26,15 @@ public class FactoryDonacion {
    * @param descripcion descripción opcional que describe las donaciones.
    * @return una lista de donaciones segmentadas.
    */
-  public List<Donacion> crearDonacionesSegmentadas(
+  public List<DonacionSegmentada> crearDonacionesSegmentadas(
       List<Bien> bienes, Donante donante, String descripcion) {
     Map<Subcategoria, List<Bien>> bienesPorSubcategoria = bienes.stream()
         .collect(Collectors.groupingBy(Bien::getSubcategoria));
 
-    var donaciones = new ArrayList<Donacion>();
+    var donaciones = new ArrayList<DonacionSegmentada>();
 
     bienesPorSubcategoria.forEach(((subcat, bnes) -> {
-      donaciones.add(new Donacion(LocalDate.now(), donante, descripcion, bnes, subcat));
+      donaciones.add(new DonacionSegmentada(LocalDate.now(), donante, descripcion, bnes, subcat));
     }));
 
     return donaciones;

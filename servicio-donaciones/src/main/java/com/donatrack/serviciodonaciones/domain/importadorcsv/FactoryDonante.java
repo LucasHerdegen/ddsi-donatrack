@@ -3,8 +3,8 @@ package com.donatrack.serviciodonaciones.domain.importadorcsv;
 import com.donatrack.serviciodonaciones.domain.contacto.MedioDeContacto;
 import com.donatrack.serviciodonaciones.domain.contacto.TipoContacto;
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
-import com.donatrack.serviciodonaciones.domain.donantes.DonanteJuridico;
-import com.donatrack.serviciodonaciones.domain.donantes.PersonaDonante;
+import com.donatrack.serviciodonaciones.domain.donantes.Juridico;
+import com.donatrack.serviciodonaciones.domain.donantes.Persona;
 
 public class FactoryDonante {
   public static Donante crearDonante(DonanteInput inputDonante) {
@@ -19,7 +19,7 @@ public class FactoryDonante {
 
     switch (inputDonante.getTipoPersona()) {
       case "HUMANA":
-        PersonaDonante donanteHumano = new PersonaDonante(
+        Persona donanteHumano = new Persona(
             inputDonante.getNombre(),
             Integer.parseInt(inputDonante.getDocumento())
         );
@@ -28,7 +28,7 @@ public class FactoryDonante {
         return donanteHumano;
 
       case "JURIDICA":
-        DonanteJuridico donanteJuridico = new DonanteJuridico(inputDonante.getNombre());
+        Juridico donanteJuridico = new Juridico(inputDonante.getNombre());
         donanteJuridico.getContacto().agregarMedioDeContacto(telefono);
         donanteJuridico.getContacto().agregarMedioDeContacto(email);
         return donanteJuridico;

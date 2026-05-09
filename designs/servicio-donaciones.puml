@@ -65,7 +65,7 @@ package "donaciones"
 {
     class FactoryDonacion
     {
-        + crearDonacionesSegmentadas(donacionEntrante: DonacionEntrante): List<Donacion>
+        + crearDonacionesSegmentadas(donacionEntrante: DonacionEntrante): List<DonacionSegmentada>
     }
 
     class DonacionEntrante
@@ -115,10 +115,10 @@ package "donaciones"
 
     class Vencida extends EstadoDonacion
     {
-        + pasarSiguienteEstado(donacion: Donacion): void
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
     }
 
-    class Donacion
+    class DonacionSegmentada
     {
         - fechaIngreso: Date
         - donante: Donante
@@ -138,7 +138,6 @@ package "donaciones"
         - magnitud: string
         - cantidad: int
         - subCategoria: SubCategoria
-
         - perecedero: bool
         - esNuevo: bool
         - fechaVencimiento: Date
@@ -163,24 +162,24 @@ package "asignacionDonaciones"
 {
     interface AlgoritmoAsignacion
     {
-        + asignar(donacion: Donacion, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+        + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
     }
 
     class AsignadorDonaciones
     {
         - algoritmos: List<AlgoritmoAsignacion>
 
-        + asignar(donacion: Donacion, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+        + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
     }
 
     class CompatibilidadSemantica implements AlgoritmoAsignacion
     {
-        + asignar(donacion: Donacion, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+        + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
     }
 
     class PrioridadSubatendidos implements AlgoritmoAsignacion
     {
-        + asignar(donacion: Donacion, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+        + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
     }
 }
 
@@ -190,7 +189,6 @@ package "entidadesBeneficiarias"
     {
         - razonSocial: string
         - direccion: string
-        - telefono: string
         - necesidades : List<NecesidadMaterial>
         - contacto: GestorContactos
     }
@@ -202,15 +200,14 @@ package "necesidades"
     {
         - descripcion : String
         - subCategoria : SubCategoria
-        - cantidad : int
+        - cantidadRecibida : int
         - cantidadRecibida: int
-
         - esRecurrente: bool
         - fecha: Date
         - esUrgente: bool
 
-        + asignarDonacion(Donacion donacion) : void
-        + esSatisfecha(donacion: Donacion) : bool
+        + asignarDonacion(DonacionSegmentada donacion) : void
+        + esSatisfecha(donacion: DonacionSegmentada) : bool
     }
 }
 
@@ -220,16 +217,16 @@ MedioDeContacto --> TipoContacto
 Persona --> GestorContactos
 Juridico --> GestorContactos
 EntidadBeneficiaria --> GestorContactos
-Donacion --> EntidadBeneficiaria
+DonacionSegmentada --> EntidadBeneficiaria
 Juridico --> TipoOrganizacion
 
-FactoryDonacion ..> Donacion
+FactoryDonacion ..> DonacionSegmentada
 Bien o-- SubCategoria
 SubCategoria o-- Categoria
-Donacion --> Donante
-Donacion "*"*-- Bien
-Donacion --> EstadoDonacion
-Donacion --> SubCategoria
+DonacionSegmentada --> Donante
+DonacionSegmentada "*"*-- Bien
+DonacionSegmentada --> EstadoDonacion
+DonacionSegmentada --> SubCategoria
 FactoryDonacion ..> DonacionEntrante
 
 NecesidadMaterial o-- SubCategoria

@@ -3,10 +3,10 @@ package com.donatrack.serviciodonaciones.domain.contacto;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Contacto {
-  private List<MedioDeContacto> contactos;
+public class GestorContactos {
+  private final List<MedioDeContacto> contactos;
 
-  public Contacto() {
+  public GestorContactos() {
     this.contactos = new ArrayList<MedioDeContacto>();
   }
 
@@ -18,7 +18,7 @@ public class Contacto {
     return this.contactos.remove(contacto);
   }
 
-  public MedioDeContacto obtenerMedioPrincipal(MedioDeContacto contacto) {
+  public MedioDeContacto obtenerMedioPrincipal() {
     List<MedioDeContacto> medioPredeterminado = new ArrayList<>();
     for (MedioDeContacto medioDeContacto : this.contactos) {
       if (medioDeContacto.isPredeterminado()) {

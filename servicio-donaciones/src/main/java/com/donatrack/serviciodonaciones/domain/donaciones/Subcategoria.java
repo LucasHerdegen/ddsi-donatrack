@@ -7,4 +7,5 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class Subcategoria {
   private final String nombre;
+  private final Categoria categoria;
 }

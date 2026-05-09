@@ -3,6 +3,8 @@ package com.donatrack.serviciodonaciones.domain.donaciones;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+import java.time.LocalDate;
+
 /**
  * Representa un bien en el sistema de donaciones.
  * Un bien contiene información detallada sobre su descripción, imagen asociada,
@@ -16,6 +18,12 @@ public class Bien {
   private String foto;
   private String magnitud;
   private int cantidad;
-  private Caducidad caducidad;
   private Subcategoria subcategoria;
+  private boolean perecedero;
+  private boolean esNuevo;
+  private LocalDate fechaVencimiento;
+
+  public boolean esVigente() {
+    return !LocalDate.now().isBefore(this.fechaVencimiento);
+  }
 }

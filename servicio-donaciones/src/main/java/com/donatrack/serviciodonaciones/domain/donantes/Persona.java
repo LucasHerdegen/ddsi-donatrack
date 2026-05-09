@@ -1,22 +1,22 @@
 package com.donatrack.serviciodonaciones.domain.donantes;
 
-import com.donatrack.serviciodonaciones.domain.contacto.Contacto;
+import com.donatrack.serviciodonaciones.domain.contacto.GestorContactos;
 import lombok.Getter;
 import lombok.Setter;
 
 @Getter
 @Setter
-public class PersonaDonante implements Donante {
+public class Persona implements Donante {
   // Crespo: Esto lo agregue para poder construir a Personas donantes de forma parcial
-  public PersonaDonante(String nombre, int documento) {
+  public Persona(String nombre, int documento) {
     this.nombre = nombre;
     this.documento = documento;
-    this.contacto = new Contacto();
+    this.contacto = new GestorContactos();
   }
 
   @Override
   public void notificar() {
-    // [TODO]
+    // TODO
   }
 
   private String nombre;
@@ -25,5 +25,5 @@ public class PersonaDonante implements Donante {
   private int documento;
   private String genero;
   private String direccion;
-  private Contacto contacto;
+  private GestorContactos contacto;
 }

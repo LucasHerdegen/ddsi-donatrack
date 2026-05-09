@@ -1,6 +1,6 @@
 package com.donatrack.serviciodonaciones.domain.entidadbeneficiaria;
 
-import com.donatrack.serviciodonaciones.domain.contacto.Contacto;
+import com.donatrack.serviciodonaciones.domain.contacto.GestorContactos;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -9,6 +9,5 @@ import lombok.Setter;
 public class EntidadBeneficiaria {
   private String razonSocial;
   private String direccion;
-  private String telefono;
-  private Contacto contacto;
+  private GestorContactos contacto;
 }
