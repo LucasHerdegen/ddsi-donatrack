@@ -6,6 +6,7 @@ import lombok.Getter;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Getter
@@ -16,10 +17,14 @@ public class DonacionEntrante {
   @Getter(AccessLevel.NONE)
   private final List<Bien> bienes;
 
-  public DonacionEntrante(Donante donante, String descripcion) {
+  public DonacionEntrante(Donante donante, String descripcion, List<Bien> bienes) {
     this.fechaIngreso = LocalDate.now();
     this.donante = donante;
     this.descripcion = descripcion;
-    this.bienes = new ArrayList<>();
+    this.bienes = bienes;
+  }
+
+  public List<Bien> getBienes() {
+    return bienes != null ? Collections.unmodifiableList(bienes) : null;
   }
 }
