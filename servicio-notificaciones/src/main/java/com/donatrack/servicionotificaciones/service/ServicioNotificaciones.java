@@ -9,12 +9,12 @@ public class ServicioNotificaciones {
 
     private final EmailNotificador emailNotificador;
     private final WhatsAppNotificador WhatsAppNotificador;
-    private final smsNotificador smsNotificador;
+    private final SmsNotificador smsNotificador;
 
     public ServicioNotificaciones(
             EmailNotificador emailNotificador,
             WhatsAppNotificador WhatsAppNotificador,
-            smsNotificador smsNotificador
+            SmsNotificador smsNotificador
     ) {
         this.emailNotificador = emailNotificador;
         this.WhatsAppNotificador = WhatsAppNotificador;
@@ -29,7 +29,7 @@ public class ServicioNotificaciones {
         switch (tipo) {
 
             case EMAIL ->
-                    emailNotificador.enviar(notificacion);//enviar(notificacion.getDestinatario().getMedio(),notificacion.getDestinatario().getTipo())
+                    emailNotificador.enviar(notificacion);
 
             case WHATSAPP ->
                     WhatsAppNotificador.enviar(notificacion);

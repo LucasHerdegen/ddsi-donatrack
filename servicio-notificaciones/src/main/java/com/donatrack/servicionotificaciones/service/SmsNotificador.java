@@ -4,7 +4,7 @@ import com.donatrack.servicionotificaciones.domain.Notificacion;
 import org.springframework.stereotype.Service;
 
 @Service
-public class smsNotificador implements Notificador {
+public class SmsNotificador implements Notificador {
 
     @Override
     public void enviar(Notificacion notificacion) {

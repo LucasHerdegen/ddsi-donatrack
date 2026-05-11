@@ -13,12 +13,4 @@ public class NotificacionAsignacionRequest {
 
 }
 
-/*
-Modelo de request
-{
-  "medio": "lucas@gmail.com",
-  "tipo": "EMAIL",
-  "entidad": "Comedor Esperanza"
-}
-*/
 
