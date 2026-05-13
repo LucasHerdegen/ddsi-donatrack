@@ -1,0 +1,16 @@
+package com.donatrack.servicioincentivos.domain.mision;
+
+import com.donatrack.servicioincentivos.domain.donante.Donante;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+@Getter
+@AllArgsConstructor
+public abstract class Mision {
+  protected final String nombre;
+  protected final String descripcion;
+  private final Insignia insignia;
+
+  public abstract boolean estaCompletada(Donante donante);
+
+}

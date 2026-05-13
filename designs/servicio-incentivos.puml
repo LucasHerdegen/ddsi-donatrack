@@ -42,7 +42,7 @@ abstract class CategoriaDonante
     # nombre: string
     # misiones: List<Mision>
     + pasarSiguienteCategoria(donante: Donante): void
-    + asignarInsignia(donante: Donante): void
+    + asignarInsignia(donante: Donante, insignia: Insignia): void
     + getNombreCategoria(): string
 }
 
@@ -63,15 +63,16 @@ class Transformador extends CategoriaDonante
 
 CategoriaDonante -->"*" Mision
 
-interface Mision
+abstract class Mision
 {
     # nombre: string
     # descripcion: string
+    - insignia: Insignia
 
     + estaCompletada(donante: Donante): bool
 }
 
-class Racha implements Mision
+class Racha extends Mision
 {
     - mesesRacha: int
     - objetivo: int
@@ -80,20 +81,20 @@ class Racha implements Mision
     + estaCompletada(donante: Donante): bool
 }
 
-class Completitud implements Mision
+class Completitud extends Mision
 {
     - objetivoCategorias: int
 
     + estaCompletada(donante: Donante): bool
 }
 
-class HabilDonador implements Mision
+class HabilDonador extends Mision
 {
     - objetivoBienes: int
     + estaCompletada(donante: Donante): bool
 }
 
-class DonacionesExitosas implements Mision
+class DonacionesExitosas extends Mision
 {
     - objetivoDonaciones: int
     + estaCompletada(donante: Donante): bool
@@ -110,7 +111,13 @@ class Ranking
     - fecha: Date
 }
 
+class Insignia
+{
+    - nombre: string
+    - descripcion: string
+    - foto: string
+}
+
+
 Ranking -->"*" Donante
 
-
-@enduml
