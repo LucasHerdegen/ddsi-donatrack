@@ -1,4 +1,5 @@
 package com.donatrack.serviciodonaciones.dtos;
 
-public class DonanteDto {
+public record DonanteDto(Long id)
+{
 }

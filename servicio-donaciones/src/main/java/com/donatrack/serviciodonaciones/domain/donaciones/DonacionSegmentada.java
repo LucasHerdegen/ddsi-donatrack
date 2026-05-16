@@ -6,8 +6,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 
+import com.donatrack.serviciodonaciones.domain.states.EnDeposito;
+import com.donatrack.serviciodonaciones.domain.states.EstadoDonacion;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,16 +20,23 @@ import lombok.Setter;
  * agrupa a los bienes en una clasificación específica.
  */
 @Getter
-public class DonacionSegmentada {
+public class DonacionSegmentada
+{
   private final LocalDate fechaIngreso;
   private final Donante donante;
   private final String descripcion;
+  private Long id;
+  private final Subcategoria subcategoria;
+
   @Getter(AccessLevel.NONE)
   private final List<Bien> bienes;
-  private final Subcategoria subcategoria;
+
   @Setter
   private String justificacion;
-  private int estado; // TODO: EL ENCARGADO CAMBIAR A INTERFAZ ESTADO
+
+  @Getter(AccessLevel.NONE)
+  private EstadoDonacion estado;
+
 
   /**
    * Constructor de la clase Donacion.
@@ -42,13 +50,28 @@ public class DonacionSegmentada {
    * @param subcategoria subcategoría de los bienes.
    */
   public DonacionSegmentada(LocalDate fechaIngreso, Donante donante, String descripcion,
-                            List<Bien> bienes, Subcategoria subcategoria) {
+                            List<Bien> bienes, Subcategoria subcategoria)
+  {
     this.fechaIngreso = fechaIngreso;
     this.donante = donante;
     this.descripcion = descripcion;
     this.bienes = bienes != null ? new ArrayList<>(bienes) : null;
     this.subcategoria = subcategoria;
     this.justificacion = null;
+    this.estado = new EnDeposito();
+  }
+
+  public DonacionSegmentada(LocalDate fechaIngreso, Donante donante, String descripcion,
+                            List<Bien> bienes, Subcategoria subcategoria, Long id)
+  {
+    this.fechaIngreso = fechaIngreso;
+    this.donante = donante;
+    this.descripcion = descripcion;
+    this.bienes = bienes != null ? new ArrayList<>(bienes) : null;
+    this.subcategoria = subcategoria;
+    this.justificacion = null;
+    this.estado = new EnDeposito();
+    this.id = id;
   }
 
   /**
@@ -57,7 +80,8 @@ public class DonacionSegmentada {
    *
    * @return lista de bienes.
    */
-  public List<Bien> getBienes() {
+  public List<Bien> getBienes()
+  {
     return bienes != null ? Collections.unmodifiableList(bienes) : null;
   }
 
@@ -66,11 +90,22 @@ public class DonacionSegmentada {
    *
    * @return la suma de las cantidades de todos los bienes.
    */
-  public int cantidad() {
+  public int cantidad()
+  {
     return bienes != null ? bienes.stream().mapToInt(Bien::getCantidad).sum() : 0;
   }
 
-  public void pasarSiguienteEstado() {
-    //TODO
+  public void pasarSiguienteEstado()
+  {
+    this.estado.pasarSiguienteEstado(this);
+  }
+
+  @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+      value = "EI_EXPOSE_REP2",
+      justification = "Aplicación del patrón State. La asignación de la referencia directa es necesaria y controlada."
+  )
+  public void setEstado(EstadoDonacion estado)
+  {
+    this.estado = estado;
   }
 }

@@ -1,0 +1,17 @@
+package com.donatrack.serviciodonaciones.repositories;
+
+import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
+import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
+
+import java.util.List;
+
+public interface DonacionRepository
+{
+  DonacionEntrante getDonacion(Long id);
+
+  DonacionSegmentada getDonacionSegmentada(Long id);
+
+  DonacionEntrante createDonacion(DonacionEntrante donacionEntrante);
+
+  void createDonacionSegmentada(List<DonacionSegmentada> donacionesSegmentadas);
+}
