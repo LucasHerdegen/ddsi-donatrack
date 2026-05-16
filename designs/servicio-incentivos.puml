@@ -5,6 +5,7 @@ class Donante
 {
     - historialDonaciones: List<Donacion>
     - categoria: CategoriaDonante
+    - mesesEnRacha: int
 }
 
 Donante -->"*" Donacion
@@ -121,3 +122,5 @@ class Insignia
 
 Ranking -->"*" Donante
 
+
+@enduml

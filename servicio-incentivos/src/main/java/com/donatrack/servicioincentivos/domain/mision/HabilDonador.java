@@ -4,8 +4,13 @@ import com.donatrack.servicioincentivos.domain.donante.Donante;
 import lombok.Getter;
 
 @Getter
-public class HabilDonador {
+
+public class HabilDonador extends Mision {
   private int objetivoBienes;
+  public HabilDonador(String nombre, String descripcion, Insignia insignia, int objetivoBienes) {
+    super(nombre, descripcion, insignia);
+    this.objetivoBienes = objetivoBienes;
+  }
 
   public boolean estaCompletada(Donante donante){
     //TODO

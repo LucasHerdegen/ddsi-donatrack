@@ -8,6 +8,7 @@ import lombok.Getter;
 
 @Getter
 public class Donante {
+  public int mesesEnRacha;
   private List<Donacion> historialDonaciones;
   private CategoriaDonante categoria;
 

@@ -1,19 +1,22 @@
 package com.donatrack.servicioincentivos.domain.mision;
 
 import com.donatrack.servicioincentivos.domain.donante.Donante;
-import java.time.LocalDate;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 @Getter
-@AllArgsConstructor
-public class Racha {
+
+public class Racha extends Mision {
   private int mesesRacha;
-  private int objetivo;
-  private LocalDate vencimiento;
+  // private int objetivo;
+  // private LocalDate vencimiento;
+
+  public Racha(String nombre, String descripcion, Insignia insignia,int mesesRacha  ){
+    super(nombre, descripcion, insignia);
+    this.mesesRacha = mesesRacha;
+
+  }
 
   public boolean estaCompletada(Donante donante){
-    //TODO
-    return true;
+    return this.mesesRacha < donante.mesesEnRacha;
   }
 }
