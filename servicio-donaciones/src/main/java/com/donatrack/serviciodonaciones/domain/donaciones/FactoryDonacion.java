@@ -1,6 +1,7 @@
 package com.donatrack.serviciodonaciones.domain.donaciones;
 
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
+import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import java.util.stream.Collectors;
  * Este enfoque permite agrupar los bienes similares bajo una misma donación,
  * haciendo uso de la subcategoría como criterio de clasificación.
  */
+@Component
 public class FactoryDonacion
 {
   /**

@@ -13,7 +13,8 @@ import java.time.LocalDate;
  */
 @Getter
 @AllArgsConstructor
-public class Bien {
+public class Bien
+{
   private String descripcion;
   private String foto;
   private String magnitud;
@@ -23,7 +24,8 @@ public class Bien {
   private boolean esNuevo;
   private LocalDate fechaVencimiento;
 
-  public boolean esVigente() {
+  public boolean esVigente()
+  {
     return !LocalDate.now().isBefore(this.fechaVencimiento);
   }
 }

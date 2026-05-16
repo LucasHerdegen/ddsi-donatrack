@@ -17,15 +17,15 @@ public class DonacionRepositoryImplem implements DonacionRepository
 {
   private static final List<DonacionEntrante> donaciones = new ArrayList<>(
       Arrays.asList(
-          new DonacionEntrante(new Persona("Lucas", 1212), "Borren a Cristina", new ArrayList<>(), 1L),
-          new DonacionEntrante(new Persona("Tu vieja", 6767), "Borren a Cristina x2", new ArrayList<>(), 2L),
-          new DonacionEntrante(new Persona("B Nacional", 2011), "Borren a Cristina x3", new ArrayList<>(), 3L)
+          new DonacionEntrante(new Persona("Lucas", 1212, 51423L), "Borren a Cristina", new ArrayList<>(), 1L),
+          new DonacionEntrante(new Persona("Tu vieja", 6767, 51424L), "Borren a Cristina x2", new ArrayList<>(), 2L),
+          new DonacionEntrante(new Persona("B Nacional", 2011, 51425L), "Borren a Cristina x3", new ArrayList<>(), 3L)
       )
   );
 
   private static final List<DonacionSegmentada> donacionesSegmentadas = new ArrayList<>();
 
-  private static AtomicLong globalId = new AtomicLong(4L);
+  private static final AtomicLong globalId = new AtomicLong(4L);
 
   @Override
   public DonacionEntrante getDonacion(Long id)

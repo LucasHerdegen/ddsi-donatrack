@@ -5,8 +5,13 @@ import com.donatrack.serviciodonaciones.domain.donaciones.FactoryDonacion;
 import com.donatrack.serviciodonaciones.dtos.DonacionEntranteDto;
 import com.donatrack.serviciodonaciones.dtos.DonacionEntrantePostDto;
 import com.donatrack.serviciodonaciones.dtos.DonanteDto;
+import com.donatrack.serviciodonaciones.exceptions.DonacionNullException;
+import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
+import com.donatrack.serviciodonaciones.mappers.BienMapper;
+import com.donatrack.serviciodonaciones.mappers.DonacionEntranteMapper;
 import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
+import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import org.springframework.stereotype.Service;
 
@@ -15,12 +20,21 @@ public class DonacionServiceImplem implements DonacionService
 {
   private final DonacionRepository donacionRepository;
   private final DonanteRepository donanteRepository;
-  private final FactoryDonacion factoryDonacion = new FactoryDonacion();
+  private final FactoryDonacion factoryDonacion;
+  private final SubcategoriaRepository subcategoriaRepository;
+  private final BienMapper bienMapper;
+  private final DonacionEntranteMapper donacionEntranteMapper;
 
-  public DonacionServiceImplem(DonacionRepository donacionRepository, DonanteRepository donanteRepository)
+  public DonacionServiceImplem(DonacionRepository donacionRepository, DonanteRepository donanteRepository,
+                               SubcategoriaRepository subcategoriaRepository, FactoryDonacion factoryDonacion,
+                               BienMapper bienMapper, DonacionEntranteMapper donacionEntranteMapper)
   {
     this.donacionRepository = donacionRepository;
     this.donanteRepository = donanteRepository;
+    this.subcategoriaRepository = subcategoriaRepository;
+    this.factoryDonacion = factoryDonacion;
+    this.bienMapper = bienMapper;
+    this.donacionEntranteMapper = donacionEntranteMapper;
   }
 
   @Override
@@ -28,10 +42,11 @@ public class DonacionServiceImplem implements DonacionService
   {
     var donante = donanteRepository.getDonante(dto.getDonanteId());
 
-    if (donante == null)
-      return null;
-
-    var donacionEntrante = new DonacionEntrante(donante, dto.getDescripcion(), dto.getBienes());
+    var donacionEntrante = this.donacionEntranteMapper.donacionEntrantePostDtoToDonacionEntrante(dto, donante,
+        dto.getBienes().stream().map(
+                b -> this.bienMapper.bienPostDtoToBien(b, this.subcategoriaRepository.getSubcategoria(b.getSubcategoria())))
+            .toList()
+    );
 
     var nuevaDonacion = donacionRepository.createDonacion(donacionEntrante);
 
@@ -43,12 +58,25 @@ public class DonacionServiceImplem implements DonacionService
 
     var donanteDto = new DonanteDto(donante.getId());
 
-    return new DonacionEntranteDto(
-        nuevaDonacion.getId(),
-        nuevaDonacion.getFechaIngreso(),
-        donanteDto,
-        nuevaDonacion.getDescripcion(),
-        nuevaDonacion.getBienes()
+    return this.donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(nuevaDonacion, donanteDto,
+        nuevaDonacion.getBienes().stream().map(
+            this.bienMapper::bienToBienDto).toList()
+    );
+  }
+
+  @Override
+  public DonacionEntranteDto getDonacion(Long id)
+  {
+    var donacion = this.donacionRepository.getDonacion(id);
+
+    if (donacion == null)
+      throw new DonacionNullException("The Donacion was not found");
+
+    var donanteDto = new DonanteDto(donacion.getDonante().getId());
+
+    return this.donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(donacion, donanteDto,
+        donacion.getBienes().stream().map(
+            this.bienMapper::bienToBienDto).toList()
     );
   }
 }

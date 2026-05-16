@@ -4,12 +4,10 @@ import com.donatrack.serviciodonaciones.dtos.DonacionEntranteDto;
 import com.donatrack.serviciodonaciones.dtos.DonacionEntrantePostDto;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import jakarta.validation.Valid;
+import jakarta.websocket.server.PathParam;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
@@ -26,9 +24,6 @@ class DonacionController
   {
     var donacion = donacionService.createDonacion(dto);
 
-    if (donacion == null)
-      return ResponseEntity.notFound().build();
-
     URI location = ServletUriComponentsBuilder
         .fromCurrentRequest()
         .path("/{id}")
@@ -36,5 +31,13 @@ class DonacionController
         .toUri();
 
     return ResponseEntity.created(location).body(donacion);
+  }
+
+  @GetMapping("/{id}")
+  public ResponseEntity<DonacionEntranteDto> getDonacion(@PathVariable Long id)
+  {
+    var donacion = this.donacionService.getDonacion(id);
+
+    return ResponseEntity.ok(donacion);
   }
 }

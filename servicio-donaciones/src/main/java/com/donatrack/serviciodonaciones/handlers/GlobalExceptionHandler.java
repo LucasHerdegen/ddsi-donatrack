@@ -1,5 +1,8 @@
 package com.donatrack.serviciodonaciones.handlers;
 
+import com.donatrack.serviciodonaciones.exceptions.DonacionNullException;
+import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
+import com.donatrack.serviciodonaciones.exceptions.SubcategoriaNullException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -9,13 +12,32 @@ import java.util.HashMap;
 import java.util.Map;
 
 @ControllerAdvice
-public class GlobalExceptionHandler {
-
+public class GlobalExceptionHandler
+{
   @ExceptionHandler(MethodArgumentNotValidException.class)
-  public ResponseEntity<Map<String, String>> handleValidationExceptions(MethodArgumentNotValidException ex) {
+  public ResponseEntity<Map<String, String>> handleValidationExceptions(MethodArgumentNotValidException ex)
+  {
     Map<String, String> errors = new HashMap<>();
     ex.getBindingResult().getFieldErrors().forEach(error ->
         errors.put(error.getField(), error.getDefaultMessage()));
     return ResponseEntity.badRequest().body(errors);
+  }
+
+  @ExceptionHandler(SubcategoriaNullException.class)
+  public ResponseEntity<String> handleSubcategoriaException(SubcategoriaNullException ex)
+  {
+    return ResponseEntity.badRequest().body(ex.getMessage());
+  }
+
+  @ExceptionHandler(DonanteNullException.class)
+  public ResponseEntity<String> handleDonanteException(DonanteNullException ex)
+  {
+    return ResponseEntity.badRequest().body(ex.getMessage());
+  }
+
+  @ExceptionHandler(DonacionNullException.class)
+  public ResponseEntity<String> handleDonacionException(DonacionNullException ex)
+  {
+    return ResponseEntity.notFound().build();
   }
 }
