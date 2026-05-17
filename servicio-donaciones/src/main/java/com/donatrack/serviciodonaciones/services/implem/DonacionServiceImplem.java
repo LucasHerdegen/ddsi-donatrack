@@ -7,6 +7,7 @@ import com.donatrack.serviciodonaciones.dtos.DonacionEntrantePostDto;
 import com.donatrack.serviciodonaciones.dtos.DonanteDto;
 import com.donatrack.serviciodonaciones.exceptions.DonacionNullException;
 import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
+import com.donatrack.serviciodonaciones.exceptions.SubcategoriaNullException;
 import com.donatrack.serviciodonaciones.mappers.BienMapper;
 import com.donatrack.serviciodonaciones.mappers.DonacionEntranteMapper;
 import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
@@ -42,9 +43,18 @@ public class DonacionServiceImplem implements DonacionService
   {
     var donante = donanteRepository.getDonante(dto.getDonanteId());
 
+    if (donante == null)
+      throw new DonanteNullException("The Donante was not found");
+
     var donacionEntrante = this.donacionEntranteMapper.donacionEntrantePostDtoToDonacionEntrante(dto, donante,
         dto.getBienes().stream().map(
-                b -> this.bienMapper.bienPostDtoToBien(b, this.subcategoriaRepository.getSubcategoria(b.getSubcategoria())))
+                b -> {
+                  var subcategoria = this.subcategoriaRepository.getSubcategoria(b.getSubcategoria());
+                  if (subcategoria == null)
+                    throw new SubcategoriaNullException("The subcategory cannot be null");
+
+                  return this.bienMapper.bienPostDtoToBien(b, subcategoria);
+                })
             .toList()
     );
 

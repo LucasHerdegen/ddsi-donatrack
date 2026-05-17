@@ -17,7 +17,6 @@ public class Persona implements Donante
   private String direccion;
   private GestorContactos contacto;
 
-  // Crespo: Esto lo agregue para poder construir a Personas donantes de forma parcial
   public Persona(String nombre, int documento)
   {
     this.nombre = nombre;

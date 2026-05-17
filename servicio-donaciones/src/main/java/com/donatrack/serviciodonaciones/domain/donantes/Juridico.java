@@ -14,7 +14,6 @@ public class Juridico implements Donante
   private String rubro;
   private GestorContactos contacto;
 
-  // Crespo: Esto lo agregue para poder construir a Personas donantes de forma parcial
   public Juridico(String razonSocial)
   {
     this.razonSocial = razonSocial;
