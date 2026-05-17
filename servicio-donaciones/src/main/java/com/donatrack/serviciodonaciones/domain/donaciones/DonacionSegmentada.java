@@ -9,6 +9,7 @@ import java.util.List;
 
 import com.donatrack.serviciodonaciones.domain.states.EnDeposito;
 import com.donatrack.serviciodonaciones.domain.states.EstadoDonacion;
+import com.donatrack.serviciodonaciones.dtos.StatePayload;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -36,7 +37,6 @@ public class DonacionSegmentada
 
   @Getter(AccessLevel.NONE)
   private EstadoDonacion estado;
-
 
   /**
    * Constructor de la clase Donacion.
@@ -95,15 +95,50 @@ public class DonacionSegmentada
     return bienes != null ? bienes.stream().mapToInt(Bien::getCantidad).sum() : 0;
   }
 
-  public void pasarSiguienteEstado()
+  public void asignar()
   {
-    this.estado.pasarSiguienteEstado(this);
+    this.estado.asignar(this);
+  }
+
+  public void marcarVencida()
+  {
+    this.estado.marcarVencida(this);
+  }
+
+  public void preparar()
+  {
+    this.estado.preparar(this);
+  }
+
+  public void despachar()
+  {
+    this.estado.despachar(this);
+  }
+
+  public void entregar()
+  {
+    this.estado.entregar(this);
+  }
+
+  public void registrarFalla(String justificacion)
+  {
+    this.estado.registrarFalla(this, justificacion);
+  }
+
+  @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "Aplicación del patrón State. La exposición de la referencia directa es necesaria para la lógica del patrón."
+  )
+  public EstadoDonacion getEstado()
+  {
+    return estado;
   }
 
   @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
       value = "EI_EXPOSE_REP2",
       justification = "Aplicación del patrón State. La asignación de la referencia directa es necesaria y controlada."
   )
+
   public void setEstado(EstadoDonacion estado)
   {
     this.estado = estado;

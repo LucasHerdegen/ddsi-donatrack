@@ -2,6 +2,8 @@ package com.donatrack.serviciodonaciones.controllers;
 
 import com.donatrack.serviciodonaciones.dtos.DonacionEntranteDto;
 import com.donatrack.serviciodonaciones.dtos.DonacionEntrantePostDto;
+import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
+import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import jakarta.validation.Valid;
 import jakarta.websocket.server.PathParam;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.util.List;
 
 @RequiredArgsConstructor
 @RestController
@@ -40,4 +43,22 @@ class DonacionController
 
     return ResponseEntity.ok(donacion);
   }
+
+  @PostMapping("/{id}/transiciones")
+  public ResponseEntity<DonacionSegmentadaDto> changeDonacionState(@PathVariable Long id, @Valid @RequestBody
+  ComandoTransicionDto comandoTransicionDto)
+  {
+    var donacion = this.donacionService.changeDonacionState(id, comandoTransicionDto);
+
+    return ResponseEntity.ok(donacion);
+  }
+
+  @GetMapping("/segmentadas")
+  public ResponseEntity<List<DonacionSegmentadaDto>> getDonacionesSegmentada()
+  {
+    var donacion = this.donacionService.getDonacionesSegmentadas();
+
+    return ResponseEntity.ok(donacion);
+  }
+
 }

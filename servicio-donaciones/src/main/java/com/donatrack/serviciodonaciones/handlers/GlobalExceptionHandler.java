@@ -2,6 +2,7 @@ package com.donatrack.serviciodonaciones.handlers;
 
 import com.donatrack.serviciodonaciones.exceptions.DonacionNullException;
 import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
+import com.donatrack.serviciodonaciones.exceptions.InvalidTransitionException;
 import com.donatrack.serviciodonaciones.exceptions.SubcategoriaNullException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -39,5 +40,11 @@ public class GlobalExceptionHandler
   public ResponseEntity<String> handleDonacionException(DonacionNullException ex)
   {
     return ResponseEntity.notFound().build();
+  }
+
+  @ExceptionHandler(InvalidTransitionException.class)
+  public ResponseEntity<String> handleTransitionException(InvalidTransitionException ex)
+  {
+    return ResponseEntity.badRequest().body(ex.getMessage());
   }
 }

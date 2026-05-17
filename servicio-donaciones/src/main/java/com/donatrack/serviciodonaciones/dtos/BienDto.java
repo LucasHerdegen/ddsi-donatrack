@@ -1,6 +1,6 @@
 package com.donatrack.serviciodonaciones.dtos;
 
-import com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria;
+import com.donatrack.serviciodonaciones.dtos.SubcategoriaDto;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -14,7 +14,7 @@ public class BienDto
   private final String foto;
   private final String magnitud;
   private final int cantidad;
-  private final Subcategoria subcategoria;
+  private final SubcategoriaDto subcategoria;
   private final boolean perecedero;
   private final boolean esNuevo;
   private final LocalDate fechaVencimiento;

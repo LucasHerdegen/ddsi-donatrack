@@ -17,11 +17,14 @@ import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
 import com.donatrack.serviciodonaciones.exceptions.SubcategoriaNullException;
 import com.donatrack.serviciodonaciones.mappers.BienMapper;
 import com.donatrack.serviciodonaciones.mappers.DonacionEntranteMapper;
+import com.donatrack.serviciodonaciones.mappers.DonacionSegmentadaMapper;
+import com.donatrack.serviciodonaciones.mappers.DonanteMapper;
 import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
 import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
 import com.donatrack.serviciodonaciones.services.implem.DonacionServiceImplem;
 
+import com.donatrack.serviciodonaciones.services.strategies.TransicionStrategy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -60,6 +63,15 @@ class DonacionServiceTest
 
   @Mock
   private DonacionEntranteMapper donacionEntranteMapper;
+
+  @Mock
+  private List<TransicionStrategy> strategies;
+
+  @Mock
+  private DonacionSegmentadaMapper donacionSegmentadaMapper;
+
+  @Mock
+  private DonanteMapper donanteMapper;
 
   @InjectMocks
   private DonacionServiceImplem donacionService;

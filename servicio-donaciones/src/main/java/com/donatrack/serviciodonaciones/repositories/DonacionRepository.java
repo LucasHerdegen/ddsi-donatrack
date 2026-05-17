@@ -14,4 +14,6 @@ public interface DonacionRepository
   DonacionEntrante createDonacion(DonacionEntrante donacionEntrante);
 
   void createDonacionSegmentada(List<DonacionSegmentada> donacionesSegmentadas);
+
+  List<DonacionSegmentada> getDonacionesSegmentadas();
 }

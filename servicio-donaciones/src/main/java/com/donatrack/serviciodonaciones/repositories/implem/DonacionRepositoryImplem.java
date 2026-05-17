@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
@@ -52,4 +53,11 @@ public class DonacionRepositoryImplem implements DonacionRepository
   {
     donacionesSegmentadas.addAll(donacionesSeg);
   }
+
+  @Override
+  public List<DonacionSegmentada> getDonacionesSegmentadas()
+  {
+    return Collections.unmodifiableList(donacionesSegmentadas);
+  }
+
 }
