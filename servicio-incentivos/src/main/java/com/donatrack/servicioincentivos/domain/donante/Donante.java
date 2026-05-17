@@ -1,6 +1,8 @@
 package com.donatrack.servicioincentivos.domain.donante;
 
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,5 +32,11 @@ public class Donante {
 
   public List<Insignia> getInsigniasObtenidas() {
     return List.copyOf(insigniasObtenidas);
+  }
+
+  public boolean donoMes(LocalDate fechaActual) {
+    YearMonth mesAnio = YearMonth.from(fechaActual).minusMonths(1);
+    return historialDonaciones.stream().
+        anyMatch(d -> YearMonth.from(d.getFecha()).equals(mesAnio));
   }
 }
