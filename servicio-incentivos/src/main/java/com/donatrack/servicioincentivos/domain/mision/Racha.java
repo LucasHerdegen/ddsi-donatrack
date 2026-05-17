@@ -10,10 +10,9 @@ public class Racha extends Mision {
   // private int objetivo;
   // private LocalDate vencimiento;
 
-  public Racha(String nombre, String descripcion, Insignia insignia,int mesesRacha  ){
-    super(nombre, descripcion, insignia);
+  public Racha(Long id, String nombre, String descripcion, Insignia insignia, int mesesRacha) {
+    super(id, nombre, descripcion, insignia);
     this.mesesRacha = mesesRacha;
-
   }
 
   public boolean estaCompletada(Donante donante){

@@ -7,8 +7,8 @@ import lombok.Getter;
 public class Completitud extends Mision{
   private int objetivoCategorias;
 
-  public Completitud(String nombre, String descripcion, Insignia insignia, int objetivoCategorias) {
-    super(nombre, descripcion, insignia);
+  public Completitud(Long id, String nombre, String descripcion, Insignia insignia, int objetivoCategorias) {
+    super(id, nombre, descripcion, insignia);
     this.objetivoCategorias = objetivoCategorias;
   }
 

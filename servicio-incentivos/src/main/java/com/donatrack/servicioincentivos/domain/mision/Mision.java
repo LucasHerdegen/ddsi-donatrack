@@ -7,6 +7,7 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public abstract class Mision {
+  private Long id;
   protected final String nombre;
   protected final String descripcion;
   private final Insignia insignia;

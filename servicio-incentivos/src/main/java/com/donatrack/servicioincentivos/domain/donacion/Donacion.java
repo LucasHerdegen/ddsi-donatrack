@@ -7,6 +7,7 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public class Donacion {
+  private Long id;
   private EntidadBeneficiaria entidadBeneficiaria;
   private Categoria categoria;
   private EstadoDonacion estado;

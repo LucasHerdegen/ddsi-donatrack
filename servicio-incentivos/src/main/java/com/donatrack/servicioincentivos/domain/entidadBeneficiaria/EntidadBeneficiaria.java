@@ -6,5 +6,6 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public class EntidadBeneficiaria {
+  private Long id;
   private String nombre;
 }

@@ -6,7 +6,9 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public class Insignia {
-  final String nombre;
-  final String descripcion;
-  final String foto;
+  private Long id;
+  private final String nombre;
+  private final String descripcion;
+  private final String foto;
+  private boolean visible;
 }

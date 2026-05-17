@@ -7,8 +7,8 @@ import lombok.Getter;
 public class DonacionesExitosas extends Mision{
   private int objetivoDonaciones;
 
-  public DonacionesExitosas(String nombre, String descripcion, Insignia insignia, int objetivoDonaciones) {
-    super(nombre, descripcion, insignia);
+  public DonacionesExitosas(Long id, String nombre, String descripcion, Insignia insignia, int objetivoDonaciones) {
+    super(id, nombre, descripcion, insignia);
     this.objetivoDonaciones = objetivoDonaciones;
   }
 
