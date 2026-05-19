@@ -1,5 +1,6 @@
 package com.donatrack.servicioincentivos.services.implem;
 
+import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
@@ -22,5 +23,16 @@ public class DonanteServiceImplem implements DonanteService {
     }
 
     donante.actualizarVisibilidadInsignias(request.visible());
+  }
+
+  @Override
+  public CategoriaDonanteResponse getCategoria(Long id) {
+    var donante = donanteRepository.getDonante(id);
+
+    if(donante == null) {
+      throw new DonanteNotFoundException(id);
+    }
+
+    return new CategoriaDonanteResponse(donante.getCategoria().getNombre());
   }
 }

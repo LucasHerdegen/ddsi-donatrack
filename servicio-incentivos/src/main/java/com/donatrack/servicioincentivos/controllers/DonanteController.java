@@ -30,9 +30,8 @@ public class DonanteController {
   }
 
   @GetMapping("/{id}/categoria")
-  public CategoriaDonanteResponse getCategoria(@PathVariable Long id) {
-    // TODO: llamar al service
-    return null;
+  public ResponseEntity<CategoriaDonanteResponse> getCategoria(@PathVariable Long id) {
+    return ResponseEntity.ok(donanteService.getCategoria(id));
   }
 
   @GetMapping("/{id}/misiones")
