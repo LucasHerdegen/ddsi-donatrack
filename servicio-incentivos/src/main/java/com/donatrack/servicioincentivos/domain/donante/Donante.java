@@ -18,12 +18,14 @@ public class Donante {
   private CategoriaDonante categoria;
   @Getter(AccessLevel.NONE)
   private List<Insignia> insigniasObtenidas;
+  private boolean insigniasVisibles;
 
   public Donante(Long id, CategoriaDonante categoria) {
     this.id = id;
     this.categoria = categoria;
     this.historialDonaciones = new ArrayList<>();
     this.insigniasObtenidas = new ArrayList<>();
+    this.insigniasVisibles = true;
   }
 
   public List<Donacion> getHistorialDonaciones() {
@@ -32,6 +34,10 @@ public class Donante {
 
   public List<Insignia> getInsigniasObtenidas() {
     return List.copyOf(insigniasObtenidas);
+  }
+
+  public void actualizarVisibilidadInsignias(boolean visible) {
+    this.insigniasVisibles = visible;
   }
 
   public boolean donoMes(LocalDate fechaActual) {

@@ -6,16 +6,22 @@ import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
 import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
 import com.donatrack.servicioincentivos.dto.MisionResponse;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
+import com.donatrack.servicioincentivos.services.DonanteService;
 
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/donantes")
 public class DonanteController {
+
+  private final DonanteService donanteService;
 
   @GetMapping("/{id}/metricas")
   public MetricasDonanteResponse getMetricas(@PathVariable Long id) {
@@ -41,11 +47,11 @@ public class DonanteController {
     return null;
   }
 
-  @PatchMapping("/{id}/insignias/{insigniaId}/visibilidad")
-  public void actualizarVisibilidadInsignia(
+  @PatchMapping("/{id}/insignias/visibilidad")
+  public ResponseEntity<String> actualizarVisibilidadInsignias(
       @PathVariable Long id,
-      @PathVariable Long insigniaId,
       @RequestBody InsigniaVisibilidadRequest request) {
-    // TODO: llamar al service
+    donanteService.actualizarVisibilidadInsignias(id, request);
+    return ResponseEntity.ok("Visibilidad de insignias actualizada a: " + request.visible());
   }
 }
