@@ -1,7 +1,9 @@
 package com.donatrack.servicioincentivos.domain.mision;
 
+import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donante.Donante;
 import lombok.Getter;
+import java.util.List;
 
 @Getter
 public class Completitud extends Mision{
@@ -13,7 +15,14 @@ public class Completitud extends Mision{
   }
 
   public boolean estaCompletada(Donante donante) {
-    //TODO
-    return true;
+    List<Donacion> historialDonaciones = donante.getHistorialDonaciones();
+
+    if (historialDonaciones.isEmpty()){
+      return false;
+    }
+
+    long cantidadDeSucat = historialDonaciones.stream().map(Donacion::getCategoria).distinct().count();
+
+    return objetivoCategorias <= cantidadDeSucat;
   }
 }

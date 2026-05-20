@@ -15,7 +15,7 @@ public class Racha extends Mision {
     this.mesesRacha = mesesRacha;
   }
 
-  public boolean estaCompletada(Donante donante){
+  public boolean estaCompletada(Donante donante) {
     return this.mesesRacha < donante.mesesEnRacha;
   }
 }

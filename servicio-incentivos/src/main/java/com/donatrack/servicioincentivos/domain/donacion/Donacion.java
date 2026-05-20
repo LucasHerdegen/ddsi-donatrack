@@ -9,8 +9,9 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class Donacion {
   private Long id;
-  private EntidadBeneficiaria entidadBeneficiaria;
+  private EntidadBeneficiaria string;
   private Categoria categoria;
   private EstadoDonacion estado;
   private LocalDate fecha;
+  private int cantidadItems;
 }
