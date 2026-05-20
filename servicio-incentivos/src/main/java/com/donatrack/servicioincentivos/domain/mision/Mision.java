@@ -1,6 +1,7 @@
 package com.donatrack.servicioincentivos.domain.mision;
 
 import com.donatrack.servicioincentivos.domain.donante.Donante;
+import com.donatrack.servicioincentivos.dto.CompletitudMision;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -13,5 +14,6 @@ public abstract class Mision {
   private final Insignia insignia;
 
   public abstract boolean estaCompletada(Donante donante);
+  public abstract CompletitudMision estadoActual(Donante donante);
 
 }

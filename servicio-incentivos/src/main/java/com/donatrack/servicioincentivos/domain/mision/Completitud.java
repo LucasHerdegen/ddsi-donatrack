@@ -2,6 +2,7 @@ package com.donatrack.servicioincentivos.domain.mision;
 
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donante.Donante;
+import com.donatrack.servicioincentivos.dto.CompletitudMision;
 import lombok.Getter;
 import java.util.List;
 
@@ -14,14 +15,25 @@ public class Completitud extends Mision{
     this.objetivoCategorias = objetivoCategorias;
   }
 
-  public boolean estaCompletada(Donante donante) {
+  public CompletitudMision estadoActual(Donante donante) {
+    return new CompletitudMision(nombre, objetivoCategorias, this.cantidadcompletada(donante));
+  }
+
+  public long cantidadcompletada(Donante donante) {
     List<Donacion> historialDonaciones = donante.getHistorialDonaciones();
 
     if (historialDonaciones.isEmpty()){
-      return false;
+      return 0;
     }
 
-    long cantidadDeSucat = historialDonaciones.stream().map(Donacion::getCategoria).distinct().count();
+    return historialDonaciones.stream().map(Donacion::getCategoria).distinct().count();
+
+  }
+
+  public boolean estaCompletada(Donante donante) {
+
+
+    long cantidadDeSucat = this.cantidadcompletada(donante);
 
     return objetivoCategorias <= cantidadDeSucat;
   }

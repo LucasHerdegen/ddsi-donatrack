@@ -1,8 +1,12 @@
 package com.donatrack.servicioincentivos.domain.mision;
 
+import static com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion.ENTREGADA;
+
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donante.Donante;
+import com.donatrack.servicioincentivos.dto.CompletitudMision;
 import lombok.Getter;
+import java.util.Comparator;
 import java.util.List;
 
 @Getter
@@ -15,14 +19,24 @@ public class HabilDonador extends Mision {
     super(id, nombre, descripcion, insignia);
     this.objetivoBienes = objetivoBienes;
   }
+  public CompletitudMision estadoActual(Donante donante) {
+    return new CompletitudMision(nombre, objetivoBienes, this.cantidadcompletada(donante));
+  }
 
-  public boolean estaCompletada(Donante donante){
+  public long cantidadcompletada(Donante donante) {
     List<Donacion> historialDonaciones = donante.getHistorialDonaciones();
 
     if (historialDonaciones.isEmpty()){
-      return false;
+      return 0;
     }
 
-    return historialDonaciones.stream().anyMatch(d -> d.getCantidadItems() > objetivoBienes);
+    return historialDonaciones.stream().mapToInt(Donacion::getCantidadItems).max().orElse(0);
+
+  }
+  public boolean estaCompletada(Donante donante){
+
+    long maxBienes = this.cantidadcompletada(donante);
+
+    return objetivoBienes < maxBienes;
   }
 }
