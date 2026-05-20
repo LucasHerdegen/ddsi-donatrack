@@ -60,4 +60,11 @@ public class DonacionRepositoryImplem implements DonacionRepository
   {
     return Collections.unmodifiableList(donacionesSegmentadas);
   }
+
+  @Override
+  public List<DonacionSegmentada> getDonacionesByEstado(String estadoDonacion)
+  {
+    return donacionesSegmentadas.stream().filter(d -> Objects.equals(d.getEstado().getNombre(), estadoDonacion))
+        .toList();
+  }
 }
