@@ -1,6 +1,6 @@
 package com.donatrack.serviciodonaciones.dtos.transiciones;
 
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -8,7 +8,7 @@ import lombok.RequiredArgsConstructor;
 @Getter
 public class ComandoTransicionDto
 {
-  @NotBlank(message = "The action is required")
+  @NotNull(message = "The action is required")
   private final ComandoTransicion accion;
   private final String justificacion;
 }

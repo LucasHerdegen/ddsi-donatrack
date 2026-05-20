@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class AsignarStrategy implements TransicionStrategy
 {
-
   @Override
   public void ejecutar(DonacionSegmentada donacion, ComandoTransicionDto comandoTransicion)
   {

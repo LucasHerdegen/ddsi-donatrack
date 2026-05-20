@@ -51,6 +51,7 @@ public class DonacionRepositoryImplem implements DonacionRepository
   @Override
   public void createDonacionSegmentada(List<DonacionSegmentada> donacionesSeg)
   {
+    donacionesSeg.forEach(d -> d.setId(globalId.getAndIncrement()));
     donacionesSegmentadas.addAll(donacionesSeg);
   }
 
@@ -59,5 +60,4 @@ public class DonacionRepositoryImplem implements DonacionRepository
   {
     return Collections.unmodifiableList(donacionesSegmentadas);
   }
-
 }

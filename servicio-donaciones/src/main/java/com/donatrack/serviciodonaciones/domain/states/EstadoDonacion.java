@@ -1,7 +1,6 @@
 package com.donatrack.serviciodonaciones.domain.states;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
-import com.donatrack.serviciodonaciones.dtos.StatePayload;
 import com.donatrack.serviciodonaciones.exceptions.InvalidTransitionException;
 import lombok.Getter;
 import lombok.Setter;

@@ -26,7 +26,10 @@ public class DonacionSegmentada
   private final LocalDate fechaIngreso;
   private final Donante donante;
   private final String descripcion;
+
+  @Setter
   private Long id;
+
   private final Subcategoria subcategoria;
 
   @Getter(AccessLevel.NONE)
