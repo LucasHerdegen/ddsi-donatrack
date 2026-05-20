@@ -28,4 +28,10 @@ public class EntidadBeneficiaria {
   public void setNecesidades(List<NecesidadMaterial> necesidades) {
     this.necesidades = necesidades != null ? new ArrayList<>(necesidades) : null;
   }
+
+  public EntidadBeneficiaria(String razonSocial, String direccion, GestorContactos contacto) {
+    this.razonSocial = razonSocial;
+    this.direccion = direccion;
+    this.contacto = contacto;
+  }
 }
