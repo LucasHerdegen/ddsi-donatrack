@@ -63,18 +63,16 @@ public class AsignacionDonacionesJob implements BatchJob {
 
         List<EntidadBeneficiaria> candidatas = asignador.asignar(donacion, entidades);
 
-        for (int i = 0; i < 10 && i < candidatas.size(); i++) {
+        SugerenciaAsignacion sugerencia = new SugerenciaAsignacion(
+            donacion,
+            LocalDateTime.now(),
+            EstadoSugerencia.PENDIENTE
+        );
 
-          SugerenciaAsignacion sugerencia = new SugerenciaAsignacion(
-              donacion,
-              candidatas.get(i),
-              i + 1,
-              LocalDateTime.now(),
-              EstadoSugerencia.PENDIENTE
-          );
+        sugerencia.setEntidadesSugeridas(candidatas);
 
-          sugerenciaRepo.save(sugerencia);
-        }
+        sugerenciaRepo.save(sugerencia);
+
         procesados++;
       }
 

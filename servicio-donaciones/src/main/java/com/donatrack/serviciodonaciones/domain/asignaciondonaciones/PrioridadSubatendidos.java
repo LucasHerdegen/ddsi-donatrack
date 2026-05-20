@@ -22,6 +22,6 @@ public class PrioridadSubatendidos implements AlgoritmoAsignacion{
             .mapToInt(NecesidadMaterial::getCantidadRecibida)
             .sum()
             )
-        ).collect(Collectors.toList());
+        ).collect(Collectors.toList()).subList(0, 10);
   }
 }

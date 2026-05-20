@@ -7,6 +7,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Setter
@@ -18,8 +20,7 @@ public class SugerenciaAsignacion {
   private DonacionSegmentada donacion;
   @Setter(AccessLevel.NONE)
   @Getter(AccessLevel.NONE)
-  private EntidadBeneficiaria entidadSugerida;
-  private int posicionRanking;
+  private List<EntidadBeneficiaria> entidadesSugeridas;
   private LocalDateTime fechaGeneracion;
   private EstadoSugerencia estado;
 
@@ -35,12 +36,8 @@ public class SugerenciaAsignacion {
         ) : null;
   }
 
-  public void setEntidadSugerida(EntidadBeneficiaria entidad) {
-    this.entidadSugerida = entidad != null ? new EntidadBeneficiaria(
-        entidad.getRazonSocial(),
-        entidad.getDireccion(),
-        entidad.getContacto()
-    ) : null;
+  public void setEntidadesSugeridas(List<EntidadBeneficiaria> entidades) {
+    this.entidadesSugeridas = entidades != null ? new ArrayList<>(entidades) : null;
   }
 
   public DonacionSegmentada getDonacion() {
@@ -53,18 +50,12 @@ public class SugerenciaAsignacion {
     ) : null;
   }
 
-  public EntidadBeneficiaria getEntidadSugerida() {
-    return this.entidadSugerida != null ? new EntidadBeneficiaria(
-        this.entidadSugerida.getRazonSocial(),
-        this.entidadSugerida.getDireccion(),
-        this.entidadSugerida.getContacto()
-    ) : null;
+  public List<EntidadBeneficiaria> getEntidadesSugeridas() {
+    return Collections.unmodifiableList(entidadesSugeridas);
   }
 
   public SugerenciaAsignacion(
       DonacionSegmentada donacion,
-      EntidadBeneficiaria entidadSugerida,
-      int posicionRanking,
       LocalDateTime fechaGeneracion,
       EstadoSugerencia estado
   ) {
@@ -77,13 +68,7 @@ public class SugerenciaAsignacion {
         donacion.getSubcategoria()
     ) : null;
 
-    this.entidadSugerida = entidadSugerida != null ? new EntidadBeneficiaria(
-        entidadSugerida.getRazonSocial(),
-        entidadSugerida.getDireccion(),
-        entidadSugerida.getContacto()
-    ) : null;
-
-    this.posicionRanking = posicionRanking;
+    this.entidadesSugeridas = new ArrayList<>();
     this.fechaGeneracion = fechaGeneracion;
     this.estado = estado;
   }
