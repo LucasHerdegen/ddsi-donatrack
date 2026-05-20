@@ -26,4 +26,23 @@ class MedioDeContacto
 Notificacion --> MedioDeContacto
 MedioDeContacto --> TipoContacto
 
+interface Notificador
+{
+    +enviar(): void
+}
+
+class EmailNotificador implements Notificador
+{
+    +enviar(Notificacion):void
+}
+
+class SmsNotificador implements Notificador
+{
+    +enviar(Notificacion):void
+}
+
+class WhatsAppNotificador implements Notificador
+{
+    +enviar(Notificacion):void
+}
 @enduml

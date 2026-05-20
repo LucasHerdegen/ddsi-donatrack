@@ -8,6 +8,7 @@ import com.donatrack.servicionotificaciones.dto.NotificacionCategoriaRequest;
 import com.donatrack.servicionotificaciones.dto.NotificacionMisionRequest;
 import com.donatrack.servicionotificaciones.service.ServicioNotificaciones;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
