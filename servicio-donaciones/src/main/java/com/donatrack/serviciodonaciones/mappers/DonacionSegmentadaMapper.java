@@ -1,8 +1,8 @@
 package com.donatrack.serviciodonaciones.mappers;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
-import com.donatrack.serviciodonaciones.dtos.CategoriaDto;
-import com.donatrack.serviciodonaciones.dtos.SubcategoriaDto;
+import com.donatrack.serviciodonaciones.dtos.categorias.CategoriaDto;
+import com.donatrack.serviciodonaciones.dtos.categorias.SubcategoriaDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

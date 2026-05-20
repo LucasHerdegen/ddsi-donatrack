@@ -1,6 +1,6 @@
-package com.donatrack.serviciodonaciones.dtos;
+package com.donatrack.serviciodonaciones.dtos.bienes;
 
-import com.donatrack.serviciodonaciones.dtos.SubcategoriaDto;
+import com.donatrack.serviciodonaciones.dtos.categorias.SubcategoriaDto;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 

@@ -1,4 +1,4 @@
-package com.donatrack.serviciodonaciones.dtos;
+package com.donatrack.serviciodonaciones.dtos.donantes;
 
 import com.donatrack.serviciodonaciones.domain.contacto.TipoContacto;
 

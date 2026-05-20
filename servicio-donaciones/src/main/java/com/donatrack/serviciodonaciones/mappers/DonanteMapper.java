@@ -4,8 +4,8 @@ import com.donatrack.serviciodonaciones.domain.contacto.MedioDeContacto;
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
 import com.donatrack.serviciodonaciones.domain.donantes.Juridico;
 import com.donatrack.serviciodonaciones.domain.donantes.Persona;
-import com.donatrack.serviciodonaciones.dtos.DonanteDto;
-import com.donatrack.serviciodonaciones.dtos.MedioDeContactoDto;
+import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
+import com.donatrack.serviciodonaciones.dtos.donantes.MedioDeContactoDto;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;

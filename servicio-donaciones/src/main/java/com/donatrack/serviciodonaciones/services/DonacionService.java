@@ -1,7 +1,7 @@
 package com.donatrack.serviciodonaciones.services;
 
-import com.donatrack.serviciodonaciones.dtos.DonacionEntranteDto;
-import com.donatrack.serviciodonaciones.dtos.DonacionEntrantePostDto;
+import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
+import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
 

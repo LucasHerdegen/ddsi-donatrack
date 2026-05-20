@@ -1,8 +1,8 @@
 package com.donatrack.serviciodonaciones.dtos.donacionSegmentada;
 
-import com.donatrack.serviciodonaciones.dtos.BienDto;
-import com.donatrack.serviciodonaciones.dtos.DonanteDto;
-import com.donatrack.serviciodonaciones.dtos.SubcategoriaDto;
+import com.donatrack.serviciodonaciones.dtos.bienes.BienDto;
+import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
+import com.donatrack.serviciodonaciones.dtos.categorias.SubcategoriaDto;
 import lombok.AccessLevel;
 import lombok.Getter;
 

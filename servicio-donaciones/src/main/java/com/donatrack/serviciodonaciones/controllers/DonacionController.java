@@ -1,12 +1,11 @@
 package com.donatrack.serviciodonaciones.controllers;
 
-import com.donatrack.serviciodonaciones.dtos.DonacionEntranteDto;
-import com.donatrack.serviciodonaciones.dtos.DonacionEntrantePostDto;
+import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
+import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import jakarta.validation.Valid;
-import jakarta.websocket.server.PathParam;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

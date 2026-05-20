@@ -2,10 +2,10 @@ package com.donatrack.serviciodonaciones.mappers;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.Bien;
 import com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria;
-import com.donatrack.serviciodonaciones.dtos.BienDto;
-import com.donatrack.serviciodonaciones.dtos.BienPostDto;
-import com.donatrack.serviciodonaciones.dtos.CategoriaDto;
-import com.donatrack.serviciodonaciones.dtos.SubcategoriaDto;
+import com.donatrack.serviciodonaciones.dtos.bienes.BienDto;
+import com.donatrack.serviciodonaciones.dtos.bienes.BienPostDto;
+import com.donatrack.serviciodonaciones.dtos.categorias.CategoriaDto;
+import com.donatrack.serviciodonaciones.dtos.categorias.SubcategoriaDto;
 import org.springframework.stereotype.Component;
 
 @Component

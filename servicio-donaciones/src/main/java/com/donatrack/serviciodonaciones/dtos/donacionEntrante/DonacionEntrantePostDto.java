@@ -1,6 +1,6 @@
-package com.donatrack.serviciodonaciones.dtos;
+package com.donatrack.serviciodonaciones.dtos.donacionEntrante;
 
-import com.donatrack.serviciodonaciones.domain.donaciones.Bien;
+import com.donatrack.serviciodonaciones.dtos.bienes.BienPostDto;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;

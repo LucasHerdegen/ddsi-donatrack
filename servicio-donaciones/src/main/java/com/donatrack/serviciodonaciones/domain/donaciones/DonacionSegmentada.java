@@ -9,7 +9,6 @@ import java.util.List;
 
 import com.donatrack.serviciodonaciones.domain.states.EnDeposito;
 import com.donatrack.serviciodonaciones.domain.states.EstadoDonacion;
-import com.donatrack.serviciodonaciones.dtos.StatePayload;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;

@@ -1,6 +1,5 @@
-package com.donatrack.serviciodonaciones.dtos;
+package com.donatrack.serviciodonaciones.dtos.donantes;
 
-import com.donatrack.serviciodonaciones.domain.contacto.MedioDeContacto;
 import com.donatrack.serviciodonaciones.domain.donantes.TipoOrganizacion;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;

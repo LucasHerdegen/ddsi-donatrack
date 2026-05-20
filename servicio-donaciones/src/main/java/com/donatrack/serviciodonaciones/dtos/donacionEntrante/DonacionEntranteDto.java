@@ -1,4 +1,7 @@
-package com.donatrack.serviciodonaciones.dtos;
+package com.donatrack.serviciodonaciones.dtos.donacionEntrante;
+
+import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
+import com.donatrack.serviciodonaciones.dtos.bienes.BienDto;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
