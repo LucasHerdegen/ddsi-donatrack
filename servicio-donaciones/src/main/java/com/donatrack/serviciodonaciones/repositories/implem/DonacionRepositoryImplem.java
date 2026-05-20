@@ -3,6 +3,8 @@ package com.donatrack.serviciodonaciones.repositories.implem;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.donantes.Persona;
+import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
+import com.donatrack.serviciodonaciones.domain.states.EstadoDonacion;
 import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
 import org.springframework.stereotype.Repository;
 
@@ -58,6 +60,11 @@ public class DonacionRepositoryImplem implements DonacionRepository
   public List<DonacionSegmentada> getDonacionesSegmentadas()
   {
     return Collections.unmodifiableList(donacionesSegmentadas);
+  }
+
+  @Override
+  public List<DonacionSegmentada> getDonacionesByEstado(String estadoDonacion) {
+    return this.getDonacionesSegmentadas().stream().filter(donacionSegmentada -> Objects.equals(donacionSegmentada.getEstado().getNombre(), estadoDonacion)).toList();
   }
 
 }

@@ -2,6 +2,7 @@ package com.donatrack.serviciodonaciones.repositories;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
+import com.donatrack.serviciodonaciones.domain.states.EstadoDonacion;
 
 import java.util.List;
 
@@ -16,4 +17,6 @@ public interface DonacionRepository
   void createDonacionSegmentada(List<DonacionSegmentada> donacionesSegmentadas);
 
   List<DonacionSegmentada> getDonacionesSegmentadas();
+
+  List<DonacionSegmentada> getDonacionesByEstado(String estadoDonacion);
 }
