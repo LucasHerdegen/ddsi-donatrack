@@ -14,4 +14,10 @@ public class AsignacionRealizada extends EstadoDonacion
   {
     donacionSegmentada.setEstado(new ListaParaEntregar());
   }
+
+  @Override
+  public void marcarVencida(DonacionSegmentada donacionSegmentada)
+  {
+    donacionSegmentada.setEstado(new Vencida());
+  }
 }
