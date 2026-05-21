@@ -1,11 +1,13 @@
 package com.donatrack.servicionotificaciones.controllers;
 
+import com.donatrack.servicionotificaciones.Events.EventoInsigniaGanada;
 import com.donatrack.servicionotificaciones.domain.MedioDeContacto;
 import com.donatrack.servicionotificaciones.domain.Notificacion;
 import com.donatrack.servicionotificaciones.domain.TipoContacto;
 import com.donatrack.servicionotificaciones.dto.NotificacionAsignacionRequest;
 import com.donatrack.servicionotificaciones.dto.NotificacionCategoriaRequest;
 import com.donatrack.servicionotificaciones.dto.NotificacionMisionRequest;
+import com.donatrack.servicionotificaciones.service.ServiceNotificacionN8n;
 import com.donatrack.servicionotificaciones.service.ServicioNotificaciones;
 
 import org.springframework.http.ResponseEntity;
@@ -16,11 +18,14 @@ import org.springframework.web.bind.annotation.*;
 public class NotificacionController {
 
     private final ServicioNotificaciones servicioNotificaciones;
+    private final ServiceNotificacionN8n serviceNotificacionN8n;
 
     public NotificacionController(
-            ServicioNotificaciones servicioNotificaciones
+            ServicioNotificaciones servicioNotificaciones,
+            ServiceNotificacionN8n serviceNotificacionN8n
     ) {
         this.servicioNotificaciones = servicioNotificaciones;
+        this.serviceNotificacionN8n=serviceNotificacionN8n;
     }
 
     @PostMapping("/asignacion")
@@ -102,6 +107,15 @@ public class NotificacionController {
         servicioNotificaciones.notificar(notificacion);
 
         return "Notificación de categoría enviada";
+    }
+
+    @PostMapping("/insignia")
+    public ResponseEntity<Void> notificarInsignia(
+            @RequestBody EventoInsigniaGanada evento
+    ) {
+        System.out.println("Insignia recibida");
+        serviceNotificacionN8n.enviar(evento);
+        return ResponseEntity.ok().build();
     }
 
 }
