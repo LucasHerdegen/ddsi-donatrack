@@ -11,12 +11,12 @@ import lombok.AccessLevel;
 
 @Getter
 public class Donante {
-  private Long id;
-  private String nombre;
+  private final Long id;
+  private final String nombre;
   public int mesesEnRacha;
   private int misionesCompletadas;
   @Getter(AccessLevel.NONE)
-  private List<Donacion> historialDonaciones;
+  private final List<Donacion> historialDonaciones;
   private CategoriaDonante categoria;
   @Getter(AccessLevel.NONE)
   private List<Insignia> insigniasObtenidas;
