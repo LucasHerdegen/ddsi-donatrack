@@ -12,7 +12,9 @@ import lombok.AccessLevel;
 @Getter
 public class Donante {
   private Long id;
+  private String nombre;
   public int mesesEnRacha;
+  private int misionesCompletadas;
   @Getter(AccessLevel.NONE)
   private List<Donacion> historialDonaciones;
   private CategoriaDonante categoria;
@@ -20,12 +22,18 @@ public class Donante {
   private List<Insignia> insigniasObtenidas;
   private boolean insigniasVisibles;
 
-  public Donante(Long id, CategoriaDonante categoria) {
+  public Donante(Long id, String nombre, CategoriaDonante categoria) {
     this.id = id;
+    this.nombre = nombre;
     this.categoria = categoria;
     this.historialDonaciones = new ArrayList<>();
     this.insigniasObtenidas = new ArrayList<>();
     this.insigniasVisibles = true;
+    this.misionesCompletadas = 0;
+  }
+
+  public void completarMision() {
+    this.misionesCompletadas++;
   }
 
   public List<Donacion> getHistorialDonaciones() {
