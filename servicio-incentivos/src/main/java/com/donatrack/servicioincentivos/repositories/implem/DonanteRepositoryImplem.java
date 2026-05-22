@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Objects;
 import org.springframework.stereotype.Repository;
 
+
 @Repository
 public class DonanteRepositoryImplem implements DonanteRepository {
 
@@ -15,8 +16,11 @@ public class DonanteRepositoryImplem implements DonanteRepository {
 
   private static final List<Donante> donantes = new ArrayList<>(
       List.of(
-          new Donante(idGlobal++, new Colaborador("Colaborador", List.of())),
-          new Donante(idGlobal++, new Colaborador("Colaborador", List.of()))
+          new Donante(idGlobal++, "Lautaro Narizzano", new Colaborador("Colaborador", List.of())),
+          new Donante(idGlobal++, "Francisco Garcia", new Colaborador("Transformador", List.of())),
+          new Donante(idGlobal++, "jefrey", new Colaborador("Transformador", List.of())),
+          new Donante(idGlobal++, "carlos", new Colaborador("Transformador", List.of())),
+          new Donante(idGlobal++, "adolfo", new Colaborador("Transformador", List.of()))
       )
   );
 
@@ -26,5 +30,10 @@ public class DonanteRepositoryImplem implements DonanteRepository {
         .filter(d -> Objects.equals(d.getId(), id))
         .findFirst()
         .orElse(null);
+  }
+
+  @Override
+  public List<Donante> getAllDonantes() {
+    return List.copyOf(donantes);
   }
 }

@@ -1,6 +1,7 @@
 package com.donatrack.servicioincentivos.controllers;
 
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
+import com.donatrack.servicioincentivos.dto.DonanteParaRankingResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
 import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
@@ -22,6 +23,11 @@ import com.donatrack.servicioincentivos.services.DonanteService;
 public class DonanteController {
 
   private final DonanteService donanteService;
+
+  @GetMapping
+  public List<DonanteParaRankingResponse> getDonantes() {
+    return donanteService.getDonantesParaRanking();
+  }
 
   @GetMapping("/{id}/metricas")
   public MetricasDonanteResponse getMetricas(@PathVariable Long id) {

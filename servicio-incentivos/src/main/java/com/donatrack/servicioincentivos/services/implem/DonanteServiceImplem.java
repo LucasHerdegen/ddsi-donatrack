@@ -1,10 +1,12 @@
 package com.donatrack.servicioincentivos.services.implem;
 
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
+import com.donatrack.servicioincentivos.dto.DonanteParaRankingResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.services.DonanteService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +25,13 @@ public class DonanteServiceImplem implements DonanteService {
     }
 
     donante.actualizarVisibilidadInsignias(request.visible());
+  }
+
+  @Override
+  public List<DonanteParaRankingResponse> getDonantesParaRanking() {
+    return donanteRepository.getAllDonantes().stream()
+        .map(d -> new DonanteParaRankingResponse(d.getId(), d.getNombre(), d.getMisionesCompletadas()))
+        .toList();
   }
 
   @Override
