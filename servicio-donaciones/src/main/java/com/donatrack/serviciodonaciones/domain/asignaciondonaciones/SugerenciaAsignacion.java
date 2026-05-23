@@ -2,7 +2,9 @@ package com.donatrack.serviciodonaciones.domain.asignaciondonaciones;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 

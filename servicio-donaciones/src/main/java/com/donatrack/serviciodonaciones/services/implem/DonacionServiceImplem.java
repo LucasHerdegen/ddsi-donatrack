@@ -16,7 +16,9 @@ import com.donatrack.serviciodonaciones.mappers.DonacionSegmentadaMapper;
 import com.donatrack.serviciodonaciones.mappers.DonanteMapper;
 import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
+import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
+import com.donatrack.serviciodonaciones.repositories.implem.EntidadBeneficiariaRepositoryImplem;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.donatrack.serviciodonaciones.services.strategies.TransicionStrategy;
 import org.springframework.stereotype.Service;
@@ -37,16 +39,18 @@ public class DonacionServiceImplem implements DonacionService
   private final Map<ComandoTransicion, TransicionStrategy> transicionStrategyMap;
   private final DonacionSegmentadaMapper donacionSegmentadaMapper;
   private final DonanteMapper donanteMapper;
+  private final EntidadBeneficiariaRepository entidadBeneficiariaRepository;
 
   public DonacionServiceImplem(DonacionRepository donacionRepository, DonanteRepository donanteRepository,
                                SubcategoriaRepository subcategoriaRepository, FactoryDonacion factoryDonacion,
                                BienMapper bienMapper, DonacionEntranteMapper donacionEntranteMapper,
                                List<TransicionStrategy> strategies, DonacionSegmentadaMapper donacionSegmentadaMapper,
-                               DonanteMapper donanteMapper)
+                               DonanteMapper donanteMapper, EntidadBeneficiariaRepository entidadBeneficiariaRepository)
   {
     this.donacionRepository = donacionRepository;
     this.donanteRepository = donanteRepository;
     this.subcategoriaRepository = subcategoriaRepository;
+    this.entidadBeneficiariaRepository = entidadBeneficiariaRepository;
     this.factoryDonacion = factoryDonacion;
     this.bienMapper = bienMapper;
     this.donacionEntranteMapper = donacionEntranteMapper;
@@ -136,4 +140,15 @@ public class DonacionServiceImplem implements DonacionService
     return donacionesSegmentadas.stream()
         .map(this.donacionSegmentadaMapper::donacionSegmentadaToDonacionSegmentadaDto).toList();
   }
+
+  @Override
+  public DonacionSegmentadaDto confirmarAsignacion(Long id, Long entidadId)
+  {
+    var donacion = this.donacionRepository.confirmarAsignacion(id);
+
+    this.entidadBeneficiariaRepository.confirmarAsignacion(id, donacion);
+
+    return this.donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(donacion);
+  }
+
 }

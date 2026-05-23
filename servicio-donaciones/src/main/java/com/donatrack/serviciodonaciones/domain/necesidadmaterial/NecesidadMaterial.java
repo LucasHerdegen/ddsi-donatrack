@@ -10,6 +10,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 public class NecesidadMaterial {
+  private Long id;
   private String descripcion;
   private Subcategoria subcategoria;
   private int cantidadSolicitada;

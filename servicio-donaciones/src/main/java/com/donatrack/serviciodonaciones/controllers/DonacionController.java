@@ -60,4 +60,11 @@ class DonacionController
     return ResponseEntity.ok(donacion);
   }
 
+  @PostMapping("{id}/confirmar/asignacion/{entidadId}")
+  public ResponseEntity<DonacionSegmentadaDto> confirmarAsignacion(@PathVariable Long id, @PathVariable Long entidadId)
+  {
+    var donacion = this.donacionService.confirmarAsignacion(id, entidadId);
+
+    return ResponseEntity.ok(donacion);
+  }
 }
