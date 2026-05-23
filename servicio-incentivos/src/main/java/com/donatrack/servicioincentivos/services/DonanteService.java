@@ -1,8 +1,10 @@
 package com.donatrack.servicioincentivos.services;
 
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
+import com.donatrack.servicioincentivos.dto.DonacionResponse;
 import com.donatrack.servicioincentivos.dto.DonanteParaRankingResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
+import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
 import java.util.List;
 
 public interface DonanteService {
@@ -11,4 +13,8 @@ public interface DonanteService {
   CategoriaDonanteResponse getCategoria(Long id);
 
   List<DonanteParaRankingResponse> getDonantesParaRanking();
+
+  MetricasDonanteResponse getMetricas(Long id);
+
+  List<DonacionResponse> getHistorial(Long id);
 }

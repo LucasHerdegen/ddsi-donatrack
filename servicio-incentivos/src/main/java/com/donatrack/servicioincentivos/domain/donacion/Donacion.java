@@ -1,6 +1,5 @@
 package com.donatrack.servicioincentivos.domain.donacion;
 
-import com.donatrack.servicioincentivos.domain.entidadBeneficiaria.EntidadBeneficiaria;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import java.time.LocalDate;
@@ -9,7 +8,7 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class Donacion {
   private Long id;
-  private EntidadBeneficiaria string;
+  private String entidadBeneficiaria;
   private Categoria categoria;
   private EstadoDonacion estado;
   private LocalDate fecha;

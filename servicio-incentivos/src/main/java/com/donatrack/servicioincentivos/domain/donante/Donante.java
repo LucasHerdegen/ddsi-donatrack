@@ -48,6 +48,10 @@ public class Donante {
     this.insigniasVisibles = visible;
   }
 
+  public void agregarDonacion(Donacion donacion) {
+    this.historialDonaciones.add(donacion);
+  }
+
   public boolean donoMes(LocalDate fechaActual) {
     YearMonth mesAnio = YearMonth.from(fechaActual).minusMonths(1);
     return historialDonaciones.stream().

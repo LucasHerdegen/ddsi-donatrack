@@ -1,12 +1,19 @@
 package com.donatrack.servicioincentivos.services.implem;
 
+import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
+import com.donatrack.servicioincentivos.dto.DonacionResponse;
 import com.donatrack.servicioincentivos.dto.DonanteParaRankingResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
+import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.services.DonanteService;
+import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -38,10 +45,59 @@ public class DonanteServiceImplem implements DonanteService {
   public CategoriaDonanteResponse getCategoria(Long id) {
     var donante = donanteRepository.getDonante(id);
 
-    if(donante == null) {
+    if (donante == null) {
       throw new DonanteNotFoundException(id);
     }
 
     return new CategoriaDonanteResponse(donante.getCategoria().getNombre());
+  }
+
+  @Override
+  public MetricasDonanteResponse getMetricas(Long id) {
+    var donante = donanteRepository.getDonante(id);
+
+    if (donante == null) {
+      throw new DonanteNotFoundException(id);
+    }
+
+    List<Donacion> historial = donante.getHistorialDonaciones();
+
+    long totalOrganizaciones = historial.stream()
+        .map(Donacion::getEntidadBeneficiaria)
+        .distinct()
+        .count();
+
+    int posicion = (int) donanteRepository.getAllDonantes().stream()
+        .filter(d -> d.getMisionesCompletadas() > donante.getMisionesCompletadas())
+        .count() + 1;
+
+    Map<String, Long> donacionesPorPeriodo = historial.stream()
+        .collect(Collectors.groupingBy(
+            d -> YearMonth.from(d.getFecha()).toString(),
+            TreeMap::new,
+            Collectors.counting()
+        ));
+
+    return new MetricasDonanteResponse(historial.size(), totalOrganizaciones, posicion, donacionesPorPeriodo);
+  }
+
+  @Override
+  public List<DonacionResponse> getHistorial(Long id) {
+    var donante = donanteRepository.getDonante(id);
+
+    if (donante == null) {
+      throw new DonanteNotFoundException(id);
+    }
+
+    return donante.getHistorialDonaciones().stream()
+        .map(d -> new DonacionResponse(
+            d.getId(),
+            d.getEntidadBeneficiaria(),
+            d.getCategoria().getNombre(),
+            d.getEstado().name(),
+            d.getFecha(),
+            d.getCantidadItems()
+        ))
+        .toList();
   }
 }

@@ -1,6 +1,7 @@
 package com.donatrack.servicioincentivos.controllers;
 
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
+import com.donatrack.servicioincentivos.dto.DonacionResponse;
 import com.donatrack.servicioincentivos.dto.DonanteParaRankingResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
@@ -8,12 +9,12 @@ import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
 import com.donatrack.servicioincentivos.dto.MisionResponse;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 import com.donatrack.servicioincentivos.services.DonanteService;
 
@@ -30,9 +31,13 @@ public class DonanteController {
   }
 
   @GetMapping("/{id}/metricas")
-  public MetricasDonanteResponse getMetricas(@PathVariable Long id) {
-    // TODO: llamar al service
-    return null;
+  public ResponseEntity<MetricasDonanteResponse> getMetricas(@PathVariable Long id) {
+    return ResponseEntity.ok(donanteService.getMetricas(id));
+  }
+
+  @GetMapping("/{id}/historial")
+  public ResponseEntity<List<DonacionResponse>> getHistorial(@PathVariable Long id) {
+    return ResponseEntity.ok(donanteService.getHistorial(id));
   }
 
   @GetMapping("/{id}/categoria")
@@ -42,13 +47,13 @@ public class DonanteController {
 
   @GetMapping("/{id}/misiones")
   public List<MisionResponse> getMisiones(@PathVariable Long id) {
-    // TODO: llamar al service
+    // TODO: HU 3.3
     return null;
   }
 
   @GetMapping("/{id}/insignias")
   public List<InsigniaResponse> getInsignias(@PathVariable Long id) {
-    // TODO: llamar al service
+    // TODO: HU 3.6
     return null;
   }
 
