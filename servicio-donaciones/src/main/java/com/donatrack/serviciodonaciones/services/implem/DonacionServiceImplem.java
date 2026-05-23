@@ -1,6 +1,5 @@
 package com.donatrack.serviciodonaciones.services.implem;
 
-import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.donaciones.FactoryDonacion;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
@@ -17,9 +16,12 @@ import com.donatrack.serviciodonaciones.mappers.DonacionSegmentadaMapper;
 import com.donatrack.serviciodonaciones.mappers.DonanteMapper;
 import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
+import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
+import com.donatrack.serviciodonaciones.repositories.implem.EntidadBeneficiariaRepositoryImplem;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.donatrack.serviciodonaciones.services.strategies.TransicionStrategy;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -38,16 +40,19 @@ public class DonacionServiceImplem implements DonacionService
   private final Map<ComandoTransicion, TransicionStrategy> transicionStrategyMap;
   private final DonacionSegmentadaMapper donacionSegmentadaMapper;
   private final DonanteMapper donanteMapper;
+  private final EntidadBeneficiariaRepository entidadBeneficiariaRepository;
 
+  @SuppressFBWarnings("EI_EXPOSE_REP2")
   public DonacionServiceImplem(DonacionRepository donacionRepository, DonanteRepository donanteRepository,
                                SubcategoriaRepository subcategoriaRepository, FactoryDonacion factoryDonacion,
                                BienMapper bienMapper, DonacionEntranteMapper donacionEntranteMapper,
                                List<TransicionStrategy> strategies, DonacionSegmentadaMapper donacionSegmentadaMapper,
-                               DonanteMapper donanteMapper)
+                               DonanteMapper donanteMapper, EntidadBeneficiariaRepository entidadBeneficiariaRepository)
   {
     this.donacionRepository = donacionRepository;
     this.donanteRepository = donanteRepository;
     this.subcategoriaRepository = subcategoriaRepository;
+    this.entidadBeneficiariaRepository = entidadBeneficiariaRepository;
     this.factoryDonacion = factoryDonacion;
     this.bienMapper = bienMapper;
     this.donacionEntranteMapper = donacionEntranteMapper;
@@ -79,15 +84,11 @@ public class DonacionServiceImplem implements DonacionService
             .toList()
     );
 
-    var donacionesSegmentadas = this.factoryDonacion.crearDonacionesSegmentadas(
-        donacionEntrante.getBienes(), donacionEntrante.getDonante(), donacionEntrante.getDescripcion()
-    );
-
-    var segmentadasIds = donacionesSegmentadas.stream().map(DonacionSegmentada::getId).toList();
-
-    donacionEntrante.addSegmentadasIds(segmentadasIds);
-
     var nuevaDonacion = donacionRepository.createDonacion(donacionEntrante);
+
+    var donacionesSegmentadas = this.factoryDonacion.crearDonacionesSegmentadas(
+        nuevaDonacion.getBienes(), nuevaDonacion.getDonante(), nuevaDonacion.getDescripcion()
+    );
 
     donacionRepository.createDonacionSegmentada(donacionesSegmentadas);
 
@@ -140,6 +141,16 @@ public class DonacionServiceImplem implements DonacionService
 
     return donacionesSegmentadas.stream()
         .map(this.donacionSegmentadaMapper::donacionSegmentadaToDonacionSegmentadaDto).toList();
+  }
+
+  @Override
+  public DonacionSegmentadaDto confirmarAsignacion(Long id, Long entidadId)
+  {
+    var donacion = this.donacionRepository.confirmarAsignacion(id);
+
+    this.entidadBeneficiariaRepository.confirmarAsignacion(id, donacion);
+
+    return this.donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(donacion);
   }
 
   @Override

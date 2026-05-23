@@ -16,12 +16,14 @@ public class DonacionEntrante
   private final LocalDate fechaIngreso;
   private final Donante donante;
   private final String descripcion;
+
   @Getter(AccessLevel.NONE)
   private final List<Bien> bienes;
 
   @Setter
   private Long id;
 
+  @Getter(AccessLevel.NONE)
   private final List<Long> segmentadasIds;
 
   public DonacionEntrante(Donante donante, String descripcion, List<Bien> bienes, Long id)
@@ -46,6 +48,11 @@ public class DonacionEntrante
   public List<Bien> getBienes()
   {
     return bienes != null ? Collections.unmodifiableList(bienes) : null;
+  }
+
+  public List<Long> getSegmentadasIds()
+  {
+    return segmentadasIds != null ? Collections.unmodifiableList(segmentadasIds) : null;
   }
 
   public void addSegmentadasIds(List<Long> ids)

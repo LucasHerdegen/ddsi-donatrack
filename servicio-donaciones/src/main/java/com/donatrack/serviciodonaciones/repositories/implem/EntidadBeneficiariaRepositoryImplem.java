@@ -1,6 +1,7 @@
 package com.donatrack.serviciodonaciones.repositories.implem;
 
 import com.donatrack.serviciodonaciones.domain.contacto.GestorContactos;
+import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import org.springframework.stereotype.Repository;
@@ -24,5 +25,17 @@ public class EntidadBeneficiariaRepositoryImplem implements EntidadBeneficiariaR
   @Override
   public List<EntidadBeneficiaria> getAllEntidades() {
     return Collections.unmodifiableList(entidades);
+  }
+
+  @Override
+  public EntidadBeneficiaria getEntidad(Long id)
+  {
+    return entidades.get(Math.toIntExact(id));
+  }
+
+  @Override
+  public void confirmarAsignacion(Long id, DonacionSegmentada donacion)
+  {
+    this.getEntidad(id).getNecesidades().getFirst().asignarDonacion(donacion);
   }
 }

@@ -8,6 +8,7 @@ import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBenefi
 import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.repositories.SugerenciaRepository;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -23,6 +24,7 @@ public class AsignacionDonacionesJob implements BatchJob {
   private final SugerenciaRepository sugerenciaRepo;
   private final AtomicBoolean ejecutando = new AtomicBoolean(false);
 
+  @SuppressFBWarnings("EI_EXPOSE_REP2")
   public AsignacionDonacionesJob(
       AsignadorDonaciones asignador,
       DonacionRepository donacionRepository,
