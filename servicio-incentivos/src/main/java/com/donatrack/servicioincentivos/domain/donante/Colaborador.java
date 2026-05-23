@@ -11,6 +11,7 @@ public class Colaborador extends CategoriaDonante{
   }
   @Override
   public void pasarSiguienteCategoria(Donante donante) {
-    //TODO
+    donante.cambiarCategoria(new Sostenedor("Sostenedor",new ArrayList<>() ));
+    //TODO saber de dondede saco la categoria
   }
 }

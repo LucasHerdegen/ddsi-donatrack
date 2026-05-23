@@ -12,8 +12,7 @@ public class RachaScheduler {
   @Scheduled(cron = "0 0 0 1 * *")
   public void actualizarRacha(){
     List<Donante> donantes = List.of(); // TODO: obtener de servicio-donaciones;
-    LocalDate fechaActual =  LocalDate.now();
-    donantes.forEach(donante -> this.sigueEnRacha(donante, fechaActual));
+    donantes.forEach(donante -> this.sigueEnRacha(donante, LocalDate.now()));
   }
 
   public void sigueEnRacha(Donante donante, LocalDate fechaActual) {

@@ -17,7 +17,7 @@ public class HabilDonador extends Mision {
   private int maximoDonado = 0;
 
   public HabilDonador(Long id, String nombre, String descripcion, Insignia insignia, int objetivoBienes) {
-    super(id, nombre, descripcion, insignia);
+    super(id, nombre, descripcion, insignia, null);
     this.objetivoBienes = objetivoBienes;
   }
   public CompletitudMision estadoActual(Donante donante) {

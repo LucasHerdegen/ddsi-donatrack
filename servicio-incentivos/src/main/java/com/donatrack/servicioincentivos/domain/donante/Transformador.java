@@ -1,6 +1,7 @@
 package com.donatrack.servicioincentivos.domain.donante;
 
 import com.donatrack.servicioincentivos.domain.mision.Mision;
+import java.util.ArrayList;
 import java.util.List;
 
 public class Transformador extends CategoriaDonante{
@@ -10,6 +11,6 @@ public class Transformador extends CategoriaDonante{
 
   @Override
   public void pasarSiguienteCategoria(Donante donante) {
-    //TODO
+    //no hace nada
   }
 }

@@ -6,6 +6,7 @@ import java.time.YearMonth;
 import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import java.util.ArrayList;
 import java.util.List;
+import com.donatrack.servicioincentivos.domain.mision.Mision;
 import lombok.Getter;
 import lombok.AccessLevel;
 import lombok.Setter;
@@ -16,7 +17,8 @@ public class Donante {
   private final String nombre;
   @Setter
   private int mesesEnRacha;
-  private int misionesCompletadas;
+  @Getter(AccessLevel.NONE)
+  private final List<Mision> misionesCompletadas;
   @Getter(AccessLevel.NONE)
   private final List<Donacion> historialDonaciones;
   private CategoriaDonante categoria;
@@ -32,7 +34,11 @@ public class Donante {
     this.historialDonaciones = new ArrayList<>();
     this.insigniasObtenidas = new ArrayList<>();
     this.insigniasVisibles = true;
-    this.misionesCompletadas = 0;
+    this.misionesCompletadas = new ArrayList<>();
+  }
+
+  public void cambiarCategoria(CategoriaDonante nuevaCategoria) {
+    this.categoria = nuevaCategoria;
   }
 
   public void nuevaDonacion(Donacion donacion) {
@@ -47,8 +53,12 @@ public class Donante {
     this.categoria.nuevaDonacion(this, donacion);
   }
 
-  public void completarMision() {
-    this.misionesCompletadas++;
+  public void completarMision(Mision mision) {
+    mision.setFechaFinalizacion(LocalDate.now());
+    this.misionesCompletadas.add(mision);
+  }
+  public int cantidadMisionesCompletadas(){
+    return this.misionesCompletadas.size();
   }
 
   public List<Donacion> getHistorialDonaciones() {
@@ -57,6 +67,9 @@ public class Donante {
 
   public List<Insignia> getInsigniasObtenidas() {
     return List.copyOf(insigniasObtenidas);
+  }
+  public void agregarInsignia(Insignia insignia) {
+    this.insigniasObtenidas.add(insignia);
   }
 
   public void actualizarVisibilidadInsignias(boolean visible) {

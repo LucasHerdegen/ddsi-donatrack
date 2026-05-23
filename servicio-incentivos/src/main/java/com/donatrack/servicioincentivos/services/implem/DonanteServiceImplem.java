@@ -37,7 +37,7 @@ public class DonanteServiceImplem implements DonanteService {
   @Override
   public List<DonanteParaRankingResponse> getDonantesParaRanking() {
     return donanteRepository.getAllDonantes().stream()
-        .map(d -> new DonanteParaRankingResponse(d.getId(), d.getNombre(), d.getMisionesCompletadas()))
+        .map(d -> new DonanteParaRankingResponse(d.getId(), d.getNombre(), d.cantidadMisionesCompletadas()))
         .toList();
   }
 
@@ -68,7 +68,7 @@ public class DonanteServiceImplem implements DonanteService {
         .count();
 
     int posicion = (int) donanteRepository.getAllDonantes().stream()
-        .filter(d -> d.getMisionesCompletadas() > donante.getMisionesCompletadas())
+        .filter(d -> d.cantidadMisionesCompletadas() > donante.cantidadMisionesCompletadas())
         .count() + 1;
 
     Map<String, Long> donacionesPorPeriodo = historial.stream()

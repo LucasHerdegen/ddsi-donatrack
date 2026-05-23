@@ -13,7 +13,7 @@ public class Racha extends Mision {
   private int mesesRacha;
 
   public Racha(Long id, String nombre, String descripcion, Insignia insignia, int mesesRacha) {
-    super(id, nombre, descripcion, insignia);
+    super(id, nombre, descripcion, insignia, null);
     this.mesesRacha = mesesRacha;
 
   }
@@ -21,10 +21,6 @@ public class Racha extends Mision {
     return new CompletitudMision(nombre, mesesRacha, donante.getMesesEnRacha() );
   }
   public boolean estaCompletada(Donante donante, Donacion donacion ) {
-
       return this.mesesRacha < donante.getMesesEnRacha();
-
-
-
   }
 }
