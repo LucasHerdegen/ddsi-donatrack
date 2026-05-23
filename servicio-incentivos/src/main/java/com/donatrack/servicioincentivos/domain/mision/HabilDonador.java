@@ -26,6 +26,6 @@ public class HabilDonador extends Mision {
 
   public boolean estaCompletada(Donante donante, Donacion donacion){
     maximoDonado= Math.max(maximoDonado, donacion.getCantidadItems());
-    return objetivoBienes < maximoDonado;
+    return objetivoBienes <= maximoDonado;
   }
 }
