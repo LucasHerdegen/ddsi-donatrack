@@ -23,7 +23,9 @@ public class DonacionesExitosas extends Mision{
   }
 
   public boolean estaCompletada(Donante donante, Donacion donacion){
+    if(donacion.getEstado() == ENTREGADA) {
     cantidadDonacionesExitosas++;
+    }
     return objetivoDonaciones <= cantidadDonacionesExitosas ;
   }
 }
