@@ -4,11 +4,15 @@ import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donante.Donante;
 import com.donatrack.servicioincentivos.dto.CompletitudMision;
 import lombok.Getter;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Getter
 public class Completitud extends Mision{
   private int objetivoCategorias;
+  @Getter(lombok.AccessLevel.NONE)
+  private Set<String> cantidadDeCat = new HashSet<>();
 
   public Completitud(Long id, String nombre, String descripcion, Insignia insignia, int objetivoCategorias) {
     super(id, nombre, descripcion, insignia);
@@ -16,25 +20,13 @@ public class Completitud extends Mision{
   }
 
   public CompletitudMision estadoActual(Donante donante) {
-    return new CompletitudMision(nombre, objetivoCategorias, this.cantidadcompletada(donante));
+    return new CompletitudMision(nombre, objetivoCategorias, cantidadDeCat.size());
   }
 
-  public long cantidadcompletada(Donante donante) {
-    List<Donacion> historialDonaciones = donante.getHistorialDonaciones();
+  public boolean estaCompletada(Donante donante, Donacion donacion) {
 
-    if (historialDonaciones.isEmpty()){
-      return 0;
-    }
+    cantidadDeCat.add(donacion.getCategoria().getNombre());
 
-    return historialDonaciones.stream().map(Donacion::getCategoria).distinct().count();
-
-  }
-
-  public boolean estaCompletada(Donante donante) {
-
-
-    long cantidadDeSucat = this.cantidadcompletada(donante);
-
-    return objetivoCategorias <= cantidadDeSucat;
+    return objetivoCategorias <= cantidadDeCat.size();
   }
 }

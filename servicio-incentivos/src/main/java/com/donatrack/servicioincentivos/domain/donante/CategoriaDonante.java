@@ -1,6 +1,7 @@
 package com.donatrack.servicioincentivos.domain.donante;
 
 
+import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -15,11 +16,20 @@ public abstract class CategoriaDonante {
     this.nombre = nombre;
     this.misiones = List.copyOf(misiones);
   }
+  public void nuevaDonacion(Donante donante, Donacion donacion ){
+    misiones.getFirst().estaCompletada(donante, donacion);
+  }
 
+  public String getNombreMisionActual(){
+    return misiones.getFirst().getNombre();
+  }
 
   public abstract void pasarSiguienteCategoria(Donante donante);
 
   public void asignarInsignia(Donante donante) {
+    donante.setMesesEnRacha(0) ;
     //TODO
+
+
   }
 }

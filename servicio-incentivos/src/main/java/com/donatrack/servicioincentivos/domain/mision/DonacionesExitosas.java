@@ -11,6 +11,7 @@ import java.util.List;
 @Getter
 public class DonacionesExitosas extends Mision{
   private int objetivoDonaciones;
+  private int cantidadDonacionesExitosas;
 
   public DonacionesExitosas(Long id, String nombre, String descripcion, Insignia insignia, int objetivoDonaciones) {
     super(id, nombre, descripcion, insignia);
@@ -18,21 +19,11 @@ public class DonacionesExitosas extends Mision{
   }
   @Override
   public CompletitudMision estadoActual(Donante donante) {
-    return new CompletitudMision(nombre, objetivoDonaciones, this.cantidadcompletada(donante));
+    return new CompletitudMision(nombre, objetivoDonaciones, cantidadDonacionesExitosas);
   }
-  public long cantidadcompletada(Donante donante) {
-    List<Donacion> historialDonaciones = donante.getHistorialDonaciones();
 
-    if (historialDonaciones.isEmpty()){
-      return 0;
-    }
-
-    return historialDonaciones.stream().filter(D ->D.getEstado() == ENTREGADA).count();
-
-  }
-  public boolean estaCompletada(Donante donante){
-
-    long donacionesEcitosas = this.cantidadcompletada(donante);
-    return objetivoDonaciones <= donacionesEcitosas ;
+  public boolean estaCompletada(Donante donante, Donacion donacion){
+    cantidadDonacionesExitosas++;
+    return objetivoDonaciones <= cantidadDonacionesExitosas ;
   }
 }

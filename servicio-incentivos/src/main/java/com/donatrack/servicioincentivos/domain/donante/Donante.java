@@ -8,12 +8,14 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
 import lombok.AccessLevel;
+import lombok.Setter;
 
 @Getter
 public class Donante {
   private final Long id;
   private final String nombre;
-  public int mesesEnRacha;
+  @Setter
+  private int mesesEnRacha;
   private int misionesCompletadas;
   @Getter(AccessLevel.NONE)
   private final List<Donacion> historialDonaciones;
@@ -21,6 +23,7 @@ public class Donante {
   @Getter(AccessLevel.NONE)
   private List<Insignia> insigniasObtenidas;
   private boolean insigniasVisibles;
+
 
   public Donante(Long id, String nombre, CategoriaDonante categoria) {
     this.id = id;
@@ -30,6 +33,18 @@ public class Donante {
     this.insigniasObtenidas = new ArrayList<>();
     this.insigniasVisibles = true;
     this.misionesCompletadas = 0;
+  }
+
+  public void nuevaDonacion(Donacion donacion) {
+
+    if (!this.donoMes(LocalDate.now()) || this.getMesesEnRacha() == 0){
+        this.mesesEnRacha++;
+        // si no done este mes(significa que es la primer donacion),  o  tengo la racha 0(porque una mision la dejo asi la sumo)
+        // en cambio si ya done este mes sigue de largo ya que no es la primera donacion
+    }
+
+    this.historialDonaciones.add(donacion);
+    this.categoria.nuevaDonacion(this, donacion);
   }
 
   public void completarMision() {
@@ -54,7 +69,7 @@ public class Donante {
 
   public boolean donoMes(LocalDate fechaActual) {
     YearMonth mesAnio = YearMonth.from(fechaActual).minusMonths(1);
-    return historialDonaciones.stream().
-        anyMatch(d -> YearMonth.from(d.getFecha()).equals(mesAnio));
+    return YearMonth.from(historialDonaciones.getFirst().getFecha()).equals(mesAnio);
+
   }
 }

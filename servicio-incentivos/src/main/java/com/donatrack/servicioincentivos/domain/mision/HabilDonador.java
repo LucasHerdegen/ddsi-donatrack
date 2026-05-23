@@ -14,29 +14,18 @@ import java.util.List;
 public class HabilDonador extends Mision {
 
   private int objetivoBienes;
+  private int maximoDonado = 0;
 
   public HabilDonador(Long id, String nombre, String descripcion, Insignia insignia, int objetivoBienes) {
     super(id, nombre, descripcion, insignia);
     this.objetivoBienes = objetivoBienes;
   }
   public CompletitudMision estadoActual(Donante donante) {
-    return new CompletitudMision(nombre, objetivoBienes, this.cantidadcompletada(donante));
+    return new CompletitudMision(nombre, objetivoBienes, maximoDonado);
   }
 
-  public long cantidadcompletada(Donante donante) {
-    List<Donacion> historialDonaciones = donante.getHistorialDonaciones();
-
-    if (historialDonaciones.isEmpty()){
-      return 0;
-    }
-
-    return historialDonaciones.stream().mapToInt(Donacion::getCantidadItems).max().orElse(0);
-
-  }
-  public boolean estaCompletada(Donante donante){
-
-    long maxBienes = this.cantidadcompletada(donante);
-
-    return objetivoBienes < maxBienes;
+  public boolean estaCompletada(Donante donante, Donacion donacion){
+    maximoDonado= Math.max(maximoDonado, donacion.getCantidadItems());
+    return objetivoBienes < maximoDonado;
   }
 }

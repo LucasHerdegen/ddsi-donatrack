@@ -17,8 +17,8 @@ public class RachaScheduler {
   }
 
   public void sigueEnRacha(Donante donante, LocalDate fechaActual) {
-     if (!donante.donoMes(fechaActual)) {
-       donante.mesesEnRacha = 0;
+    if (!donante.donoMes(fechaActual)) {
+      donante.setMesesEnRacha(0);
      }
 
   }
