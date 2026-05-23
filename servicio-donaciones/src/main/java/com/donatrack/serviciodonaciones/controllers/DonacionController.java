@@ -36,7 +36,7 @@ class DonacionController
   }
 
   @GetMapping("/{id}")
-  public ResponseEntity<DonacionEntranteDto> getDonacion(@PathVariable Long id)
+  public ResponseEntity<DonacionEntranteDto> getDonacionEntrante(@PathVariable Long id)
   {
     var donacion = this.donacionService.getDonacion(id);
 
@@ -60,4 +60,11 @@ class DonacionController
     return ResponseEntity.ok(donacion);
   }
 
+  @DeleteMapping("/{id}")
+  public ResponseEntity<DonacionEntranteDto> deleteDonacionEntrante(@PathVariable Long id)
+  {
+    var donacion = this.donacionService.deleteDonacionEntrante(id);
+
+    return ResponseEntity.ok(donacion);
+  }
 }

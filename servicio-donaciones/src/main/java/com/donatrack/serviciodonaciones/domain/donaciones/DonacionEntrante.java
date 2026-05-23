@@ -22,6 +22,8 @@ public class DonacionEntrante
   @Setter
   private Long id;
 
+  private final List<Long> segmentadasIds;
+
   public DonacionEntrante(Donante donante, String descripcion, List<Bien> bienes, Long id)
   {
     this.fechaIngreso = LocalDate.now();
@@ -29,6 +31,7 @@ public class DonacionEntrante
     this.descripcion = descripcion;
     this.bienes = bienes != null ? new ArrayList<>(bienes) : null;
     this.id = id;
+    this.segmentadasIds = new ArrayList<>();
   }
 
   public DonacionEntrante(Donante donante, String descripcion, List<Bien> bienes)
@@ -37,10 +40,16 @@ public class DonacionEntrante
     this.donante = donante;
     this.descripcion = descripcion;
     this.bienes = bienes != null ? new ArrayList<>(bienes) : null;
+    this.segmentadasIds = new ArrayList<>();
   }
 
   public List<Bien> getBienes()
   {
     return bienes != null ? Collections.unmodifiableList(bienes) : null;
+  }
+
+  public void addSegmentadasIds(List<Long> ids)
+  {
+    this.segmentadasIds.addAll(ids);
   }
 }

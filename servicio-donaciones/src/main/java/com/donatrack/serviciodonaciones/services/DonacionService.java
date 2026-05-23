@@ -16,4 +16,6 @@ public interface DonacionService
   DonacionSegmentadaDto changeDonacionState(Long id, ComandoTransicionDto comandoTransicion);
 
   List<DonacionSegmentadaDto> getDonacionesSegmentadas();
+
+  DonacionEntranteDto deleteDonacionEntrante(Long id);
 }

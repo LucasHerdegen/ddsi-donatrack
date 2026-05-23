@@ -1,5 +1,6 @@
 package com.donatrack.serviciodonaciones.services.implem;
 
+import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.donaciones.FactoryDonacion;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
@@ -78,11 +79,15 @@ public class DonacionServiceImplem implements DonacionService
             .toList()
     );
 
-    var nuevaDonacion = donacionRepository.createDonacion(donacionEntrante);
-
     var donacionesSegmentadas = this.factoryDonacion.crearDonacionesSegmentadas(
-        nuevaDonacion.getBienes(), nuevaDonacion.getDonante(), nuevaDonacion.getDescripcion()
+        donacionEntrante.getBienes(), donacionEntrante.getDonante(), donacionEntrante.getDescripcion()
     );
+
+    var segmentadasIds = donacionesSegmentadas.stream().map(DonacionSegmentada::getId).toList();
+
+    donacionEntrante.addSegmentadasIds(segmentadasIds);
+
+    var nuevaDonacion = donacionRepository.createDonacion(donacionEntrante);
 
     donacionRepository.createDonacionSegmentada(donacionesSegmentadas);
 
@@ -135,5 +140,21 @@ public class DonacionServiceImplem implements DonacionService
 
     return donacionesSegmentadas.stream()
         .map(this.donacionSegmentadaMapper::donacionSegmentadaToDonacionSegmentadaDto).toList();
+  }
+
+  @Override
+  public DonacionEntranteDto deleteDonacionEntrante(Long id)
+  {
+    var donacion = this.donacionRepository.deleteDonacionEntrante(id);
+
+    if (donacion == null)
+      throw new DonacionNullException("The Donacion cannot be eliminated if it does not exist");
+
+    donacion.getSegmentadasIds().forEach(this.donacionRepository::deleteDonacionSegmentada);
+
+    var donanteDto = this.donanteMapper.donanteToDonanteDto(donacion.getDonante());
+    var bienesDto = donacion.getBienes().stream().map(this.bienMapper::bienToBienDto).toList();
+
+    return this.donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(donacion, donanteDto, bienesDto);
   }
 }

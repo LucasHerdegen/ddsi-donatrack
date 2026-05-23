@@ -67,4 +67,20 @@ public class DonacionRepositoryImplem implements DonacionRepository
     return donacionesSegmentadas.stream().filter(d -> Objects.equals(d.getEstado().getNombre(), estadoDonacion))
         .toList();
   }
+
+  @Override
+  public DonacionEntrante deleteDonacionEntrante(Long id)
+  {
+    var donacion = this.getDonacion(id);
+    donaciones.remove(donacion);
+
+    return donacion;
+  }
+
+  @Override
+  public void deleteDonacionSegmentada(Long id)
+  {
+    var donacion = this.getDonacionSegmentada(id);
+    donacionesSegmentadas.remove(donacion);
+  }
 }
