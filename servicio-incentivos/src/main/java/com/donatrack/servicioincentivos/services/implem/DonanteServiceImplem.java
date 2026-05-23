@@ -9,6 +9,7 @@ import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.services.DonanteService;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
@@ -35,9 +36,9 @@ public class DonanteServiceImplem implements DonanteService {
   }
 
   @Override
-  public List<DonanteParaRankingResponse> getDonantesParaRanking() {
+  public List<DonanteParaRankingResponse> getDonantesParaRanking(int anio, int mes) {
     return donanteRepository.getAllDonantes().stream()
-        .map(d -> new DonanteParaRankingResponse(d.getId(), d.getNombre(), d.cantidadMisionesCompletadas()))
+        .map(d -> new DonanteParaRankingResponse(d.getId(), d.getNombre(), d.cantidadMisionesCompletadasEn(anio, mes)))
         .toList();
   }
 
@@ -67,8 +68,10 @@ public class DonanteServiceImplem implements DonanteService {
         .distinct()
         .count();
 
+    int anioActual = LocalDate.now().getYear();
+    int mesActual = LocalDate.now().getMonthValue();
     int posicion = (int) donanteRepository.getAllDonantes().stream()
-        .filter(d -> d.cantidadMisionesCompletadas() > donante.cantidadMisionesCompletadas())
+        .filter(d -> d.cantidadMisionesCompletadasEn(anioActual, mesActual) > donante.cantidadMisionesCompletadasEn(anioActual, mesActual))
         .count() + 1;
 
     Map<String, Long> donacionesPorPeriodo = historial.stream()

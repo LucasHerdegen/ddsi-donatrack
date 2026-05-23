@@ -5,6 +5,8 @@ import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
 import com.donatrack.servicioincentivos.domain.donante.Colaborador;
 import com.donatrack.servicioincentivos.domain.donante.Donante;
+import com.donatrack.servicioincentivos.domain.mision.DonacionesExitosas;
+import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -35,6 +37,19 @@ public class DonanteRepositoryImplem implements DonanteRepository {
     lautaro.agregarDonacion(new Donacion(3L, "UTN", new Categoria("Alimentos"), EstadoDonacion.ENTREGADA, LocalDate.of(2025, 2, 14), 30));
     lautaro.agregarDonacion(new Donacion(4L, "Ayuda", new Categoria("Vestimenta"), EstadoDonacion.ENTREGADA, LocalDate.of(2025, 3, 5), 20));
     lautaro.agregarDonacion(new Donacion(5L, "No puedo mas", new Categoria("Alimentos"), EstadoDonacion.EN_DEPOSITO, LocalDate.of(2025, 3, 20), 40));
+
+    Insignia insigniaTest = new Insignia("Donador Activo", "Completo donaciones exitosas", "foto.png");
+    DonacionesExitosas mision1 = new DonacionesExitosas(1L, "Mision 1", "Descripcion 1", insigniaTest, 5);
+    DonacionesExitosas mision2 = new DonacionesExitosas(2L, "Mision 2", "Descripcion 2", insigniaTest, 10);
+    lautaro.completarMision(mision1);
+    mision1.setFechaFinalizacion(LocalDate.of(2026, 5, 10));
+    lautaro.completarMision(mision2);
+    mision2.setFechaFinalizacion(LocalDate.of(2026, 5, 20));
+
+    Donante francisco = donantes.get(1);
+    DonacionesExitosas mision3 = new DonacionesExitosas(3L, "Mision 3", "Descripcion 3", insigniaTest, 5);
+    francisco.completarMision(mision3);
+    mision3.setFechaFinalizacion(LocalDate.of(2026, 5, 15));
   }
 
   @Override

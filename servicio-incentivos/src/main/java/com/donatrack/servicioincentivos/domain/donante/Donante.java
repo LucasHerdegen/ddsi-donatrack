@@ -57,8 +57,12 @@ public class Donante {
     mision.setFechaFinalizacion(LocalDate.now());
     this.misionesCompletadas.add(mision);
   }
-  public int cantidadMisionesCompletadas(){
-    return this.misionesCompletadas.size();
+  public int cantidadMisionesCompletadasEn(int anio, int mes) {
+    return (int) this.misionesCompletadas.stream()
+        .filter(m -> m.getFechaFinalizacion() != null
+            && m.getFechaFinalizacion().getYear() == anio
+            && m.getFechaFinalizacion().getMonthValue() == mes)
+        .count();
   }
 
   public List<Donacion> getHistorialDonaciones() {

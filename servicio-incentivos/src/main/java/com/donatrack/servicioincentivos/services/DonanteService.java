@@ -12,7 +12,7 @@ public interface DonanteService {
 
   CategoriaDonanteResponse getCategoria(Long id);
 
-  List<DonanteParaRankingResponse> getDonantesParaRanking();
+  List<DonanteParaRankingResponse> getDonantesParaRanking(int anio, int mes);
 
   MetricasDonanteResponse getMetricas(Long id);
 

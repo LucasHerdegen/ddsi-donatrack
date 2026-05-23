@@ -25,9 +25,11 @@ public class DonanteController {
 
   private final DonanteService donanteService;
 
-  @GetMapping
-  public List<DonanteParaRankingResponse> getDonantes() {
-    return donanteService.getDonantesParaRanking();
+  @GetMapping("/para-ranking/{anio}/{mes}")
+  public List<DonanteParaRankingResponse> getDonantesParaRanking(
+      @PathVariable int anio,
+      @PathVariable int mes) {
+    return donanteService.getDonantesParaRanking(anio, mes);
   }
 
   @GetMapping("/{id}/metricas")
