@@ -12,8 +12,12 @@ import com.donatrack.serviciodonaciones.dtos.bienes.BienDto;
 import com.donatrack.serviciodonaciones.dtos.bienes.BienPostDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
+import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
+import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
+import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
 import com.donatrack.serviciodonaciones.exceptions.DonacionNullException;
 import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
+import com.donatrack.serviciodonaciones.exceptions.InvalidTransitionException;
 import com.donatrack.serviciodonaciones.exceptions.SubcategoriaNullException;
 import com.donatrack.serviciodonaciones.mappers.BienMapper;
 import com.donatrack.serviciodonaciones.mappers.DonacionEntranteMapper;
@@ -21,6 +25,7 @@ import com.donatrack.serviciodonaciones.mappers.DonacionSegmentadaMapper;
 import com.donatrack.serviciodonaciones.mappers.DonanteMapper;
 import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
+import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
 import com.donatrack.serviciodonaciones.services.implem.DonacionServiceImplem;
 
@@ -72,6 +77,9 @@ class DonacionServiceTest
 
   @Mock
   private DonanteMapper donanteMapper;
+
+  @Mock
+  private EntidadBeneficiariaRepository entidadBeneficiariaRepository;
 
   @InjectMocks
   private DonacionServiceImplem donacionService;
@@ -214,5 +222,156 @@ class DonacionServiceTest
     assertThat(result).isNotNull();
     assertThat(result).isEqualTo(expectedDto);
     verify(donacionRepository, times(1)).getDonacion(donacionId);
+  }
+
+  // Tests para changeDonacionState()
+
+  @Test
+  void changeDonacionState_ShouldThrowDonacionNullException_IfDonacionWasNotFound()
+  {
+    // Arrange
+    Long donacionId = 1L;
+    ComandoTransicionDto comando = mock(ComandoTransicionDto.class);
+    when(donacionRepository.getDonacionSegmentada(donacionId)).thenReturn(null);
+
+    // Act & Assert
+    assertThatThrownBy(() -> donacionService.changeDonacionState(donacionId, comando))
+        .isInstanceOf(DonacionNullException.class)
+        .hasMessageContaining("The Donacion was not found");
+  }
+
+  @Test
+  void changeDonacionState_ShouldThrowInvalidTransitionException_IfStrategyNotFound()
+  {
+    // Arrange
+    Long donacionId = 1L;
+    ComandoTransicionDto comando = mock(ComandoTransicionDto.class);
+    when(comando.getAccion()).thenReturn(ComandoTransicion.ASIGNAR);
+
+    DonacionSegmentada donacionMock = mock(DonacionSegmentada.class);
+    when(donacionRepository.getDonacionSegmentada(donacionId)).thenReturn(donacionMock);
+
+    // Act & Assert
+    assertThatThrownBy(() -> donacionService.changeDonacionState(donacionId, comando))
+        .isInstanceOf(InvalidTransitionException.class)
+        .hasMessageContaining("The transition does not exist");
+  }
+
+  @Test
+  void changeDonacionState_ShouldExecuteStrategyAndReturnDto_WhenValidDataProvided()
+  {
+    // Arrange
+    Long donacionId = 1L;
+    ComandoTransicionDto comandoDto = new ComandoTransicionDto(ComandoTransicion.ASIGNAR, "justificacion");
+
+    DonacionSegmentada donacionMock = mock(DonacionSegmentada.class);
+    TransicionStrategy strategyMock = mock(TransicionStrategy.class);
+    when(strategyMock.getComando()).thenReturn(ComandoTransicion.ASIGNAR);
+
+    // Necesito recrear el service con la estrategia ya que transicionStrategyMap se llena en el constructor
+    DonacionServiceImplem manualService = new DonacionServiceImplem(
+        donacionRepository, donanteRepository, subcategoriaRepository, factoryDonacion,
+        bienMapper, donacionEntranteMapper, List.of(strategyMock), donacionSegmentadaMapper,
+        donanteMapper, entidadBeneficiariaRepository
+    );
+
+    when(donacionRepository.getDonacionSegmentada(donacionId)).thenReturn(donacionMock);
+    DonacionSegmentadaDto expectedDto = mock(DonacionSegmentadaDto.class);
+    when(donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(donacionMock)).thenReturn(expectedDto);
+
+    // Act
+    DonacionSegmentadaDto result = manualService.changeDonacionState(donacionId, comandoDto);
+
+    // Assert
+    assertThat(result).isNotNull();
+    assertThat(result).isEqualTo(expectedDto);
+    verify(strategyMock, times(1)).ejecutar(donacionMock, comandoDto);
+  }
+
+  // Tests para getDonacionesSegmentadas()
+
+  @Test
+  void getDonacionesSegmentadas_ShouldReturnListOfDtos()
+  {
+    // Arrange
+    DonacionSegmentada donacionMock = mock(DonacionSegmentada.class);
+    DonacionSegmentadaDto dtoMock = mock(DonacionSegmentadaDto.class);
+
+    when(donacionRepository.getDonacionesSegmentadas()).thenReturn(List.of(donacionMock));
+    when(donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(donacionMock)).thenReturn(dtoMock);
+
+    // Act
+    List<DonacionSegmentadaDto> result = donacionService.getDonacionesSegmentadas();
+
+    // Assert
+    assertThat(result).hasSize(1);
+    assertThat(result.get(0)).isEqualTo(dtoMock);
+    verify(donacionRepository, times(1)).getDonacionesSegmentadas();
+  }
+
+  // Tests para confirmarAsignacion()
+
+  @Test
+  void confirmarAsignacion_ShouldConfirmAndReturnDto()
+  {
+    // Arrange
+    Long donacionId = 1L;
+    Long entidadId = 2L;
+    DonacionSegmentada donacionMock = mock(DonacionSegmentada.class);
+    DonacionSegmentadaDto expectedDto = mock(DonacionSegmentadaDto.class);
+
+    when(donacionRepository.confirmarAsignacion(donacionId)).thenReturn(donacionMock);
+    when(donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(donacionMock)).thenReturn(expectedDto);
+
+    // Act
+    DonacionSegmentadaDto result = donacionService.confirmarAsignacion(donacionId, entidadId);
+
+    // Assert
+    assertThat(result).isEqualTo(expectedDto);
+    verify(donacionRepository, times(1)).confirmarAsignacion(donacionId);
+    verify(entidadBeneficiariaRepository, times(1)).confirmarAsignacion(donacionId, donacionMock);
+  }
+
+  // Tests para deleteDonacionEntrante()
+
+  @Test
+  void deleteDonacionEntrante_ShouldThrowDonacionNullException_IfDonacionNotFound()
+  {
+    // Arrange
+    Long donacionId = 1L;
+    when(donacionRepository.deleteDonacionEntrante(donacionId)).thenReturn(null);
+
+    // Act & Assert
+    assertThatThrownBy(() -> donacionService.deleteDonacionEntrante(donacionId))
+        .isInstanceOf(DonacionNullException.class)
+        .hasMessageContaining("The Donacion cannot be eliminated if it does not exist");
+  }
+
+  @Test
+  void deleteDonacionEntrante_ShouldDeleteDonacionAndItsSegmentsAndReturnDto()
+  {
+    // Arrange
+    Long donacionId = 1L;
+    DonacionEntrante donacionMock = mock(DonacionEntrante.class);
+    Donante donanteMock = mock(Donante.class);
+    Bien bienMock = mock(Bien.class);
+
+    when(donacionMock.getDonante()).thenReturn(donanteMock);
+    when(donacionMock.getBienes()).thenReturn(List.of(bienMock));
+    when(donacionMock.getSegmentadasIds()).thenReturn(List.of(10L, 11L));
+
+    when(donacionRepository.deleteDonacionEntrante(donacionId)).thenReturn(donacionMock);
+
+    DonacionEntranteDto expectedDto = mock(DonacionEntranteDto.class);
+    when(donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(any(), any(), anyList())).thenReturn(expectedDto);
+
+    // Act
+    DonacionEntranteDto result = donacionService.deleteDonacionEntrante(donacionId);
+
+    // Assert
+    assertThat(result).isEqualTo(expectedDto);
+    verify(donacionRepository, times(1)).deleteDonacionEntrante(donacionId);
+    verify(donacionRepository, times(1)).deleteDonacionSegmentada(10L);
+    verify(donacionRepository, times(1)).deleteDonacionSegmentada(11L);
   }
 }
