@@ -6,4 +6,5 @@ import java.util.List;
 public interface DonanteRepository {
   Donante getDonante(Long id);
   List<Donante> getAllDonantes();
+
 }

@@ -11,6 +11,6 @@ public class Transformador extends CategoriaDonante{
 
   @Override
   public void pasarSiguienteCategoria(Donante donante) {
-    //no hace nada
+    //no hace nada xque no hay cat
   }
 }

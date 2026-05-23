@@ -49,13 +49,13 @@ public class Donante {
         // en cambio si ya done este mes sigue de largo ya que no es la primera donacion
     }
 
-    this.historialDonaciones.add(donacion);
+    this.historialDonaciones.addFirst(donacion);
     this.categoria.nuevaDonacion(this, donacion);
   }
 
   public void completarMision(Mision mision) {
     mision.setFechaFinalizacion(LocalDate.now());
-    this.misionesCompletadas.add(mision);
+    this.misionesCompletadas.addFirst(mision);
   }
   public int cantidadMisionesCompletadasEn(int anio, int mes) {
     return (int) this.misionesCompletadas.stream()

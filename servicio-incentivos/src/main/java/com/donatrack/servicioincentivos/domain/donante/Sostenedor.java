@@ -2,6 +2,7 @@ package com.donatrack.servicioincentivos.domain.donante;
 
 
 import com.donatrack.servicioincentivos.domain.mision.Mision;
+import com.donatrack.servicioincentivos.repositories.implem.MisionesRepositoryImplem;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,7 +13,8 @@ public class Sostenedor extends CategoriaDonante{
   }
   @Override
   public void pasarSiguienteCategoria(Donante donante) {
-    donante.cambiarCategoria(new Transformador("Trasformador",new ArrayList<>() ));
-    //TODO saber de dondede saco la categoria
+    MisionesRepositoryImplem repo = new MisionesRepositoryImplem();
+
+    donante.cambiarCategoria(new Transformador("Trasformador", repo.getMisionesTrasformador() ));
   }
 }

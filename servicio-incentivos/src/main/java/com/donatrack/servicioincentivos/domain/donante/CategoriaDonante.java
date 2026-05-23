@@ -24,9 +24,13 @@ public abstract class CategoriaDonante {
 
   }
   public void nuevaDonacion(Donante donante, Donacion donacion ){
+    if (misiones.isEmpty()) return;
+
     if(misiones.getFirst().estaCompletada(donante, donacion)){
+
       this.asignarInsignia(donante);
       donante.completarMision(misiones.removeFirst());
+
       if (misiones.isEmpty()) {
         this.pasarSiguienteCategoria(donante);
       }
