@@ -20,7 +20,7 @@ import com.donatrack.servicioincentivos.services.DonanteService;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/donantes")
+@RequestMapping("/api/donantes")
 public class DonanteController {
 
   private final DonanteService donanteService;

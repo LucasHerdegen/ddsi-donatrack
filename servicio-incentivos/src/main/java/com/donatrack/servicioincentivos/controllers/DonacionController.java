@@ -3,7 +3,7 @@ package com.donatrack.servicioincentivos.controllers;
 import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
 import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
-import com.donatrack.servicioincentivos.services.DonanteService;
+import com.donatrack.servicioincentivos.services.DonacionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -15,21 +15,21 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/donaciones")
+@RequestMapping("/api/donaciones")
 public class DonacionController {
 
-  private final DonanteService donanteService;
+  private final DonacionService donacionService;
 
   @PostMapping
   public ResponseEntity<DonacionResponse> recibirEventoDonacion(@RequestBody DonacionEventoRequest request) {
-    return ResponseEntity.ok(donanteService.procesarEventoDonacion(request));
+    return ResponseEntity.ok(donacionService.procesarEventoDonacion(request));
   }
 
   @PatchMapping("/{donacionId}/entregado")
   public ResponseEntity<Void> recibirDonacionEntregada(
       @PathVariable Long donacionId,
       @RequestBody DonacionEntregadaRequest request) {
-    donanteService.procesarDonacionEntregada(donacionId, request);
+    donacionService.procesarDonacionEntregada(donacionId, request);
     return ResponseEntity.ok().build();
   }
 }
