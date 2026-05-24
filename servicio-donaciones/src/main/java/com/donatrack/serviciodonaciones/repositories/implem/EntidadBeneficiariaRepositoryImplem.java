@@ -6,14 +6,12 @@ import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBenefi
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Repository
 public class EntidadBeneficiariaRepositoryImplem implements EntidadBeneficiariaRepository {
-
+  private static final AtomicLong id= new AtomicLong(1L);
   private static final List<EntidadBeneficiaria> entidades = new ArrayList<EntidadBeneficiaria>(
       Arrays.asList(
           new EntidadBeneficiaria("ONG", "Avenida Siempre viva 123", new GestorContactos()),
@@ -37,5 +35,26 @@ public class EntidadBeneficiariaRepositoryImplem implements EntidadBeneficiariaR
   public void confirmarAsignacion(Long id, DonacionSegmentada donacion)
   {
     this.getEntidad(id).getNecesidades().getFirst().asignarDonacion(donacion);
+  }
+  @Override
+  public EntidadBeneficiaria save(EntidadBeneficiaria entidad) {
+    if (entidad.getId() == null) {
+      entidad.setId(id.getAndIncrement());
+    }
+    entidades.add(entidad);
+    return entidad;
+  }
+
+  @Override
+  public Optional<EntidadBeneficiaria> findById(Long id) {
+    return entidades.stream()
+            .filter(e -> e.getId() != null)
+            .filter(e -> e.getId().equals(id))
+            .findFirst();
+  }
+
+  @Override
+  public void deleteById(Long id) {
+    entidades.removeIf(e -> e.getId() != null && e.getId().equals(id));
   }
 }
