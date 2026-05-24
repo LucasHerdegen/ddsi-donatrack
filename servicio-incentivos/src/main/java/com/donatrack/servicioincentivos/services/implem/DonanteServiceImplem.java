@@ -154,11 +154,34 @@ public class DonanteServiceImplem implements DonanteService {
   @Override
   public MisionResponse  getMision(Long id){
     var donante = donanteRepository.getDonante(id);
+
+    if (donante == null) {
+      throw new DonanteNotFoundException(id);
+    }
+
     Mision misionActual = donante.getCategoria().getMisiones().getFirst();
     InsigniaResponse insignea = new InsigniaResponse(misionActual.getInsignia().nombre(),
                         misionActual.getInsignia().descripcion(),
                         misionActual.getInsignia().foto());
 
     return new MisionResponse(misionActual.getNombre(), misionActual.getDescripcion(), misionActual.estadoActual(donante),misionActual.getCantidadTotal(),insignea);
+  }
+
+  @Override
+  public List<InsigniaResponse> getInsignias(Long id){
+    var donante = donanteRepository.getDonante(id);
+
+    if (donante == null) {
+      throw new DonanteNotFoundException(id);
+    }
+
+
+    return donante.getInsigniasObtenidas().stream()
+        .map(i -> new InsigniaResponse(
+            i.nombre(),
+            i.descripcion(),
+            i.foto()
+        )).
+        toList();
   }
 }

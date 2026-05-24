@@ -48,14 +48,13 @@ public class DonanteController {
   }
 
   @GetMapping("/{id}/mision")
-  public ResponseEntity getMisiones(@PathVariable Long id) {
+  public ResponseEntity<MisionResponse> getMision(@PathVariable Long id) {
     return ResponseEntity.ok(donanteService.getMision(id));
   }
 
   @GetMapping("/{id}/insignias")
-  public List<InsigniaResponse> getInsignias(@PathVariable Long id) {
-    // TODO: HU 3.6
-    return null;
+  public ResponseEntity<List<InsigniaResponse>> getInsignias(@PathVariable Long id) {
+    return ResponseEntity.ok(donanteService.getInsignias(id));
   }
 
   @PatchMapping("/{id}/insignias/visibilidad")

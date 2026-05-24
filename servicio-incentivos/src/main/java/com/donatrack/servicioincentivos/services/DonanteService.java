@@ -5,6 +5,7 @@ import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
 import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
 import com.donatrack.servicioincentivos.dto.DonanteParaRankingResponse;
+import com.donatrack.servicioincentivos.dto.InsigniaResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
 import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
 import com.donatrack.servicioincentivos.dto.MisionResponse;
@@ -26,4 +27,6 @@ public interface DonanteService {
   List<DonacionResponse> getHistorial(Long id);
 
   MisionResponse getMision(Long id);
+
+  List<InsigniaResponse> getInsignias(Long id);
 }
