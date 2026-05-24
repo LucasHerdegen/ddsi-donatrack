@@ -13,19 +13,18 @@ import java.util.List;
 
 public class HabilDonador extends Mision {
 
-  private int objetivoBienes;
   private int maximoDonado = 0;
 
   public HabilDonador(Long id, String nombre, String descripcion, Insignia insignia, int objetivoBienes) {
-    super(id, nombre, descripcion, insignia, null);
-    this.objetivoBienes = objetivoBienes;
+    super(id, nombre, descripcion, insignia, null, objetivoBienes);
+
   }
-  public CompletitudMision estadoActual(Donante donante) {
-    return new CompletitudMision(nombre, objetivoBienes, maximoDonado);
+  public int estadoActual(Donante donante) {
+    return maximoDonado;
   }
 
   public boolean estaCompletada(Donante donante, Donacion donacion){
     maximoDonado= Math.max(maximoDonado, donacion.getCantidadItems());
-    return objetivoBienes <= maximoDonado;
+    return this.getCantidadTotal() <= maximoDonado;
   }
 }

@@ -10,17 +10,17 @@ import java.util.List;
 @Getter
 
 public class Racha extends Mision {
-  private int mesesRacha;
+ ;
 
   public Racha(Long id, String nombre, String descripcion, Insignia insignia, int mesesRacha) {
-    super(id, nombre, descripcion, insignia, null);
-    this.mesesRacha = mesesRacha;
+    super(id, nombre, descripcion, insignia, null, mesesRacha);
+
 
   }
-  public CompletitudMision estadoActual(Donante donante) {
-    return new CompletitudMision(nombre, mesesRacha, donante.getMesesEnRacha() );
+  public int estadoActual(Donante donante) {
+    return donante.getMesesEnRacha();
   }
   public boolean estaCompletada(Donante donante, Donacion donacion ) {
-      return this.mesesRacha < donante.getMesesEnRacha();
+      return this.getCantidadTotal() < donante.getMesesEnRacha();
   }
 }

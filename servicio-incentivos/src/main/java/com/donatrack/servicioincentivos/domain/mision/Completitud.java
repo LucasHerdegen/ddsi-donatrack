@@ -10,23 +10,21 @@ import java.util.Set;
 
 @Getter
 public class Completitud extends Mision{
-  private int objetivoCategorias;
   @Getter(lombok.AccessLevel.NONE)
   private Set<String> cantidadDeCat = new HashSet<>();
 
   public Completitud(Long id, String nombre, String descripcion, Insignia insignia, int objetivoCategorias) {
-    super(id, nombre, descripcion, insignia, null);
-    this.objetivoCategorias = objetivoCategorias;
+    super(id, nombre, descripcion, insignia, null,objetivoCategorias);
   }
 
-  public CompletitudMision estadoActual(Donante donante) {
-    return new CompletitudMision(nombre, objetivoCategorias, cantidadDeCat.size());
+  public int estadoActual(Donante donante) {
+    return cantidadDeCat.size();
   }
 
   public boolean estaCompletada(Donante donante, Donacion donacion) {
 
     cantidadDeCat.add(donacion.getCategoria().getNombre());
 
-    return objetivoCategorias <= cantidadDeCat.size();
+    return this.getCantidadTotal() <= cantidadDeCat.size();
   }
 }

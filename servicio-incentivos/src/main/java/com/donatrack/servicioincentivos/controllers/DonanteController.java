@@ -47,10 +47,9 @@ public class DonanteController {
     return ResponseEntity.ok(donanteService.getCategoria(id));
   }
 
-  @GetMapping("/{id}/misiones")
-  public List<MisionResponse> getMisiones(@PathVariable Long id) {
-    // TODO: HU 3.3
-    return null;
+  @GetMapping("/{id}/mision")
+  public ResponseEntity getMisiones(@PathVariable Long id) {
+    return ResponseEntity.ok(donanteService.getMision(id));
   }
 
   @GetMapping("/{id}/insignias")

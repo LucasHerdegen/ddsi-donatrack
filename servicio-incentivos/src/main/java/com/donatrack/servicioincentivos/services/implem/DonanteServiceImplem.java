@@ -3,13 +3,16 @@ package com.donatrack.servicioincentivos.services.implem;
 import com.donatrack.servicioincentivos.domain.donacion.Categoria;
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
+import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
 import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
 import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
 import com.donatrack.servicioincentivos.dto.DonanteParaRankingResponse;
+import com.donatrack.servicioincentivos.dto.InsigniaResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
 import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
+import com.donatrack.servicioincentivos.dto.MisionResponse;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.services.DonanteService;
@@ -146,5 +149,16 @@ public class DonanteServiceImplem implements DonanteService {
             d.getCantidadItems()
         ))
         .toList();
+  }
+
+  @Override
+  public MisionResponse  getMision(Long id){
+    var donante = donanteRepository.getDonante(id);
+    Mision misionActual = donante.getCategoria().getMisiones().getFirst();
+    InsigniaResponse insignea = new InsigniaResponse(misionActual.getInsignia().nombre(),
+                        misionActual.getInsignia().descripcion(),
+                        misionActual.getInsignia().foto());
+
+    return new MisionResponse(misionActual.getNombre(), misionActual.getDescripcion(), misionActual.estadoActual(donante),misionActual.getCantidadTotal(),insignea);
   }
 }

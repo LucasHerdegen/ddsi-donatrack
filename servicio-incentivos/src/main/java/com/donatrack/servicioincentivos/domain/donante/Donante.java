@@ -54,6 +54,7 @@ public class Donante {
     this.categoria.nuevaDonacion(this, donacion);
   }
 
+
   public void completarMision(Mision mision) {
     mision.setFechaFinalizacion(LocalDate.now());
     this.misionesCompletadas.addFirst(mision);

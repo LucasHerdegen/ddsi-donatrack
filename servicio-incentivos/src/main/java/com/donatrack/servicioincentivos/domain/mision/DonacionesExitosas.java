@@ -10,22 +10,21 @@ import java.util.List;
 
 @Getter
 public class DonacionesExitosas extends Mision{
-  private int objetivoDonaciones;
+
   private int cantidadDonacionesExitosas;
 
   public DonacionesExitosas(Long id, String nombre, String descripcion, Insignia insignia, int objetivoDonaciones) {
-    super(id, nombre, descripcion, insignia, null);
-    this.objetivoDonaciones = objetivoDonaciones;
+    super(id, nombre, descripcion, insignia, null,objetivoDonaciones);
   }
   @Override
-  public CompletitudMision estadoActual(Donante donante) {
-    return new CompletitudMision(nombre, objetivoDonaciones, cantidadDonacionesExitosas);
+  public int estadoActual(Donante donante) {
+    return cantidadDonacionesExitosas;
   }
 
   public boolean estaCompletada(Donante donante, Donacion donacion){
     if(donacion.getEstado() == ENTREGADA) {
     cantidadDonacionesExitosas++;
     }
-    return objetivoDonaciones <= cantidadDonacionesExitosas ;
+    return this.getCantidadTotal() <= cantidadDonacionesExitosas ;
   }
 }
