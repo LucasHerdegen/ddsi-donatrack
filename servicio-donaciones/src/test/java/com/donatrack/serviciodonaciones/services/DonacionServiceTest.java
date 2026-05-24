@@ -1,5 +1,6 @@
 package com.donatrack.serviciodonaciones.services;
 
+import com.donatrack.serviciodonaciones.clients.IncentivosClient;
 import com.donatrack.serviciodonaciones.domain.donaciones.Bien;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
@@ -80,6 +81,9 @@ class DonacionServiceTest
 
   @Mock
   private EntidadBeneficiariaRepository entidadBeneficiariaRepository;
+
+  @Mock
+  private IncentivosClient incentivosClient;
 
   @InjectMocks
   private DonacionServiceImplem donacionService;
@@ -272,7 +276,7 @@ class DonacionServiceTest
     DonacionServiceImplem manualService = new DonacionServiceImplem(
         donacionRepository, donanteRepository, subcategoriaRepository, factoryDonacion,
         bienMapper, donacionEntranteMapper, List.of(strategyMock), donacionSegmentadaMapper,
-        donanteMapper, entidadBeneficiariaRepository
+        donanteMapper, entidadBeneficiariaRepository, incentivosClient
     );
 
     when(donacionRepository.getDonacionSegmentada(donacionId)).thenReturn(donacionMock);

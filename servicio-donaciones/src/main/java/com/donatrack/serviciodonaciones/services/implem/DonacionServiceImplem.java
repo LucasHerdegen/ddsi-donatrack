@@ -1,5 +1,6 @@
 package com.donatrack.serviciodonaciones.services.implem;
 
+import com.donatrack.serviciodonaciones.clients.IncentivosClient;
 import com.donatrack.serviciodonaciones.domain.donaciones.FactoryDonacion;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
@@ -18,7 +19,6 @@ import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
-import com.donatrack.serviciodonaciones.repositories.implem.EntidadBeneficiariaRepositoryImplem;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.donatrack.serviciodonaciones.services.strategies.TransicionStrategy;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
@@ -41,13 +41,15 @@ public class DonacionServiceImplem implements DonacionService
   private final DonacionSegmentadaMapper donacionSegmentadaMapper;
   private final DonanteMapper donanteMapper;
   private final EntidadBeneficiariaRepository entidadBeneficiariaRepository;
+  private final IncentivosClient incentivosClient;
 
   @SuppressFBWarnings("EI_EXPOSE_REP2")
   public DonacionServiceImplem(DonacionRepository donacionRepository, DonanteRepository donanteRepository,
                                SubcategoriaRepository subcategoriaRepository, FactoryDonacion factoryDonacion,
                                BienMapper bienMapper, DonacionEntranteMapper donacionEntranteMapper,
                                List<TransicionStrategy> strategies, DonacionSegmentadaMapper donacionSegmentadaMapper,
-                               DonanteMapper donanteMapper, EntidadBeneficiariaRepository entidadBeneficiariaRepository)
+                               DonanteMapper donanteMapper, EntidadBeneficiariaRepository entidadBeneficiariaRepository,
+                               IncentivosClient incentivosClient)
   {
     this.donacionRepository = donacionRepository;
     this.donanteRepository = donanteRepository;
@@ -62,6 +64,7 @@ public class DonacionServiceImplem implements DonacionService
     ));
     this.donacionSegmentadaMapper = donacionSegmentadaMapper;
     this.donanteMapper = donanteMapper;
+    this.incentivosClient = incentivosClient;
   }
 
   @Override
@@ -91,6 +94,10 @@ public class DonacionServiceImplem implements DonacionService
     );
 
     donacionRepository.createDonacionSegmentada(donacionesSegmentadas);
+
+    donacionesSegmentadas.forEach(d -> this.incentivosClient.notifyCreatedDonacion(d.getId(), donante.getId(),
+        d.getSubcategoria().getCategoria().getNombre(), d.cantidad(), d.getFechaIngreso())
+    );
 
     var donanteDto = donanteMapper.donanteToDonanteDto(donante);
 
