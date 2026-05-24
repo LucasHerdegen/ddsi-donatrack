@@ -7,6 +7,8 @@ import com.donatrack.servicioincentivos.domain.donante.Colaborador;
 import com.donatrack.servicioincentivos.domain.donante.Donante;
 import com.donatrack.servicioincentivos.domain.mision.DonacionesExitosas;
 import com.donatrack.servicioincentivos.domain.mision.Insignia;
+import com.donatrack.servicioincentivos.domain.mision.Mision;
+import com.donatrack.servicioincentivos.domain.mision.Racha;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -22,7 +24,8 @@ public class DonanteRepositoryImplem implements DonanteRepository {
 
   private static final List<Donante> donantes = new ArrayList<>(
       List.of(
-          new Donante(idGlobal++, "Lautaro Narizzano", new Colaborador("Colaborador", List.of())),
+          new Donante(idGlobal++, "Lautaro Narizzano", new Colaborador("Colaborador", List.of(
+              new Racha(3L, "racha 10", "nueva categoria nuevo vos", new Insignia("mundo mejor", "el colaborador", "first colab"), 10)))),
           new Donante(idGlobal++, "Francisco Garcia", new Colaborador("Transformador", List.of())),
           new Donante(idGlobal++, "jefrey", new Colaborador("Transformador", List.of())),
           new Donante(idGlobal++, "carlos", new Colaborador("Transformador", List.of())),

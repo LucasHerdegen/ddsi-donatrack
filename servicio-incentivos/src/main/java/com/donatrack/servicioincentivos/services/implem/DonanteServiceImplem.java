@@ -13,6 +13,7 @@ import com.donatrack.servicioincentivos.dto.InsigniaResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
 import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
 import com.donatrack.servicioincentivos.dto.MisionResponse;
+import com.donatrack.servicioincentivos.exceptions.DonanteNoMissionExeption;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.services.DonanteService;
@@ -158,7 +159,9 @@ public class DonanteServiceImplem implements DonanteService {
     if (donante == null) {
       throw new DonanteNotFoundException(id);
     }
-
+    if (donante.getCategoria().getMisiones().isEmpty()) {
+      throw new DonanteNoMissionExeption(id);
+    }
     Mision misionActual = donante.getCategoria().getMisiones().getFirst();
     InsigniaResponse insignea = new InsigniaResponse(misionActual.getInsignia().nombre(),
                         misionActual.getInsignia().descripcion(),

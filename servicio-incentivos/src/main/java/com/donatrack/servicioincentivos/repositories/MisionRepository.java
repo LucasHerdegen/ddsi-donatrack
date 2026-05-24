@@ -9,6 +9,6 @@ public interface MisionRepository {
    Mision getMisionSostenedor(Long id);
    Mision getMisionTrasformador(Long id);
    List<Mision> getMisionesColaborador();
-    List<Mision> getMisionesSostenedor();
-    List<Mision> getMisionesTrasformador();
+   List<Mision> getMisionesSostenedor();
+   List<Mision> getMisionesTrasformador();
 }
