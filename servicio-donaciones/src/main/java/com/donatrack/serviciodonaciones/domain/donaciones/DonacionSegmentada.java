@@ -46,7 +46,7 @@ public class DonacionSegmentada
 
   @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
       value = "EI_EXPOSE_REP",
-      justification = "Se devuelve la referencia directa para mantener consistencia con el modelo actual, pero se reconoce el riesgo de mutación externa."
+      justification = "Si."
   )
   public EntidadBeneficiaria getEntidadBeneficiaria()
   {
