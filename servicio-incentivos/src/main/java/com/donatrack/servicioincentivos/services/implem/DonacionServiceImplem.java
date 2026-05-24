@@ -38,7 +38,7 @@ public class DonacionServiceImplem implements DonacionService {
 
     return new DonacionResponse(
         donacion.getId(),
-        donacion.getEntidadBeneficiaria(),
+        donacion.getEntidadBeneficiariaId(),
         donacion.getCategoria(),
         donacion.getEstado().name(),
         donacion.getFecha(),
@@ -54,6 +54,6 @@ public class DonacionServiceImplem implements DonacionService {
       throw new DonanteNotFoundException(request.donanteId());
     }
 
-    donante.donacionEntregada(donacionId, request.entidadBeneficiaria());
+    donante.donacionEntregada(donacionId, request.entidadBeneficiariaId());
   }
 }

@@ -4,7 +4,7 @@ import java.time.LocalDate;
 
 public record DonacionResponse(
     Long id,
-    String entidadBeneficiaria,
+    Long entidadBeneficiariaId,
     String categoria,
     String estado,
     LocalDate fecha,

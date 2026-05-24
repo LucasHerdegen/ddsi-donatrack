@@ -10,7 +10,7 @@ import java.time.LocalDate;
 public class Donacion {
   private Long id;
   @Setter
-  private String entidadBeneficiaria;
+  private Long entidadBeneficiariaId;
   private String categoria;
   @Setter
   private EstadoDonacion estado;

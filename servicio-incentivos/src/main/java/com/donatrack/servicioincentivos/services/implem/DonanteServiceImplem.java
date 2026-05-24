@@ -67,7 +67,7 @@ public class DonanteServiceImplem implements DonanteService {
     List<Donacion> historial = donante.getHistorialDonaciones();
 
     long totalOrganizaciones = historial.stream()
-        .map(Donacion::getEntidadBeneficiaria)
+        .map(Donacion::getEntidadBeneficiariaId)
         .distinct()
         .count();
 
@@ -98,7 +98,7 @@ public class DonanteServiceImplem implements DonanteService {
     return donante.getHistorialDonaciones().stream()
         .map(d -> new DonacionResponse(
             d.getId(),
-            d.getEntidadBeneficiaria(),
+            d.getEntidadBeneficiariaId(),
             d.getCategoria(),
             d.getEstado().name(),
             d.getFecha(),

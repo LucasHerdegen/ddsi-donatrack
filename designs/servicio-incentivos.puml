@@ -11,7 +11,7 @@ class Donante {
     - categoria: CategoriaDonante
     + nuevaDonacion(donacion: Donacion): void
     + completarMision(mision: Mision): void
-    + donacionEntregada(donacionId: Long, entidadBeneficiaria: String): void
+    + donacionEntregada(donacionId: Long, entidadBeneficiariaId: Long): void
     + actualizarVisibilidadInsignias(visible: boolean): void
     + cantidadMisionesCompletadasEn(anio: int, mes: int): int
     + donoMes(fecha: LocalDate): boolean
@@ -23,7 +23,7 @@ Donante --> "*" Insignia
 Donante --> CategoriaDonante
 
 class Donacion {
-    - entidadBeneficiaria: String
+    - entidadBeneficiariaId: Long
     - categoria: String
     - estado: EstadoDonacion
     - fecha: LocalDate

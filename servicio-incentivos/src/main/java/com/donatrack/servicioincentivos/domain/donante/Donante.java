@@ -82,12 +82,12 @@ public class Donante {
     this.insigniasVisibles = visible;
   }
 
-  public void donacionEntregada(Long donacionId, String entidadBeneficiaria) {
+  public void donacionEntregada(Long donacionId, Long entidadBeneficiariaId) {
     historialDonaciones.stream()
         .filter(d -> d.getId().equals(donacionId))
         .findFirst()
         .ifPresent(d -> {
-          d.setEntidadBeneficiaria(entidadBeneficiaria);
+          d.setEntidadBeneficiariaId(entidadBeneficiariaId);
           d.setEstado(EstadoDonacion.ENTREGADA);
           this.categoria.nuevaDonacion(this, d);
         });
