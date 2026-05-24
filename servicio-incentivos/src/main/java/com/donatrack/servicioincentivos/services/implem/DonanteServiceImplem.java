@@ -164,7 +164,12 @@ public class DonanteServiceImplem implements DonanteService {
                         misionActual.getInsignia().descripcion(),
                         misionActual.getInsignia().foto());
 
-    return new MisionResponse(misionActual.getNombre(), misionActual.getDescripcion(), misionActual.estadoActual(donante),misionActual.getCantidadTotal(),insignea);
+    return new MisionResponse(
+        misionActual.getNombre(),
+        misionActual.getDescripcion(),
+        misionActual.estadoActual(donante),
+        misionActual.getCantidadTotal(),
+        insignea);
   }
 
   @Override
