@@ -56,7 +56,7 @@ public class Donante {
 
   public void completarMision(Mision mision) {
     mision.setFechaFinalizacion(LocalDate.now());
-    this.misionesCompletadas.add(mision);
+    this.misionesCompletadas.addFirst(mision);
   }
   public int cantidadMisionesCompletadasEn(int anio, int mes) {
     return (int) this.misionesCompletadas.stream()

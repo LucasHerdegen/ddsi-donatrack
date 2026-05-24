@@ -27,6 +27,7 @@ public abstract class CategoriaDonante {
     if(!misiones.isEmpty() && misiones.getFirst().estaCompletada(donante, donacion)){
       this.asignarInsignia(donante);
       donante.completarMision(misiones.removeFirst());
+
       if (misiones.isEmpty()) {
         this.pasarSiguienteCategoria(donante);
       }
