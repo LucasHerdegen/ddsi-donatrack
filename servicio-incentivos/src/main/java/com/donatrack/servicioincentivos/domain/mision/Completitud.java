@@ -23,7 +23,7 @@ public class Completitud extends Mision{
 
   public boolean estaCompletada(Donante donante, Donacion donacion) {
 
-    cantidadDeCat.add(donacion.getCategoria().getNombre());
+    cantidadDeCat.add(donacion.getCategoria());
 
     return this.getCantidadTotal() <= cantidadDeCat.size();
   }

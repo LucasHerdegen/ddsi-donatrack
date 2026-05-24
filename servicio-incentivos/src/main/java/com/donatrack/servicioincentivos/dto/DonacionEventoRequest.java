@@ -7,7 +7,5 @@ public record DonacionEventoRequest(
     Long donanteId,
     String categoriaBienes,
     int cantidadItems,
-    String estado,
-    String entidadBeneficiaria,
     LocalDate fecha
 ) {}
