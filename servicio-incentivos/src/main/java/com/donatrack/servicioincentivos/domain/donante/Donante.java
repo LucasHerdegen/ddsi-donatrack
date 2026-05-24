@@ -1,6 +1,7 @@
 package com.donatrack.servicioincentivos.domain.donante;
 
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
+import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import com.donatrack.servicioincentivos.domain.mision.Insignia;
@@ -49,7 +50,7 @@ public class Donante {
         // en cambio si ya done este mes sigue de largo ya que no es la primera donacion
     }
 
-    this.historialDonaciones.add(donacion);
+    this.historialDonaciones.addFirst(donacion);
     this.categoria.nuevaDonacion(this, donacion);
   }
 
@@ -80,13 +81,22 @@ public class Donante {
     this.insigniasVisibles = visible;
   }
 
-  public void agregarDonacion(Donacion donacion) {
-    this.historialDonaciones.add(donacion);
+  public void donacionEntregada(Long donacionId, String entidadBeneficiaria) {
+    historialDonaciones.stream()
+        .filter(d -> d.getId().equals(donacionId))
+        .findFirst()
+        .ifPresent(d -> {
+          d.setEntidadBeneficiaria(entidadBeneficiaria);
+          d.setEstado(EstadoDonacion.ENTREGADA);
+          this.categoria.nuevaDonacion(this, d);
+        });
   }
 
   public boolean donoMes(LocalDate fechaActual) {
+    if (historialDonaciones.isEmpty()) {
+      return false;
+    }
     YearMonth mesAnio = YearMonth.from(fechaActual).minusMonths(1);
     return YearMonth.from(historialDonaciones.getFirst().getFecha()).equals(mesAnio);
-
   }
 }

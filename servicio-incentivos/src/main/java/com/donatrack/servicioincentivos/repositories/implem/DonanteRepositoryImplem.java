@@ -32,11 +32,11 @@ public class DonanteRepositoryImplem implements DonanteRepository {
 
   static {
     Donante lautaro = donantes.get(0);
-    lautaro.agregarDonacion(new Donacion(1L, "Comedor", new Categoria("Alimentos"), EstadoDonacion.ENTREGADA, LocalDate.of(2025, 1, 10), 50));
-    lautaro.agregarDonacion(new Donacion(2L, "Escuela", new Categoria("Mobiliario"), EstadoDonacion.ENTREGADA, LocalDate.of(2025, 1, 25), 6));
-    lautaro.agregarDonacion(new Donacion(3L, "UTN", new Categoria("Alimentos"), EstadoDonacion.ENTREGADA, LocalDate.of(2025, 2, 14), 30));
-    lautaro.agregarDonacion(new Donacion(4L, "Ayuda", new Categoria("Vestimenta"), EstadoDonacion.ENTREGADA, LocalDate.of(2025, 3, 5), 20));
-    lautaro.agregarDonacion(new Donacion(5L, "No puedo mas", new Categoria("Alimentos"), EstadoDonacion.EN_DEPOSITO, LocalDate.of(2025, 3, 20), 40));
+    lautaro.nuevaDonacion(new Donacion(1L, "Comedor", new Categoria("Alimentos"), EstadoDonacion.ENTREGADA, LocalDate.of(2025, 1, 10), 50));
+    lautaro.nuevaDonacion(new Donacion(2L, "Escuela", new Categoria("Mobiliario"), EstadoDonacion.ENTREGADA, LocalDate.of(2025, 1, 25), 6));
+    lautaro.nuevaDonacion(new Donacion(3L, "UTN", new Categoria("Alimentos"), EstadoDonacion.ENTREGADA, LocalDate.of(2025, 2, 14), 30));
+    lautaro.nuevaDonacion(new Donacion(4L, "Ayuda", new Categoria("Vestimenta"), EstadoDonacion.ENTREGADA, LocalDate.of(2025, 3, 5), 20));
+    lautaro.nuevaDonacion(new Donacion(5L, "No puedo mas", new Categoria("Alimentos"), EstadoDonacion.EN_DEPOSITO, LocalDate.of(2025, 3, 20), 40));
 
     Insignia insigniaTest = new Insignia("Donador Activo", "Completo donaciones exitosas", "foto.png");
     DonacionesExitosas mision1 = new DonacionesExitosas(1L, "Mision 1", "Descripcion 1", insigniaTest, 5);
