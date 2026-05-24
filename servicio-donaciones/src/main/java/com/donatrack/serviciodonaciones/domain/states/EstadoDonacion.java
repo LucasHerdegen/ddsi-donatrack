@@ -1,6 +1,7 @@
 package com.donatrack.serviciodonaciones.domain.states;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
+import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
 import com.donatrack.serviciodonaciones.exceptions.InvalidTransitionException;
 import lombok.Getter;
 import lombok.Setter;
@@ -16,7 +17,7 @@ public abstract class EstadoDonacion
     this.nombre = nombre;
   }
 
-  public void asignar(DonacionSegmentada donacionSegmentada)
+  public void asignar(DonacionSegmentada donacionSegmentada, EntidadBeneficiaria entidadBeneficiaria)
   {
     throw new InvalidTransitionException("Cannot transit to this state");
   }

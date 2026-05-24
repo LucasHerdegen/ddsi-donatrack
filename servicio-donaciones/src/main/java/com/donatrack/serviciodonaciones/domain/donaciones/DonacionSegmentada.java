@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
 import com.donatrack.serviciodonaciones.domain.states.EnDeposito;
 import com.donatrack.serviciodonaciones.domain.states.EstadoDonacion;
 import lombok.AccessLevel;
@@ -40,6 +41,18 @@ public class DonacionSegmentada
   @Getter(AccessLevel.NONE)
   private EstadoDonacion estado;
 
+  @Setter
+  private EntidadBeneficiaria entidadBeneficiaria;
+
+  @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "Se devuelve la referencia directa para mantener consistencia con el modelo actual, pero se reconoce el riesgo de mutación externa."
+  )
+  public EntidadBeneficiaria getEntidadBeneficiaria()
+  {
+    return entidadBeneficiaria;
+  }
+
   /**
    * Constructor de la clase Donacion.
    * Realiza una copia defensiva de la lista de bienes para evitar
@@ -61,6 +74,7 @@ public class DonacionSegmentada
     this.subcategoria = subcategoria;
     this.justificacion = null;
     this.estado = new EnDeposito();
+    this.entidadBeneficiaria = null;
   }
 
   public DonacionSegmentada(LocalDate fechaIngreso, Donante donante, String descripcion,
@@ -74,6 +88,7 @@ public class DonacionSegmentada
     this.justificacion = null;
     this.estado = new EnDeposito();
     this.id = id;
+    this.entidadBeneficiaria = null;
   }
 
   /**
@@ -97,9 +112,9 @@ public class DonacionSegmentada
     return bienes != null ? bienes.stream().mapToInt(Bien::getCantidad).sum() : 0;
   }
 
-  public void asignar()
+  public void asignar(EntidadBeneficiaria entidadBeneficiaria)
   {
-    this.estado.asignar(this);
+    this.estado.asignar(this, entidadBeneficiaria);
   }
 
   public void marcarVencida()

@@ -3,15 +3,30 @@ package com.donatrack.serviciodonaciones.services.strategies;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
+import com.donatrack.serviciodonaciones.exceptions.EntidadBeneficiariaNullException;
+import com.donatrack.serviciodonaciones.exceptions.InvalidTransitionException;
+import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+@RequiredArgsConstructor
 @Component
 public class AsignarStrategy implements TransicionStrategy
 {
+  private final EntidadBeneficiariaRepository entidadBeneficiariaRepository;
+
   @Override
   public void ejecutar(DonacionSegmentada donacion, ComandoTransicionDto comandoTransicion)
   {
-    donacion.asignar();
+    if (comandoTransicion.getEntidadBeneficiariaId() == null)
+      throw new InvalidTransitionException("The entidadBeneficiariaId is required for assignment");
+
+    var entidad = this.entidadBeneficiariaRepository.getEntidad(comandoTransicion.getEntidadBeneficiariaId());
+
+    if (entidad == null)
+      throw new EntidadBeneficiariaNullException("The EntidadBeneficiaria was not found");
+
+    donacion.asignar(entidad);
   }
 
   @Override

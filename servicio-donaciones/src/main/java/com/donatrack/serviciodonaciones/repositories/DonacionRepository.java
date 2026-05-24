@@ -22,8 +22,6 @@ public interface DonacionRepository
 
   List<DonacionSegmentada> getDonacionesByEstado(String estadoDonacion);
 
-  DonacionSegmentada confirmarAsignacion(Long id);
-
   DonacionEntrante deleteDonacionEntrante(Long id);
 
   void deleteDonacionSegmentada(Long id);

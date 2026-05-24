@@ -7,6 +7,7 @@ import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePo
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
+import com.donatrack.serviciodonaciones.events.DonacionCreadaEvent;
 import com.donatrack.serviciodonaciones.exceptions.DonacionNullException;
 import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
 import com.donatrack.serviciodonaciones.exceptions.InvalidTransitionException;
@@ -22,6 +23,7 @@ import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.donatrack.serviciodonaciones.services.strategies.TransicionStrategy;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -40,21 +42,18 @@ public class DonacionServiceImplem implements DonacionService
   private final Map<ComandoTransicion, TransicionStrategy> transicionStrategyMap;
   private final DonacionSegmentadaMapper donacionSegmentadaMapper;
   private final DonanteMapper donanteMapper;
-  private final EntidadBeneficiariaRepository entidadBeneficiariaRepository;
-  private final IncentivosClient incentivosClient;
+  private final ApplicationEventPublisher eventPublisher;
 
   @SuppressFBWarnings("EI_EXPOSE_REP2")
   public DonacionServiceImplem(DonacionRepository donacionRepository, DonanteRepository donanteRepository,
                                SubcategoriaRepository subcategoriaRepository, FactoryDonacion factoryDonacion,
                                BienMapper bienMapper, DonacionEntranteMapper donacionEntranteMapper,
                                List<TransicionStrategy> strategies, DonacionSegmentadaMapper donacionSegmentadaMapper,
-                               DonanteMapper donanteMapper, EntidadBeneficiariaRepository entidadBeneficiariaRepository,
-                               IncentivosClient incentivosClient)
+                               DonanteMapper donanteMapper, ApplicationEventPublisher eventPublisher)
   {
     this.donacionRepository = donacionRepository;
     this.donanteRepository = donanteRepository;
     this.subcategoriaRepository = subcategoriaRepository;
-    this.entidadBeneficiariaRepository = entidadBeneficiariaRepository;
     this.factoryDonacion = factoryDonacion;
     this.bienMapper = bienMapper;
     this.donacionEntranteMapper = donacionEntranteMapper;
@@ -64,7 +63,7 @@ public class DonacionServiceImplem implements DonacionService
     ));
     this.donacionSegmentadaMapper = donacionSegmentadaMapper;
     this.donanteMapper = donanteMapper;
-    this.incentivosClient = incentivosClient;
+    this.eventPublisher = eventPublisher;
   }
 
   @Override
@@ -95,9 +94,11 @@ public class DonacionServiceImplem implements DonacionService
 
     donacionRepository.createDonacionSegmentada(donacionesSegmentadas);
 
-    donacionesSegmentadas.forEach(d -> this.incentivosClient.notifyCreatedDonacion(d.getId(), donante.getId(),
-        d.getSubcategoria().getCategoria().getNombre(), d.cantidad(), d.getFechaIngreso())
-    );
+    donacionesSegmentadas.forEach(d -> {
+      var evento = new DonacionCreadaEvent(d.getId(), donante.getId(),
+          d.getSubcategoria().getCategoria().getNombre(), d.cantidad(), d.getFechaIngreso());
+      this.eventPublisher.publishEvent(evento);
+    });
 
     var donanteDto = donanteMapper.donanteToDonanteDto(donante);
 
@@ -148,16 +149,6 @@ public class DonacionServiceImplem implements DonacionService
 
     return donacionesSegmentadas.stream()
         .map(this.donacionSegmentadaMapper::donacionSegmentadaToDonacionSegmentadaDto).toList();
-  }
-
-  @Override
-  public DonacionSegmentadaDto confirmarAsignacion(Long id, Long entidadId)
-  {
-    var donacion = this.donacionRepository.confirmarAsignacion(id);
-
-    this.entidadBeneficiariaRepository.confirmarAsignacion(id, donacion);
-
-    return this.donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(donacion);
   }
 
   @Override

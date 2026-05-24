@@ -13,7 +13,8 @@ import java.util.List;
 
 @Getter
 @Setter
-public class EntidadBeneficiaria {
+public class EntidadBeneficiaria
+{
   private Long id;
   private String razonSocial;
   private String direccion;
@@ -22,15 +23,18 @@ public class EntidadBeneficiaria {
   @Getter(AccessLevel.NONE)
   private List<NecesidadMaterial> necesidades;
 
-  public List<NecesidadMaterial> getNecesidades() {
+  public List<NecesidadMaterial> getNecesidades()
+  {
     return necesidades != null ? Collections.unmodifiableList(necesidades) : null;
   }
 
-  public void setNecesidades(List<NecesidadMaterial> necesidades) {
+  public void setNecesidades(List<NecesidadMaterial> necesidades)
+  {
     this.necesidades = necesidades != null ? new ArrayList<>(necesidades) : null;
   }
 
-  public EntidadBeneficiaria(String razonSocial, String direccion, GestorContactos contacto) {
+  public EntidadBeneficiaria(String razonSocial, String direccion, GestorContactos contacto)
+  {
     this.razonSocial = razonSocial;
     this.direccion = direccion;
     this.contacto = contacto;

@@ -43,7 +43,7 @@ class DonacionController
     return ResponseEntity.ok(donacion);
   }
 
-  @PostMapping("/{id}/transiciones")
+  @PostMapping("/segmentadas/{id}/transiciones")
   public ResponseEntity<DonacionSegmentadaDto> changeDonacionState(@PathVariable Long id, @Valid @RequestBody
   ComandoTransicionDto comandoTransicionDto)
   {
@@ -56,14 +56,6 @@ class DonacionController
   public ResponseEntity<List<DonacionSegmentadaDto>> getDonacionesSegmentada()
   {
     var donacion = this.donacionService.getDonacionesSegmentadas();
-
-    return ResponseEntity.ok(donacion);
-  }
-
-  @PostMapping("{id}/confirmar/asignacion/{entidadId}")
-  public ResponseEntity<DonacionSegmentadaDto> confirmarAsignacion(@PathVariable Long id, @PathVariable Long entidadId)
-  {
-    var donacion = this.donacionService.confirmarAsignacion(id, entidadId);
 
     return ResponseEntity.ok(donacion);
   }
