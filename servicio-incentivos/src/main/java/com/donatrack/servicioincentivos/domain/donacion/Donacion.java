@@ -11,7 +11,7 @@ public class Donacion {
   private Long id;
   @Setter
   private String entidadBeneficiaria;
-  private Categoria categoria;
+  private String categoria;
   @Setter
   private EstadoDonacion estado;
   private LocalDate fecha;

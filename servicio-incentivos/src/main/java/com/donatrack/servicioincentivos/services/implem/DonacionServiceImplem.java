@@ -1,6 +1,5 @@
 package com.donatrack.servicioincentivos.services.implem;
 
-import com.donatrack.servicioincentivos.domain.donacion.Categoria;
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
 import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
@@ -29,7 +28,7 @@ public class DonacionServiceImplem implements DonacionService {
     Donacion donacion = new Donacion(
         request.donacionId(),
         null,
-        new Categoria(request.categoriaBienes()),
+        request.categoriaBienes(),
         EstadoDonacion.EN_DEPOSITO,
         request.fecha(),
         request.cantidadItems()
@@ -40,7 +39,7 @@ public class DonacionServiceImplem implements DonacionService {
     return new DonacionResponse(
         donacion.getId(),
         donacion.getEntidadBeneficiaria(),
-        donacion.getCategoria().getNombre(),
+        donacion.getCategoria(),
         donacion.getEstado().name(),
         donacion.getFecha(),
         donacion.getCantidadItems()

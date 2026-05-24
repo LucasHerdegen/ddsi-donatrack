@@ -99,7 +99,7 @@ public class DonanteServiceImplem implements DonanteService {
         .map(d -> new DonacionResponse(
             d.getId(),
             d.getEntidadBeneficiaria(),
-            d.getCategoria().getNombre(),
+            d.getCategoria(),
             d.getEstado().name(),
             d.getFecha(),
             d.getCantidadItems()
