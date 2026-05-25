@@ -93,11 +93,11 @@ public class Donante {
         });
   }
 
-  public boolean donoMes(LocalDate fechaActual) {
+  public boolean donoMes(LocalDate fechaDonacion) {
     if (historialDonaciones.isEmpty()) {
       return false;
     }
-    YearMonth mesAnio = YearMonth.from(fechaActual).minusMonths(1);
+    YearMonth mesAnio = YearMonth.from(fechaDonacion);
     return YearMonth.from(historialDonaciones.getFirst().getFecha()).equals(mesAnio);
   }
 }
