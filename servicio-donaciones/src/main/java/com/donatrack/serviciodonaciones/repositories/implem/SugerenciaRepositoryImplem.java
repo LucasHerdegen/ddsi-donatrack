@@ -1,7 +1,6 @@
 package com.donatrack.serviciodonaciones.repositories.implem;
 
 import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.SugerenciaAsignacion;
-import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.SugerenciaAsignacionDto;
 import com.donatrack.serviciodonaciones.repositories.SugerenciaRepository;
 import org.springframework.stereotype.Repository;
 

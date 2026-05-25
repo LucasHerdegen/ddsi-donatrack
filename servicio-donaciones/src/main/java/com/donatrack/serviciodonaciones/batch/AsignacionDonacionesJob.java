@@ -24,7 +24,6 @@ public class AsignacionDonacionesJob implements BatchJob {
   private final SugerenciaRepository sugerenciaRepo;
   private final AtomicBoolean ejecutando = new AtomicBoolean(false);
 
-  @SuppressFBWarnings("EI_EXPOSE_REP2")
   public AsignacionDonacionesJob(
       AsignadorDonaciones asignador,
       DonacionRepository donacionRepository,
@@ -73,7 +72,14 @@ public class AsignacionDonacionesJob implements BatchJob {
 
         sugerencia.setEntidadesSugeridas(candidatas);
 
-        sugerenciaRepo.save(sugerencia);
+        if (candidatas.isEmpty())
+        {
+          errores++;
+        }
+        else
+        {
+          sugerenciaRepo.save(sugerencia);
+        }
 
         procesados++;
       }

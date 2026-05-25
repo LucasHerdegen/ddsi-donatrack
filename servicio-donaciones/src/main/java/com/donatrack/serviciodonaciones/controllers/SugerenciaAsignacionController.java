@@ -1,6 +1,7 @@
 package com.donatrack.serviciodonaciones.controllers;
 
 import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
+import com.donatrack.serviciodonaciones.batch.BatchJobResult;
 import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.SugerenciaAsignacionDto;
 import com.donatrack.serviciodonaciones.services.SugerenciaAsignacionService;
 import lombok.RequiredArgsConstructor;
@@ -27,8 +28,10 @@ public class SugerenciaAsignacionController {
   }
 
   @PostMapping("/ejecutar")
-  public void ejecutarAsignacion()
+  public ResponseEntity<BatchJobResult> ejecutarAsignacion()
   {
-    this.asignacionJob.ejecutar();
+    var resultado = this.asignacionJob.ejecutar();
+
+    return ResponseEntity.ok(resultado);
   }
 }
