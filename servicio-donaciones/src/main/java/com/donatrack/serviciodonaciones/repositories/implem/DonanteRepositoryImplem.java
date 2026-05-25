@@ -1,7 +1,5 @@
 package com.donatrack.serviciodonaciones.repositories.implem;
 
-
-import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
 import com.donatrack.serviciodonaciones.domain.donantes.Juridico;
 import com.donatrack.serviciodonaciones.domain.donantes.Persona;
@@ -30,5 +28,46 @@ public class DonanteRepositoryImplem implements DonanteRepository
   public Donante getDonante(Long id)
   {
     return donantes.stream().filter(d -> Objects.equals(d.getId(), id)).findFirst().orElse(null);
+  }
+
+  @Override
+  public List<Donante> getDonantes()
+  {
+    return new ArrayList<>(donantes);
+  }
+
+  @Override
+  public Donante createDonante(Donante donante)
+  {
+    donante.setId(idGlobal++);
+    donantes.add(donante);
+
+    return donante;
+  }
+
+  @Override
+  public Donante updateDonante(Donante donante)
+  {
+    int index = -1;
+    for (int i = 0; i < donantes.size(); i++)
+    {
+      if (Objects.equals(donantes.get(i).getId(), donante.getId()))
+      {
+        index = i;
+        break;
+      }
+    }
+    if (index != -1)
+    {
+      donantes.set(index, donante);
+      return donante;
+    }
+    return null;
+  }
+
+  @Override
+  public void deleteDonante(Long id)
+  {
+    donantes.removeIf(d -> Objects.equals(d.getId(), id));
   }
 }

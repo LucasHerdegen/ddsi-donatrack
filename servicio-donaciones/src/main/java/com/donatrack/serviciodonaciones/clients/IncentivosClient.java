@@ -4,7 +4,6 @@ import com.donatrack.serviciodonaciones.dtos.clients.DonacionCreatedDto;
 import com.donatrack.serviciodonaciones.dtos.clients.DonacionEntregadaDto;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -14,7 +13,6 @@ import java.time.LocalDate;
 public class IncentivosClient
 {
   private final RestClient restClient;
-
 
   public IncentivosClient(@Value("${app.incentivos.url}") String apiUrl)
   {

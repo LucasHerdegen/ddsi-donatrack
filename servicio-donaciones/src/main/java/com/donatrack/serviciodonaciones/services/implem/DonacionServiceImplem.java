@@ -1,6 +1,5 @@
 package com.donatrack.serviciodonaciones.services.implem;
 
-import com.donatrack.serviciodonaciones.clients.IncentivosClient;
 import com.donatrack.serviciodonaciones.domain.donaciones.FactoryDonacion;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
@@ -18,7 +17,6 @@ import com.donatrack.serviciodonaciones.mappers.DonacionSegmentadaMapper;
 import com.donatrack.serviciodonaciones.mappers.DonanteMapper;
 import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
-import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.donatrack.serviciodonaciones.services.strategies.TransicionStrategy;

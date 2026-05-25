@@ -24,6 +24,7 @@ import lombok.Setter;
 public class DonacionSegmentada
 {
   private final LocalDate fechaIngreso;
+  @Getter(AccessLevel.NONE)
   private final Donante donante;
   private final String descripcion;
 
@@ -43,6 +44,15 @@ public class DonacionSegmentada
 
   @Setter
   private EntidadBeneficiaria entidadBeneficiaria;
+
+  @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "El donante es una entidad de dominio y su exposición es necesaria."
+  )
+  public Donante getDonante()
+  {
+    return donante;
+  }
 
   @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
       value = "EI_EXPOSE_REP",

@@ -14,6 +14,7 @@ import java.util.List;
 public class DonacionEntrante
 {
   private final LocalDate fechaIngreso;
+  @Getter(AccessLevel.NONE)
   private final Donante donante;
   private final String descripcion;
 
@@ -58,5 +59,14 @@ public class DonacionEntrante
   public void addSegmentadasIds(List<Long> ids)
   {
     this.segmentadasIds.addAll(ids);
+  }
+
+  @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "El donante es una entidad de dominio y su exposición es necesaria."
+  )
+  public Donante getDonante()
+  {
+    return donante;
   }
 }

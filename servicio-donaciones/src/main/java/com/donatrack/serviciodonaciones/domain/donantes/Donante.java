@@ -4,5 +4,7 @@ public interface Donante
 {
   Long getId();
 
+  void setId(Long id);
+
   void notificar();
 }
