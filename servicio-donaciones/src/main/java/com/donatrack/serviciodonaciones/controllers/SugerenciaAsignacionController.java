@@ -1,8 +1,7 @@
 package com.donatrack.serviciodonaciones.controllers;
 
-import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.SugerenciaAsignacion;
+import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
 import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.SugerenciaAsignacionDto;
-import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import com.donatrack.serviciodonaciones.services.SugerenciaAsignacionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/sugerencias/asignacion")
 public class SugerenciaAsignacionController {
   private final SugerenciaAsignacionService sugerenciaService;
+  private final AsignacionDonacionesJob asignacionJob;
 
   @GetMapping("/{id}")
   public ResponseEntity<SugerenciaAsignacionDto> getSugerencia(@PathVariable Long id)
@@ -24,5 +24,11 @@ public class SugerenciaAsignacionController {
     var sugerencia = this.sugerenciaService.getSugerencia(id);
 
     return ResponseEntity.ok(sugerencia);
+  }
+
+  @PostMapping("/ejecutar")
+  public void ejecutarAsignacion()
+  {
+    this.asignacionJob.ejecutar();
   }
 }

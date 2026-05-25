@@ -58,7 +58,7 @@ public class AsignacionDonacionesJob implements BatchJob {
 
     try {
 
-      List<DonacionSegmentada> donacionesPendientes = donacionRepo.getDonacionesByEstado("en deposito");
+      List<DonacionSegmentada> donacionesPendientes = donacionRepo.getDonacionesByEstado("EnDeposito");
       List<EntidadBeneficiaria> entidades = entidadRepo.getAllEntidades();
 
       for (DonacionSegmentada donacion : donacionesPendientes) {
