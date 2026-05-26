@@ -14,7 +14,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 @Service
-class DonanteServiceImpl implements DonanteService {
+public class DonanteServiceImpl implements DonanteService {
   private final UsuarioRepository usuarioRepository;
   private final Notificador notificador;
 

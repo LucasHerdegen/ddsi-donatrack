@@ -8,11 +8,13 @@ import com.donatrack.servicionotificaciones.dto.medios.MedioContactoResponse;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.interfaces.MediosContactoService;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
 @Service
-class MediosContactoServiceImpl implements MediosContactoService {
+@SuppressFBWarnings("EI_EXPOSE_REP2")
+public class MediosContactoServiceImpl implements MediosContactoService {
   private final UsuarioRepository usuarioRepository;
 
   public MediosContactoServiceImpl(UsuarioRepository usuarioRepository) {

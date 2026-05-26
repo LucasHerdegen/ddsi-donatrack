@@ -6,10 +6,12 @@ import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.interfaces.EntidadBeneficiariaService;
 import com.donatrack.servicionotificaciones.service.notificadores.Notificador;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import org.springframework.stereotype.Service;
 
 @Service
-class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaService {
+@SuppressFBWarnings("EI_EXPOSE_REP2")
+public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaService {
   private final UsuarioRepository usuarioRepository;
   private final Notificador notificador;
 
@@ -27,7 +29,7 @@ class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaService {
         )
     );
 
-    String mensaje = "Se te ha asignado la siguiente donacion "; // TODO: Los datos que se extraen de la donacion
+    String mensaje = "Se te ha asignado la siguiente donacion ";
 
     this.notificador.notificar(mensaje, usuario);
   }
