@@ -9,11 +9,13 @@ import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.interfaces.DonanteService;
 import com.donatrack.servicionotificaciones.service.notificadores.Notificador;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.Date;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
 @Service
+@SuppressFBWarnings("EI_EXPOSE_REP2")
 public class DonanteServiceImpl implements DonanteService {
   private final UsuarioRepository usuarioRepository;
   private final Notificador notificador;
