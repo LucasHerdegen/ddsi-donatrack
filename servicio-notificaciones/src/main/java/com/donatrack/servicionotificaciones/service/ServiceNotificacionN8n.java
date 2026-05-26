@@ -3,7 +3,7 @@ package com.donatrack.servicionotificaciones.service;
 import com.donatrack.servicionotificaciones.events.EventoInsigniaGanada;
 import com.donatrack.servicionotificaciones.clients.N8nWebHook;
 import org.springframework.stereotype.Service;
-import com.donatrack.servicionotificaciones.dto.NotificacionInsignia;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionInsignia;
 
 @Service
 public class ServiceNotificacionN8n {
