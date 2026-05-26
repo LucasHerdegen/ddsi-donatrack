@@ -20,16 +20,20 @@ class MediosContactoServiceImpl implements MediosContactoService {
   }
 
   @Override
-  public void crear(MedioContactoRequest medioEntrante) {
+  public MedioContactoResponse crear(MedioContactoRequest medioEntrante) {
     var optionaUsuarios = this.usuarioRepository.findById(medioEntrante.idUsuario());
 
     Usuario usuario = optionaUsuarios.orElseGet(Usuario::new);
+
+    usuario.setId(medioEntrante.idUsuario());
 
     MedioDeContacto medio = new MedioDeContacto(medioEntrante.medio(), medioEntrante.tipo(), medioEntrante.predeterminado());
 
     usuario.getGestorContactos().agregarMedioDeContacto(medio);
 
     this.usuarioRepository.save(usuario);
+
+    return new MedioContactoResponse(medio.getMedio(), medio.getTipo(), medio.isPredeterminado());
   }
 
   @Override

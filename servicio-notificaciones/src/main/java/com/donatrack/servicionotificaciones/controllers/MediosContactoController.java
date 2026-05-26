@@ -24,10 +24,10 @@ class MediosContactoController {
   }
 
   @PostMapping
-  public ResponseEntity<Void> postMedioContacto(@RequestBody MedioContactoRequest medio) {
-    this.service.crear(medio);
+  public ResponseEntity<MedioContactoResponse> postMedioContacto(@RequestBody MedioContactoRequest medio) {
+    MedioContactoResponse medioContactoResponse = this.service.crear(medio);
     URI uri = UriComponentsBuilder.fromUriString("/donante/medios").build().toUri();
-    return ResponseEntity.created(uri).build();
+    return ResponseEntity.created(uri).body(medioContactoResponse);
   }
 
   @GetMapping

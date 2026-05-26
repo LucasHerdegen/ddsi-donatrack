@@ -6,6 +6,6 @@ import com.donatrack.servicionotificaciones.dto.medios.MedioContactoResponse;
 import java.util.List;
 
 public interface MediosContactoService {
-  void crear(MedioContactoRequest medio);
+  MedioContactoResponse crear(MedioContactoRequest medio);
   List<MedioContactoResponse> obtener(GetMediosRequest idDonante);
 }
