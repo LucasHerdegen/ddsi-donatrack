@@ -1,4 +1,6 @@
 package com.donatrack.servicionotificaciones.dto.notificaciones;
 
-public record NotificacionAsignacionEntidadBeneficiariaRequest(String id) {
+public record NotificacionAsignacionEntidadBeneficiariaRequest(
+    Long id
+) {
 }

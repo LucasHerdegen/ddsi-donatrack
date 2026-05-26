@@ -38,7 +38,7 @@ class MedioContactoControllerTest {
   private ObjectMapper mapper;
 
   @Test
-  @DisplayName("Al realizar un POST al endpoint /usuarios/medios con el usuario y su medio se debe agregar un nuevo medio de contacto al usuario")
+  @DisplayName("Al realizar un POST al endpoint /usuarios/medios con el usuario y su medio se debe devolver al nuevo medio de contacto creado")
   void postUsuarioMedioContacto() throws Exception{
     String medio = "+549112526332";
     TipoContacto tipo = TipoContacto.EMAIL;

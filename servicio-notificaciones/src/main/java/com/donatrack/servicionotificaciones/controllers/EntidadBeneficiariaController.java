@@ -21,6 +21,6 @@ class EntidadBeneficiariaController {
   @PostMapping("/asignaciones")
   public ResponseEntity<Void> crearAsignacion(@RequestBody NotificacionAsignacionRequest asignacion) {
     service.crearAsignacion(asignacion);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.ok().build();
   }
 }

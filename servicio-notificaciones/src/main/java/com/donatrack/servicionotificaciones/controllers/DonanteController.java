@@ -28,25 +28,25 @@ public class DonanteController {
   @PostMapping("/donaciones")
   public ResponseEntity<Void> postDonaciones(@RequestBody NotificacionDonacionRequest donacion) {
     service.notificarDonacion(donacion);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.ok().build();
   }
 
   @PostMapping("/asignaciones")
   public ResponseEntity<Void> postAsignaciones(@RequestBody NotificacionAsignacionRequest asignacion) {
     service.notificarAsignacion(asignacion);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.ok().build();
   }
 
   @PostMapping("/misiones")
   public ResponseEntity<Void> postMisiones(@RequestBody NotificacionMisionRequest mision) {
     service.notificarMisionCumplida(mision);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.ok().build();
   }
 
   @PostMapping("/categorias")
   public ResponseEntity<Void> postCategorias(@RequestBody NotificacionCategoriaRequest categoria) {
     service.notificarCambioCategoria(categoria);
-    return ResponseEntity.noContent().build();
+    return ResponseEntity.ok().build();
   }
 
   @PostMapping("/insignia")
