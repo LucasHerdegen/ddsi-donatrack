@@ -7,6 +7,8 @@ import com.donatrack.servicioincentivos.dto.InsigniaResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
 import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
 import com.donatrack.servicioincentivos.dto.MisionResponse;
+import com.donatrack.servicioincentivos.dto.NotificaionCategoriaResponse;
+import com.donatrack.servicioincentivos.dto.NotificaionMisionResponse;
 import java.util.List;
 
 public interface DonanteService {
@@ -23,4 +25,6 @@ public interface DonanteService {
   MisionResponse getMision(Long id);
 
   List<InsigniaResponse> getInsignias(Long id);
+
+
 }

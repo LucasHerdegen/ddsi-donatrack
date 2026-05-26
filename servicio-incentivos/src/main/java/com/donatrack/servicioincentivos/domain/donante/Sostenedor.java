@@ -16,5 +16,6 @@ public class Sostenedor extends CategoriaDonante{
     MisionesRepositoryImplem repo = new MisionesRepositoryImplem();
 
     donante.cambiarCategoria(new Transformador("Trasformador", repo.getMisionesTrasformador() ));
+
   }
 }

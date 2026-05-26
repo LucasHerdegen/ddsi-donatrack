@@ -8,6 +8,7 @@ import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import java.util.ArrayList;
 import java.util.List;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
+
 import lombok.Getter;
 import lombok.AccessLevel;
 import lombok.Setter;
@@ -28,6 +29,7 @@ public class Donante {
   private boolean insigniasVisibles;
 
 
+
   public Donante(Long id, String nombre, CategoriaDonante categoria) {
     this.id = id;
     this.nombre = nombre;
@@ -42,7 +44,7 @@ public class Donante {
     this.categoria = nuevaCategoria;
   }
 
-  public void nuevaDonacion(Donacion donacion) {
+  public ResultadoDonacion nuevaDonacion(Donacion donacion) {
 
     if (!this.donoMes(LocalDate.now()) || this.getMesesEnRacha() == 0){
         this.mesesEnRacha++;
@@ -51,13 +53,14 @@ public class Donante {
     }
 
     this.historialDonaciones.addFirst(donacion);
-    this.categoria.nuevaDonacion(this, donacion);
+    return this.categoria.nuevaDonacion(this, donacion);
   }
 
 
   public void completarMision(Mision mision) {
     mision.setFechaFinalizacion(LocalDate.now());
     this.misionesCompletadas.addFirst(mision);
+
   }
   public int cantidadMisionesCompletadasEn(int anio, int mes) {
     return (int) this.misionesCompletadas.stream()
@@ -82,15 +85,23 @@ public class Donante {
     this.insigniasVisibles = visible;
   }
 
-  public void donacionEntregada(Long donacionId, Long entidadBeneficiariaId) {
-    historialDonaciones.stream()
+  public ResultadoDonacion donacionEntregada(Long donacionId, Long entidadBeneficiariaId) {
+
+    Donacion donacion = historialDonaciones.stream()
         .filter(d -> d.getId().equals(donacionId))
         .findFirst()
-        .ifPresent(d -> {
-          d.setEntidadBeneficiariaId(entidadBeneficiariaId);
-          d.setEstado(EstadoDonacion.ENTREGADA);
-          this.categoria.nuevaDonacion(this, d);
-        });
+        .orElse(null);
+
+
+    if (donacion == null) {
+      return new ResultadoDonacion(null, null);
+    }
+
+    // Actualizamos el estado de la donación
+    donacion.setEntidadBeneficiariaId(entidadBeneficiariaId);
+    donacion.setEstado(EstadoDonacion.ENTREGADA);
+
+    return this.categoria.nuevaDonacion(this, donacion);
   }
 
   public boolean donoMes(LocalDate fechaDonacion) {

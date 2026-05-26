@@ -1,10 +1,14 @@
 package com.donatrack.servicioincentivos.services.implem;
 
+import com.donatrack.servicioincentivos.clients.NotificationClient;
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
+import com.donatrack.servicioincentivos.domain.donante.ResultadoDonacion;
 import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
 import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
+import com.donatrack.servicioincentivos.dto.NotificaionCategoriaResponse;
+import com.donatrack.servicioincentivos.dto.NotificaionMisionResponse;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.services.DonacionService;
@@ -16,7 +20,7 @@ import org.springframework.stereotype.Service;
 public class DonacionServiceImplem implements DonacionService {
 
   private final DonanteRepository donanteRepository;
-
+  private final NotificationClient notificationClient;
   @Override
   public DonacionResponse procesarEventoDonacion(DonacionEventoRequest request) {
     var donante = donanteRepository.getDonante(request.donanteId());
@@ -34,7 +38,9 @@ public class DonacionServiceImplem implements DonacionService {
         request.cantidadItems()
     );
 
-    donante.nuevaDonacion(donacion);
+    ResultadoDonacion resultado= donante.nuevaDonacion(donacion);
+
+    notificar(resultado, request.donanteId());
 
     return new DonacionResponse(
         donacion.getId(),
@@ -54,6 +60,20 @@ public class DonacionServiceImplem implements DonacionService {
       throw new DonanteNotFoundException(request.donanteId());
     }
 
-    donante.donacionEntregada(donacionId, request.entidadBeneficiariaId());
+    ResultadoDonacion resultado = donante.donacionEntregada(donacionId, request.entidadBeneficiariaId());
+    notificar(resultado, request.donanteId());
   }
+
+  public void notificar(ResultadoDonacion resultado, long donanteId){
+    if (resultado.misionCompletada() != null) {
+      notificationClient.enviarMisionCompletada(new NotificaionMisionResponse(donanteId, resultado.misionCompletada())
+      );
+    }
+    if (resultado.nuevaCategoria() != null) {
+      notificationClient.enviarCategoriaCompletada(new NotificaionCategoriaResponse(donanteId, resultado.nuevaCategoria())
+      );
+    }
+  }
+
+
 }

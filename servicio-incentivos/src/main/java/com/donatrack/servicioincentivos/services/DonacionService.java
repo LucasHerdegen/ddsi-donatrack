@@ -8,4 +8,6 @@ public interface DonacionService {
   DonacionResponse procesarEventoDonacion(DonacionEventoRequest request);
 
   void procesarDonacionEntregada(Long donacionId, DonacionEntregadaRequest request);
+
+
 }

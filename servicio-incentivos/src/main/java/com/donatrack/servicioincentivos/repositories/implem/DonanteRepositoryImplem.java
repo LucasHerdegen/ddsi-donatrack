@@ -13,26 +13,26 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import jakarta.annotation.PostConstruct;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Repository;
 
 
 @Repository
+
 public class DonanteRepositoryImplem implements DonanteRepository {
+  private final List<Donante> donantes = new ArrayList<>();
+  private Long idGlobal = 0L;
 
-  private static Long idGlobal = 0L;
+  @PostConstruct
+  public void initData(){
+    donantes.add(new Donante(idGlobal++, "Lautaro Narizzano", new Colaborador("Colaborador", List.of(
+              new Racha(3L, "racha 10", "nueva categoria nuevo vos", new Insignia("mundo mejor", "el colaborador", "first colab"), 10)))));
+    donantes.add(  new Donante(idGlobal++, "Francisco Garcia", new Colaborador("Transformador", List.of())));
+    donantes.add(new Donante(idGlobal++, "jefrey", new Colaborador("Transformador", List.of())));
+    donantes.add(new Donante(idGlobal++, "carlos", new Colaborador("Transformador", List.of())));
+    donantes.add(new Donante(idGlobal++, "adolfo", new Colaborador("Transformador", List.of())));
 
-  private static final List<Donante> donantes = new ArrayList<>(
-      List.of(
-          new Donante(idGlobal++, "Lautaro Narizzano", new Colaborador("Colaborador", List.of(
-              new Racha(3L, "racha 10", "nueva categoria nuevo vos", new Insignia("mundo mejor", "el colaborador", "first colab"), 10)))),
-          new Donante(idGlobal++, "Francisco Garcia", new Colaborador("Transformador", List.of())),
-          new Donante(idGlobal++, "jefrey", new Colaborador("Transformador", List.of())),
-          new Donante(idGlobal++, "carlos", new Colaborador("Transformador", List.of())),
-          new Donante(idGlobal++, "adolfo", new Colaborador("Transformador", List.of()))
-      )
-  );
-
-  static {
     Donante lautaro = donantes.get(0);
     lautaro.nuevaDonacion(new Donacion(1L, 10L, "Alimentos", EstadoDonacion.ENTREGADA, LocalDate.of(2025, 1, 10), 50));
     lautaro.nuevaDonacion(new Donacion(2L, 11L, "Mobiliario", EstadoDonacion.ENTREGADA, LocalDate.of(2025, 1, 25), 6));
