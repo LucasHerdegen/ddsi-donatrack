@@ -5,6 +5,7 @@ import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsign
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionCategoriaRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionDonacionRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionMisionRequest;
+import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.interfaces.DonanteService;
 import com.donatrack.servicionotificaciones.service.notificadores.Notificador;
@@ -24,7 +25,10 @@ class DonanteServiceImpl implements DonanteService {
 
   @Override
   public void notificarDonacion(NotificacionDonacionRequest donacionRequest) {
-    Usuario usuario = this.usuarioRepository.findById(donacionRequest.idUsuario()).orElseThrow();
+    Usuario usuario = this.usuarioRepository.findById(donacionRequest.idUsuario()).orElseThrow(
+        () -> new UsuarioNullException("No se encontro al usuario con ID " + donacionRequest.idUsuario()
+        )
+    );
 
     usuario.setFechaUltimaDonancion(new Date());
 
@@ -33,7 +37,10 @@ class DonanteServiceImpl implements DonanteService {
 
   @Override
   public void notificarAsignacion(NotificacionAsignacionRequest asignacionRequest) {
-    Usuario usuario = this.usuarioRepository.findById(asignacionRequest.getIdUsuario()).orElseThrow();
+    Usuario usuario = this.usuarioRepository.findById(asignacionRequest.getIdUsuario()).orElseThrow(
+        () -> new UsuarioNullException("No se encontro al usuario con ID " + asignacionRequest.getIdUsuario()
+        )
+    );
 
     String mensaje = "Una donacion fue asignada a la entidad" + asignacionRequest.getEntidad();
 
@@ -42,7 +49,10 @@ class DonanteServiceImpl implements DonanteService {
 
   @Override
   public void notificarMisionCumplida(NotificacionMisionRequest misionRequest) {
-    Usuario usuario = this.usuarioRepository.findById(misionRequest.getIdUsuario()).orElseThrow();
+    Usuario usuario = this.usuarioRepository.findById(misionRequest.getIdUsuario()).orElseThrow(
+        () -> new UsuarioNullException("No se encontro al usuario con ID " + misionRequest.getIdUsuario()
+        )
+    );
 
     String mensaje = "¡Felicitaciones! Has cumplido la misión " + misionRequest.getMision();
 
@@ -51,7 +61,10 @@ class DonanteServiceImpl implements DonanteService {
 
   @Override
   public void notificarCambioCategoria(NotificacionCategoriaRequest categoriaRequest) {
-    Usuario usuario = this.usuarioRepository.findById(categoriaRequest.getIdUsuario()).orElseThrow();
+    Usuario usuario = this.usuarioRepository.findById(categoriaRequest.getIdUsuario()).orElseThrow(
+        () -> new UsuarioNullException("No se encontro al usuario con ID " + categoriaRequest.getIdUsuario()
+        )
+    );
 
     String mensaje = "¡Felicitaciones! Ascendiste a categoría " + categoriaRequest.getCategoria();
 

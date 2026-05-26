@@ -5,6 +5,7 @@ import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.medios.GetMediosRequest;
 import com.donatrack.servicionotificaciones.dto.medios.MedioContactoRequest;
 import com.donatrack.servicionotificaciones.dto.medios.MedioContactoResponse;
+import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.interfaces.MediosContactoService;
 import java.util.List;
@@ -33,7 +34,10 @@ class MediosContactoServiceImpl implements MediosContactoService {
 
   @Override
   public List<MedioContactoResponse> obtener(GetMediosRequest usuarioEntrante) {
-    Usuario usuario = this.usuarioRepository.findById(usuarioEntrante.idUsuario()).orElseThrow();
+    Usuario usuario = this.usuarioRepository.findById(usuarioEntrante.idUsuario()).orElseThrow(
+        () -> new UsuarioNullException("No se encontro al usuario con ID " + usuarioEntrante.idUsuario()
+        )
+    );
 
     List<MedioDeContacto> contactoResponses = usuario.getGestorContactos().obtenerContactos();
 
