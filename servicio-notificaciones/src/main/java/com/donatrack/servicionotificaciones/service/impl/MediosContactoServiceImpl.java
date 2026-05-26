@@ -1,0 +1,42 @@
+package com.donatrack.servicionotificaciones.service.impl;
+
+import com.donatrack.servicionotificaciones.domain.MedioDeContacto;
+import com.donatrack.servicionotificaciones.domain.Usuario;
+import com.donatrack.servicionotificaciones.dto.medios.GetMediosRequest;
+import com.donatrack.servicionotificaciones.dto.medios.MedioContactoRequest;
+import com.donatrack.servicionotificaciones.dto.medios.MedioContactoResponse;
+import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
+import com.donatrack.servicionotificaciones.service.interfaces.MediosContactoService;
+import java.util.List;
+import org.springframework.stereotype.Service;
+
+@Service
+class MediosContactoServiceImpl implements MediosContactoService {
+  private final UsuarioRepository usuarioRepository;
+
+  public MediosContactoServiceImpl(UsuarioRepository usuarioRepository) {
+    this.usuarioRepository = usuarioRepository;
+  }
+
+  @Override
+  public void crear(MedioContactoRequest medioEntrante) {
+    var optionaUsuarios = this.usuarioRepository.findById(medioEntrante.idUsuario());
+
+    Usuario usuario = optionaUsuarios.orElseGet(Usuario::new);
+
+    MedioDeContacto medio = new MedioDeContacto(medioEntrante.medio(), medioEntrante.tipo(), medioEntrante.predeterminado());
+
+    usuario.getGestorContactos().agregarMedioDeContacto(medio);
+
+    this.usuarioRepository.save(usuario);
+  }
+
+  @Override
+  public List<MedioContactoResponse> obtener(GetMediosRequest usuarioEntrante) {
+    Usuario usuario = this.usuarioRepository.findById(usuarioEntrante.idUsuario()).orElseThrow();
+
+    List<MedioDeContacto> contactoResponses = usuario.getGestorContactos().obtenerContactos();
+
+    return contactoResponses.stream().map(c -> new MedioContactoResponse(c.getMedio(), c.getTipo(), c.isPredeterminado())).toList();
+  }
+}

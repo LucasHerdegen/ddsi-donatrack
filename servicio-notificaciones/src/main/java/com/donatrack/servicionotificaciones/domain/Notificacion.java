@@ -1,22 +1,41 @@
 package com.donatrack.servicionotificaciones.domain;
 
+import com.donatrack.servicionotificaciones.repositories.NotificacionRepository;
+import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 
-@Getter
-@Setter
+
 public class Notificacion {
-  public Notificacion(MedioDeContacto destinatario, String mensaje, Boolean completada) {
-    this.destinatario = destinatario;
-    this.mensaje = mensaje;
-    this.completada = completada;
+  @Getter
+  @Setter
+  private Long id;
+  @Getter
+  @Setter
+  private String mensaje;
+  @Getter
+  private boolean completada;
+  private Usuario usuario;
+
+  public Notificacion(Notificacion notificacion) {
+    this.id = notificacion.getId();
+    this.mensaje = notificacion.getMensaje();
+    this.completada = notificacion.isCompletada();
+    this.usuario = new Usuario(notificacion.getUsuario());
   }
 
-  private MedioDeContacto destinatario;
-  private String mensaje;
-  private Boolean completada;
+  public Notificacion(String mensaje, Usuario usuario) {
+    this.id = null;
+    this.mensaje = mensaje;
+    this.completada = false;
+    this.usuario = new Usuario(usuario);
+  }
 
   public void completar() {
     this.completada = true;
+  }
+
+  public Usuario getUsuario() {
+    return new Usuario(this.usuario);
   }
 }

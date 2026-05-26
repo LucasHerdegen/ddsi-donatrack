@@ -1,0 +1,53 @@
+@startuml
+left to right direction
+
+class Notificador
+{
+    - notificadores : Map<TipoContacto, EstrategiasNotifiacion>
+    + notificar(GestorContactos contactos, String mensaje) : Notificacion
+}
+
+Notificador --> EstrategiasNotifiacion
+
+interface EstrategiasNotifiacion
+{
+    + enviar(mensaje : String) : bool
+}
+
+class WhatsappEstrategia implements EstrategiasNotifiacion
+{
+    - whatsappSender : WhatsappSender
+    + enviar(mensaje : String) : bool
+}
+WhatsappEstrategia --> WhatsappSender
+
+class EmailEstrategia implements EstrategiasNotifiacion
+{
+    - emailSender : EmailSender
+    + enviar(mensaje : String) : bool
+}
+EmailEstrategia --> EmailSender
+
+class SMSEstrategia implements EstrategiasNotifiacion
+{
+    - smsSender : SMSSender
+    + enviar(mensaje : String) : bool
+}
+SMSEstrategia --> SMSSender
+
+interface WhatsappSender
+{
+    + enviar(telefono : String, mensaje : String) : bool
+}
+
+interface EmailSender
+{
+    + enviar(email : String, mensaje : String) : bool
+}
+
+interface SMSSender
+{
+    + enviar(telefono : String,mensaje : String) : bool
+}
+
+@enduml

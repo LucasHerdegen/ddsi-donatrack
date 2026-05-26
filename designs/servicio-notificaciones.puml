@@ -3,12 +3,38 @@ left to right direction
 
 class Notificacion
 {
-    - destinatario : MedioDeContacto
+    - usuario : Usuario
     - mensaje : String
     - completada : bool
 
     + completar() : void
 }
+Notificacion --> Usuario
+
+class Usuario
+{
+    - fechaUltimaDonacion : Date
+    - gestorContactos : GestorContactos
+}
+
+Usuario --> GestorContactos
+
+class GestorContactos
+{
+    - medios : List<MedioDeContacto>
+    + agregarMedioDeContacto(medio: MedioDeContacto): void
+    + eliminarMedioDeContacto(medio: MedioDeContacto): void
+    + medioPrincipal(): MedioDeContacto
+}
+GestorContactos -->"*" MedioDeContacto
+
+class MedioDeContacto
+{
+    - medio : String
+    - tipo : TipoContacto
+    - predeterminado : bool
+}
+MedioDeContacto -> TipoContacto
 
 enum TipoContacto
 {
@@ -17,32 +43,5 @@ enum TipoContacto
     EMAIL
 }
 
-class MedioDeContacto
-{
-    - medio : String
-    - tipo : TipoContacto
-}
 
-Notificacion --> MedioDeContacto
-MedioDeContacto --> TipoContacto
-
-interface Notificador
-{
-    +enviar(): void
-}
-
-class EmailNotificador implements Notificador
-{
-    +enviar(Notificacion):void
-}
-
-class SmsNotificador implements Notificador
-{
-    +enviar(Notificacion):void
-}
-
-class WhatsAppNotificador implements Notificador
-{
-    +enviar(Notificacion):void
-}
 @enduml
