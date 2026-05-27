@@ -48,6 +48,9 @@ interface "HTTPS - API REST" as APISD
 interface "HTTPS - API REST" as APISL
 interface "HTTPS - API REST" as APISI
 interface "HTTPS - API REST" as APISN
+interface "HTTPS - API REST" as APISISD
+interface "HTTPS - API REST" as APISNSD
+interface "HTTPS - API REST" as APISNSI
 
 
 HTTPS -- AFE
@@ -64,9 +67,17 @@ AFE --( APISL
 APISI -- SI
 AFE --( APISI
 
+APISISD -- SI
+SD --( APISISD
+
 APISN -- SN
 AFE --( APISN
 
+APISNSD --- SN
+SD ---( APISNSD
+
+APISNSI -- SN
+SI --( APISNSI
 
 SD -- DB : TCP/IP
 SL -- DB : TCP/IP
