@@ -1,125 +1,119 @@
 @startuml
 left to right direction
 
-class Donante
-{
+class Donante {
+    - nombre: String
+    - mesesEnRacha: int
+    - insigniasVisibles: boolean
     - historialDonaciones: List<Donacion>
+    - misionesCompletadas: List<Mision>
+    - insigniasObtenidas: List<Insignia>
     - categoria: CategoriaDonante
+    + nuevaDonacion(donacion: Donacion): void
+    + completarMision(mision: Mision): void
+    + donacionEntregada(donacionId: Long, entidadBeneficiariaId: Long): void
+    + actualizarVisibilidadInsignias(visible: boolean): void
+    + cantidadMisionesCompletadasEn(anio: int, mes: int): int
+    + donoMes(fecha: LocalDate): boolean
 }
 
-Donante -->"*" Donacion
+Donante --> "*" Donacion
+Donante --> "*" Mision
+Donante --> "*" Insignia
 Donante --> CategoriaDonante
-
-class Donacion
-{
-    - entidadBeneficiaria: EntidadBeneficiaria
-    - categoria: Categoria
+Donante --> RankingItem
+class Donacion {
+    - entidadBeneficiariaId: Long
+    - categoria: String
     - estado: EstadoDonacion
+    - fecha: LocalDate
+    - cantidadItems: int
 }
 
-Donacion --> EntidadBeneficiaria
-Donacion --> Categoria
 Donacion --> EstadoDonacion
 
-enum EstadoDonacion
-{
+enum EstadoDonacion {
     EN_DEPOSITO
-    ASIGNACION_REALIZADA
-    LISTA_PARA_ENTREGAR
-    EN_TRASLADO
     ENTREGADA
-    ENTREGA_FALLIDA
-    VENCIDA
 }
 
-class EntidadBeneficiaria
-{
-
-}
-
-abstract class CategoriaDonante
-{
-    # nombre: string
+abstract class CategoriaDonante {
+    # nombre: String
     # misiones: List<Mision>
+    + nuevaDonacion(donante: Donante, donacion: Donacion): void
     + pasarSiguienteCategoria(donante: Donante): void
-    + asignarInsignia(donante: Donante, insignia: Insignia): void
-    + getNombreCategoria(): string
+    + asignarInsignia(donante: Donante): void
+    + getNombreMisionActual(): String
 }
 
-class Colaborador extends CategoriaDonante
-{
-    + pasarSiguienteCategoria(donante: Donante): void
-}
+CategoriaDonante --> "*" Mision
 
-class Sostenedor extends CategoriaDonante
-{
+class Colaborador extends CategoriaDonante {
     + pasarSiguienteCategoria(donante: Donante): void
 }
 
-class Transformador extends CategoriaDonante
-{
+class Sostenedor extends CategoriaDonante {
     + pasarSiguienteCategoria(donante: Donante): void
 }
 
-CategoriaDonante -->"*" Mision
+class Transformador extends CategoriaDonante {
+    + pasarSiguienteCategoria(donante: Donante): void
+}
 
-abstract class Mision
-{
-    # nombre: string
-    # descripcion: string
+abstract class Mision {
+    # nombre: String
+    # descripcion: String
     - insignia: Insignia
-
-    + estaCompletada(donante: Donante): bool
+    - fechaFinalizacion: LocalDate
+    - cantidadTotal: int
+    + estaCompletada(donante: Donante, donacion: Donacion): boolean
+    + estadoActual(donante: Donante): int
 }
 
-class Racha extends Mision
-{
-    - mesesRacha: int
-    - objetivo: int
-    - vencimiento: Date
+Mision --> Insignia
 
-    + estaCompletada(donante: Donante): bool
+class Racha extends Mision {
+    + estaCompletada(donante: Donante, donacion: Donacion): boolean
+    + estadoActual(donante: Donante): int
 }
 
-class Completitud extends Mision
-{
-    - objetivoCategorias: int
-
-    + estaCompletada(donante: Donante): bool
+class Completitud extends Mision {
+    - cantidadDeCat: Set<String>
+    + estaCompletada(donante: Donante, donacion: Donacion): boolean
+    + estadoActual(donante: Donante): int
 }
 
-class HabilDonador extends Mision
-{
-    - objetivoBienes: int
-    + estaCompletada(donante: Donante): bool
+class HabilDonador extends Mision {
+    - maximoDonado: int
+    + estaCompletada(donante: Donante, donacion: Donacion): boolean
+    + estadoActual(donante: Donante): int
 }
 
-class DonacionesExitosas extends Mision
-{
-    - objetivoDonaciones: int
-    + estaCompletada(donante: Donante): bool
+class DonacionesExitosas extends Mision {
+    - cantidadDonacionesExitosas: int
+    + estaCompletada(donante: Donante, donacion: Donacion): boolean
+    + estadoActual(donante: Donante): int
 }
 
-class Categoria
-{
-    - nombre: string
+class Insignia <<record>> {
+    - nombre: String
+    - descripcion: String
+    - foto: String
 }
 
-class Ranking
-{
-    - donantes: List<Donante>
-    - fecha: Date
+class Ranking {
+    - anio: int
+    - mes: int
+    - items: List<RankingItem>
 }
 
-class Insignia
-{
-    - nombre: string
-    - descripcion: string
-    - foto: string
+class RankingItem {
+    - posicion: int
+    - donanteId: Long
+    - nombre: String
+    - misionesCompletadas: int
 }
 
-
-Ranking -->"*" Donante
-
+Ranking --> "*" RankingItem
 
 @enduml

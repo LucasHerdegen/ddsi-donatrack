@@ -1,0 +1,13 @@
+package com.donatrack.servicioincentivos.services;
+
+import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
+import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
+import com.donatrack.servicioincentivos.dto.DonacionResponse;
+
+public interface DonacionService {
+  DonacionResponse procesarEventoDonacion(DonacionEventoRequest request);
+
+  void procesarDonacionEntregada(Long donacionId, DonacionEntregadaRequest request);
+
+
+}

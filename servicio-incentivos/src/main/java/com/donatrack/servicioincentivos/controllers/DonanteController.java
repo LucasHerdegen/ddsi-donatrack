@@ -1,0 +1,67 @@
+package com.donatrack.servicioincentivos.controllers;
+
+import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
+import com.donatrack.servicioincentivos.dto.DonacionResponse;
+import com.donatrack.servicioincentivos.dto.DonanteParaRankingResponse;
+import com.donatrack.servicioincentivos.dto.InsigniaResponse;
+import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
+import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
+import com.donatrack.servicioincentivos.dto.MisionResponse;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import com.donatrack.servicioincentivos.services.DonanteService;
+
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/donantes")
+public class DonanteController {
+
+  private final DonanteService donanteService;
+
+  @GetMapping("/para-ranking/{anio}/{mes}")
+  public List<DonanteParaRankingResponse> getDonantesParaRanking(
+      @PathVariable int anio,
+      @PathVariable int mes) {
+    return donanteService.getDonantesParaRanking(anio, mes);
+  }
+
+  @GetMapping("/{id}/metricas")
+  public ResponseEntity<MetricasDonanteResponse> getMetricas(@PathVariable Long id) {
+    return ResponseEntity.ok(donanteService.getMetricas(id));
+  }
+
+  @GetMapping("/{id}/historial")
+  public ResponseEntity<List<DonacionResponse>> getHistorial(@PathVariable Long id) {
+    return ResponseEntity.ok(donanteService.getHistorial(id));
+  }
+
+  @GetMapping("/{id}/categoria")
+  public ResponseEntity<CategoriaDonanteResponse> getCategoria(@PathVariable Long id) {
+    return ResponseEntity.ok(donanteService.getCategoria(id));
+  }
+
+  @GetMapping("/{id}/mision")
+  public ResponseEntity<MisionResponse> getMision(@PathVariable Long id) {
+    return ResponseEntity.ok(donanteService.getMision(id));
+  }
+
+  @GetMapping("/{id}/insignias")
+  public ResponseEntity<List<InsigniaResponse>> getInsignias(@PathVariable Long id) {
+    return ResponseEntity.ok(donanteService.getInsignias(id));
+  }
+
+  @PatchMapping("/{id}/insignias/visibilidad")
+  public ResponseEntity<String> actualizarVisibilidadInsignias(
+      @PathVariable Long id,
+      @RequestBody InsigniaVisibilidadRequest request) {
+    donanteService.actualizarVisibilidadInsignias(id, request);
+    return ResponseEntity.ok("Visibilidad de insignias actualizada a: " + request.visible());
+  }
+}
