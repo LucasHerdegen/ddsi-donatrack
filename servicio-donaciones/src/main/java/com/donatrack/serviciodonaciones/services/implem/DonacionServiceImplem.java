@@ -23,12 +23,14 @@ import com.donatrack.serviciodonaciones.services.strategies.TransicionStrategy;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
+@Transactional
 public class DonacionServiceImplem implements DonacionService
 {
   private final DonacionRepository donacionRepository;
