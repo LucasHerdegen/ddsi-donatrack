@@ -114,6 +114,6 @@ class RankingItem {
     - misionesCompletadas: int
 }
 
-Ranking --> "*" RankingItem
+Ranking <-- RankingItem
 
 @enduml
