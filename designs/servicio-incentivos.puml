@@ -21,7 +21,7 @@ Donante --> "*" Donacion
 Donante --> "*" Mision
 Donante --> "*" Insignia
 Donante --> CategoriaDonante
-Donante --> RankingItem
+Donante <-- RankingItem
 class Donacion {
     - entidadBeneficiariaId: Long
     - categoria: String
@@ -114,6 +114,6 @@ class RankingItem {
     - misionesCompletadas: int
 }
 
-Ranking <-- RankingItem
+Ranking --> "*" RankingItem
 
 @enduml
