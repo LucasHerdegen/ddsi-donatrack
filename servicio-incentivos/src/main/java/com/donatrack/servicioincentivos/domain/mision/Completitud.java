@@ -14,7 +14,7 @@ public class Completitud extends Mision{
   private Set<String> cantidadDeCat = new HashSet<>();
 
   public Completitud(Long id, String nombre, String descripcion, Insignia insignia, int objetivoCategorias) {
-    super(id, nombre, descripcion, insignia, null,objetivoCategorias);
+    super(id, nombre, descripcion, insignia, null, objetivoCategorias);
   }
 
   public int estadoActual(Donante donante) {

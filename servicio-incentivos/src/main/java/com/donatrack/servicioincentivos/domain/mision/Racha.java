@@ -10,7 +10,7 @@ import java.util.List;
 @Getter
 
 public class Racha extends Mision {
- ;
+
 
   public Racha(Long id, String nombre, String descripcion, Insignia insignia, int mesesRacha) {
     super(id, nombre, descripcion, insignia, null, mesesRacha);

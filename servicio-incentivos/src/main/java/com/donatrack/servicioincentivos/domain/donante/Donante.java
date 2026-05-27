@@ -62,6 +62,7 @@ public class Donante {
     this.misionesCompletadas.addFirst(mision);
 
   }
+
   public int cantidadMisionesCompletadasEn(int anio, int mes) {
     return (int) this.misionesCompletadas.stream()
         .filter(m -> m.getFechaFinalizacion() != null

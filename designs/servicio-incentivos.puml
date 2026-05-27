@@ -21,7 +21,7 @@ Donante --> "*" Donacion
 Donante --> "*" Mision
 Donante --> "*" Insignia
 Donante --> CategoriaDonante
-
+Donante --> RankingItem
 class Donacion {
     - entidadBeneficiariaId: Long
     - categoria: String

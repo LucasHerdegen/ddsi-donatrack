@@ -14,7 +14,7 @@ public class DonacionesExitosas extends Mision{
   private int cantidadDonacionesExitosas;
 
   public DonacionesExitosas(Long id, String nombre, String descripcion, Insignia insignia, int objetivoDonaciones) {
-    super(id, nombre, descripcion, insignia, null,objetivoDonaciones);
+    super(id, nombre, descripcion, insignia, null, objetivoDonaciones) ;
   }
   @Override
   public int estadoActual(Donante donante) {
