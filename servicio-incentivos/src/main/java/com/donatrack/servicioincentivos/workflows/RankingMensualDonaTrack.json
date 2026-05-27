@@ -1,0 +1,396 @@
+{
+  "name": "Ranking Mensual DonaTrack",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 1 * *"
+            }
+          ]
+        }
+      },
+      "id": "b59cb1b3-e4e8-48c9-96c4-28c23b1b486c",
+      "name": "Primer Día del Mes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -880,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// El workflow corre el día 1 del mes actual.\n// Como queremos el ranking del mes anterior, restamos 1 mes.\nconst ahora = new Date();\nconst mesAnterior = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1);\nconst anio = mesAnterior.getFullYear();\nconst mes = mesAnterior.getMonth() + 1; // getMonth() es 0-indexed\n\nreturn [{ json: { anio, mes } }];"
+      },
+      "id": "417d4c5d-4c87-40ea-b078-2c44e9779421",
+      "name": "Calcular Mes Anterior",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -656,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=http://127.0.0.1:8082/api/donantes/para-ranking/{{ $json.anio }}/{{ $json.mes }}",
+        "options": {}
+      },
+      "id": "72cd6048-bbaf-4087-8893-998d2ffdf8a8",
+      "name": "GET Donantes Para Ranking",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -448,
+        144
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-get-donantes",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6c601590-c71e-4e17-a3b8-7d042093ac6e",
+      "name": "¿Error en GET Donantes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Error al obtener donantes para el ranking ({{ $('Calcular Mes Anterior').first().json.anio }}/{{ $('Calcular Mes Anterior').first().json.mes }}): {{ $json.error }}"
+      },
+      "id": "8fe27a4d-8c33-4f0f-8cf6-a0e0a47b5177",
+      "name": "Error GET Donantes",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const anio = $('Calcular Mes Anterior').first().json.anio;\n  const mes = $('Calcular Mes Anterior').first().json.mes;\n\n  // n8n splitea el array en items separados, los juntamos todos\n  const donantes = $input.all().map(item => item.json);\n\n  const sorted = [...donantes].sort((a, b) => b.misionesCompletadas - a.misionesCompletadas);\n\n  const rankingDonantes = sorted.map((d, index) => ({\n    posicion: index + 1,\n    donanteId: d.id,\n    nombre: d.nombre,\n    misionesCompletadas: d.misionesCompletadas\n  }));\n\n  return [{ json: { anio, mes, donantes: rankingDonantes } }];"
+      },
+      "id": "9a51d59f-22b1-4747-bb0c-e25110904427",
+      "name": "Armar Ranking",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://localhost:8082/api/ranking/{{ $json.anio }}/{{ $json.mes }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "d677a47b-457b-4ab2-b567-1af7d2de7114",
+      "name": "POST Guardar Ranking",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        272
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-post-ranking",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "90cec54c-995a-4a61-ae51-0bd492376cdc",
+      "name": "¿Error en POST Ranking?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        448,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Error al guardar el ranking ({{ $('Calcular Mes Anterior').first().json.anio }}/{{ $('Calcular Mes Anterior').first().json.mes }}): {{ $json.error }}"
+      },
+      "id": "7b98a261-92d5-48cd-9f9a-c4e59a18bed4",
+      "name": "Error POST Ranking",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        672,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Tomamos el ranking ya armado del nodo anterior (no del POST, cuyo body es vacío)\nconst rankingData = $('Armar Ranking').first().json;\n\n// Los primeros 3 items ya tienen posicion 1, 2 y 3 por el orden del ranking\nconst top3 = rankingData.donantes.slice(0, 3);\n\n// Retornar en formato Top3Request\nreturn [{ json: {\n  anio: rankingData.anio,\n  mes: rankingData.mes,\n  top3\n} }];"
+      },
+      "id": "a2af844e-290e-491e-929e-9404cf4af9cb",
+      "name": "Armar Top 3",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8082/api/ranking/top3",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "607c34c0-e132-41ad-83a4-471401896265",
+      "name": "POST Guardar Top 3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        384
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-post-top3",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cd9a7c56-eece-4e4f-9bbe-8f9096239937",
+      "name": "¿Error en POST Top 3?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Error al guardar el Top 3 ({{ $('Calcular Mes Anterior').first().json.anio }}/{{ $('Calcular Mes Anterior').first().json.mes }}): {{ $json.error }}"
+      },
+      "id": "376d92ea-69d4-4c13-8974-93188376494f",
+      "name": "Error POST Top 3",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        272
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Primer Día del Mes": {
+      "main": [
+        [
+          {
+            "node": "Calcular Mes Anterior",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular Mes Anterior": {
+      "main": [
+        [
+          {
+            "node": "GET Donantes Para Ranking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Donantes Para Ranking": {
+      "main": [
+        [
+          {
+            "node": "¿Error en GET Donantes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Error en GET Donantes?": {
+      "main": [
+        [
+          {
+            "node": "Error GET Donantes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar Ranking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar Ranking": {
+      "main": [
+        [
+          {
+            "node": "POST Guardar Ranking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Guardar Ranking": {
+      "main": [
+        [
+          {
+            "node": "¿Error en POST Ranking?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Error en POST Ranking?": {
+      "main": [
+        [
+          {
+            "node": "Error POST Ranking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar Top 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar Top 3": {
+      "main": [
+        [
+          {
+            "node": "POST Guardar Top 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Guardar Top 3": {
+      "main": [
+        [
+          {
+            "node": "¿Error en POST Top 3?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Error en POST Top 3?": {
+      "main": [
+        [
+          {
+            "node": "Error POST Top 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "22182414-e2d4-4963-a2ac-f60c7218c87b",
+  "meta": {
+    "instanceId": "7cee8602053cb212376bccf0b363a3f31ac77c0ab2bebd05f11653959330baad"
+  },
+  "id": "PifKglw4h0Co3rhd",
+  "tags": []
+}

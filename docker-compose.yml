@@ -9,3 +9,14 @@ services:
     ports:
       - "3306:3306"
     restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n
+    container_name: donatrack-n8n
+    network_mode: host
+    volumes:
+      - n8n_data:/home/node/.n8n
+    restart: unless-stopped
+
+volumes:
+  n8n_data:
