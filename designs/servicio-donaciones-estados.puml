@@ -1,0 +1,636 @@
+@startuml servicio-donaciones-estados
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam groupInheritance 2
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+' ═══════════════════════════════════════════════════
+'  PALETA DE COLORES
+' ═══════════════════════════════════════════════════
+
+skinparam interface {
+  BackgroundColor #B3D9FF
+  BorderColor #336699
+  FontColor #1A3A5C
+}
+
+skinparam class {
+  BackgroundColor #C8E6C9
+  BorderColor #388E3C
+  FontColor #1B5E20
+}
+
+skinparam enum {
+  BackgroundColor #FFF9C4
+  BorderColor #F9A825
+  FontColor #5D4037
+}
+
+skinparam package {
+  BackgroundColor #F5F5F5
+  BorderColor #9E9E9E
+  FontColor #424242
+}
+
+' ═══════════════════════════════════════════════════
+'  DONACIONES — Clase contexto del patrón State
+' ═══════════════════════════════════════════════════
+
+package "donaciones" <<Rectangle>> {
+
+  class DonacionEntrante {
+    - id: Long
+    - fechaIngreso: LocalDate
+    - donante: Donante
+    - descripcion: String
+    - bienes: List<Bien>
+    - segmentadasIds: List<Long>
+    + getBienes(): List<Bien>
+    + getSegmentadasIds(): List<Long>
+    + addSegmentadasIds(ids: List<Long>): void
+  }
+
+  class FactoryDonacion {
+    + crearDonacionesSegmentadas(bienes: List<Bien>,\n    donante: Donante, descripcion: String): List<DonacionSegmentada>
+  }
+
+  class DonacionSegmentada {
+    - id: Long
+    - fechaIngreso: LocalDate
+    - donante: Donante
+    - descripcion: String
+    - bienes: List<Bien>
+    - subcategoria: Subcategoria
+    - estado: EstadoDonacion
+    - entidadBeneficiaria: EntidadBeneficiaria
+    - justificacion: String
+    __
+    + asignar(entidadBeneficiaria: EntidadBeneficiaria): void
+    + preparar(): void
+    + despachar(): void
+    + entregar(): void
+    + registrarFalla(justificacion: String): void
+    + marcarVencida(): void
+    __
+    + cantidad(): int
+    + getBienes(): List<Bien>
+    + getEstado(): EstadoDonacion
+    + setEstado(estado: EstadoDonacion): void
+    + setJustificacion(justificacion: String): void
+    + setEntidadBeneficiaria(eb: EntidadBeneficiaria): void
+  }
+
+  class Bien {
+    - descripcion: String
+    - foto: String
+    - magnitud: String
+    - cantidad: int
+    - subcategoria: Subcategoria
+    - perecedero: boolean
+    - esNuevo: boolean
+    - fechaVencimiento: LocalDate
+    + esVigente(): boolean
+  }
+
+  class Subcategoria {
+    - id: Long
+    - nombre: String
+    - categoria: Categoria
+  }
+
+  class Categoria {
+    - nombre: String
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  STATES — Patrón State para el ciclo de vida
+' ═══════════════════════════════════════════════════
+
+package "states" <<Rectangle>> {
+
+  abstract class EstadoDonacion {
+    - nombre: String
+    + EstadoDonacion(nombre: String)
+    + getNombre(): String
+    + setNombre(nombre: String): void
+    __
+    + asignar(donacion: DonacionSegmentada,\n    eb: EntidadBeneficiaria): void
+    + preparar(donacion: DonacionSegmentada): void
+    + despachar(donacion: DonacionSegmentada): void
+    + entregar(donacion: DonacionSegmentada): void
+    + registrarFalla(donacion: DonacionSegmentada,\n    justificacion: String): void
+    + marcarVencida(donacion: DonacionSegmentada): void
+  }
+
+  class EnDeposito extends EstadoDonacion {
+    + EnDeposito()
+    + asignar(donacion: DonacionSegmentada,\n    eb: EntidadBeneficiaria): void
+    + marcarVencida(donacion: DonacionSegmentada): void
+  }
+
+  note right of EnDeposito
+    **HU 1.1 - Estado Inicial:**
+    Como administrador quiero registrar una donación
+    entrante y ponerle estado "En depósito" para
+    indicar que está disponible para ser asignada.
+  end note
+
+  class AsignacionRealizada extends EstadoDonacion {
+    + AsignacionRealizada()
+    + preparar(donacion: DonacionSegmentada): void
+    + marcarVencida(donacion: DonacionSegmentada): void
+  }
+
+  note right of AsignacionRealizada
+    **TT 1.2 - Flujo Logístico**
+  end note
+
+  class ListaParaEntregar extends EstadoDonacion {
+    + ListaParaEntregar()
+    + despachar(donacion: DonacionSegmentada): void
+    + marcarVencida(donacion: DonacionSegmentada): void
+  }
+
+  note right of ListaParaEntregar
+    **TT 1.2 - Flujo Logístico**
+  end note
+
+  class EnTraslado extends EstadoDonacion {
+    + EnTraslado()
+    + entregar(donacion: DonacionSegmentada): void
+    + registrarFalla(donacion: DonacionSegmentada,\n    justificacion: String): void
+  }
+
+  note right of EnTraslado
+    **TT 1.2 - Flujo Logístico**
+  end note
+
+  class Entregada extends EstadoDonacion {
+    + Entregada()
+  }
+
+  note right of Entregada
+    **TT 1.2 - Flujo Logístico**
+  end note
+
+  class EntregaFallida extends EstadoDonacion {
+    + EntregaFallida()
+    + asignar(donacion: DonacionSegmentada,\n    eb: EntidadBeneficiaria): void
+    + marcarVencida(donacion: DonacionSegmentada): void
+  }
+
+  note right of EntregaFallida
+    **HU 1.3 - Auditoría de Fallas:**
+    Como persona administradora quiero registrar una
+    justificación en texto al transicionar una donación
+    al estado "Entrega fallida" para auditar los motivos
+    por los que el camión retornó con la carga.
+  end note
+
+  class Vencida extends EstadoDonacion {
+    + Vencida()
+  }
+
+  note right of Vencida
+    **HU 1.4 - Baja por Vencimiento:**
+    Como persona administradora quiero poder cambiar el
+    estado de una donación a "Vencida" para dar de baja
+    bienes perecederos que ya no son aptos.
+  end note
+
+}
+
+' ═══════════════════════════════════════════════════
+'  DONANTES
+' ═══════════════════════════════════════════════════
+
+package "donantes" <<Rectangle>> {
+
+  interface Donante {
+    + getId(): Long
+    + setId(id: Long): void
+  }
+
+  class Persona implements Donante {
+    - id: Long
+    - nombre: String
+    - apellido: String
+    - edad: int
+    - documento: int
+    - genero: String
+    - direccion: String
+    - contacto: GestorContactos
+  }
+
+  class Juridico implements Donante {
+    - id: Long
+    - razonSocial: String
+    - tipoOrganizacion: TipoOrganizacion
+    - rubro: String
+    - contacto: GestorContactos
+  }
+
+  enum TipoOrganizacion {
+    GUBERNAMENTAL
+    ONG
+    EMPRESA
+    INSTITUCION
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  CONTACTO
+' ═══════════════════════════════════════════════════
+
+package "contacto" <<Rectangle>> {
+
+  class GestorContactos {
+    - contactos: List<MedioDeContacto>
+    + agregarMedioDeContacto(contacto: MedioDeContacto): void
+    + eliminarMedioDeContacto(contacto: MedioDeContacto): boolean
+    + obtenerMedioPrincipal(): MedioDeContacto
+  }
+
+  class MedioDeContacto {
+    - medio: String
+    - tipo: TipoContacto
+    - predeterminado: boolean
+  }
+
+  enum TipoContacto {
+    TELEFONO
+    WHATSAPP
+    EMAIL
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  ENTIDAD BENEFICIARIA Y NECESIDAD MATERIAL
+' ═══════════════════════════════════════════════════
+
+package "entidadBeneficiaria" <<Rectangle>> {
+
+  class EntidadBeneficiaria {
+    - id: Long
+    - razonSocial: String
+    - direccion: String
+    - contacto: GestorContactos
+    - necesidades: List<NecesidadMaterial>
+    + getNecesidades(): List<NecesidadMaterial>
+    + setNecesidades(necesidades: List<NecesidadMaterial>): void
+  }
+}
+
+package "necesidadMaterial" <<Rectangle>> {
+
+  class NecesidadMaterial {
+    - id: Long
+    - descripcion: String
+    - subcategoria: Subcategoria
+    - cantidadSolicitada: int
+    - cantidadRecibida: int
+    - esRecurrente: boolean
+    - fecha: LocalDate
+    - esUrgente: boolean
+    + esSatisfecha(necesidad: NecesidadMaterial,\n    donacion: DonacionSegmentada): boolean
+    + asignarDonacion(donacion: DonacionSegmentada): void
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  SERVICE INTERFACES Y SERVICES
+' ═══════════════════════════════════════════════════
+
+package "services" <<Rectangle>> {
+
+  interface DonacionService {
+    + createDonacion(donacion: DonacionEntrantePostDto): DonacionEntranteDto
+    + getDonacion(id: Long): DonacionEntranteDto
+    + changeDonacionState(id: Long, comando: ComandoTransicionDto): DonacionSegmentadaDto
+    + getDonacionesSegmentadas(): List<DonacionSegmentadaDto>
+    + deleteDonacionEntrante(id: Long): DonacionEntranteDto
+  }
+
+  class DonacionServiceImplem {
+    - donacionRepository: DonacionRepository
+    - donanteRepository: DonanteRepository
+    - subcategoriaRepository: SubcategoriaRepository
+    - factoryDonacion: FactoryDonacion
+    - bienMapper: BienMapper
+    - donacionEntranteMapper: DonacionEntranteMapper
+    - donacionSegmentadaMapper: DonacionSegmentadaMapper
+    - donanteMapper: DonanteMapper
+    - transicionStrategyMap: Map<ComandoTransicion, TransicionStrategy>
+    - eventPublisher: ApplicationEventPublisher
+  }
+
+  interface DonanteService {
+    + getDonante(id: Long): DonanteDto
+    + getDonantes(): List<DonanteDto>
+    + createDonante(dto: DonantePostDto): DonanteDto
+    + updateDonante(id: Long, dto: DonantePostDto): DonanteDto
+    + deleteDonante(id: Long): void
+  }
+
+  class DonanteServiceImplem {
+    - donanteRepository: DonanteRepository
+    - donanteMapper: DonanteMapper
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  STRATEGY PATTERN — Transición de estado
+' ═══════════════════════════════════════════════════
+
+package "services.strategies" <<Rectangle>> {
+
+  interface TransicionStrategy {
+    + ejecutar(donacion: DonacionSegmentada, comando: ComandoTransicionDto): void
+    + getComando(): ComandoTransicion
+  }
+
+  class AsignarStrategy {
+    + ejecutar(donacion: DonacionSegmentada, comando: ComandoTransicionDto): void
+    + getComando(): ComandoTransicion
+  }
+
+  class DespacharStrategy {
+    + ejecutar(donacion: DonacionSegmentada, comando: ComandoTransicionDto): void
+    + getComando(): ComandoTransicion
+  }
+
+  class EntregarStrategy {
+    - eventPublisher: ApplicationEventPublisher
+    + ejecutar(donacion: DonacionSegmentada, comando: ComandoTransicionDto): void
+    + getComando(): ComandoTransicion
+  }
+
+  class PrepararStrategy {
+    + ejecutar(donacion: DonacionSegmentada, comando: ComandoTransicionDto): void
+    + getComando(): ComandoTransicion
+  }
+
+  class RegistrarFallaStrategy {
+    + ejecutar(donacion: DonacionSegmentada, comando: ComandoTransicionDto): void
+    + getComando(): ComandoTransicion
+  }
+
+  class VencerStrategy {
+    + ejecutar(donacion: DonacionSegmentada, comando: ComandoTransicionDto): void
+    + getComando(): ComandoTransicion
+  }
+
+  enum ComandoTransicion {
+    ENTREGAR
+    VENCER
+    DESPACHAR
+    FALLAR
+    ASIGNAR
+    PREPARAR
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  MAPPERS
+' ═══════════════════════════════════════════════════
+
+package "mappers" <<Rectangle>> {
+
+  class BienMapper {
+    + bienPostDtoToBien(bien: BienPostDto, subcategoria: Subcategoria): Bien
+    + bienToBienDto(bien: Bien): BienDto
+  }
+
+  class DonacionEntranteMapper {
+    + donacionEntrantePostDtoToDonacionEntrante(dto: DonacionEntrantePostDto,\n    donante: Donante, bienes: List<Bien>): DonacionEntrante
+    + donacionEntranteToDonacionEntranteDto(donacion: DonacionEntrante,\n    donanteDto: DonanteDto, bienes: List<BienDto>): DonacionEntranteDto
+  }
+
+  class DonacionSegmentadaMapper {
+    - donanteMapper: DonanteMapper
+    - bienMapper: BienMapper
+    + donacionSegmentadaToDonacionSegmentadaDto(\n    donacion: DonacionSegmentada): DonacionSegmentadaDto
+  }
+
+  class DonanteMapper {
+    + donanteToDonanteDto(donante: Donante): DonanteDto
+    + donantePostDtoToDonante(dto: DonantePostDto): Donante
+    - mapContactos(contactos: List<MedioDeContacto>): List<MedioDeContactoDto>
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  REPOSITORIES
+' ═══════════════════════════════════════════════════
+
+package "repositories" <<Rectangle>> {
+
+  interface DonacionRepository {
+    + getDonacion(id: Long): DonacionEntrante
+    + getDonacionSegmentada(id: Long): DonacionSegmentada
+    + createDonacion(donacion: DonacionEntrante): DonacionEntrante
+    + createDonacionSegmentada(donaciones: List<DonacionSegmentada>): void
+    + getDonacionesSegmentadas(): List<DonacionSegmentada>
+    + getDonacionesByEstado(estado: String): List<DonacionSegmentada>
+    + deleteDonacionEntrante(id: Long): DonacionEntrante
+    + deleteDonacionSegmentada(id: Long): void
+  }
+
+  interface DonanteRepository {
+    + getDonante(id: Long): Donante
+    + getDonantes(): List<Donante>
+    + createDonante(donante: Donante): Donante
+    + updateDonante(donante: Donante): Donante
+    + deleteDonante(id: Long): void
+  }
+
+  interface SubcategoriaRepository {
+    + getSubcategoria(id: Long): Subcategoria
+    + getSubcategoria(nombre: String): Subcategoria
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  OBSERVER PATTERN — Eventos e Incentivos
+' ═══════════════════════════════════════════════════
+
+package "events" <<Rectangle>> {
+  class DonacionCreadaEvent #E1BEE7;line:7B1FA2 {
+    - donacionId: Long
+    - donanteId: Long
+    - categoriaBienes: String
+    - cantidadItems: int
+    - fecha: LocalDate
+  }
+
+  class DonacionEntregadaEvent #E1BEE7;line:7B1FA2 {
+    - donacionId: Long
+    - donanteId: Long
+    - entidadBeneficiariaId: Long
+  }
+}
+
+package "listeners" <<Rectangle>> {
+  class IncentivosEventListener #E1BEE7;line:7B1FA2 {
+    - incentivosClient: IncentivosClient
+    + onDonacionEntregada(event: DonacionEntregadaEvent): void
+    + onDonacionCreada(event: DonacionCreadaEvent): void
+  }
+}
+
+package "clients" <<Rectangle>> {
+  class IncentivosClient #E1BEE7;line:7B1FA2 {
+    + notifyCreatedDonacion(donacionId: Long, donanteId: Long, categoriaBienes: String, cantidadItems: int, fecha: LocalDate): void
+    + notifyDonacionEntregada(donanteId: Long, entidadBeneficiariaId: Long, donacionId: Long): void
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  EXCEPTION
+' ═══════════════════════════════════════════════════
+
+package "exceptions" <<Rectangle>> {
+  class RuntimeException <<external>> #FFCDD2;line:C62828
+
+  class InvalidTransitionException #FFCDD2;line:C62828
+  class DonacionNullException #FFCDD2;line:C62828
+  class DonanteNullException #FFCDD2;line:C62828
+  class SubcategoriaNullException #FFCDD2;line:C62828
+}
+
+' ═══════════════════════════════════════════════════
+'  DIAGRAMA DE ESTADOS (integrado)
+' ═══════════════════════════════════════════════════
+
+note as N_ESTADOS
+  **Máquina de estados — Transiciones válidas**
+  ────────────────────────────────────────────
+  [*] ──→ **En depósito**  (HU 1.1: estado inicial al registrar)
+  **En depósito** ──asignar()──→ **Asignación realizada**
+  **En depósito** ──marcarVencida()──→ **Vencida**  (HU 1.4)
+  ....
+  **Asignación realizada** ──preparar()──→ **Lista para entregar**  (TT 1.2)
+  **Asignación realizada** ──marcarVencida()──→ **Vencida**  (HU 1.4)
+  ....
+  **Lista para entregar** ──despachar()──→ **En traslado**  (TT 1.2)
+  **Lista para entregar** ──marcarVencida()──→ **Vencida**  (HU 1.4)
+  ....
+  **En traslado** ──entregar()──→ **Entregada**  (TT 1.2)
+  **En traslado** ──registrarFalla(justificación)──→ **Entrega fallida**  (HU 1.3)
+  ....
+  **Entrega fallida** ──asignar()──→ **Asignación realizada**  (reintentar)
+  **Entrega fallida** ──marcarVencida()──→ **Vencida**  (HU 1.4)
+  ....
+  **Entregada** ──→ [*]  (estado final)
+  **Vencida** ──→ [*]  (estado final)
+end note
+
+' ═══════════════════════════════════════════════════
+'  RELACIONES — Patrón State (núcleo del diagrama)
+' ═══════════════════════════════════════════════════
+
+DonacionSegmentada --> EstadoDonacion : estado
+DonacionSegmentada --> EntidadBeneficiaria : entidadBeneficiaria
+DonacionSegmentada --> Donante : donante
+DonacionSegmentada "*"*-- Bien : bienes
+DonacionSegmentada --> Subcategoria : subcategoria
+
+' ═══════════════════════════════════════════════════
+'  RELACIONES — Donaciones
+' ═══════════════════════════════════════════════════
+
+FactoryDonacion ..> DonacionSegmentada : <<crea>>
+FactoryDonacion ..> DonacionEntrante : <<usa>>
+DonacionEntrante --> Donante : donante
+DonacionEntrante "*"*-- Bien : bienes
+
+Bien o-- Subcategoria
+Subcategoria o-- Categoria
+
+' ═══════════════════════════════════════════════════
+'  RELACIONES — Donantes
+' ═══════════════════════════════════════════════════
+
+Persona --> GestorContactos : contacto
+Juridico --> GestorContactos : contacto
+Juridico --> TipoOrganizacion
+
+' ═══════════════════════════════════════════════════
+'  RELACIONES — Contacto
+' ═══════════════════════════════════════════════════
+
+GestorContactos "*"*-- MedioDeContacto : contactos
+MedioDeContacto --> TipoContacto
+
+' ═══════════════════════════════════════════════════
+'  RELACIONES — Entidad Beneficiaria
+' ═══════════════════════════════════════════════════
+
+EntidadBeneficiaria --> GestorContactos : contacto
+EntidadBeneficiaria "*"*-- NecesidadMaterial : necesidades
+
+' ═══════════════════════════════════════════════════
+'  RELACIONES — Necesidad Material
+' ═══════════════════════════════════════════════════
+
+NecesidadMaterial o-- Subcategoria
+
+' ═══════════════════════════════════════════════════
+'  RELACIONES — Excepciones
+' ═══════════════════════════════════════════════════
+
+InvalidTransitionException -up-|> RuntimeException
+DonacionNullException -up-|> RuntimeException
+DonanteNullException -up-|> RuntimeException
+SubcategoriaNullException -up-|> RuntimeException
+
+EstadoDonacion ..> InvalidTransitionException : <<lanza>>
+
+' ═══════════════════════════════════════════════════
+'  RELACIONES — Servicios e Implementaciones
+' ═══════════════════════════════════════════════════
+
+DonacionServiceImplem .up.|> DonacionService
+DonanteServiceImplem .up.|> DonanteService
+
+' ═══════════════════════════════════════════════════
+'  RELACIONES — Strategies
+' ═══════════════════════════════════════════════════
+
+AsignarStrategy .up.|> TransicionStrategy
+DespacharStrategy .up.|> TransicionStrategy
+EntregarStrategy .up.|> TransicionStrategy
+PrepararStrategy .up.|> TransicionStrategy
+RegistrarFallaStrategy .up.|> TransicionStrategy
+VencerStrategy .up.|> TransicionStrategy
+
+DonacionServiceImplem --> TransicionStrategy : "transicionStrategyMap\n(Map<ComandoTransicion, TransicionStrategy>)"
+
+' ═══════════════════════════════════════════════════
+'  RELACIONES — Events y Listeners
+' ═══════════════════════════════════════════════════
+
+IncentivosEventListener ..> DonacionCreadaEvent : <<escucha>>
+IncentivosEventListener ..> DonacionEntregadaEvent : <<escucha>>
+IncentivosEventListener --> IncentivosClient : <<usa>>
+DonacionServiceImplem ..> DonacionCreadaEvent : <<publica>>
+EntregarStrategy ..> DonacionEntregadaEvent : <<publica>>
+
+' ═══════════════════════════════════════════════════
+'  RELACIONES — Mappers y Repositories (Simplificado)
+' ═══════════════════════════════════════════════════
+DonacionServiceImplem --> DonacionRepository
+DonacionServiceImplem --> DonanteRepository
+DonacionServiceImplem --> SubcategoriaRepository
+DonacionServiceImplem --> BienMapper
+DonacionServiceImplem --> DonacionEntranteMapper
+DonacionServiceImplem --> DonacionSegmentadaMapper
+DonacionServiceImplem --> DonanteMapper
+
+DonanteServiceImplem --> DonanteRepository
+DonanteServiceImplem --> DonanteMapper
+
+@enduml
