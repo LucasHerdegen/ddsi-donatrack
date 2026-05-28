@@ -26,12 +26,4 @@ public class Juridico implements Donante
     this.contacto = new GestorContactos();
     this.id = id;
   }
-
-  @Override
-  public void notificar()
-  {
-    // [TODO]
-  }
-
-
 }
