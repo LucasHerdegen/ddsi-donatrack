@@ -5,6 +5,7 @@ import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
 import com.donatrack.servicioincentivos.domain.donante.Colaborador;
 import com.donatrack.servicioincentivos.domain.donante.Donante;
 import com.donatrack.servicioincentivos.domain.mision.DonacionesExitosas;
+import com.donatrack.servicioincentivos.domain.mision.HabilDonador;
 import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.domain.mision.Racha;
@@ -28,7 +29,8 @@ public class DonanteRepositoryImplem implements DonanteRepository {
   public void initData(){
     donantes.add(new Donante(idGlobal++, "Lautaro Narizzano", new Colaborador("Colaborador", List.of(
               new Racha(3L, "racha 10", "nueva categoria nuevo vos", new Insignia("mundo mejor", "el colaborador", "first colab"), 10)))));
-    donantes.add(  new Donante(idGlobal++, "Francisco Garcia", new Colaborador("Transformador", List.of())));
+    donantes.add(new Donante(idGlobal++, "Francisco Garcia", new Colaborador("Transformador", List.of(
+            new HabilDonador(4L, "racha 10", "nueva categoria nuevo vos", new Insignia("mundo mejor", "el colaborador", "first colab"), 1)))));
     donantes.add(new Donante(idGlobal++, "jefrey", new Colaborador("Transformador", List.of())));
     donantes.add(new Donante(idGlobal++, "carlos", new Colaborador("Transformador", List.of())));
     donantes.add(new Donante(idGlobal++, "adolfo", new Colaborador("Transformador", List.of())));
@@ -48,10 +50,10 @@ public class DonanteRepositoryImplem implements DonanteRepository {
     lautaro.completarMision(mision2);
     mision2.setFechaFinalizacion(LocalDate.of(2026, 5, 20));
 
-    Donante francisco = donantes.get(1);
+    /*Donante francisco = donantes.get(1);
     DonacionesExitosas mision3 = new DonacionesExitosas(3L, "Mision 3", "Descripcion 3", insigniaTest, 5);
     francisco.completarMision(mision3);
-    mision3.setFechaFinalizacion(LocalDate.of(2026, 5, 15));
+    mision3.setFechaFinalizacion(LocalDate.of(2026, 5, 15));*/
   }
 
   @Override

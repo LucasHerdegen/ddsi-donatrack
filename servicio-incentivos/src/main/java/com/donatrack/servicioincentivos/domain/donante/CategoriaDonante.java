@@ -5,9 +5,6 @@ import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import java.util.ArrayList;
 import java.util.List;
-import com.donatrack.servicioincentivos.services.implem.DonanteServiceImplem;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 @Getter
@@ -32,7 +29,7 @@ public abstract class CategoriaDonante {
       Mision misionCompletada = misiones.removeFirst();
       nombreMision = misionCompletada.getNombre();
 
-      this.asignarInsignia(donante);
+      this.asignarInsignia(donante, misionCompletada);
       donante.completarMision(misionCompletada);
 
       if (misiones.isEmpty()) {
@@ -51,8 +48,8 @@ public abstract class CategoriaDonante {
 
   public abstract void pasarSiguienteCategoria(Donante donante);
 
-  public void asignarInsignia(Donante donante) {
+  public void asignarInsignia(Donante donante, Mision mision) {
     donante.setMesesEnRacha(0) ;
-    donante.agregarInsignia(misiones.getFirst().getInsignia());
+    donante.agregarInsignia(mision.getInsignia());
   }
 }

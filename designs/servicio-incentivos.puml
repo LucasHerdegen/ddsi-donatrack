@@ -9,7 +9,7 @@ class Donante {
     - misionesCompletadas: List<Mision>
     - insigniasObtenidas: List<Insignia>
     - categoria: CategoriaDonante
-    + nuevaDonacion(donacion: Donacion): void
+    + nuevaDonacion(donacion: Donacion): ResultadoDonacion
     + completarMision(mision: Mision): void
     + donacionEntregada(donacionId: Long, entidadBeneficiariaId: Long): void
     + actualizarVisibilidadInsignias(visible: boolean): void
@@ -40,7 +40,7 @@ enum EstadoDonacion {
 abstract class CategoriaDonante {
     # nombre: String
     # misiones: List<Mision>
-    + nuevaDonacion(donante: Donante, donacion: Donacion): void
+    + nuevaDonacion(donante: Donante, donacion: Donacion): ResultadoDonacion
     + pasarSiguienteCategoria(donante: Donante): void
     + asignarInsignia(donante: Donante): void
     + getNombreMisionActual(): String
