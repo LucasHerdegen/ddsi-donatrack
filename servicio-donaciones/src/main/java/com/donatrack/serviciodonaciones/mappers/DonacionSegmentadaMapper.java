@@ -4,6 +4,7 @@ import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.dtos.categorias.CategoriaDto;
 import com.donatrack.serviciodonaciones.dtos.categorias.SubcategoriaDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
+import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.RegistroEstadoDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -19,11 +20,13 @@ public class DonacionSegmentadaMapper
   public DonacionSegmentadaDto donacionSegmentadaToDonacionSegmentadaDto(DonacionSegmentada donacion)
   {
     SubcategoriaDto subcategoriaDto = null;
-    if (donacion.getSubcategoria() != null) {
+    if (donacion.getSubcategoria() != null)
+    {
       subcategoriaDto = new SubcategoriaDto(
           donacion.getSubcategoria().getId(),
           donacion.getSubcategoria().getNombre(),
-          donacion.getSubcategoria().getCategoria() != null ? new CategoriaDto(donacion.getSubcategoria().getCategoria().getNombre()) : null
+          donacion.getSubcategoria().getCategoria() != null ? new CategoriaDto(
+              donacion.getSubcategoria().getCategoria().getNombre()) : null
       );
     }
 
@@ -35,7 +38,10 @@ public class DonacionSegmentadaMapper
         subcategoriaDto,
         donacion.getId(),
         donacion.getEstado() != null ? donacion.getEstado().getClass().getSimpleName() : null,
-        donacion.getJustificacion()
+        donacion.getJustificacion(),
+        donacion.getHistorialEstados().stream()
+            .map(r -> new RegistroEstadoDto(r.getNombre(), r.getFecha()))
+            .toList()
     );
   }
 }

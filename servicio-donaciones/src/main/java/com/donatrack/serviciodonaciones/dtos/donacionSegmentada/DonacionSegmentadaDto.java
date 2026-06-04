@@ -25,9 +25,12 @@ public class DonacionSegmentadaDto
 
   private final String justificacion;
   private final String estado;
+  @Getter(AccessLevel.NONE)
+  private final List<RegistroEstadoDto> historialEstados;
 
   public DonacionSegmentadaDto(LocalDate fechaIngreso, DonanteDto donante, String descripcion,
-                            List<BienDto> bienes, SubcategoriaDto subcategoria, Long id, String estado, String justificacion)
+                            List<BienDto> bienes, SubcategoriaDto subcategoria, Long id, String estado, String justificacion,
+                               List<RegistroEstadoDto> historialEstados)
   {
     this.fechaIngreso = fechaIngreso;
     this.donante = donante;
@@ -37,10 +40,16 @@ public class DonacionSegmentadaDto
     this.justificacion = justificacion;
     this.estado = estado;
     this.id = id;
+    this.historialEstados = historialEstados != null ? new ArrayList<>(historialEstados) : new ArrayList<>();
   }
 
   public List<BienDto> getBienes()
   {
     return bienes != null ? Collections.unmodifiableList(bienes) : null;
+  }
+
+  public List<RegistroEstadoDto> getHistorialEstados()
+  {
+    return Collections.unmodifiableList(historialEstados);
   }
 }

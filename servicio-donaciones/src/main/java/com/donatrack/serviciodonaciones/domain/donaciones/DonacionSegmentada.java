@@ -3,6 +3,7 @@ package com.donatrack.serviciodonaciones.domain.donaciones;
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -45,6 +46,14 @@ public class DonacionSegmentada
   @Setter
   private EntidadBeneficiaria entidadBeneficiaria;
 
+  @Getter(AccessLevel.NONE)
+  private final List<RegistroEstado> historialEstados = new ArrayList<>();
+
+  public List<RegistroEstado> getHistorialEstados()
+  {
+    return Collections.unmodifiableList(historialEstados);
+  }
+
   @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
       value = "EI_EXPOSE_REP",
       justification = "El donante es una entidad de dominio y su exposición es necesaria."
@@ -85,6 +94,7 @@ public class DonacionSegmentada
     this.justificacion = null;
     this.estado = new EnDeposito();
     this.entidadBeneficiaria = null;
+    this.historialEstados.add(new RegistroEstado(this.estado.getNombre(), LocalDateTime.now()));
   }
 
   public DonacionSegmentada(LocalDate fechaIngreso, Donante donante, String descripcion,
@@ -99,6 +109,7 @@ public class DonacionSegmentada
     this.estado = new EnDeposito();
     this.id = id;
     this.entidadBeneficiaria = null;
+    this.historialEstados.add(new RegistroEstado(this.estado.getNombre(), LocalDateTime.now()));
   }
 
   /**
@@ -169,5 +180,6 @@ public class DonacionSegmentada
   public void setEstado(EstadoDonacion estado)
   {
     this.estado = estado;
+    this.historialEstados.add(new RegistroEstado(this.estado.getNombre(), LocalDateTime.now()));
   }
 }
