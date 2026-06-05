@@ -60,7 +60,16 @@ public class DonacionServiceImplem implements DonacionService {
       throw new DonanteNotFoundException(request.donanteId());
     }
 
-    ResultadoDonacion resultado = donante.donacionEntregada(donacionId, request.entidadBeneficiariaId());
+    Donacion donacion = new Donacion(
+        donacionId,
+        request.entidadBeneficiariaId(),
+        request.categoriaBienes(),
+        EstadoDonacion.ENTREGADA,
+        request.fecha(),
+        request.cantidadItems()
+    );
+
+    ResultadoDonacion resultado = donante.nuevaDonacion(donacion);
     notificar(resultado, request.donanteId());
   }
 

@@ -21,23 +21,20 @@ public class Donante {
   private int mesesEnRacha;
   @Getter(AccessLevel.NONE)
   private final List<Mision> misionesCompletadas;
-  @Getter(AccessLevel.NONE)
-  private final List<Donacion> historialDonaciones;
   private CategoriaDonante categoria;
   @Getter(AccessLevel.NONE)
   private List<Insignia> insigniasObtenidas;
   private boolean insigniasVisibles;
-
-
+  private YearMonth ultimoMesDonacion;
 
   public Donante(Long id, String nombre, CategoriaDonante categoria) {
     this.id = id;
     this.nombre = nombre;
     this.categoria = categoria;
-    this.historialDonaciones = new ArrayList<>();
     this.insigniasObtenidas = new ArrayList<>();
     this.insigniasVisibles = true;
     this.misionesCompletadas = new ArrayList<>();
+    this.ultimoMesDonacion = null;
   }
 
   public void cambiarCategoria(CategoriaDonante nuevaCategoria) {
@@ -45,22 +42,18 @@ public class Donante {
   }
 
   public ResultadoDonacion nuevaDonacion(Donacion donacion) {
-
-    if (!this.donoMes(LocalDate.now()) || this.getMesesEnRacha() == 0){
+    if (donacion.getEstado() == EstadoDonacion.EN_DEPOSITO) {
+      if (!this.donoMes(donacion.getFecha()) || this.getMesesEnRacha() == 0) {
         this.mesesEnRacha++;
-        // si no done este mes(significa que es la primer donacion),  o  tengo la racha 0(porque una mision la dejo asi la sumo)
-        // en cambio si ya done este mes sigue de largo ya que no es la primera donacion
+      }
+      this.ultimoMesDonacion = YearMonth.from(donacion.getFecha());
     }
-
-    this.historialDonaciones.addFirst(donacion);
     return this.categoria.nuevaDonacion(this, donacion);
   }
-
 
   public void completarMision(Mision mision) {
     mision.setFechaFinalizacion(LocalDate.now());
     this.misionesCompletadas.addFirst(mision);
-
   }
 
   public int cantidadMisionesCompletadasEn(int anio, int mes) {
@@ -71,13 +64,10 @@ public class Donante {
         .count();
   }
 
-  public List<Donacion> getHistorialDonaciones() {
-    return List.copyOf(historialDonaciones);
-  }
-
   public List<Insignia> getInsigniasObtenidas() {
     return List.copyOf(insigniasObtenidas);
   }
+
   public void agregarInsignia(Insignia insignia) {
     this.insigniasObtenidas.add(insignia);
   }
@@ -86,30 +76,8 @@ public class Donante {
     this.insigniasVisibles = visible;
   }
 
-  public ResultadoDonacion donacionEntregada(Long donacionId, Long entidadBeneficiariaId) {
-
-    Donacion donacion = historialDonaciones.stream()
-        .filter(d -> d.getId().equals(donacionId))
-        .findFirst()
-        .orElse(null);
-
-
-    if (donacion == null) {
-      return new ResultadoDonacion(null, null);
-    }
-
-    // Actualizamos el estado de la donación
-    donacion.setEntidadBeneficiariaId(entidadBeneficiariaId);
-    donacion.setEstado(EstadoDonacion.ENTREGADA);
-
-    return this.categoria.nuevaDonacion(this, donacion);
-  }
-
   public boolean donoMes(LocalDate fechaDonacion) {
-    if (historialDonaciones.isEmpty()) {
-      return false;
-    }
-    YearMonth mesAnio = YearMonth.from(fechaDonacion);
-    return YearMonth.from(historialDonaciones.getFirst().getFecha()).equals(mesAnio);
+    if (ultimoMesDonacion == null) return false;
+    return ultimoMesDonacion.equals(YearMonth.from(fechaDonacion));
   }
 }

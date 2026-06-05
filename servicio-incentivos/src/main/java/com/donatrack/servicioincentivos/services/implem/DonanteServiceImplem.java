@@ -1,7 +1,6 @@
 package com.donatrack.servicioincentivos.services.implem;
 
-import com.donatrack.servicioincentivos.clients.NotificationClient;
-import com.donatrack.servicioincentivos.domain.donacion.Donacion;
+import com.donatrack.servicioincentivos.clients.DonacionesClient;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
@@ -10,8 +9,6 @@ import com.donatrack.servicioincentivos.dto.InsigniaResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
 import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
 import com.donatrack.servicioincentivos.dto.MisionResponse;
-import com.donatrack.servicioincentivos.dto.NotificaionCategoriaResponse;
-import com.donatrack.servicioincentivos.dto.NotificaionMisionResponse;
 import com.donatrack.servicioincentivos.exceptions.DonanteNoMissionExeption;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
@@ -30,6 +27,7 @@ import org.springframework.stereotype.Service;
 public class DonanteServiceImplem implements DonanteService {
 
   private final DonanteRepository donanteRepository;
+  private final DonacionesClient donacionesClient;
 
 
   @Override
@@ -69,10 +67,10 @@ public class DonanteServiceImplem implements DonanteService {
       throw new DonanteNotFoundException(id);
     }
 
-    List<Donacion> historial = donante.getHistorialDonaciones();
+    List<DonacionResponse> historial = donacionesClient.getHistorialDonante(id);
 
     long totalOrganizaciones = historial.stream()
-        .map(Donacion::getEntidadBeneficiariaId)
+        .map(DonacionResponse::entidadBeneficiariaId)
         .distinct()
         .count();
 
@@ -84,7 +82,7 @@ public class DonanteServiceImplem implements DonanteService {
 
     Map<String, Long> donacionesPorPeriodo = historial.stream()
         .collect(Collectors.groupingBy(
-            d -> YearMonth.from(d.getFecha()).toString(),
+            d -> YearMonth.from(d.fecha()).toString(),
             TreeMap::new,
             Collectors.counting()
         ));
@@ -100,16 +98,7 @@ public class DonanteServiceImplem implements DonanteService {
       throw new DonanteNotFoundException(id);
     }
 
-    return donante.getHistorialDonaciones().stream()
-        .map(d -> new DonacionResponse(
-            d.getId(),
-            d.getEntidadBeneficiariaId(),
-            d.getCategoria(),
-            d.getEstado().name(),
-            d.getFecha(),
-            d.getCantidadItems()
-        ))
-        .toList();
+    return donacionesClient.getHistorialDonante(id);
   }
 
   @Override

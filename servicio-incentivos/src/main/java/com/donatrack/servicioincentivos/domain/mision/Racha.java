@@ -21,6 +21,6 @@ public class Racha extends Mision {
     return donante.getMesesEnRacha();
   }
   public boolean estaCompletada(Donante donante, Donacion donacion ) {
-      return this.getCantidadTotal() < donante.getMesesEnRacha();
+      return this.getCantidadTotal() <= donante.getMesesEnRacha();
   }
 }
