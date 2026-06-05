@@ -2,7 +2,9 @@ package com.donatrack.serviciodonaciones.controllers;
 
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
+import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import com.donatrack.serviciodonaciones.services.DonanteService;
+import com.donatrack.serviciodonaciones.services.DonacionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +19,7 @@ import java.util.List;
 public class DonanteController
 {
   private final DonanteService donanteService;
+  private final DonacionService donacionService;
 
   @GetMapping
   public ResponseEntity<List<DonanteDto>> getDonantes()
@@ -32,6 +35,14 @@ public class DonanteController
     var donante = this.donanteService.getDonante(id);
 
     return ResponseEntity.ok(donante);
+  }
+
+  @GetMapping("/{id}/donaciones")
+  public ResponseEntity<List<DonacionSegmentadaDto>> getDonacionesByDonanteId(@PathVariable Long id)
+  {
+    var donaciones = this.donacionService.getDonacionesByDonanteId(id);
+
+    return ResponseEntity.ok(donaciones);
   }
 
   @PostMapping

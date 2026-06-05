@@ -69,6 +69,14 @@ public class DonacionRepositoryImplem implements DonacionRepository
   }
 
   @Override
+  public List<DonacionSegmentada> getDonacionesByDonanteId(Long donanteId)
+  {
+    return donacionesSegmentadas.stream()
+        .filter(d -> Objects.equals(d.getDonante().getId(), donanteId))
+        .toList();
+  }
+
+  @Override
   public DonacionEntrante deleteDonacionEntrante(Long id)
   {
     var donacion = this.getDonacion(id);

@@ -153,6 +153,14 @@ public class DonacionServiceImplem implements DonacionService
   }
 
   @Override
+  public List<DonacionSegmentadaDto> getDonacionesByDonanteId(Long donanteId)
+  {
+    return this.donacionRepository.getDonacionesByDonanteId(donanteId).stream()
+        .map(this.donacionSegmentadaMapper::donacionSegmentadaToDonacionSegmentadaDto)
+        .toList();
+  }
+
+  @Override
   public DonacionEntranteDto deleteDonacionEntrante(Long id)
   {
     var donacion = this.donacionRepository.deleteDonacionEntrante(id);

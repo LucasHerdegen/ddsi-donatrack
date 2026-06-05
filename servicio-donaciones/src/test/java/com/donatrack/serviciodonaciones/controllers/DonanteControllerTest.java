@@ -4,6 +4,8 @@ import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.TipoDonante;
 import com.donatrack.serviciodonaciones.services.DonanteService;
+import com.donatrack.serviciodonaciones.services.DonacionService;
+import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +14,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -28,6 +31,9 @@ class DonanteControllerTest
 
   @MockitoBean
   private DonanteService donanteService;
+
+  @MockitoBean
+  private DonacionService donacionService;
 
   @Autowired
   private ObjectMapper objectMapper;
@@ -120,5 +126,22 @@ class DonanteControllerTest
 
     mockMvc.perform(delete("/api/donantes/{id}", donanteId))
         .andExpect(status().isNoContent());
+  }
+
+  @Test
+  void getDonacionesByDonanteId_ShouldReturnOk() throws Exception
+  {
+    Long donanteId = 1L;
+    DonacionSegmentadaDto donacionDto = new DonacionSegmentadaDto(
+        LocalDate.now(), null, "Donacion de prueba", null, null, 100L, "EN_DEPOSITO", null, null
+    );
+    List<DonacionSegmentadaDto> list = List.of(donacionDto);
+
+    when(donacionService.getDonacionesByDonanteId(donanteId)).thenReturn(list);
+
+    mockMvc.perform(get("/api/donantes/{id}/donaciones", donanteId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].id").value(100))
+        .andExpect(jsonPath("$[0].descripcion").value("Donacion de prueba"));
   }
 }

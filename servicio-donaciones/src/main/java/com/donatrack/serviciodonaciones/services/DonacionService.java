@@ -17,5 +17,7 @@ public interface DonacionService
 
   List<DonacionSegmentadaDto> getDonacionesSegmentadas();
 
+  List<DonacionSegmentadaDto> getDonacionesByDonanteId(Long donanteId);
+
   DonacionEntranteDto deleteDonacionEntrante(Long id);
 }
