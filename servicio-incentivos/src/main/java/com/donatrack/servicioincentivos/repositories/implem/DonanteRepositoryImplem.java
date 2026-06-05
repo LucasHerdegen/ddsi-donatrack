@@ -7,7 +7,6 @@ import com.donatrack.servicioincentivos.domain.donante.Donante;
 import com.donatrack.servicioincentivos.domain.mision.DonacionesExitosas;
 import com.donatrack.servicioincentivos.domain.mision.HabilDonador;
 import com.donatrack.servicioincentivos.domain.mision.Insignia;
-import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.domain.mision.Racha;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import java.time.LocalDate;
@@ -15,7 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import jakarta.annotation.PostConstruct;
-import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Repository;
 
 
@@ -49,11 +47,6 @@ public class DonanteRepositoryImplem implements DonanteRepository {
     mision1.setFechaFinalizacion(LocalDate.of(2026, 5, 10));
     lautaro.completarMision(mision2);
     mision2.setFechaFinalizacion(LocalDate.of(2026, 5, 20));
-
-    /*Donante francisco = donantes.get(1);
-    DonacionesExitosas mision3 = new DonacionesExitosas(3L, "Mision 3", "Descripcion 3", insigniaTest, 5);
-    francisco.completarMision(mision3);
-    mision3.setFechaFinalizacion(LocalDate.of(2026, 5, 15));*/
   }
 
   @Override
