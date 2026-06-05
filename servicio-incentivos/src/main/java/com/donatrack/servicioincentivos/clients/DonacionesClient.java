@@ -1,6 +1,7 @@
 package com.donatrack.servicioincentivos.clients;
 
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
+import com.donatrack.servicioincentivos.dto.DonacionSDClientDto;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -17,9 +18,11 @@ public class DonacionesClient {
   }
 
   public List<DonacionResponse> getHistorialDonante(Long donanteId) {
-    return clienteDonaciones.get()
+    List<DonacionSDClientDto> sdDtos = clienteDonaciones.get()
         .uri("/donantes/{id}/donaciones", donanteId)
         .retrieve()
         .body(new ParameterizedTypeReference<>() {});
+    if (sdDtos == null) return List.of();
+    return sdDtos.stream().map(DonacionSDClientDto::toDonacionResponse).toList();
   }
 }
