@@ -89,7 +89,7 @@ class DonacionControllerTest
   {
     Long segmentadaId = 1L;
     ComandoTransicionDto comandoDto = new ComandoTransicionDto(ComandoTransicion.ENTREGAR, "Entrega exitosa", 2L);
-    DonacionSegmentadaDto responseDto = new DonacionSegmentadaDto(LocalDate.now(), null, "Arroz", null, null,
+    DonacionSegmentadaDto responseDto = new DonacionSegmentadaDto(LocalDate.now(), null, "Arroz", null, null, null, 0,
         segmentadaId, "ENTREGADA", null, List.of());
 
     when(donacionService.changeDonacionState(eq(segmentadaId), any(ComandoTransicionDto.class))).thenReturn(
@@ -107,7 +107,7 @@ class DonacionControllerTest
   @Test
   void getDonacionesSegmentada_ShouldReturnList() throws Exception
   {
-    DonacionSegmentadaDto donacion1 = new DonacionSegmentadaDto(LocalDate.now(), null, "Arroz", null, null, 1L,
+    DonacionSegmentadaDto donacion1 = new DonacionSegmentadaDto(LocalDate.now(), null, "Arroz", null, null, null, 0, 1L,
         "EN_DEPOSITO", null, List.of());
     List<DonacionSegmentadaDto> list = List.of(donacion1);
 

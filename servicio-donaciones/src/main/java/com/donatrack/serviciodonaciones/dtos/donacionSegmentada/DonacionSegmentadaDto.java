@@ -3,6 +3,7 @@ package com.donatrack.serviciodonaciones.dtos.donacionSegmentada;
 import com.donatrack.serviciodonaciones.dtos.bienes.BienDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.categorias.SubcategoriaDto;
+import com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias.EntidadBeneficiariaDto;
 import lombok.AccessLevel;
 import lombok.Getter;
 
@@ -19,6 +20,8 @@ public class DonacionSegmentadaDto
   private final String descripcion;
   private final Long id;
   private final SubcategoriaDto subcategoria;
+  private final EntidadBeneficiariaDto entidadBeneficiaria;
+  private final int cantidadItems;
 
   @Getter(AccessLevel.NONE)
   private final List<BienDto> bienes;
@@ -29,7 +32,8 @@ public class DonacionSegmentadaDto
   private final List<RegistroEstadoDto> historialEstados;
 
   public DonacionSegmentadaDto(LocalDate fechaIngreso, DonanteDto donante, String descripcion,
-                            List<BienDto> bienes, SubcategoriaDto subcategoria, Long id, String estado, String justificacion,
+                            List<BienDto> bienes, SubcategoriaDto subcategoria,
+                               EntidadBeneficiariaDto entidadBeneficiaria, int cantidadItems, Long id, String estado, String justificacion,
                                List<RegistroEstadoDto> historialEstados)
   {
     this.fechaIngreso = fechaIngreso;
@@ -37,6 +41,8 @@ public class DonacionSegmentadaDto
     this.descripcion = descripcion;
     this.bienes = bienes != null ? new ArrayList<>(bienes) : null;
     this.subcategoria = subcategoria;
+    this.entidadBeneficiaria = entidadBeneficiaria;
+    this.cantidadItems = cantidadItems;
     this.justificacion = justificacion;
     this.estado = estado;
     this.id = id;

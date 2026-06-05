@@ -16,17 +16,21 @@ public class DonacionSegmentadaMapper
 {
   private final DonanteMapper donanteMapper;
   private final BienMapper bienMapper;
+  private final EntidadBeneficiariaMapper entidadBeneficiariaMapper;
 
   public DonacionSegmentadaDto donacionSegmentadaToDonacionSegmentadaDto(DonacionSegmentada donacion)
   {
     SubcategoriaDto subcategoriaDto = null;
+    CategoriaDto categoriaDto = null;
     if (donacion.getSubcategoria() != null)
     {
+      if (donacion.getSubcategoria().getCategoria() != null) {
+          categoriaDto = new CategoriaDto(donacion.getSubcategoria().getCategoria().getNombre());
+      }
       subcategoriaDto = new SubcategoriaDto(
           donacion.getSubcategoria().getId(),
           donacion.getSubcategoria().getNombre(),
-          donacion.getSubcategoria().getCategoria() != null ? new CategoriaDto(
-              donacion.getSubcategoria().getCategoria().getNombre()) : null
+          categoriaDto
       );
     }
 
@@ -34,8 +38,10 @@ public class DonacionSegmentadaMapper
         donacion.getFechaIngreso(),
         donanteMapper.donanteToDonanteDto(donacion.getDonante()),
         donacion.getDescripcion(),
-        donacion.getBienes().stream().map(bienMapper::bienToBienDto).collect(Collectors.toList()),
+        donacion.getBienes() != null ? donacion.getBienes().stream().map(bienMapper::bienToBienDto).collect(Collectors.toList()) : null,
         subcategoriaDto,
+        donacion.getEntidadBeneficiaria() != null ? entidadBeneficiariaMapper.entidadToEntidadDto(donacion.getEntidadBeneficiaria()) : null,
+        donacion.cantidad(),
         donacion.getId(),
         donacion.getEstado() != null ? donacion.getEstado().getClass().getSimpleName() : null,
         donacion.getJustificacion(),

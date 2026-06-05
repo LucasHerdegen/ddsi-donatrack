@@ -133,7 +133,7 @@ class DonanteControllerTest
   {
     Long donanteId = 1L;
     DonacionSegmentadaDto donacionDto = new DonacionSegmentadaDto(
-        LocalDate.now(), null, "Donacion de prueba", null, null, 100L, "EN_DEPOSITO", null, null
+        LocalDate.now(), null, "Donacion de prueba", null, null, null, 0, 100L, "EN_DEPOSITO", null, null
     );
     List<DonacionSegmentadaDto> list = List.of(donacionDto);
 
