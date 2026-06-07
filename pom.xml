@@ -29,6 +29,7 @@
     <module>servicio-donaciones</module>
     <module>servicio-notificaciones</module>
     <module>servicio-incentivos</module>
+    <module>servicio-logistica</module>
   </modules>
 
   <dependencies>
