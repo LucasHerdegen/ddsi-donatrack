@@ -1,0 +1,82 @@
+@startuml
+left to right direction
+
+class Camion
+{
+    - volumen: double
+    - altura: double
+    - capacidadCarga: double
+}
+
+class Entrega
+{
+    - fechaEntregada: Date
+    - estado: Estado
+    - bienes: List<Bien>
+    - destino: string
+    - entidadBeneficiaria: Long
+}
+
+class Bien
+{
+}
+
+class Ruta
+{
+}
+
+class EntregaDiaria
+{
+    - fechaEntrega: Date
+    - camion: Camion
+    - entregas: List<Entrega>
+    - ruta: Ruta
+}
+
+abstract class Estado
+{
+    - tipoEstado: TipoEstado
+    - posiblesEstados: Map<TipoEstado, Estado>
+    + pasarSiguienteEstado(entrega: Entrega, estado: TipoEstado)
+}
+
+class Pendiente extends Estado
+{
+    + pasarSiguienteEstado(entrega: Entrega, estado: TipoEstado)
+}
+
+class EnTraslado extends Estado
+{
+    + pasarSiguienteEstado(entrega: Entrega, estado: TipoEstado)
+}
+
+class Entregada extends Estado
+{
+    + pasarSiguienteEstado(entrega: Entrega, estado: TipoEstado)
+}
+
+class NoRecibida extends Estado
+{
+    + pasarSiguienteEstado(entrega: Entrega, estado: TipoEstado)
+}
+
+enum TipoEstado
+{
+    PENDIENTE
+    EN_TRASLADO
+    ENTREGADA
+    NO_RECIBIDA
+}
+
+EntregaDiaria -->"*" Entrega
+EntregaDiaria --> Camion
+EntregaDiaria --> Ruta
+
+Entrega --> Estado
+Entrega -->"*" Bien
+
+Estado -->"*" Estado
+Estado --> TipoEstado
+
+
+@enduml
