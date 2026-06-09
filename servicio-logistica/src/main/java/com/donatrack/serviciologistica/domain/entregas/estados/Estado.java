@@ -1,0 +1,35 @@
+package com.donatrack.serviciologistica.domain.entregas.estados;
+
+import com.donatrack.serviciologistica.domain.entregas.Entrega;
+import com.donatrack.serviciologistica.exceptions.InvalidTransitionException;
+import lombok.Getter;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+public class Estado
+{
+  @Getter
+  private final TipoEstado tipoEstado;
+
+  private final Map<TipoEstado, Estado> posiblesEstados;
+
+  public Estado(TipoEstado tipoEstado)
+  {
+    this.tipoEstado = tipoEstado;
+    this.posiblesEstados = new EnumMap<>(TipoEstado.class);
+  }
+
+  public void pasarSiguienteEstado(Entrega entrega, TipoEstado tipoEstado)
+  {
+    if (!this.posiblesEstados.containsKey(tipoEstado))
+      throw new InvalidTransitionException("Cannot transit from " + this.tipoEstado + " to " + tipoEstado);
+
+    entrega.setEstado(this.posiblesEstados.get(tipoEstado));
+  }
+
+  public void agregarPosibleEstado(TipoEstado tipoEstado, Estado estado)
+  {
+    this.posiblesEstados.put(tipoEstado, estado);
+  }
+}

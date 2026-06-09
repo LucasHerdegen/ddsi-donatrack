@@ -1,0 +1,47 @@
+package com.donatrack.serviciologistica.domain.entregas;
+
+import com.donatrack.serviciologistica.domain.entregas.estados.Estado;
+import com.donatrack.serviciologistica.domain.entregas.estados.Estados;
+import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+@Getter
+@Setter
+public class Entrega
+{
+  private LocalDate fechaEntregada;
+  private Estado estado;
+  private String destino;
+  private Long entidadBeneficiariaId;
+
+  @Getter(AccessLevel.NONE)
+  @Setter(AccessLevel.NONE)
+  private List<Bien> bienes;
+
+  public Entrega(List<Bien> bienes, String destino, Long entidadBeneficiariaId)
+  {
+    this.bienes = bienes != null ? new ArrayList<>(bienes) : new ArrayList<>();
+    this.destino = destino;
+    this.entidadBeneficiariaId = entidadBeneficiariaId;
+
+    this.fechaEntregada = null;
+    this.estado = Estados.getEstado(TipoEstado.PENDIENTE);
+  }
+
+  public void pasarSiguienteEstado(TipoEstado tipoEstado)
+  {
+    this.estado.pasarSiguienteEstado(this, tipoEstado);
+  }
+
+  public List<Bien> getBienes()
+  {
+    return Collections.unmodifiableList(this.bienes);
+  }
+}

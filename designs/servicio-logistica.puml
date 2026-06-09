@@ -15,10 +15,15 @@ class Entrega
     - bienes: List<Bien>
     - destino: string
     - entidadBeneficiaria: Long
+    + pasarSiguienteEstado(tipoEstado: TipoEstado): void
 }
 
 class Bien
 {
+    - descripcion: string
+    - foto: string
+    - magnitud: string
+    - cantidad: int
 }
 
 class Ruta
@@ -33,30 +38,10 @@ class EntregaDiaria
     - ruta: Ruta
 }
 
-abstract class Estado
+class Estado
 {
     - tipoEstado: TipoEstado
     - posiblesEstados: Map<TipoEstado, Estado>
-    + pasarSiguienteEstado(entrega: Entrega, estado: TipoEstado)
-}
-
-class Pendiente extends Estado
-{
-    + pasarSiguienteEstado(entrega: Entrega, estado: TipoEstado)
-}
-
-class EnTraslado extends Estado
-{
-    + pasarSiguienteEstado(entrega: Entrega, estado: TipoEstado)
-}
-
-class Entregada extends Estado
-{
-    + pasarSiguienteEstado(entrega: Entrega, estado: TipoEstado)
-}
-
-class NoRecibida extends Estado
-{
     + pasarSiguienteEstado(entrega: Entrega, estado: TipoEstado)
 }
 
@@ -68,6 +53,13 @@ enum TipoEstado
     NO_RECIBIDA
 }
 
+class Estados <<static>>
+{
+    - estados: List<Estado>
+    + getEstado(tipoEstado: TipoEstado)
+}
+
+
 EntregaDiaria -->"*" Entrega
 EntregaDiaria --> Camion
 EntregaDiaria --> Ruta
@@ -77,6 +69,9 @@ Entrega -->"*" Bien
 
 Estado -->"*" Estado
 Estado --> TipoEstado
+
+Estados -->"*" Estado
+Estados ..> TipoEstado
 
 
 @enduml
