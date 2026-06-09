@@ -1,6 +1,8 @@
 package com.donatrack.serviciologistica.handlers;
 
+import com.donatrack.serviciologistica.exceptions.EntregaNullException;
 import com.donatrack.serviciologistica.exceptions.InvalidTransitionException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -25,5 +27,11 @@ public class GlobalExceptionHandler
   public ResponseEntity<String> handleTransitionException(InvalidTransitionException ex)
   {
     return ResponseEntity.badRequest().body(ex.getMessage());
+  }
+
+  @ExceptionHandler(EntregaNullException.class)
+  public ResponseEntity<String> handleEntregaException(EntregaNullException ex)
+  {
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
   }
 }

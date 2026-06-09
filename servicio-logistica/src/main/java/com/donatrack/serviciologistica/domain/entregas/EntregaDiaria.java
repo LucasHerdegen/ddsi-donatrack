@@ -26,6 +26,8 @@ public class EntregaDiaria
 
   private Ruta ruta;
 
+  private Long id;
+
   public EntregaDiaria(LocalDate fechaEntrega, Camion camion, List<Entrega> entregas, Ruta ruta)
   {
     this.fechaEntrega = fechaEntrega;
