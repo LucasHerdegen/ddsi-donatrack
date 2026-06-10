@@ -31,7 +31,7 @@ public class EntregaDiaria
   public EntregaDiaria(LocalDate fechaEntrega, Camion camion, List<Entrega> entregas, Ruta ruta)
   {
     this.fechaEntrega = fechaEntrega;
-    this.camion = camion != null ? new Camion(camion.getVolumen(), camion.getAltura(),
+    this.camion = camion != null ? new Camion(camion.getId(), camion.getVolumen(), camion.getAltura(),
         camion.getCapacidadCarga()) : null;
     this.entregas = entregas != null ? new ArrayList<>(entregas) : new ArrayList<>();
     this.ruta = ruta;
@@ -39,7 +39,7 @@ public class EntregaDiaria
 
   public void setCamion(Camion camion)
   {
-    this.camion = camion != null ? new Camion(camion.getVolumen(), camion.getAltura(),
+    this.camion = camion != null ? new Camion(camion.getId(), camion.getVolumen(), camion.getAltura(),
         camion.getCapacidadCarga()) : null;
   }
 

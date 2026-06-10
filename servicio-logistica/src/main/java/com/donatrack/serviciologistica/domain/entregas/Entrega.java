@@ -25,6 +25,8 @@ public class Entrega
   @Setter(AccessLevel.NONE)
   private List<Bien> bienes;
 
+  private Long id;
+
   public Entrega(List<Bien> bienes, String destino, Long entidadBeneficiariaId)
   {
     this.bienes = bienes != null ? new ArrayList<>(bienes) : new ArrayList<>();
