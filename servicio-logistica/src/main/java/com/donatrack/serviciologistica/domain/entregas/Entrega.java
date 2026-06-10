@@ -25,6 +25,10 @@ public class Entrega
   @Setter(AccessLevel.NONE)
   private List<Bien> bienes;
 
+  @Getter(AccessLevel.NONE)
+  @Setter(AccessLevel.NONE)
+  private List<String> fotos;
+
   private Long id;
 
   public Entrega(List<Bien> bienes, String destino, Long entidadBeneficiariaId)
@@ -32,6 +36,7 @@ public class Entrega
     this.bienes = bienes != null ? new ArrayList<>(bienes) : new ArrayList<>();
     this.destino = destino;
     this.entidadBeneficiariaId = entidadBeneficiariaId;
+    this.fotos = new ArrayList<>();
 
     this.fechaEntregada = null;
     this.estado = Estados.getEstado(TipoEstado.PENDIENTE);
@@ -46,4 +51,10 @@ public class Entrega
   {
     return Collections.unmodifiableList(this.bienes);
   }
+
+  public void agregarFotos(List<String> fotos)
+  {
+    this.fotos.addAll(fotos);
+  }
+
 }
