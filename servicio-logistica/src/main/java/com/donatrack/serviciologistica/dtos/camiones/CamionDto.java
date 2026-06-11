@@ -9,4 +9,6 @@ public class CamionDto {
   private final Long id;
   private final double volumen;
   private final double capacidadCarga;
+  private final double altura;
+  private final String patente;
 }

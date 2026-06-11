@@ -6,6 +6,7 @@ class Camion
     - volumen: double
     - altura: double
     - capacidadCarga: double
+    - patente : String
 }
 
 class Entrega

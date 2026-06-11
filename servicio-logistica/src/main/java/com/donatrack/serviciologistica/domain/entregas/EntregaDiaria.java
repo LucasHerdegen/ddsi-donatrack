@@ -32,7 +32,7 @@ public class EntregaDiaria
   {
     this.fechaEntrega = fechaEntrega;
     this.camion = camion != null ? new Camion(camion.getId(), camion.getVolumen(), camion.getAltura(),
-        camion.getCapacidadCarga()) : null;
+        camion.getCapacidadCarga(), camion.getPatente()) : null;
     this.entregas = entregas != null ? new ArrayList<>(entregas) : new ArrayList<>();
     this.ruta = ruta;
   }
@@ -40,7 +40,7 @@ public class EntregaDiaria
   public void setCamion(Camion camion)
   {
     this.camion = camion != null ? new Camion(camion.getId(), camion.getVolumen(), camion.getAltura(),
-        camion.getCapacidadCarga()) : null;
+        camion.getCapacidadCarga(), camion.getPatente()) : null;
   }
 
   @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
