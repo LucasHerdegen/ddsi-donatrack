@@ -1,5 +1,6 @@
 package com.donatrack.servicionotificaciones.service.impl;
 
+import com.donatrack.servicionotificaciones.domain.Mensaje;
 import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
@@ -29,7 +30,7 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
         )
     );
 
-    String mensaje = "Se te ha asignado la siguiente donacion ";
+    Mensaje mensaje = new Mensaje("Donacion Asignada", "Se te ha asignado la siguiente donacion ");
 
     this.notificador.notificar(mensaje, usuario);
   }

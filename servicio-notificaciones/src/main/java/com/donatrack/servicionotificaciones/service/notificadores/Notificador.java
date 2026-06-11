@@ -1,6 +1,7 @@
 package com.donatrack.servicionotificaciones.service.notificadores;
 
 import com.donatrack.servicionotificaciones.domain.MedioDeContacto;
+import com.donatrack.servicionotificaciones.domain.Mensaje;
 import com.donatrack.servicionotificaciones.domain.Notificacion;
 import com.donatrack.servicionotificaciones.domain.TipoContacto;
 import com.donatrack.servicionotificaciones.domain.Usuario;
@@ -24,15 +25,17 @@ public class Notificador {
     this.notificacionRepository = notificacionRepository;
   }
 
-  public Notificacion notificar(String mensaje, Usuario usuario) {
+  public Notificacion notificar(Mensaje mensaje, Usuario usuario) {
+    return this.notificar(mensaje, usuario, usuario.getGestorContactos().obtenerMedioPrincipal());
+  }
+
+  public Notificacion notificar(Mensaje mensaje, Usuario usuario, MedioDeContacto medioDeContacto) {
 
     Notificacion notificacion = this.notificacionRepository.save(new Notificacion(mensaje, usuario));
 
-    MedioDeContacto medioPrincipal = usuario.getGestorContactos().obtenerMedioPrincipal();
+    NotificacionEstrategias estrategia = this.notificadores.get(medioDeContacto.getTipo());
 
-    NotificacionEstrategias estrategia = this.notificadores.get(medioPrincipal.getTipo());
-
-    estrategia.enviar(medioPrincipal.getMedio(), mensaje, notificacion.getId());
+    estrategia.enviar(medioDeContacto.getMedio(), mensaje, notificacion.getId());
 
     return new Notificacion(notificacion);
   }

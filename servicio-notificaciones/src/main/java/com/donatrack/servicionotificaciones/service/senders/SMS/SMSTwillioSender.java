@@ -1,8 +1,8 @@
 package com.donatrack.servicionotificaciones.service.senders.SMS;
 
+import com.donatrack.servicionotificaciones.domain.Mensaje;
 import com.twilio.rest.api.v2010.account.Message;
 import com.twilio.type.PhoneNumber;
-import java.net.URI;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -25,10 +25,10 @@ public final class SMSTwillioSender implements SMSSender {
   }
 
   @Override
-  public void enviar(String telefono, String mensaje, Long notificacionId) {
+  public void enviar(String telefono, Mensaje mensaje, Long notificacionId) {
     PhoneNumber receptor = new PhoneNumber(telefono);
     Message
-        .creator(receptor, emisor, mensaje)
+        .creator(receptor, emisor, mensaje.getContenido())
         .setStatusCallback(
             this.callback.expand(notificacionId.toString()).toUri()
         ).create();

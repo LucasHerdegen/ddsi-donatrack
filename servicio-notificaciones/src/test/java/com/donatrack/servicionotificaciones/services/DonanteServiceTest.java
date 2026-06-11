@@ -2,9 +2,11 @@ package com.donatrack.servicionotificaciones.services;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.times;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 
+import com.donatrack.servicionotificaciones.domain.Mensaje;
 import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionCategoriaRequest;
@@ -89,7 +91,12 @@ class DonanteServiceTest {
     this.donanteService.notificarAsignacion(request);
 
     verify(this.usuarioRepository).findById(idUsuario);
-    verify(this.notificador).notificar("Una donacion fue asignada a la entidadComedor Rayito de Sol", usuario);
+
+    // Verificación usando argThat para comparar las propiedades del objeto Mensaje interno
+    verify(this.notificador).notificar(argThat(mensaje ->
+        "Donación asignada!".equals(mensaje.getTitulo()) &&
+            "Su donacion fue asignada con exito Comedor Rayito de Sol".equals(mensaje.getContenido())
+    ), any(Usuario.class));
   }
 
   @Test
@@ -108,7 +115,11 @@ class DonanteServiceTest {
     this.donanteService.notificarMisionCumplida(request);
 
     verify(this.usuarioRepository).findById(idUsuario);
-    verify(this.notificador).notificar("¡Felicitaciones! Has cumplido la misión Donar 5 abrigos de invierno", usuario);
+
+    verify(this.notificador).notificar(argThat(mensaje ->
+        "¡Misión cumplida!".equals(mensaje.getTitulo()) &&
+            "¡Felicitaciones! Has cumplido la misión Donar 5 abrigos de invierno".equals(mensaje.getContenido())
+    ), any(Usuario.class));
   }
 
   @Test
@@ -127,7 +138,11 @@ class DonanteServiceTest {
     this.donanteService.notificarCambioCategoria(request);
 
     verify(this.usuarioRepository).findById(idUsuario);
-    verify(this.notificador).notificar("¡Felicitaciones! Ascendiste a categoría Donante Experto de Alimentos", usuario);
+
+    verify(this.notificador).notificar(argThat(mensaje ->
+        "¡Ascenso de Categoria!".equals(mensaje.getTitulo()) &&
+            "¡Felicitaciones! Ascendiste a categoría Donante Experto de Alimentos".equals(mensaje.getContenido())
+    ), any(Usuario.class));
   }
 
   @Test
@@ -148,8 +163,15 @@ class DonanteServiceTest {
 
     verify(this.usuarioRepository).findWithDayGreaterThan(20);
 
-    String mensajeEsperado = "Detectamos que en estos ultimos veinte días no realizaste donaciones!";
-    verify(this.notificador, times(1)).notificar(mensajeEsperado, usuario1);
-    verify(this.notificador, times(1)).notificar(mensajeEsperado, usuario2);
+    // Se verifica que se haya enviado el objeto Mensaje correcto a cada usuario
+    verify(this.notificador, times(1)).notificar(argThat(mensaje ->
+        "Aviso Inactivdad".equals(mensaje.getTitulo()) &&
+            "Detectamos que en estos ultimos veinte días no realizaste donaciones!".equals(mensaje.getContenido())
+    ), argThat(u -> u.getId().equals(501L)));
+
+    verify(this.notificador, times(1)).notificar(argThat(mensaje ->
+        "Aviso Inactivdad".equals(mensaje.getTitulo()) &&
+            "Detectamos que en estos ultimos veinte días no realizaste donaciones!".equals(mensaje.getContenido())
+    ), argThat(u -> u.getId().equals(502L)));
   }
 }

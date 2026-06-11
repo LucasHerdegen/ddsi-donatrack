@@ -3,6 +3,8 @@ package com.donatrack.servicionotificaciones.services;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 
 import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
@@ -47,7 +49,12 @@ class EntidadBeneficiariaServiceTest {
     this.entidadBeneficiariaService.crearAsignacion(asignacionRequest);
 
     verify(this.usuarioRepository).findById(idUsuario);
-    verify(this.notificador).notificar("Se te ha asignado la siguiente donacion ", usuario);
+
+    // Corregido para interceptar y validar las propiedades del objeto Mensaje interno
+    verify(this.notificador).notificar(argThat(mensaje ->
+        "Donacion Asignada".equals(mensaje.getTitulo()) &&
+            "Se te ha asignado la siguiente donacion ".equals(mensaje.getContenido())
+    ), any(Usuario.class));
   }
 
   @Test

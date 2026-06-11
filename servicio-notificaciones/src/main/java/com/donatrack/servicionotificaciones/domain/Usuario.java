@@ -27,6 +27,9 @@ public class Usuario {
   }
 
   public Date getFechaUltimaDonancion() {
+    if (this.fechaUltimaDonancion == null) {
+      return null;
+    }
     return new Date(this.fechaUltimaDonancion.getTime());
   }
 

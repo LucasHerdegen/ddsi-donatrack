@@ -1,5 +1,6 @@
 package com.donatrack.servicionotificaciones.service.notificadores;
 
+import com.donatrack.servicionotificaciones.domain.Mensaje;
 import com.donatrack.servicionotificaciones.domain.TipoContacto;
 import com.donatrack.servicionotificaciones.service.senders.Whatsapp.WhatsappSender;
 import lombok.Getter;
@@ -19,7 +20,7 @@ public class WhatsappEstrategia implements NotificacionEstrategias {
   }
 
   @Override
-  public void enviar(String telefono, String mensaje, Long notificacionId) {
+  public void enviar(String telefono, Mensaje mensaje, Long notificacionId) {
     sender.enviar(telefono, mensaje, notificacionId);
   }
 

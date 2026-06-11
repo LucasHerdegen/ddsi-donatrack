@@ -1,5 +1,6 @@
 package com.donatrack.servicionotificaciones.service.senders.Email;
 
+import com.donatrack.servicionotificaciones.domain.Mensaje;
 import com.sendgrid.Method;
 import com.sendgrid.Request;
 import com.sendgrid.Response;
@@ -25,13 +26,12 @@ public final class EmailSendGridSender implements EmailSender {
   }
 
   @Override
-  public void enviar(String email, String mensaje, Long notificacionId) {
+  public void enviar(String email, Mensaje mensaje, Long notificacionId) {
     Email receptor = new Email(email);
 
-    String asunto = "Nueva Notifación de Dona Track";
-    Content content = new Content("text/plain", mensaje);
+    Content content = new Content("text/plain", mensaje.getContenido());
 
-    Mail mail = new Mail(emisor, asunto, receptor, content);
+    Mail mail = new Mail(emisor, mensaje.getTitulo(), receptor, content);
     mail.addCustomArg("id_notificacion", notificacionId.toString());
 
     Request request = new Request();

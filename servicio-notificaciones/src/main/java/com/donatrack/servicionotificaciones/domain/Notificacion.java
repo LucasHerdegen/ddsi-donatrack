@@ -10,9 +10,8 @@ public class Notificacion {
   @Getter
   @Setter
   private Long id;
-  @Getter
-  @Setter
-  private String mensaje;
+
+  private Mensaje mensaje;
   @Getter
   private boolean completada;
   private Usuario usuario;
@@ -24,9 +23,9 @@ public class Notificacion {
     this.usuario = new Usuario(notificacion.getUsuario());
   }
 
-  public Notificacion(String mensaje, Usuario usuario) {
+  public Notificacion(Mensaje mensaje, Usuario usuario) {
     this.id = null;
-    this.mensaje = mensaje;
+    this.mensaje = new Mensaje(mensaje);
     this.completada = false;
     this.usuario = new Usuario(usuario);
   }
@@ -37,5 +36,9 @@ public class Notificacion {
 
   public Usuario getUsuario() {
     return new Usuario(this.usuario);
+  }
+
+  public Mensaje getMensaje() {
+    return new Mensaje(this.mensaje);
   }
 }

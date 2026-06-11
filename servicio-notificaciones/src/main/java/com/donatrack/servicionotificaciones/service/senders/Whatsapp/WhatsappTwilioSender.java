@@ -1,5 +1,6 @@
 package com.donatrack.servicionotificaciones.service.senders.Whatsapp;
 
+import com.donatrack.servicionotificaciones.domain.Mensaje;
 import com.twilio.rest.api.v2010.account.Message;
 import com.twilio.type.PhoneNumber;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -24,11 +25,11 @@ public final class WhatsappTwilioSender implements WhatsappSender {
   }
 
   @Override
-  public void enviar(String telefono, String mensaje, Long notificacionId) {
+  public void enviar(String telefono, Mensaje mensaje, Long notificacionId) {
     PhoneNumber receptor = new PhoneNumber("whatsapp:" + telefono);
 
     Message
-        .creator(receptor, this.emisor, mensaje)
+        .creator(receptor, this.emisor, mensaje.getContenido())
         .setStatusCallback(
             this.callback.expand(notificacionId.toString()).toUri()
         )

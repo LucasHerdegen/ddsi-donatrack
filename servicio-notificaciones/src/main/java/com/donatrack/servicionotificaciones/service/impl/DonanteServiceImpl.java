@@ -1,5 +1,6 @@
 package com.donatrack.servicionotificaciones.service.impl;
 
+import com.donatrack.servicionotificaciones.domain.Mensaje;
 import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionCategoriaRequest;
@@ -44,7 +45,7 @@ public class DonanteServiceImpl implements DonanteService {
         )
     );
 
-    String mensaje = "Una donacion fue asignada a la entidad" + asignacionRequest.getEntidad();
+    Mensaje mensaje = new Mensaje("Donación asignada!", "Su donacion fue asignada con exito " + asignacionRequest.getEntidad());
 
     this.notificador.notificar(mensaje, usuario);
   }
@@ -56,7 +57,7 @@ public class DonanteServiceImpl implements DonanteService {
         )
     );
 
-    String mensaje = "¡Felicitaciones! Has cumplido la misión " + misionRequest.getMision();
+    Mensaje mensaje = new Mensaje("¡Misión cumplida!", "¡Felicitaciones! Has cumplido la misión " + misionRequest.getMision());
 
     this.notificador.notificar(mensaje, usuario);
   }
@@ -68,7 +69,7 @@ public class DonanteServiceImpl implements DonanteService {
         )
     );
 
-    String mensaje = "¡Felicitaciones! Ascendiste a categoría " + categoriaRequest.getCategoria();
+    Mensaje mensaje = new Mensaje("¡Ascenso de Categoria!", "¡Felicitaciones! Ascendiste a categoría " + categoriaRequest.getCategoria());
 
     this.notificador.notificar(mensaje, usuario);
   }
@@ -77,7 +78,7 @@ public class DonanteServiceImpl implements DonanteService {
   public void notificarInactivos() {
     List<Usuario> usuarios = this.usuarioRepository.findWithDayGreaterThan(20);
 
-    String mensaje = "Detectamos que en estos ultimos veinte días no realizaste donaciones!";
+    Mensaje mensaje = new Mensaje("Aviso Inactivdad",  "Detectamos que en estos ultimos veinte días no realizaste donaciones!");
 
     usuarios.forEach(
         usuario -> this.notificador.notificar(mensaje, usuario)

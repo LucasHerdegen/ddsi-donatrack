@@ -1,5 +1,6 @@
 package com.donatrack.servicionotificaciones.service.notificadores;
 
+import com.donatrack.servicionotificaciones.domain.Mensaje;
 import com.donatrack.servicionotificaciones.domain.TipoContacto;
 import com.donatrack.servicionotificaciones.service.senders.SMS.SMSSender;
 import lombok.Getter;
@@ -18,7 +19,7 @@ public class SMSEstrategia implements NotificacionEstrategias {
   }
 
   @Override
-  public void enviar(String telefono, String mensaje, Long notificacionId) {
+  public void enviar(String telefono, Mensaje mensaje, Long notificacionId) {
     this.sender.enviar(telefono, mensaje, notificacionId);
   }
 
