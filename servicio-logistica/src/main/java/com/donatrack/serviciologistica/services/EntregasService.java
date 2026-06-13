@@ -14,5 +14,7 @@ public interface EntregasService
 
   List<EntregaDto> obtenerEntregasPorEstado(TipoEstado tipoEstado);
 
-  EntregaDto cambiarEstado(Long entregaId, TipoEstado tipoEstado);
+  EntregaDto registrarFalla(Long entregaId);
+
+  EntregaDto regresarDeposito(Long entregaId);
 }

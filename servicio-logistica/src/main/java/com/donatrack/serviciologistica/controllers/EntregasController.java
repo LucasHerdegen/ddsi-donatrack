@@ -25,18 +25,11 @@ public class EntregasController
     return ResponseEntity.status(HttpStatus.OK).body("Los estados de las entregas fueron actualizados con exito");
   }
 
-  @PatchMapping("/{id}/estado")
-  public ResponseEntity<EntregaDto> cambiarEstado(@PathVariable Long id, @RequestParam TipoEstado tipoEstado)
-  {
-    EntregaDto entregaDto = this.entregasService.cambiarEstado(id, tipoEstado);
-    return ResponseEntity.status(HttpStatus.OK).body(entregaDto);
-  }
-
   @PostMapping("/{id}/fotos")
   public ResponseEntity<EntregaDto> cargarFotos(@PathVariable Long id,
                                                 @Valid @RequestBody EntregaConfirmadaDto entregaConfirmadaDto)
   {
-    EntregaDto entregaDto = this.entregasService.cargarFotos(id, entregaConfirmadaDto);
+    var entregaDto = this.entregasService.cargarFotos(id, entregaConfirmadaDto);
     return ResponseEntity.status(HttpStatus.OK).body(entregaDto);
   }
 
@@ -46,5 +39,21 @@ public class EntregasController
     var entregas = this.entregasService.obtenerEntregasPorEstado(tipoEstado);
 
     return ResponseEntity.status(HttpStatus.OK).body(entregas);
+  }
+
+  @PostMapping("/{id}/falla")
+  public ResponseEntity<?> registrarFalla(@PathVariable Long id)
+  {
+    var entrega = this.entregasService.registrarFalla(id);
+
+    return ResponseEntity.status(HttpStatus.OK).body(entrega);
+  }
+
+  @PostMapping("/{id}/deposito")
+  public ResponseEntity<?> regresarDeposito(@PathVariable Long id)
+  {
+    var entrega = this.entregasService.regresarDeposito(id);
+
+    return ResponseEntity.status(HttpStatus.OK).body(entrega);
   }
 }

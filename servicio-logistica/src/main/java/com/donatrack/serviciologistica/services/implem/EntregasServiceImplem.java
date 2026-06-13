@@ -64,17 +64,29 @@ public class EntregasServiceImplem implements EntregasService
   }
 
   @Override
-  public EntregaDto cambiarEstado(Long entregaId, TipoEstado tipoEstado)
+  public EntregaDto registrarFalla(Long entregaId)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
     if (entrega == null)
       throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
 
-    entrega.pasarSiguienteEstado(tipoEstado);
+    entrega.pasarSiguienteEstado(TipoEstado.NO_RECIBIDA);
 
-    if (tipoEstado == TipoEstado.NO_RECIBIDA)
-      this.eventPublisher.publishEvent(new EntregaFallidaEvent(entregaId));
+    this.eventPublisher.publishEvent(new EntregaFallidaEvent(entregaId));
+
+    return this.entregasMapper.entregaToEntregaDto(entrega);
+  }
+
+  @Override
+  public EntregaDto regresarDeposito(Long entregaId)
+  {
+    var entrega = this.entregasRepository.getEntrega(entregaId);
+
+    if (entrega == null)
+      throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
+
+    entrega.pasarSiguienteEstado(TipoEstado.PENDIENTE);
 
     return this.entregasMapper.entregaToEntregaDto(entrega);
   }
