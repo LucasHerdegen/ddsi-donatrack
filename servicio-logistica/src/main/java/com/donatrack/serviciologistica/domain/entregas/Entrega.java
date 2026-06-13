@@ -57,4 +57,9 @@ public class Entrega
     this.fotos.addAll(fotos);
   }
 
+  public TipoEstado getTipoEstado()
+  {
+    return this.estado.getTipoEstado();
+  }
+
 }

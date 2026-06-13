@@ -1,7 +1,10 @@
 package com.donatrack.serviciologistica.controllers;
 
+import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
+import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
 import com.donatrack.serviciologistica.services.EntregasService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,19 +25,26 @@ public class EntregasController
     return ResponseEntity.status(HttpStatus.OK).body("Los estados de las entregas fueron actualizados con exito");
   }
 
-  @PostMapping("/{id}/confirmacion")
-  public ResponseEntity<?> confirmarEntrega(@PathVariable Long id)
+  @PatchMapping("/{id}/estado")
+  public ResponseEntity<EntregaDto> cambiarEstado(@PathVariable Long id, @RequestParam TipoEstado tipoEstado)
   {
-    this.entregasService.confirmarEntrega(id);
-
-    return ResponseEntity.status(HttpStatus.OK).body("La entrega fue confirmada exitosamente");
+    EntregaDto entregaDto = this.entregasService.cambiarEstado(id, tipoEstado);
+    return ResponseEntity.status(HttpStatus.OK).body(entregaDto);
   }
 
   @PostMapping("/{id}/fotos")
-  public ResponseEntity<?> cargarFotos(@PathVariable Long id, @RequestBody EntregaConfirmadaDto entregaConfirmadaDto)
+  public ResponseEntity<EntregaDto> cargarFotos(@PathVariable Long id,
+                                                @Valid @RequestBody EntregaConfirmadaDto entregaConfirmadaDto)
   {
-    this.entregasService.cargarFotos(id, entregaConfirmadaDto);
+    EntregaDto entregaDto = this.entregasService.cargarFotos(id, entregaConfirmadaDto);
+    return ResponseEntity.status(HttpStatus.OK).body(entregaDto);
+  }
 
-    return ResponseEntity.status(HttpStatus.OK).body("Las fotos fueron cargadas con exito");
+  @GetMapping
+  public ResponseEntity<?> obtenerEntregasPorEstado(@RequestParam TipoEstado tipoEstado)
+  {
+    var entregas = this.entregasService.obtenerEntregasPorEstado(tipoEstado);
+
+    return ResponseEntity.status(HttpStatus.OK).body(entregas);
   }
 }
