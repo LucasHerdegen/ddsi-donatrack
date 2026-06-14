@@ -16,6 +16,7 @@ class Entrega
     - bienes: List<Bien>
     - destino: string
     - entidadBeneficiaria: Long
+    - donante: Long
     + pasarSiguienteEstado(tipoEstado: TipoEstado): void
 }
 

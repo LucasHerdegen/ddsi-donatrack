@@ -20,6 +20,7 @@ public class Entrega
   private Estado estado;
   private String destino;
   private Long entidadBeneficiariaId;
+  private Long donanteId;
 
   @Getter(AccessLevel.NONE)
   @Setter(AccessLevel.NONE)
@@ -31,12 +32,13 @@ public class Entrega
 
   private Long id;
 
-  public Entrega(List<Bien> bienes, String destino, Long entidadBeneficiariaId)
+  public Entrega(List<Bien> bienes, String destino, Long entidadBeneficiariaId, Long donanteId)
   {
     this.bienes = bienes != null ? new ArrayList<>(bienes) : new ArrayList<>();
     this.destino = destino;
     this.entidadBeneficiariaId = entidadBeneficiariaId;
     this.fotos = new ArrayList<>();
+    this.donanteId = donanteId;
 
     this.fechaEntregada = null;
     this.estado = Estados.getEstado(TipoEstado.PENDIENTE);
