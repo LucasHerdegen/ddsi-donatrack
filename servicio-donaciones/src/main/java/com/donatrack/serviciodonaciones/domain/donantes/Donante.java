@@ -1,5 +1,8 @@
 package com.donatrack.serviciodonaciones.domain.donantes;
 
-public interface Donante {
-  public void notificar();
+public interface Donante
+{
+  Long getId();
+
+  void setId(Long id);
 }

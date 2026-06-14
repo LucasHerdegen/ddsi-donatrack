@@ -28,6 +28,7 @@
   <modules>
     <module>servicio-donaciones</module>
     <module>servicio-notificaciones</module>
+    <module>servicio-incentivos</module>
   </modules>
 
   <dependencies>
@@ -55,12 +56,19 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.5.2</version>
+        <configuration>
+          <argLine>@{argLine} -XX:+EnableDynamicAgentLoading</argLine>
+        </configuration>
       </plugin>
 
       <plugin>
         <groupId>com.github.spotbugs</groupId>
         <artifactId>spotbugs-maven-plugin</artifactId>
         <version>4.8.6.6</version>
+        <configuration>
+          <excludeFilterFile>spotbugs-exclude.xml</excludeFilterFile> <effort>Max</effort>
+          <threshold>Low</threshold>
+        </configuration>
         <executions>
           <execution>
             <id>Validar Code Smells</id>

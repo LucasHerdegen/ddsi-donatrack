@@ -1,0 +1,53 @@
+package com.donatrack.serviciodonaciones.controllers;
+
+import com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias.EntidadBeneficiariaDto;
+import com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias.EntidadBeneficiariaRequestDto;
+import com.donatrack.serviciodonaciones.services.implem.EntidadBeneficiariaService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
+import java.util.List;
+
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/entidades-beneficiarias")
+public class EntidadBeneficiariaController {
+
+    private final EntidadBeneficiariaService service;
+
+    @PostMapping
+    public ResponseEntity<EntidadBeneficiariaDto> crearEntidad(@Valid @RequestBody EntidadBeneficiariaRequestDto dto) {
+        var entidad = service.crear(dto);
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(entidad.getId())
+                .toUri();
+        return ResponseEntity.created(location).body(entidad);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<EntidadBeneficiariaDto> getEntidad(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getById(id));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<EntidadBeneficiariaDto>> getAll() {
+        return ResponseEntity.ok(service.getAll());
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<EntidadBeneficiariaDto> update(@PathVariable Long id, @Valid @RequestBody EntidadBeneficiariaRequestDto dto) {
+        return ResponseEntity.ok(service.update(id, dto));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        service.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+}

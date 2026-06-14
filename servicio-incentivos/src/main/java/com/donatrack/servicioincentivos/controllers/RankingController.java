@@ -1,0 +1,47 @@
+package com.donatrack.servicioincentivos.controllers;
+
+import com.donatrack.servicioincentivos.dto.RankingResponse;
+import com.donatrack.servicioincentivos.dto.Top3Request;
+import com.donatrack.servicioincentivos.dto.Top3Response;
+import com.donatrack.servicioincentivos.services.RankingService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/ranking")
+public class RankingController {
+
+  private final RankingService rankingService;
+
+  @GetMapping("/{anio}/{mes}")
+  public ResponseEntity<RankingResponse> getRanking(@PathVariable int anio, @PathVariable int mes) {
+    return ResponseEntity.ok(rankingService.getRanking(anio, mes));
+  }
+
+  @PostMapping("/{anio}/{mes}")
+  public ResponseEntity<Void> guardarRanking(
+      @PathVariable int anio,
+      @PathVariable int mes,
+      @RequestBody RankingResponse ranking) {
+    rankingService.guardarRanking(anio, mes, ranking);
+    return ResponseEntity.ok().build();
+  }
+
+  @PostMapping("/top3")
+  public ResponseEntity<Void> guardarTop3(@RequestBody Top3Request request) {
+    rankingService.guardarTop3(request);
+    return ResponseEntity.ok().build();
+  }
+
+  @GetMapping("/top3/{anio}/{mes}")
+  public ResponseEntity<Top3Response> getTop3(@PathVariable int anio, @PathVariable int mes) {
+    return ResponseEntity.ok(rankingService.getTop3(anio, mes));
+  }
+}

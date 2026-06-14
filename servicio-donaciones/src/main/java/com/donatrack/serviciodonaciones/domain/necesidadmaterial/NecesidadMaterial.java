@@ -1,21 +1,29 @@
 package com.donatrack.serviciodonaciones.domain.necesidadmaterial;
 
-import com.donatrack.serviciodonaciones.domain.donaciones.Donacion;
+import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria;
-import com.donatrack.serviciodonaciones.domain.tiponecesidad.Necesidad;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.time.LocalDate;
 
 @Getter
 @Setter
 public class NecesidadMaterial {
+  private Long id;
   private String descripcion;
   private Subcategoria subcategoria;
-  private Necesidad tipoNecesidad;
   private int cantidadSolicitada;
   private int cantidadRecibida;
+  private boolean esRecurrente;
+  private LocalDate fecha;
+  private boolean esUrgente;
 
-  public boolean esSatisfecha(Donacion donacion) {
-    return tipoNecesidad.esSatisfecha(this, donacion);
+  public boolean esSatisfecha(NecesidadMaterial necesidad, DonacionSegmentada donacion) {
+    return false; // TODO: IMPLEMENTAR
+  }
+
+  public void asignarDonacion(DonacionSegmentada donacionSegmentada) {
+    // TODO
   }
 }
