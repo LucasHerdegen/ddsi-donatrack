@@ -37,27 +37,24 @@ enum EstadoDonacion {
     ENTREGADA
 }
 
-abstract class CategoriaDonante {
+class CategoriaDonante {
     # nombre: String
     # misiones: List<Mision>
+    # siguienteCategoria : String
     + nuevaDonacion(donante: Donante, donacion: Donacion): ResultadoDonacion
-    + pasarSiguienteCategoria(donante: Donante): void
+    + pasarSiguienteCategoria(): void
     + asignarInsignia(donante: Donante): void
     + getNombreMisionActual(): String
 }
 
 CategoriaDonante --> "*" Mision
 
-class Colaborador extends CategoriaDonante {
-    + pasarSiguienteCategoria(donante: Donante): void
-}
-
-class Sostenedor extends CategoriaDonante {
-    + pasarSiguienteCategoria(donante: Donante): void
-}
-
-class Transformador extends CategoriaDonante {
-    + pasarSiguienteCategoria(donante: Donante): void
+class Categoria{
+    # nombre: String
+    # misiones : List<Mision>
+    + getNombre(): String
+    + setNombre(String nombre): void
+    + getMisiones() : List<Mision>
 }
 
 abstract class Mision {
