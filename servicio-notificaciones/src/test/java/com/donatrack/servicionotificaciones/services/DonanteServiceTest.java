@@ -89,7 +89,7 @@ class DonanteServiceTest {
     this.donanteService.notificarAsignacion(request);
 
     verify(this.usuarioRepository).findById(idUsuario);
-    verify(this.notificador).notificar("Una donacion fue asignada a la entidadComedor Rayito de Sol", usuario);
+    verify(this.notificador).notificar("Una donación fue asignada a la entidadComedor Rayito de Sol", usuario);
   }
 
   @Test
@@ -148,7 +148,7 @@ class DonanteServiceTest {
 
     verify(this.usuarioRepository).findWithDayGreaterThan(20);
 
-    String mensajeEsperado = "Detectamos que en estos ultimos veinte días no realizaste donaciones!";
+    String mensajeEsperado = "Detectamos que en estos últimos veinte días no realizaste donaciones!";
     verify(this.notificador, times(1)).notificar(mensajeEsperado, usuario1);
     verify(this.notificador, times(1)).notificar(mensajeEsperado, usuario2);
   }

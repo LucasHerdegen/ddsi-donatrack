@@ -2,6 +2,8 @@ package com.donatrack.servicionotificaciones.service.impl;
 
 import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionEntregaFallida;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionEntregaRealizada;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.interfaces.EntidadBeneficiariaService;
@@ -30,6 +32,31 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
     );
 
     String mensaje = "Se te ha asignado la siguiente donacion ";
+
+    this.notificador.notificar(mensaje, usuario);
+  }
+
+  @Override
+  public void notificarEntrega(NotificacionEntregaRealizada notificacion)
+  {
+    Usuario usuario = this.usuarioRepository.findById( notificacion.getEntidadId()).orElseThrow(
+            () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getEntidadId()
+            )
+    );
+    String mensaje = "¡Felicitaciones! Su donación fue entregada con éxit! en la fecha: " + notificacion.getFechaEntrega()
+          +" Entregado por el camion "+notificacion.getPatenteCamion();
+
+    this.notificador.notificar(mensaje, usuario);
+  }
+  @Override
+  public void notificarEntregaFallida(NotificacionEntregaFallida notificacion)
+  {
+    Usuario usuario = this.usuarioRepository.findById( notificacion.getEntidadId()).orElseThrow(
+            () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getEntidadId()
+            )
+    );
+    String mensaje = "Lo sentimos, Su donación no pudo ser  entregada con éxito! en la fecha: " + notificacion.getFechaEntrega()
+          +" Entregado por el camion "+notificacion.getPatenteCamion();
 
     this.notificador.notificar(mensaje, usuario);
   }
