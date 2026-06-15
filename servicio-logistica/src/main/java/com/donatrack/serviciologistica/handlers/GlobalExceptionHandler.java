@@ -1,5 +1,6 @@
 package com.donatrack.serviciologistica.handlers;
 
+import com.donatrack.serviciologistica.exceptions.CamionNullException;
 import com.donatrack.serviciologistica.exceptions.EntregaNullException;
 import com.donatrack.serviciologistica.exceptions.InvalidTransitionException;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,12 @@ public class GlobalExceptionHandler
 
   @ExceptionHandler(EntregaNullException.class)
   public ResponseEntity<String> handleEntregaException(EntregaNullException ex)
+  {
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+  }
+
+  @ExceptionHandler(CamionNullException.class)
+  public ResponseEntity<String> handleCamionException(CamionNullException ex)
   {
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
   }

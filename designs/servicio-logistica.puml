@@ -9,6 +9,14 @@ class Camion
     - patente : String
 }
 
+class Coordenada
+{
+    - camionId: Long
+    - latitud: double
+    - longitud: double
+    - timestamp: LocalDateTime
+}
+
 class Entrega
 {
     - fechaEntregada: Date
@@ -64,6 +72,7 @@ class Estados <<static>>
 
 EntregaDiaria -->"*" Entrega
 EntregaDiaria --> Camion
+Coordenada --> Camion
 EntregaDiaria --> Ruta
 
 Entrega --> Estado
