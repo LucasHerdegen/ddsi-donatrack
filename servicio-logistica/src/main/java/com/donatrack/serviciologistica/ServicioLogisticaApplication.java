@@ -8,10 +8,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class ServicioLogisticaApplication
 {
-
   public static void main(String[] args)
   {
     SpringApplication.run(ServicioLogisticaApplication.class, args);
   }
-
 }

@@ -1,6 +1,5 @@
 package com.donatrack.serviciodonaciones.batch;
 
-import lombok.Getter;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
