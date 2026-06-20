@@ -2,6 +2,7 @@ package com.donatrack.servicionotificaciones.service.impl;
 
 import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionEntregaFallida;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionEntregaRealizada;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
@@ -23,10 +24,9 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
     this.usuarioRepository = usuarioRepository;
   }
 
-
   @Override
   public void crearAsignacion(NotificacionAsignacionRequest asignacion) {
-    Usuario usuario = this.usuarioRepository.findById(asignacion.getIdUsuario()).orElseThrow(
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.ENTIDAD_BENEFICIARIA, asignacion.getIdUsuario()).orElseThrow(
         () -> new UsuarioNullException("No se encontro al usuario con ID " + asignacion.getIdUsuario()
         )
     );

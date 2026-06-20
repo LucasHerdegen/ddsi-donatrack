@@ -4,8 +4,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import org.mockito.Mockito;
+
 import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.impl.EntidadBeneficiariaServiceImpl;
@@ -42,11 +45,11 @@ class EntidadBeneficiariaServiceTest {
     Usuario usuario = new Usuario();
     usuario.setId(idUsuario);
 
-    when(this.usuarioRepository.findById(idUsuario)).thenReturn(Optional.of(usuario));
+    when(this.usuarioRepository.findById(Mockito.any(TipoUser.class), Mockito.eq(idUsuario))).thenReturn(Optional.of(usuario));
 
     this.entidadBeneficiariaService.crearAsignacion(asignacionRequest);
 
-    verify(this.usuarioRepository).findById(idUsuario);
+    verify(this.usuarioRepository).findById(Mockito.any(TipoUser.class), Mockito.eq(idUsuario));
     verify(this.notificador).notificar("Se te ha asignado la siguiente donacion ", usuario);
   }
 
@@ -58,13 +61,14 @@ class EntidadBeneficiariaServiceTest {
     asignacionRequest.setIdUsuario(idUsuario);
     asignacionRequest.setEntidad("Fundacion Caritas");
 
-    when(this.usuarioRepository.findById(idUsuario)).thenReturn(Optional.empty());
+    when(this.usuarioRepository.findById(Mockito.any(TipoUser.class), Mockito.eq(idUsuario))).thenReturn(Optional.empty());
 
     Assertions.assertThrows(UsuarioNullException.class, () -> {
       this.entidadBeneficiariaService.crearAsignacion(asignacionRequest);
     });
 
-    verify(this.usuarioRepository).findById(idUsuario);
+    verify(this.usuarioRepository).findById(Mockito.any(TipoUser.class), Mockito.eq(idUsuario));
     verifyNoInteractions(this.notificador);
   }
+
 }

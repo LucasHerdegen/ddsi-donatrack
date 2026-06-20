@@ -1,6 +1,7 @@
 package com.donatrack.servicionotificaciones.repositories.inmemory;
 
 import com.donatrack.servicionotificaciones.domain.Usuario;
+import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.utils.GeneradorID;
 import java.time.Instant;
@@ -12,7 +13,8 @@ import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
 @Repository
-final class InMemoryUsuarioRepository implements UsuarioRepository {
+public class InMemoryUsuarioRepository implements UsuarioRepository {
+  private final List<Usuario> entidadesBeneficiarias = new ArrayList<>();
   private final List<Usuario> usuarios = new ArrayList<>();
   private final GeneradorID generadorIds = new GeneradorID();
 
@@ -29,8 +31,20 @@ final class InMemoryUsuarioRepository implements UsuarioRepository {
   }
 
   @Override
-  public Optional<Usuario> findById(Long id) {
-    return this.usuarios.stream().filter(d -> d.getId().equals(id)).findFirst();
+  public Optional<Usuario> findById(TipoUser tipoUser, Long id) {
+    switch (tipoUser) {
+      case DONATE -> {
+        return this.usuarios.stream().filter(d -> d.getId().equals(id)).findFirst();
+      }
+      case ENTIDAD_BENEFICIARIA -> {
+        return this.entidadesBeneficiarias.stream().filter(d -> d.getId().equals(id)).findFirst();
+      }
+      default -> {
+        return Optional.empty();
+      }
+
+    }
+
   }
 
   @Override

@@ -1,4 +1,4 @@
-package com.donatrack.servicionotificaciones.configurations;
+package com.donatrack.servicionotificaciones.config;
 
 import com.twilio.Twilio;
 import org.springframework.context.annotation.Configuration;

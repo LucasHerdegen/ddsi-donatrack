@@ -1,6 +1,11 @@
 package com.donatrack.servicionotificaciones.service.impl;
 
 import com.donatrack.servicionotificaciones.domain.Usuario;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionCategoriaRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionDonacionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionMisionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
 import com.donatrack.servicionotificaciones.dto.notificaciones.*;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
@@ -21,10 +26,9 @@ public class DonanteServiceImpl implements DonanteService {
     this.usuarioRepository = usuarioRepository;
     this.notificador = notificador;
   }
-
   @Override
   public void notificarDonacion(NotificacionDonacionRequest donacionRequest) {
-    Usuario usuario = this.usuarioRepository.findById(donacionRequest.idUsuario()).orElseThrow(
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONATE, donacionRequest.idUsuario()).orElseThrow(
         () -> new UsuarioNullException("No se encontró al usuario con ID " + donacionRequest.idUsuario()
         )
     );
@@ -36,7 +40,7 @@ public class DonanteServiceImpl implements DonanteService {
 
   @Override
   public void notificarAsignacion(NotificacionAsignacionRequest asignacionRequest) {
-    Usuario usuario = this.usuarioRepository.findById(asignacionRequest.getIdUsuario()).orElseThrow(
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONATE, asignacionRequest.getIdUsuario()).orElseThrow(
         () -> new UsuarioNullException("No se encontró al usuario con ID " + asignacionRequest.getIdUsuario()
         )
     );
@@ -48,7 +52,7 @@ public class DonanteServiceImpl implements DonanteService {
 
   @Override
   public void notificarMisionCumplida(NotificacionMisionRequest misionRequest) {
-    Usuario usuario = this.usuarioRepository.findById(misionRequest.getIdUsuario()).orElseThrow(
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONATE, misionRequest.getIdUsuario()).orElseThrow(
         () -> new UsuarioNullException("No se encontró al usuario con ID " + misionRequest.getIdUsuario()
         )
     );
@@ -60,7 +64,7 @@ public class DonanteServiceImpl implements DonanteService {
 
   @Override
   public void notificarCambioCategoria(NotificacionCategoriaRequest categoriaRequest) {
-    Usuario usuario = this.usuarioRepository.findById(categoriaRequest.getIdUsuario()).orElseThrow(
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONATE, categoriaRequest.getIdUsuario()).orElseThrow(
         () -> new UsuarioNullException("No se encontró al usuario con ID " + categoriaRequest.getIdUsuario()
         )
     );
@@ -69,7 +73,6 @@ public class DonanteServiceImpl implements DonanteService {
 
     this.notificador.notificar(mensaje, usuario);
   }
-
   @Override
   public void notificarInactivos() {
     List<Usuario> usuarios = this.usuarioRepository.findWithDayGreaterThan(20);

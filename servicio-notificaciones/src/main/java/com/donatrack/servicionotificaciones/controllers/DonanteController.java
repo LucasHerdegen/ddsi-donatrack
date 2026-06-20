@@ -24,7 +24,6 @@ public class DonanteController {
     this.service = service;
     this.serviceNotificacionN8n = serviceNotificacionN8n;
   }
-
   @PostMapping("/donaciones")
   public ResponseEntity<Void> postDonaciones(@RequestBody NotificacionDonacionRequest donacion) {
     service.notificarDonacion(donacion);
@@ -48,7 +47,6 @@ public class DonanteController {
     service.notificarCambioCategoria(categoria);
     return ResponseEntity.ok().build();
   }
-
   @PostMapping("/insignia")
   public ResponseEntity<Void> postInsignia(@RequestBody EventoInsigniaGanada insignia) {
     this.serviceNotificacionN8n.enviar(insignia);
