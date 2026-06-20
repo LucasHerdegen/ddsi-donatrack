@@ -39,7 +39,7 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
   @Override
   public void notificarEntrega(NotificacionEntregaRealizada notificacion)
   {
-    Usuario usuario = this.usuarioRepository.findById( notificacion.getEntidadId()).orElseThrow(
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.ENTIDAD_BENEFICIARIA ,notificacion.getEntidadId()).orElseThrow(
             () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getEntidadId()
             )
     );
@@ -51,7 +51,7 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
   @Override
   public void notificarEntregaFallida(NotificacionEntregaFallida notificacion)
   {
-    Usuario usuario = this.usuarioRepository.findById( notificacion.getEntidadId()).orElseThrow(
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.ENTIDAD_BENEFICIARIA, notificacion.getEntidadId()).orElseThrow(
             () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getEntidadId()
             )
     );

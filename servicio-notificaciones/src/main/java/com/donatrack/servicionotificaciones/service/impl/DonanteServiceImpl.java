@@ -86,7 +86,7 @@ public class DonanteServiceImpl implements DonanteService {
   @Override
   public void notificarEntrega(NotificacionEntregaRealizada notificacion)
   {
-    Usuario usuario=this.usuarioRepository.findById(notificacion.getDonanteId()).orElseThrow(
+    Usuario usuario=this.usuarioRepository.findById(TipoUser.DONATE, notificacion.getDonanteId()).orElseThrow(
             () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getDonanteId()
             ));
     String mensaje = "¡Felicitaciones! Su donación fue entregada con éxito! en la fecha: " + notificacion.getFechaEntrega()
@@ -97,7 +97,7 @@ public class DonanteServiceImpl implements DonanteService {
   @Override
   public void notificarEntregaFallida(NotificacionEntregaFallida notificacion)
   {
-    Usuario usuario=this.usuarioRepository.findById(notificacion.getDonanteId()).orElseThrow(
+    Usuario usuario=this.usuarioRepository.findById(TipoUser.DONATE,notificacion.getDonanteId()).orElseThrow(
             () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getDonanteId()
             ));
     String mensaje = "Lo sentimos, Su donación no pudo ser  entregada con éxito! en la fecha: " + notificacion.getFechaEntrega()
