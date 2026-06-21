@@ -26,6 +26,15 @@ public class EntregasRepositoryImplem implements EntregasRepository
   }
 
   @Override
+  public EntregaDiaria getEntregaDiariaByEntregaId(Long entregaId)
+  {
+    return entregasDiarias.stream()
+        .filter(ed -> ed.getEntregas().stream().anyMatch(e -> Objects.equals(e.getId(), entregaId)))
+        .findFirst()
+        .orElse(null);
+  }
+
+  @Override
   public Entrega getEntrega(Long id)
   {
     return entregas.stream().filter(e -> Objects.equals(e.getId(), id)).findFirst().orElse(null);

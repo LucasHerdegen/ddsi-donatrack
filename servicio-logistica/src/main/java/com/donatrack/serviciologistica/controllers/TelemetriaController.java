@@ -2,6 +2,7 @@ package com.donatrack.serviciologistica.controllers;
 
 import com.donatrack.serviciologistica.dtos.coordenadas.CoordenadaMensajeDto;
 import com.donatrack.serviciologistica.dtos.coordenadas.CoordenadaRequestDto;
+import com.donatrack.serviciologistica.dtos.coordenadas.SeguimientoDto;
 import com.donatrack.serviciologistica.dtos.coordenadas.UbicacionCamionDto;
 import com.donatrack.serviciologistica.services.CoordenadaService;
 import com.donatrack.serviciologistica.services.TelemetriaService;
@@ -39,5 +40,11 @@ public class TelemetriaController
   public ResponseEntity<List<UbicacionCamionDto>> getDashboard()
   {
     return ResponseEntity.ok(this.telemetriaService.getDashboard());
+  }
+
+  @GetMapping("/seguimiento/{entregaId}")
+  public ResponseEntity<SeguimientoDto> getSeguimiento(@PathVariable Long entregaId)
+  {
+    return ResponseEntity.ok(this.telemetriaService.getSeguimiento(entregaId));
   }
 }
