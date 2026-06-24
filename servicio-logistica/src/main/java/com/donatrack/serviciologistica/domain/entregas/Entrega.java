@@ -19,8 +19,13 @@ public class Entrega
   private LocalDate fechaEntregada;
   private Estado estado;
   private String destino;
+  private double latitud;
+  private double longitud;
   private Long entidadBeneficiariaId;
   private Long donanteId;
+  private double pesoKg;
+  private double volumenM3;
+  private String codigo; // diferente a id ya que el servicio externo necesita una identificacion de tipo string (cualquier cosa me lo preguntan)
 
   @Getter(AccessLevel.NONE)
   @Setter(AccessLevel.NONE)

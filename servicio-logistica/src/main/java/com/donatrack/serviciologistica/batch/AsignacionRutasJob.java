@@ -1,15 +1,21 @@
 package com.donatrack.serviciologistica.batch;
 
+import com.donatrack.serviciologistica.clients.RoutingApiClient;
 import com.donatrack.serviciologistica.domain.entregas.Entrega;
 import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.domain.transportes.Camion;
+import com.donatrack.serviciologistica.dtos.rutas.PlanRouteRequest;
+import com.donatrack.serviciologistica.dtos.rutas.PlanRouteResponse;
+import com.donatrack.serviciologistica.mappers.RoutingRequestMapper;
 import com.donatrack.serviciologistica.repositories.CamionRepository;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
+import com.donatrack.serviciologistica.services.EstadoRutasService;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Component
@@ -17,15 +23,24 @@ public class AsignacionRutasJob implements BatchJob {
 
   private final EntregasRepository entregasRepo;
   private final CamionRepository camionRepo;
+  private final RoutingRequestMapper requestMapper;
+  private final RoutingApiClient routingApiClient;
+  private final EstadoRutasService estadoRutasService;
   private final AtomicBoolean ejecutando = new AtomicBoolean(false);
   private final static double maximoLotes = 100.0;
 
   public AsignacionRutasJob(
       EntregasRepository entregasRepo,
-      CamionRepository camionRepo
+      CamionRepository camionRepo,
+      RoutingRequestMapper requestMapper,
+      RoutingApiClient routingApiClient,
+      EstadoRutasService estadoRutasService
   ) {
     this.entregasRepo = entregasRepo;
     this.camionRepo = camionRepo;
+    this.requestMapper = requestMapper;
+    this.routingApiClient = routingApiClient;
+    this.estadoRutasService = estadoRutasService;
   }
 
   @Override
@@ -46,8 +61,6 @@ public class AsignacionRutasJob implements BatchJob {
     int procesados = 0;
     int errores = 0;
 
-    // AVISO, HAY COSAS COMENTADAS PQ SE USAN CUANDO SE INTEGRE LA LLAMADA A LA API EXTERNA, EL Q LO TOCA LO MATO!!!!
-
     try
     {
       var entregasPendientes = entregasRepo.getEntregas(e -> e.getEstado().getTipoEstado() == TipoEstado.PENDIENTE);
@@ -58,25 +71,35 @@ public class AsignacionRutasJob implements BatchJob {
         return null;
       }
       if (entregasPendientes.size() <= maximoLotes) {
-        // TODO: llamada a la api externa
+        String requestId = UUID.randomUUID().toString();
 
+        PlanRouteRequest requestPayload = requestMapper.crearRequest(requestId, entregasPendientes, camionesDisponibles);
 
+        PlanRouteResponse response = routingApiClient.solicitarPlanificacion(requestPayload);
+
+        estadoRutasService.registrarSolicitud(requestId, response.status());
       } else {
         int cantidadSublistasEntregas = (int) Math.ceil((double) entregasPendientes.size() / maximoLotes);
 
         int cantidadSublistasCamiones = Math.min(cantidadSublistasEntregas, camionesDisponibles.size());
 
-        // List<List<Entrega>> lotesEntregas = dividirEquitativamente(entregasPendientes, cantidadSublistasEntregas);
+        List<List<Entrega>> lotesEntregas = dividirEquitativamente(entregasPendientes, cantidadSublistasEntregas);
 
-        // lotesEntregas = lotesEntregas.subList(0, cantidadSublistasCamiones);
+        lotesEntregas = lotesEntregas.subList(0, cantidadSublistasCamiones);
 
-        // List<List<Camion>> lotesCamiones = dividirEquitativamente(camionesDisponibles, cantidadSublistasCamiones);
+        List<List<Camion>> lotesCamiones = dividirEquitativamente(camionesDisponibles, cantidadSublistasCamiones);
 
         for (int i = 0; i < cantidadSublistasCamiones; i++) {
-          // List<Entrega> loteEntregas = lotesEntregas.get(i);
-          // List<Camion> loteCamiones  = lotesCamiones.get(i);
+          List<Entrega> loteEntregas = lotesEntregas.get(i);
+          List<Camion> loteCamiones  = lotesCamiones.get(i);
 
-          // TODO: llamada a la api externa
+          String requestId = UUID.randomUUID().toString();
+
+          PlanRouteRequest requestPayload = requestMapper.crearRequest(requestId, loteEntregas, loteCamiones);
+
+          PlanRouteResponse response = routingApiClient.solicitarPlanificacion(requestPayload);
+
+          estadoRutasService.registrarSolicitud(requestId, response.status());
         }
       }
     } finally {
@@ -91,8 +114,6 @@ public class AsignacionRutasJob implements BatchJob {
     );
   }
 
-  // Suprimo el warning de que nunca es llamada pq si lo va a ser cuando sea implementada la api externa asi q no jodan
-  @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("UPM_UNCALLED_PRIVATE_METHOD")
   private <T> List<List<T>> dividirEquitativamente(List<T> lista, int particiones) {
     List<List<T>> resultado = new ArrayList<>();
 
