@@ -1,6 +1,6 @@
 package com.donatrack.servicionotificaciones.dto.notificaciones;
 
 public enum TipoUser {
-  DONATE,
+  DONANTE,
   ENTIDAD_BENEFICIARIA
 }

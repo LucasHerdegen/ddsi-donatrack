@@ -24,7 +24,7 @@ public class MediosContactoServiceImpl implements MediosContactoService {
 
   @Override
   public MedioContactoResponse crear(MedioContactoRequest medioEntrante) {
-    var optionaUsuarios = this.usuarioRepository.findById(TipoUser.DONATE, medioEntrante.idUsuario());
+    var optionaUsuarios = this.usuarioRepository.findById(TipoUser.DONANTE, medioEntrante.idUsuario());
 
     Usuario usuario = optionaUsuarios.orElseGet(Usuario::new);
 
@@ -41,7 +41,7 @@ public class MediosContactoServiceImpl implements MediosContactoService {
 
   @Override
   public List<MedioContactoResponse> obtener(GetMediosRequest usuarioEntrante) {
-    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONATE, usuarioEntrante.idUsuario()).orElseThrow(
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONANTE, usuarioEntrante.idUsuario()).orElseThrow(
         () -> new UsuarioNullException("No se encontro al usuario con ID " + usuarioEntrante.idUsuario()
         )
     );

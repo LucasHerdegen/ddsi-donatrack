@@ -33,7 +33,7 @@ public class InMemoryUsuarioRepository implements UsuarioRepository {
   @Override
   public Optional<Usuario> findById(TipoUser tipoUser, Long id) {
     switch (tipoUser) {
-      case DONATE -> {
+      case DONANTE -> {
         return this.usuarios.stream().filter(d -> d.getId().equals(id)).findFirst();
       }
       case ENTIDAD_BENEFICIARIA -> {

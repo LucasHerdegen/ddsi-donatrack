@@ -10,9 +10,6 @@ import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.impl.MediosContactoServiceImpl;
-import com.donatrack.servicionotificaciones.service.interfaces.MediosContactoService;
-import com.sun.source.tree.ModuleTree;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
@@ -22,8 +19,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.junit.jupiter.api.Test;
 
 @ExtendWith(MockitoExtension.class)
@@ -47,11 +42,11 @@ class MedioContactoServiceTest {
     Usuario usuario = new Usuario();
     usuario.setId(idUsuario);
 
-    Mockito.when(this.usuarioRepository.findById(TipoUser.DONATE, idUsuario)).thenReturn(Optional.of(usuario));
+    Mockito.when(this.usuarioRepository.findById(TipoUser.DONANTE, idUsuario)).thenReturn(Optional.of(usuario));
 
     MedioContactoResponse medioResponse = this.mediosContactoService.crear(medioContactoRequest);
 
-    Mockito.verify(this.usuarioRepository).findById(TipoUser.DONATE, idUsuario);
+    Mockito.verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
     Mockito.verify(this.usuarioRepository).save(usuario);
 
 
@@ -70,11 +65,11 @@ class MedioContactoServiceTest {
 
     MedioContactoRequest medioContactoRequest = new MedioContactoRequest(idUsuario, medio, tipoContacto, predeterminado);
 
-    Mockito.when(this.usuarioRepository.findById(TipoUser.DONATE, idUsuario)).thenReturn(Optional.empty());
+    Mockito.when(this.usuarioRepository.findById(TipoUser.DONANTE, idUsuario)).thenReturn(Optional.empty());
 
     MedioContactoResponse medioResponse = this.mediosContactoService.crear(medioContactoRequest);
 
-    Mockito.verify(this.usuarioRepository).findById(TipoUser.DONATE, idUsuario);
+    Mockito.verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
     Mockito.verify(this.usuarioRepository).save(Mockito.any(Usuario.class));
 
 
@@ -98,11 +93,11 @@ class MedioContactoServiceTest {
     usuario.getGestorContactos().agregarMedioDeContacto(telefono);
     usuario.getGestorContactos().agregarMedioDeContacto(email);
 
-    Mockito.when(this.usuarioRepository.findById(TipoUser.DONATE, idUsuario)).thenReturn(Optional.of(usuario));
+    Mockito.when(this.usuarioRepository.findById(TipoUser.DONANTE, idUsuario)).thenReturn(Optional.of(usuario));
 
     List<MedioContactoResponse> responses = this.mediosContactoService.obtener(getMediosRequest);
 
-    Mockito.verify(this.usuarioRepository).findById(TipoUser.DONATE, idUsuario);
+    Mockito.verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
 
     Assertions.assertEquals(2, responses.size());
 
@@ -121,12 +116,12 @@ class MedioContactoServiceTest {
     Long idUsuario = 9999L;
     GetMediosRequest getMediosRequest = new GetMediosRequest(idUsuario);
 
-    Mockito.when(this.usuarioRepository.findById(TipoUser.DONATE, idUsuario)).thenReturn(Optional.empty());
+    Mockito.when(this.usuarioRepository.findById(TipoUser.DONANTE, idUsuario)).thenReturn(Optional.empty());
 
     Assertions.assertThrows(UsuarioNullException.class, () -> {
       this.mediosContactoService.obtener(getMediosRequest);
     });
 
-    Mockito.verify(this.usuarioRepository).findById(TipoUser.DONATE, idUsuario);
+    Mockito.verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
   }
 }

@@ -28,7 +28,7 @@ public class DonanteServiceImpl implements DonanteService {
   }
   @Override
   public void notificarDonacion(NotificacionDonacionRequest donacionRequest) {
-    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONATE, donacionRequest.idUsuario()).orElseThrow(
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONANTE, donacionRequest.idUsuario()).orElseThrow(
         () -> new UsuarioNullException("No se encontró al usuario con ID " + donacionRequest.idUsuario()
         )
     );
@@ -40,7 +40,7 @@ public class DonanteServiceImpl implements DonanteService {
 
   @Override
   public void notificarAsignacion(NotificacionAsignacionRequest asignacionRequest) {
-    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONATE, asignacionRequest.getIdUsuario()).orElseThrow(
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONANTE, asignacionRequest.getIdUsuario()).orElseThrow(
         () -> new UsuarioNullException("No se encontró al usuario con ID " + asignacionRequest.getIdUsuario()
         )
     );
@@ -52,7 +52,7 @@ public class DonanteServiceImpl implements DonanteService {
 
   @Override
   public void notificarMisionCumplida(NotificacionMisionRequest misionRequest) {
-    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONATE, misionRequest.getIdUsuario()).orElseThrow(
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONANTE, misionRequest.getIdUsuario()).orElseThrow(
         () -> new UsuarioNullException("No se encontró al usuario con ID " + misionRequest.getIdUsuario()
         )
     );
@@ -64,7 +64,7 @@ public class DonanteServiceImpl implements DonanteService {
 
   @Override
   public void notificarCambioCategoria(NotificacionCategoriaRequest categoriaRequest) {
-    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONATE, categoriaRequest.getIdUsuario()).orElseThrow(
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONANTE, categoriaRequest.getIdUsuario()).orElseThrow(
         () -> new UsuarioNullException("No se encontró al usuario con ID " + categoriaRequest.getIdUsuario()
         )
     );
@@ -86,7 +86,7 @@ public class DonanteServiceImpl implements DonanteService {
   @Override
   public void notificarEntrega(NotificacionEntregaRealizada notificacion)
   {
-    Usuario usuario=this.usuarioRepository.findById(TipoUser.DONATE, notificacion.getDonanteId()).orElseThrow(
+    Usuario usuario=this.usuarioRepository.findById(TipoUser.DONANTE, notificacion.getDonanteId()).orElseThrow(
             () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getDonanteId()
             ));
     String mensaje = "¡Felicitaciones! Su donación fue entregada con éxito! en la fecha: " + notificacion.getFechaEntrega()
@@ -97,7 +97,7 @@ public class DonanteServiceImpl implements DonanteService {
   @Override
   public void notificarEntregaFallida(NotificacionEntregaFallida notificacion)
   {
-    Usuario usuario=this.usuarioRepository.findById(TipoUser.DONATE,notificacion.getDonanteId()).orElseThrow(
+    Usuario usuario=this.usuarioRepository.findById(TipoUser.DONANTE,notificacion.getDonanteId()).orElseThrow(
             () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getDonanteId()
             ));
     String mensaje = "Lo sentimos, Su donación no pudo ser  entregada con éxito! en la fecha: " + notificacion.getFechaEntrega()

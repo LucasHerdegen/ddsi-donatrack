@@ -2,7 +2,6 @@ package com.donatrack.servicionotificaciones.services;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.times;
 
 import com.donatrack.servicionotificaciones.domain.Usuario;
@@ -47,11 +46,11 @@ class DonanteServiceTest {
     Usuario usuario = new Usuario();
     usuario.setId(idUsuario);
 
-    when(this.usuarioRepository.findById(TipoUser.DONATE, idUsuario)).thenReturn(Optional.of(usuario));
+    when(this.usuarioRepository.findById(TipoUser.DONANTE, idUsuario)).thenReturn(Optional.of(usuario));
 
     this.donanteService.notificarDonacion(request);
 
-    verify(this.usuarioRepository).findById(TipoUser.DONATE, idUsuario);
+    verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
 
     ArgumentCaptor<Usuario> usuarioCaptor = ArgumentCaptor.forClass(Usuario.class);
     verify(this.usuarioRepository).save(usuarioCaptor.capture());
@@ -65,13 +64,13 @@ class DonanteServiceTest {
     Long idUsuario = 999L;
     NotificacionDonacionRequest request = new NotificacionDonacionRequest(idUsuario);
 
-    when(this.usuarioRepository.findById(TipoUser.DONATE, idUsuario)).thenReturn(Optional.empty());
+    when(this.usuarioRepository.findById(TipoUser.DONANTE, idUsuario)).thenReturn(Optional.empty());
 
     Assertions.assertThrows(UsuarioNullException.class, () -> {
       this.donanteService.notificarDonacion(request);
     });
 
-    verify(this.usuarioRepository).findById(TipoUser.DONATE, idUsuario);
+    verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
   }
 
   @Test
@@ -85,11 +84,11 @@ class DonanteServiceTest {
     Usuario usuario = new Usuario();
     usuario.setId(idUsuario);
 
-    when(this.usuarioRepository.findById(TipoUser.DONATE, idUsuario)).thenReturn(Optional.of(usuario));
+    when(this.usuarioRepository.findById(TipoUser.DONANTE, idUsuario)).thenReturn(Optional.of(usuario));
 
     this.donanteService.notificarAsignacion(request);
 
-    verify(this.usuarioRepository).findById(TipoUser.DONATE, idUsuario);
+    verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
     verify(this.notificador).notificar("Una donación fue asignada a la entidadComedor Rayito de Sol", usuario);
   }
 
@@ -104,11 +103,11 @@ class DonanteServiceTest {
     Usuario usuario = new Usuario();
     usuario.setId(idUsuario);
 
-    when(this.usuarioRepository.findById(TipoUser.DONATE, idUsuario)).thenReturn(Optional.of(usuario));
+    when(this.usuarioRepository.findById(TipoUser.DONANTE, idUsuario)).thenReturn(Optional.of(usuario));
 
     this.donanteService.notificarMisionCumplida(request);
 
-    verify(this.usuarioRepository).findById(TipoUser.DONATE, idUsuario);
+    verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
     verify(this.notificador).notificar("¡Felicitaciones! Has cumplido la misión Donar 5 abrigos de invierno", usuario);
   }
 
@@ -123,11 +122,11 @@ class DonanteServiceTest {
     Usuario usuario = new Usuario();
     usuario.setId(idUsuario);
 
-    when(this.usuarioRepository.findById(TipoUser.DONATE, idUsuario)).thenReturn(Optional.of(usuario));
+    when(this.usuarioRepository.findById(TipoUser.DONANTE, idUsuario)).thenReturn(Optional.of(usuario));
 
     this.donanteService.notificarCambioCategoria(request);
 
-    verify(this.usuarioRepository).findById(TipoUser.DONATE, idUsuario);
+    verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
     verify(this.notificador).notificar("¡Felicitaciones! Ascendiste a categoría Donante Experto de Alimentos", usuario);
   }
 
