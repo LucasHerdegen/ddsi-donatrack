@@ -1,6 +1,8 @@
 package com.donatrack.serviciologistica.controllers;
 
 import com.donatrack.serviciologistica.dtos.webhook.RequestWebhookBase;
+import com.donatrack.serviciologistica.dtos.webhook.RequestWebhookError;
+import com.donatrack.serviciologistica.dtos.webhook.RequestWebhookSuccess;
 import com.donatrack.serviciologistica.services.HMACService;
 import com.donatrack.serviciologistica.services.RutasService;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -35,9 +37,12 @@ class RutasController {
     }
     try {
       RequestWebhookBase requestWebhookBase = objectMapper.readValue(body, RequestWebhookBase.class);
-
-      this.rutasService.gestionarRutas(requestWebhookBase);
-
+      if (requestWebhookBase instanceof RequestWebhookError) {
+        this.rutasService.gestionarRutasErroneas((RequestWebhookError) requestWebhookBase);
+      }
+      if  (requestWebhookBase instanceof RequestWebhookSuccess) {
+        this.rutasService.gestionarRutasExitosas((RequestWebhookSuccess) requestWebhookBase);
+      }
     } catch (JsonProcessingException e) {
       return ResponseEntity.badRequest().build();
     }

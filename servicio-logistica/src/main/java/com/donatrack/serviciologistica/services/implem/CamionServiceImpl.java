@@ -35,8 +35,7 @@ class CamionServiceImpl implements CamionService {
   @Override
   public void modificarCamion(Long id, CamionDto camionDto) {
     Camion camion = this.camionRepository.getCamionPorId(id);
-    if (camion == null)
-    {
+    if (camion == null) {
       throw new CamionNullException("No se encontro el camion con ID " + id.toString());
     }
 
@@ -52,8 +51,7 @@ class CamionServiceImpl implements CamionService {
   public void eliminarCamion(Long id) {
     Camion camion = this.camionRepository.getCamionPorId(id);
 
-    if (camion == null)
-    {
+    if (camion == null) {
       throw new CamionNullException("No se encontro el camion con ID " + id.toString());
     }
 

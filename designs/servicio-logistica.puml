@@ -36,17 +36,28 @@ class Bien
     - cantidad: int
 }
 
-class Ruta
+class Parada
 {
+    numero : int
+    entrega : Entrega
+    tiempoEstimadoAribo : Date
 }
+
+Parada --> Entrega
 
 class EntregaDiaria
 {
     - fechaEntrega: Date
     - camion: Camion
-    - entregas: List<Entrega>
-    - ruta: Ruta
+    - tiempoInicio : Date
+    - tiempoFinal : Date
+    - distancia : int
+    - duracion : int
+    - paradas : List<Parada>
+    + iniciarRuta() : void
 }
+
+EntregaDiaria -->"*" Parada
 
 class Estado
 {
@@ -70,10 +81,8 @@ class Estados <<static>>
 }
 
 
-EntregaDiaria -->"*" Entrega
 EntregaDiaria --> Camion
 Coordenada --> Camion
-EntregaDiaria --> Ruta
 
 Entrega --> Estado
 Entrega -->"*" Bien

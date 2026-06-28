@@ -2,6 +2,7 @@ package com.donatrack.serviciologistica.dtos.rutas;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @SuppressFBWarnings("EI_EXPOSE_REP")
 public record RutaDto(
@@ -11,7 +12,7 @@ public record RutaDto(
     OffsetDateTime estimatedEndTime,
     int totalDistanceKm,
     int totalDurationMins,
-    ParadaDto[] stops
+    List<ParadaDto> stops
 ) {
 
 }

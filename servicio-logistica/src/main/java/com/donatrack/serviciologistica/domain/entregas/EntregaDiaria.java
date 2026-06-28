@@ -1,6 +1,9 @@
 package com.donatrack.serviciologistica.domain.entregas;
 
+import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.domain.transportes.Camion;
+import java.time.OffsetDateTime;
+import java.util.Date;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -20,21 +23,33 @@ public class EntregaDiaria
   @Setter(AccessLevel.NONE)
   private Camion camion;
 
+
   @Getter(AccessLevel.NONE)
   @Setter(AccessLevel.NONE)
-  private List<Entrega> entregas;
+  private List<Parada> paradas;
 
-  private Ruta ruta;
+  @Setter(AccessLevel.NONE)
+  private OffsetDateTime tiempoInicio;
 
+  @Setter(AccessLevel.NONE)
+  private OffsetDateTime tiempoFinal;
+
+  private int duracion;
+  private int distancia;
   private Long id;
 
-  public EntregaDiaria(LocalDate fechaEntrega, Camion camion, List<Entrega> entregas, Ruta ruta)
+
+
+  public EntregaDiaria(LocalDate fechaEntrega, Camion camion, List<Parada> paradas, OffsetDateTime tiempoInicio, OffsetDateTime tiempoFinal, int duracion, int distancia)
   {
     this.fechaEntrega = fechaEntrega;
     this.camion = camion != null ? new Camion(camion.getId(), camion.getVolumen(), camion.getAltura(),
         camion.getCapacidadCarga(), camion.getPatente()) : null;
-    this.entregas = entregas != null ? new ArrayList<>(entregas) : new ArrayList<>();
-    this.ruta = ruta;
+    this.paradas = paradas != null ? new ArrayList<>(paradas) : new ArrayList<>();
+    this.tiempoInicio = tiempoInicio;
+    this.tiempoFinal = tiempoFinal;
+    this.duracion = duracion;
+    this.distancia = distancia;
   }
 
   public void setCamion(Camion camion)
@@ -52,13 +67,12 @@ public class EntregaDiaria
     return this.camion;
   }
 
-  public void setEntregas(List<Entrega> entregas)
-  {
-    this.entregas = entregas != null ? new ArrayList<>(entregas) : new ArrayList<>();
+  public void iniciarRuta() {
+    this.paradas.forEach(parada -> parada.getEntrega().pasarSiguienteEstado(TipoEstado.EN_TRASLADO));
   }
 
   public List<Entrega> getEntregas()
   {
-    return this.entregas != null ? Collections.unmodifiableList(this.entregas) : Collections.emptyList();
+    return this.paradas != null ? Collections.unmodifiableList(this.paradas.stream().map(Parada::getEntrega).toList()) : Collections.emptyList();
   }
 }
