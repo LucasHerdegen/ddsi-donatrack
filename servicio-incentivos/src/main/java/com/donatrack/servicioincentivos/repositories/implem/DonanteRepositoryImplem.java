@@ -29,7 +29,7 @@ public class DonanteRepositoryImplem implements DonanteRepository {
   public void initData(){
     donantes.add(new Donante(idGlobal++, "Lautaro Narizzano", new CategoriaDonante("Colaborador", List.of(
               new Racha(3L, "racha 10", "nueva categoria nuevo vos", new Insignia("mundo mejor", "el colaborador", "first colab"), 10)), new MisionesRepositoryImplem())));
-    donantes.add(new Donante(idGlobal++, "Francisco Garcia", new CategoriaDonante("Transformador", List.of(
+    donantes.add(new Donante(idGlobal++, "Francisco Garcia", new CategoriaDonante("Colaborador", List.of(
             new HabilDonador(4L, "racha 10", "nueva categoria nuevo vos", new Insignia("mundo mejor", "el colaborador", "first colab"), 1)), new MisionesRepositoryImplem())));
     donantes.add(new Donante(idGlobal++, "jefrey", new CategoriaDonante("Transformador", List.of(), new MisionesRepositoryImplem())));
     donantes.add(new Donante(idGlobal++, "carlos", new CategoriaDonante("Transformador", List.of(), new MisionesRepositoryImplem())));

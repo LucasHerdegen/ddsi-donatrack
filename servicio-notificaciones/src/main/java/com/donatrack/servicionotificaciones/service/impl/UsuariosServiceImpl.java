@@ -18,7 +18,6 @@ public class UsuariosServiceImpl {
     this.notificador = notificador;
     this.usuarioRepository = usuarioRepository;
   }
-  //te quedaste en bifurcar lo de donante
   public void notificar(NotificationRequest notification){
 
     Usuario usuario = this.usuarioRepository.findById(notification.tipo(),notification.idUsuario()).orElseThrow(
