@@ -12,8 +12,10 @@ import com.donatrack.servicionotificaciones.dto.medios.MedioContactoRequest;
 import com.donatrack.servicionotificaciones.dto.medios.MedioContactoResponse;
 import com.donatrack.servicionotificaciones.service.interfaces.MediosContactoService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
 import java.util.ArrayList;
 import java.util.List;
+
 import org.junit.jupiter.api.DisplayName;
 
 import org.mockito.Mockito;
@@ -26,7 +28,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(MediosContactoController.class)
-class MedioContactoControllerTest {
+class MedioContactoControllerTest
+{
 
   @Autowired
   private MockMvc mockMvc;
@@ -39,7 +42,8 @@ class MedioContactoControllerTest {
 
   @Test
   @DisplayName("Al realizar un POST al endpoint /usuarios/medios con el usuario y su medio se debe devolver al nuevo medio de contacto creado")
-  void postUsuarioMedioContacto() throws Exception{
+  void postUsuarioMedioContacto() throws Exception
+  {
     String medio = "+549112526332";
     TipoContacto tipo = TipoContacto.EMAIL;
     boolean predeterminado = false;
@@ -50,9 +54,9 @@ class MedioContactoControllerTest {
     Mockito.when(this.mediosContactoService.crear(medioContactoRequest)).thenReturn(medioContactoResponse);
 
     this.mockMvc.perform(
-        post("/usuarios/medios")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(mapper.writeValueAsString(medioContactoRequest)))
+            post("/usuarios/medios")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(medioContactoRequest)))
         .andExpect(status().isCreated())
         .andExpect(header().exists("Location"))
         .andExpect(jsonPath("$.medio").value(medioContactoResponse.medio()))
@@ -62,7 +66,8 @@ class MedioContactoControllerTest {
 
   @Test
   @DisplayName("Al realizar un GET al endpoint /usuarios/medios con el usuario se debe devolver los medios de contacto que tiene el usuario")
-  void getUsuarioMedioContacto() throws  Exception {
+  void getUsuarioMedioContacto() throws Exception
+  {
     GetMediosRequest mediosRequest = new GetMediosRequest(1L);
 
     List<MedioContactoResponse> mediosResponse = new ArrayList<>();
@@ -72,9 +77,9 @@ class MedioContactoControllerTest {
     Mockito.when(this.mediosContactoService.obtener(mediosRequest)).thenReturn(mediosResponse);
 
     this.mockMvc.perform(
-        get("/usuarios/medios")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(this.mapper.writeValueAsString(mediosRequest)))
+            get("/usuarios/medios")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(this.mapper.writeValueAsString(mediosRequest)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.length()").value(2));
   }

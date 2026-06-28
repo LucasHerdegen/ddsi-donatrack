@@ -9,7 +9,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
 @Repository
-final class InMemoryNotificacionRepository implements NotificacionRepository {
+public class InMemoryNotificacionRepository implements NotificacionRepository {
   private final List<Notificacion> notificaciones = new ArrayList<>();
   private final GeneradorID generadorIds = new GeneradorID();
 

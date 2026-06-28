@@ -6,15 +6,18 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
-public class SendGridTest {
+public class SendGridTest
+{
 
-    @Test
-    public void testEmailConstructorWithEmpty() {
-        new Email("");
-    }
+  @Test
+  public void testEmailConstructorWithEmpty()
+  {
+    new Email("");
+  }
 
-    @Test
-    public void testSendGridConstructorWithEmpty() {
-        new SendGrid("");
-    }
+  @Test
+  public void testSendGridConstructorWithEmpty()
+  {
+    new SendGrid("");
+  }
 }

@@ -1,8 +1,12 @@
 package com.donatrack.servicionotificaciones.repositories.inmemory;
 
+import com.donatrack.servicionotificaciones.domain.MedioDeContacto;
+import com.donatrack.servicionotificaciones.domain.TipoContacto;
 import com.donatrack.servicionotificaciones.domain.Usuario;
+import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.utils.GeneradorID;
+import jakarta.annotation.PostConstruct;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -12,9 +16,35 @@ import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
 @Repository
-final class InMemoryUsuarioRepository implements UsuarioRepository {
+public class InMemoryUsuarioRepository implements UsuarioRepository {
+  private final List<Usuario> entidadesBeneficiarias = new ArrayList<>();
   private final List<Usuario> usuarios = new ArrayList<>();
   private final GeneradorID generadorIds = new GeneradorID();
+  
+  @PostConstruct
+  public void initData() {
+    // Cargar Donante con ID 1
+    Usuario donante = new Usuario();
+    donante.setId(1L);
+    donante.setFechaUltimaDonancion(new Date());
+    donante.getGestorContactos().agregarMedioDeContacto(
+        new MedioDeContacto("frgarcia@frba.utn.edu.ar", TipoContacto.EMAIL, true)
+    );
+    this.usuarios.add(donante);
+
+    // Cargar Entidad Beneficiaria con ID 1
+    Usuario entidad = new Usuario();
+    entidad.setId(1L);
+    entidad.setFechaUltimaDonancion(new Date());
+    entidad.getGestorContactos().agregarMedioDeContacto(
+        new MedioDeContacto("entidad@donatrack.com", TipoContacto.EMAIL, true)
+    );
+    this.entidadesBeneficiarias.add(entidad);
+
+    // Consumir el ID 1 del generador para evitar colisiones futuras
+    this.generadorIds.siguiente();
+    System.out.println("[InMemoryUsuarioRepository] Datos iniciales cargados (Donante 1, Entidad 1).");
+  }
 
 
   @Override
@@ -29,8 +59,20 @@ final class InMemoryUsuarioRepository implements UsuarioRepository {
   }
 
   @Override
-  public Optional<Usuario> findById(Long id) {
-    return this.usuarios.stream().filter(d -> d.getId().equals(id)).findFirst();
+  public Optional<Usuario> findById(TipoUser tipoUser, Long id) {
+    switch (tipoUser) {
+      case DONANTE -> {
+        return this.usuarios.stream().filter(d -> d.getId().equals(id)).findFirst();
+      }
+      case ENTIDAD_BENEFICIARIA -> {
+        return this.entidadesBeneficiarias.stream().filter(d -> d.getId().equals(id)).findFirst();
+      }
+      default -> {
+        return Optional.empty();
+      }
+
+    }
+
   }
 
   @Override
@@ -44,6 +86,19 @@ final class InMemoryUsuarioRepository implements UsuarioRepository {
     this.delete(usuario);
     this.usuarios.add(usuario);
     return usuario;
+  }
+
+  @Override
+  public Usuario saveEntidad(Usuario Entidad){
+    if (Entidad.getId() == null) {
+      Entidad.setId(this.generadorIds.siguiente());
+      this.entidadesBeneficiarias.add(Entidad);
+      return Entidad;
+    }
+
+    this.delete(Entidad);
+    this.entidadesBeneficiarias.add(Entidad);
+    return Entidad;
   }
 
   @Override

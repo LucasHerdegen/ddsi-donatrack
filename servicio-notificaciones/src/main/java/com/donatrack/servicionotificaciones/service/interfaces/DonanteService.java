@@ -1,9 +1,6 @@
 package com.donatrack.servicionotificaciones.service.interfaces;
 
-import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
-import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionCategoriaRequest;
-import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionDonacionRequest;
-import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionMisionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.*;
 
 public interface DonanteService {
   void notificarDonacion(NotificacionDonacionRequest donacionRequest);
@@ -11,4 +8,6 @@ public interface DonanteService {
   void notificarMisionCumplida(NotificacionMisionRequest misionRequest);
   void notificarCambioCategoria(NotificacionCategoriaRequest categoriaRequest);
   void notificarInactivos();
+  void notificarEntrega(NotificacionEntregaRealizada notificacion);
+  void notificarEntregaFallida(NotificacionEntregaFallida notificacion);
 }

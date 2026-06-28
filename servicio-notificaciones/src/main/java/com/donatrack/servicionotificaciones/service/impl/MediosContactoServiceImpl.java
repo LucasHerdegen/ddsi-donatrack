@@ -5,6 +5,7 @@ import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.medios.GetMediosRequest;
 import com.donatrack.servicionotificaciones.dto.medios.MedioContactoRequest;
 import com.donatrack.servicionotificaciones.dto.medios.MedioContactoResponse;
+import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.interfaces.MediosContactoService;
@@ -23,7 +24,7 @@ public class MediosContactoServiceImpl implements MediosContactoService {
 
   @Override
   public MedioContactoResponse crear(MedioContactoRequest medioEntrante) {
-    var optionaUsuarios = this.usuarioRepository.findById(medioEntrante.idUsuario());
+    var optionaUsuarios = this.usuarioRepository.findById(TipoUser.DONANTE, medioEntrante.idUsuario());
 
     Usuario usuario = optionaUsuarios.orElseGet(Usuario::new);
 
@@ -40,7 +41,7 @@ public class MediosContactoServiceImpl implements MediosContactoService {
 
   @Override
   public List<MedioContactoResponse> obtener(GetMediosRequest usuarioEntrante) {
-    Usuario usuario = this.usuarioRepository.findById(usuarioEntrante.idUsuario()).orElseThrow(
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONANTE, usuarioEntrante.idUsuario()).orElseThrow(
         () -> new UsuarioNullException("No se encontro al usuario con ID " + usuarioEntrante.idUsuario()
         )
     );
@@ -49,4 +50,5 @@ public class MediosContactoServiceImpl implements MediosContactoService {
 
     return contactoResponses.stream().map(c -> new MedioContactoResponse(c.getMedio(), c.getTipo(), c.isPredeterminado())).toList();
   }
+
 }
