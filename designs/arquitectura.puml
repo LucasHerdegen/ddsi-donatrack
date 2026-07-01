@@ -7,6 +7,7 @@ skinparam rectangleBorderStyle dashed
 node "Computadora Personal" {
     component "Navegador Web" as NW
 }
+
 rectangle "FrontEnd y Orquestación"{
     node "Servidor FrontEnd" {
         component "App FrontEnd" as AFE
@@ -37,6 +38,12 @@ rectangle "Dominio" {
     }
 }
 
+rectangle "Mensajería Asíncrona" {
+    node "Servidor de Mensajería" {
+        component "Message Broker\n(RabbitMQ)" as MQ
+    }
+}
+
 rectangle "Persistencia" {
     node "Servidor de Base de datos"  {
         component "Monitor de Base de Datos (MySQL8)" as DB
@@ -51,6 +58,8 @@ interface "HTTPS - API REST" as APISN
 interface "HTTPS - API REST" as APISISD
 interface "HTTPS - API REST" as APISNSD
 interface "HTTPS - API REST" as APISNSI
+interface "AMQP" as AMQPSL
+interface "AMQP" as AMQPSN
 
 
 HTTPS -- AFE
@@ -78,6 +87,12 @@ SD ---( APISNSD
 
 APISNSI -- SN
 SI --( APISNSI
+
+AMQPSL -- MQ
+SL --( AMQPSL
+
+AMQPSN -- SN
+MQ --( AMQPSN
 
 SD -- DB : TCP/IP
 SL -- DB : TCP/IP
