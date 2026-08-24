@@ -7,6 +7,7 @@ left to right direction
 ' 4. Se actualizo el 'FactoryDonacion' para que se llame 'SegmentadorDonaciones' junto con su metodo
 ' 5. Se elimino la aplicacion del patron State por una maquina de estados
 ' 6. Se agrego IDs
+' 7. Se cambio la edad del donante por fecha de nacimiento
 
 ' donantes
 
@@ -39,14 +40,14 @@ class SegmentadorDonaciones
 {
     + crearDonacionesSegmentadas(bienes: List<Bien>, donante: Donante, descripcion: Descripcion): List<DonacionSegmentada>
 }
-
+'
 class DonacionEntrante
 {
     - id: Long
     - fechaIngreso: Date
     - donante: Donante
     - descripcion: string
-    - bienes: List<DonacionSegmentada>
+    - donacionesSegmentadas: List<DonacionSegmentada>
 }
 
 class DonacionSegmentada
@@ -69,6 +70,14 @@ class EstadoDonacion
     + pasarEstado(donacionSegmentada: DonacionSegmentada, tipoEstado: TipoEstadoDonacion) : void
 }
 
+class EstadosDonacion
+{
+    - <<static>> estados: List<EstadoDonacion>
+    + <<static>> getEstado(tipoEstado: TipoEstadoDonacion): EstadoDonacion
+}
+
+EstadosDonacion -->"*" EstadoDonacion
+
 enum TipoEstadoDonacion
 {
     EN_DEPOSITO
@@ -90,7 +99,6 @@ class Bien
     - perecedero: bool
     - esNuevo: bool
     - fechaVencimiento: Date
-    + esNuevo(): bool
     + esVigente(): bool
 }
 

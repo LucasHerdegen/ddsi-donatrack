@@ -1,8 +1,26 @@
 package com.donatrack.serviciodonaciones.domain.donantes;
 
-public interface Donante
-{
-  Long getId();
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
-  void setId(Long id);
+import java.time.LocalDateTime;
+
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class Donante
+{
+  private Long id;
+  private String nombre;
+  private String apellido;
+  private LocalDateTime fechaNacimiento;
+  private int documento;
+  private String genero;
+  private Ubicacion ubicacion;
+  private String razonSocial;
+  private String rubro;
+  private TipoDonante tipoDonante;
 }

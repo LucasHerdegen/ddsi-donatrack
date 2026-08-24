@@ -5,7 +5,8 @@ import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBenefi
 
 import java.util.List;
 
-public interface AlgoritmoAsignacion {
+public interface AlgoritmoAsignacion
+{
   List<EntidadBeneficiaria> asignar(
       DonacionSegmentada donacion,
       List<EntidadBeneficiaria> entidadesBeneficiarias

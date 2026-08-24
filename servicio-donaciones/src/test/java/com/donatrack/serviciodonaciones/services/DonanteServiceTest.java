@@ -29,7 +29,7 @@ class DonanteServiceTest
 
     DonanteDto created = donanteService.createDonante(postDto);
     assertNotNull(created.getId());
-    assertEquals("PERSONA", created.getTipo());
+    assertEquals(TipoDonante.PERSONA, created.getTipoDonante());
     assertEquals("Messi", created.getNombre());
 
     DonanteDto found = donanteService.getDonante(created.getId());
@@ -41,13 +41,13 @@ class DonanteServiceTest
   void createAndGetJuridicoDonante()
   {
     DonantePostDto postDto = new DonantePostDto();
-    postDto.setTipoDonante(TipoDonante.JURIDICO);
+    postDto.setTipoDonante(TipoDonante.EMPRESA);
     postDto.setRazonSocial("AFA");
     postDto.setRubro("Futbol");
 
     DonanteDto created = donanteService.createDonante(postDto);
     assertNotNull(created.getId());
-    assertEquals("JURIDICO", created.getTipo());
+    assertEquals(TipoDonante.EMPRESA, created.getTipoDonante());
     assertEquals("AFA", created.getRazonSocial());
 
     DonanteDto found = donanteService.getDonante(created.getId());

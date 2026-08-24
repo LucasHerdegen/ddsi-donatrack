@@ -2,6 +2,7 @@ package com.donatrack.serviciodonaciones.domain;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
+import com.donatrack.serviciodonaciones.domain.donantes.Ubicacion;
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
 import com.donatrack.serviciodonaciones.domain.states.*;
 import com.donatrack.serviciodonaciones.exceptions.InvalidTransitionException;
@@ -25,65 +26,65 @@ public class DonacionEstadoTest
   @BeforeEach
   void setUp()
   {
-    Donante donante = mock(Donante.class);
-    donacion = new DonacionSegmentada(LocalDate.now(), donante, "Donacion de prueba", new ArrayList<>(), null);
-    entidadBeneficiaria = new EntidadBeneficiaria("Galeno", "Bogota", null);
+    donacion = new DonacionSegmentada(LocalDate.now(), new ArrayList<>(), null);
+    entidadBeneficiaria = new EntidadBeneficiaria("Galeno", new Ubicacion(-34.0, -58.0, "Bogota"));
   }
 
   @Test
   @DisplayName("Una donación nueva debe estar En Depósito")
   void testEstadoInicial()
   {
-    assertThat(donacion.getEstado()).isInstanceOf(EnDeposito.class);
+    assertThat(donacion.getEstado().getTipoEstadoDonacion()).isEqualTo(TipoEstadoDonacion.EN_DEPOSITO);
   }
 
   @Test
   @DisplayName("De En Depósito se puede pasar a Asignación Realizada")
   void testTransicionAsignar()
   {
-    donacion.asignar(entidadBeneficiaria);
-    assertThat(donacion.getEstado()).isInstanceOf(AsignacionRealizada.class);
+    donacion.pasarEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA);
+    assertThat(donacion.getEstado().getTipoEstadoDonacion()).isEqualTo(TipoEstadoDonacion.ASIGNACION_REALIZADA);
   }
 
   @Test
   @DisplayName("De Asignación Realizada se puede pasar a Lista Para Entregar")
   void testTransicionPreparar()
   {
-    donacion.asignar(entidadBeneficiaria);
-    donacion.preparar();
-    assertThat(donacion.getEstado()).isInstanceOf(ListaParaEntregar.class);
+    donacion.pasarEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA);
+    donacion.pasarEstado(TipoEstadoDonacion.LISTA_PARA_ENTREGAR);
+    assertThat(donacion.getEstado().getTipoEstadoDonacion()).isEqualTo(TipoEstadoDonacion.LISTA_PARA_ENTREGAR);
   }
 
   @Test
   @DisplayName("De Lista Para Entregar se puede pasar a En Traslado")
   void testTransicionDespachar()
   {
-    donacion.asignar(entidadBeneficiaria);
-    donacion.preparar();
-    donacion.despachar();
-    assertThat(donacion.getEstado()).isInstanceOf(EnTraslado.class);
+    donacion.pasarEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA);
+    donacion.pasarEstado(TipoEstadoDonacion.LISTA_PARA_ENTREGAR);
+    donacion.pasarEstado(TipoEstadoDonacion.EN_TRASLADO);
+    assertThat(donacion.getEstado().getTipoEstadoDonacion()).isEqualTo(TipoEstadoDonacion.EN_TRASLADO);
   }
 
   @Test
   @DisplayName("De En Traslado se puede pasar a Entregada")
   void testTransicionEntregar()
   {
-    donacion.asignar(entidadBeneficiaria);
-    donacion.preparar();
-    donacion.despachar();
-    donacion.entregar();
-    assertThat(donacion.getEstado()).isInstanceOf(Entregada.class);
+    donacion.pasarEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA);
+    donacion.pasarEstado(TipoEstadoDonacion.LISTA_PARA_ENTREGAR);
+    donacion.pasarEstado(TipoEstadoDonacion.EN_TRASLADO);
+    donacion.pasarEstado(TipoEstadoDonacion.ENTREGADA);
+    assertThat(donacion.getEstado().getTipoEstadoDonacion()).isEqualTo(TipoEstadoDonacion.ENTREGADA);
   }
 
   @Test
   @DisplayName("De En Traslado se puede pasar a Entrega Fallida")
   void testTransicionFallar()
   {
-    donacion.asignar(entidadBeneficiaria);
-    donacion.preparar();
-    donacion.despachar();
-    donacion.registrarFalla("Nadie en casa");
-    assertThat(donacion.getEstado()).isInstanceOf(EntregaFallida.class);
+    donacion.pasarEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA);
+    donacion.pasarEstado(TipoEstadoDonacion.LISTA_PARA_ENTREGAR);
+    donacion.pasarEstado(TipoEstadoDonacion.EN_TRASLADO);
+    donacion.setJustificacion("Nadie en casa");
+    donacion.pasarEstado(TipoEstadoDonacion.ENTREGA_FALLIDA);
+    assertThat(donacion.getEstado().getTipoEstadoDonacion()).isEqualTo(TipoEstadoDonacion.ENTREGA_FALLIDA);
     assertThat(donacion.getJustificacion()).isEqualTo("Nadie en casa");
   }
 
@@ -91,18 +92,18 @@ public class DonacionEstadoTest
   @DisplayName("De En Depósito se puede pasar a Vencida")
   void testTransicionVencer()
   {
-    donacion.marcarVencida();
-    assertThat(donacion.getEstado()).isInstanceOf(Vencida.class);
+    donacion.pasarEstado(TipoEstadoDonacion.VENCIDA);
+    assertThat(donacion.getEstado().getTipoEstadoDonacion()).isEqualTo(TipoEstadoDonacion.VENCIDA);
   }
 
   @Test
   @DisplayName("No se puede pasar a Asignación Realizada desde En Traslado")
   void testTransicionInvalida()
   {
-    donacion.asignar(entidadBeneficiaria);
-    donacion.preparar();
-    donacion.despachar();
-    assertThatThrownBy(() -> donacion.asignar(entidadBeneficiaria))
+    donacion.pasarEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA);
+    donacion.pasarEstado(TipoEstadoDonacion.LISTA_PARA_ENTREGAR);
+    donacion.pasarEstado(TipoEstadoDonacion.EN_TRASLADO);
+    assertThatThrownBy(() -> donacion.pasarEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA))
         .isInstanceOf(InvalidTransitionException.class);
   }
 
@@ -110,46 +111,46 @@ public class DonacionEstadoTest
   @DisplayName("De Entrega Fallida se puede volver a Asignar")
   void testTransicionDesdeFallaAAsignar()
   {
-    donacion.asignar(entidadBeneficiaria);
-    donacion.preparar();
-    donacion.despachar();
-    donacion.registrarFalla("Nadie en casa");
+    donacion.pasarEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA);
+    donacion.pasarEstado(TipoEstadoDonacion.LISTA_PARA_ENTREGAR);
+    donacion.pasarEstado(TipoEstadoDonacion.EN_TRASLADO);
+    donacion.pasarEstado(TipoEstadoDonacion.ENTREGA_FALLIDA);
 
-    donacion.asignar(entidadBeneficiaria);
-    assertThat(donacion.getEstado()).isInstanceOf(AsignacionRealizada.class);
+    donacion.pasarEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA);
+    assertThat(donacion.getEstado().getTipoEstadoDonacion()).isEqualTo(TipoEstadoDonacion.ASIGNACION_REALIZADA);
   }
 
   @Test
   @DisplayName("De Asignación Realizada se puede marcar como Vencida")
   void testVencerDesdeAsignada()
   {
-    donacion.asignar(entidadBeneficiaria);
+    donacion.pasarEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA);
 
-    donacion.marcarVencida();
-    assertThat(donacion.getEstado()).isInstanceOf(Vencida.class);
+    donacion.pasarEstado(TipoEstadoDonacion.VENCIDA);
+    assertThat(donacion.getEstado().getTipoEstadoDonacion()).isEqualTo(TipoEstadoDonacion.VENCIDA);
   }
 
   @Test
   @DisplayName("De Lista Para Entregar se puede marcar como Vencida")
   void testVencerDesdeListaParaEntregar()
   {
-    donacion.asignar(entidadBeneficiaria);
-    donacion.preparar();
+    donacion.pasarEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA);
+    donacion.pasarEstado(TipoEstadoDonacion.LISTA_PARA_ENTREGAR);
 
-    donacion.marcarVencida();
-    assertThat(donacion.getEstado()).isInstanceOf(Vencida.class);
+    donacion.pasarEstado(TipoEstadoDonacion.VENCIDA);
+    assertThat(donacion.getEstado().getTipoEstadoDonacion()).isEqualTo(TipoEstadoDonacion.VENCIDA);
   }
 
   @Test
   @DisplayName("De Entrega Fallida se puede marcar como Vencida")
   void testVencerDesdeEntregaFallida()
   {
-    donacion.asignar(entidadBeneficiaria);
-    donacion.preparar();
-    donacion.despachar();
-    donacion.registrarFalla("Nadie en casa");
+    donacion.pasarEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA);
+    donacion.pasarEstado(TipoEstadoDonacion.LISTA_PARA_ENTREGAR);
+    donacion.pasarEstado(TipoEstadoDonacion.EN_TRASLADO);
+    donacion.pasarEstado(TipoEstadoDonacion.ENTREGA_FALLIDA);
 
-    donacion.marcarVencida();
-    assertThat(donacion.getEstado()).isInstanceOf(Vencida.class);
+    donacion.pasarEstado(TipoEstadoDonacion.VENCIDA);
+    assertThat(donacion.getEstado().getTipoEstadoDonacion()).isEqualTo(TipoEstadoDonacion.VENCIDA);
   }
 }

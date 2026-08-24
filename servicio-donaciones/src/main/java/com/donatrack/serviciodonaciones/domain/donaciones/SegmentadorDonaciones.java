@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
  * haciendo uso de la subcategoría como criterio de clasificación.
  */
 @Component
-public class FactoryDonacion
+public class SegmentadorDonaciones
 {
   /**
    * Crea una lista de donaciones segmentadas a partir de una lista de bienes,
@@ -39,7 +39,7 @@ public class FactoryDonacion
     var donaciones = new ArrayList<DonacionSegmentada>();
 
     bienesPorSubcategoria.forEach(((subcat, bnes) -> {
-      donaciones.add(new DonacionSegmentada(LocalDate.now(), donante, descripcion, bnes, subcat));
+      donaciones.add(new DonacionSegmentada(LocalDate.now(), bnes, subcat));
     }));
 
     return donaciones;

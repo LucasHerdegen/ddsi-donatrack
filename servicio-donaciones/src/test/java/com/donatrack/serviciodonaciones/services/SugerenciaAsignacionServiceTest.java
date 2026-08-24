@@ -1,14 +1,18 @@
 package com.donatrack.serviciodonaciones.services;
 
 import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.SugerenciaAsignacion;
+import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
 import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.SugerenciaAsignacionDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
+import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.exceptions.SugerenciaNullException;
 import com.donatrack.serviciodonaciones.mappers.DonacionSegmentadaMapper;
+import com.donatrack.serviciodonaciones.mappers.DonanteMapper;
 import com.donatrack.serviciodonaciones.mappers.EntidadBeneficiariaMapper;
 import com.donatrack.serviciodonaciones.mappers.SugerenciaAsignacionMapper;
+import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
 import com.donatrack.serviciodonaciones.repositories.implem.SugerenciaRepositoryImplem;
 import com.donatrack.serviciodonaciones.services.implem.SugerenciaAsignacionServiceImplem;
 import org.junit.jupiter.api.Test;
@@ -33,6 +37,10 @@ class SugerenciaAsignacionServiceTest {
   private EntidadBeneficiariaMapper entidadBeneficiariaMapper;
   @Mock
   private SugerenciaAsignacionMapper sugerenciaAsignacionMapper;
+  @Mock
+  private DonacionRepository donacionRepository;
+  @Mock
+  private DonanteMapper donanteMapper;
 
   @InjectMocks
   private SugerenciaAsignacionServiceImplem sugerenciaService;
@@ -50,7 +58,12 @@ class SugerenciaAsignacionServiceTest {
     when(sugerenciaRepository.getSugerencia(id)).thenReturn(sugerenciaMock);
     when(sugerenciaMock.getDonacion()).thenReturn(donacionMock);
     when(sugerenciaMock.getEntidadesSugeridas()).thenReturn(List.of(entidadMock));
-    when(donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(donacionMock)).thenReturn(donacionDtoMock);
+    
+    DonacionEntrante entranteMock = mock(DonacionEntrante.class);
+    when(donacionRepository.getDonaciones()).thenReturn(List.of(entranteMock));
+    when(entranteMock.getDonacionesSegmentadas()).thenReturn(List.of(donacionMock));
+    
+    when(donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(eq(donacionMock), any(), any())).thenReturn(donacionDtoMock);
     when(sugerenciaAsignacionMapper.sugerenciaToSugerenciaDto(eq(sugerenciaMock), eq(donacionDtoMock), anyList())).thenReturn(expectedDto);
 
     // Act

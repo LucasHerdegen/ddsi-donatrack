@@ -1,14 +1,12 @@
 package com.donatrack.serviciodonaciones.services;
 
-import com.donatrack.serviciodonaciones.clients.IncentivosClient;
 import com.donatrack.serviciodonaciones.domain.donaciones.Bien;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
-import com.donatrack.serviciodonaciones.domain.donaciones.FactoryDonacion;
-import com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria;
+import com.donatrack.serviciodonaciones.domain.donaciones.SegmentadorDonaciones;
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
-import com.donatrack.serviciodonaciones.domain.donantes.Juridico;
-import com.donatrack.serviciodonaciones.domain.donantes.Persona;
+import com.donatrack.serviciodonaciones.domain.donantes.TipoDonante;
+import com.donatrack.serviciodonaciones.domain.donantes.Ubicacion;
 import com.donatrack.serviciodonaciones.dtos.bienes.BienDto;
 import com.donatrack.serviciodonaciones.dtos.bienes.BienPostDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
@@ -38,7 +36,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,7 +56,7 @@ class DonacionServiceTest
   private DonanteRepository donanteRepository;
 
   @Mock
-  private FactoryDonacion factoryDonacion;
+  private SegmentadorDonaciones factoryDonacion;
 
   @Mock
   private SubcategoriaRepository subcategoriaRepository;
@@ -119,7 +116,7 @@ class DonacionServiceTest
     );
     var dto = new DonacionEntrantePostDto(donanteId, "Descripcion donacion", bienes);
 
-    Donante persona = new Persona("Juan", 12345678, donanteId);
+    Donante persona = Donante.builder().nombre("Juan").documento(12345678).id(donanteId).tipoDonante(TipoDonante.PERSONA).build();
 
     when(donanteRepository.getDonante(donanteId)).thenReturn(persona);
     when(subcategoriaRepository.getSubcategoria(subcategoriaId)).thenReturn(null);
@@ -142,9 +139,9 @@ class DonacionServiceTest
     BienPostDto bienPostDto = new BienPostDto("a", "a", "a", 12, subcategoriaId, true, true, LocalDate.now());
     var dto = new DonacionEntrantePostDto(donanteId, "Test Donacion Persona", List.of(bienPostDto));
 
-    Donante persona = new Persona("Ana", 87654321, donanteId);
+    Donante persona = Donante.builder().nombre("Ana").documento(87654321).id(donanteId).tipoDonante(TipoDonante.PERSONA).build();
 
-    Subcategoria subcategoriaMock = mock(Subcategoria.class);
+    com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria subcategoriaMock = mock(com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria.class);
     Bien bienMock = mock(Bien.class);
     DonacionEntrante donacionEntranteMock = mock(DonacionEntrante.class);
     DonacionSegmentada donacionSegmentadaMock = mock(DonacionSegmentada.class);
@@ -158,24 +155,24 @@ class DonacionServiceTest
     when(donacionSegmentadaMock.cantidad()).thenReturn(10);
     when(donacionSegmentadaMock.getFechaIngreso()).thenReturn(LocalDate.now());
 
-    when(donacionEntranteMock.getBienes()).thenReturn(List.of(bienMock));
-    when(donacionEntranteMock.getDonante()).thenReturn(persona);
-    when(donacionEntranteMock.getDescripcion()).thenReturn("Test Donacion Persona");
+    // when(donacionEntranteMock.getBienes()).thenReturn(List.of(bienMock));
+    // when(donacionEntranteMock.getDonante()).thenReturn(persona);
+    // when(donacionEntranteMock.getDescripcion()).thenReturn("Test Donacion Persona");
 
     when(donanteRepository.getDonante(donanteId)).thenReturn(persona);
     when(subcategoriaRepository.getSubcategoria(subcategoriaId)).thenReturn(subcategoriaMock);
     when(bienMapper.bienPostDtoToBien(bienPostDto, subcategoriaMock)).thenReturn(bienMock);
 
-    when(donacionEntranteMapper.donacionEntrantePostDtoToDonacionEntrante(eq(dto), eq(persona), anyList()))
-        .thenReturn(donacionEntranteMock);
+    // when(donacionEntranteMapper.donacionEntrantePostDtoToDonacionEntrante(eq(dto), eq(persona)))
+    //     .thenReturn(donacionEntranteMock);
 
-    when(donacionRepository.createDonacion(donacionEntranteMock)).thenReturn(donacionEntranteMock);
+    when(donacionRepository.createDonacion(any())).thenReturn(donacionEntranteMock);
 
     when(factoryDonacion.crearDonacionesSegmentadas(anyList(), eq(persona), eq("Test Donacion Persona")))
         .thenReturn(donacionesSegmentadasMock);
 
-    when(bienMapper.bienToBienDto(bienMock)).thenReturn(mock(BienDto.class));
-    when(donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(eq(donacionEntranteMock), any(), anyList()))
+    // when(bienMapper.bienToBienDto(bienMock)).thenReturn(mock(BienDto.class));
+    when(donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(eq(donacionEntranteMock)))
         .thenReturn(expectedDto);
 
     // Act
@@ -184,7 +181,7 @@ class DonacionServiceTest
     // Assert
     assertThat(result).isNotNull();
     assertThat(result).isEqualTo(expectedDto);
-    verify(donacionRepository, times(1)).createDonacion(donacionEntranteMock);
+    verify(donacionRepository, times(1)).createDonacion(any());
     verify(donacionRepository, times(1)).createDonacionSegmentada(donacionesSegmentadasMock);
     verify(eventPublisher, times(1)).publishEvent(any(com.donatrack.serviciodonaciones.events.DonacionCreadaEvent.class));
   }
@@ -211,18 +208,13 @@ class DonacionServiceTest
     Long donacionId = 10L;
     Long donanteId = 2L;
 
-    Donante empresa = new Juridico("TechCorp S.A.", donanteId);
+    Donante empresa = Donante.builder().razonSocial("TechCorp S.A.").id(donanteId).tipoDonante(TipoDonante.EMPRESA).build();
 
     DonacionEntrante donacionMock = mock(DonacionEntrante.class);
-    Bien bienMock = mock(Bien.class);
     DonacionEntranteDto expectedDto = mock(DonacionEntranteDto.class);
 
-    when(donacionMock.getDonante()).thenReturn(empresa);
-    when(donacionMock.getBienes()).thenReturn(List.of(bienMock));
-
     when(donacionRepository.getDonacion(donacionId)).thenReturn(donacionMock);
-    when(bienMapper.bienToBienDto(bienMock)).thenReturn(mock(BienDto.class));
-    when(donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(eq(donacionMock), any(), anyList()))
+    when(donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(eq(donacionMock)))
         .thenReturn(expectedDto);
 
     // Act
@@ -287,7 +279,15 @@ class DonacionServiceTest
 
     when(donacionRepository.getDonacionSegmentada(donacionId)).thenReturn(donacionMock);
     DonacionSegmentadaDto expectedDto = mock(DonacionSegmentadaDto.class);
-    when(donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(donacionMock)).thenReturn(expectedDto);
+    com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto donanteDto = mock(com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto.class);
+    when(donanteMapper.donanteToDonanteDto(any())).thenReturn(donanteDto);
+    DonacionEntrante entranteMock = mock(DonacionEntrante.class);
+    when(donacionRepository.getDonaciones()).thenReturn(List.of(entranteMock));
+    when(entranteMock.getDonacionesSegmentadas()).thenReturn(List.of(donacionMock));
+    when(entranteMock.getDonante()).thenReturn(mock(Donante.class));
+    when(entranteMock.getDescripcion()).thenReturn("desc");
+    
+    when(donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(eq(donacionMock), any(), any())).thenReturn(expectedDto);
 
     // Act
     DonacionSegmentadaDto result = manualService.changeDonacionState(donacionId, comandoDto);
@@ -307,8 +307,15 @@ class DonacionServiceTest
     DonacionSegmentada donacionMock = mock(DonacionSegmentada.class);
     DonacionSegmentadaDto dtoMock = mock(DonacionSegmentadaDto.class);
 
-    when(donacionRepository.getDonacionesSegmentadas()).thenReturn(List.of(donacionMock));
-    when(donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(donacionMock)).thenReturn(dtoMock);
+    com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto donanteDto = mock(com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto.class);
+    when(donanteMapper.donanteToDonanteDto(any())).thenReturn(donanteDto);
+    DonacionEntrante entranteMock = mock(DonacionEntrante.class);
+    when(donacionRepository.getDonaciones()).thenReturn(List.of(entranteMock));
+    when(entranteMock.getDonacionesSegmentadas()).thenReturn(List.of(donacionMock));
+    when(entranteMock.getDonante()).thenReturn(mock(Donante.class));
+    when(entranteMock.getDescripcion()).thenReturn("desc");
+
+    when(donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(eq(donacionMock), any(), any())).thenReturn(dtoMock);
 
     // Act
     List<DonacionSegmentadaDto> result = donacionService.getDonacionesSegmentadas();
@@ -316,6 +323,6 @@ class DonacionServiceTest
     // Assert
     assertThat(result).hasSize(1);
     assertThat(result.getFirst()).isEqualTo(dtoMock);
-    verify(donacionRepository, times(1)).getDonacionesSegmentadas();
+    verify(donacionRepository, times(1)).getDonaciones();
   }
 }

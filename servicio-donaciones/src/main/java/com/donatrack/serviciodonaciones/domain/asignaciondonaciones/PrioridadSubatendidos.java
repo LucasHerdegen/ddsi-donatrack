@@ -10,17 +10,19 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Component
-public class PrioridadSubatendidos implements AlgoritmoAsignacion{
+public class PrioridadSubatendidos implements AlgoritmoAsignacion
+{
 
   @Override
   public List<EntidadBeneficiaria> asignar(
       DonacionSegmentada donacion,
       List<EntidadBeneficiaria> entidadesBeneficiarias
-  ) {
+  )
+  {
     return entidadesBeneficiarias.stream()
         .sorted(Comparator.comparingInt(entidad -> entidad.getNecesidades().stream()
-            .mapToInt(NecesidadMaterial::getCantidadRecibida)
-            .sum()
+                .mapToInt(NecesidadMaterial::getCantidadRecibida)
+                .sum()
             )
         ).collect(Collectors.toList()).subList(0, 10);
   }

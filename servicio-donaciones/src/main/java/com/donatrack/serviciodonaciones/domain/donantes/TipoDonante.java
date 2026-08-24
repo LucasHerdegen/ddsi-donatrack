@@ -1,6 +1,8 @@
 package com.donatrack.serviciodonaciones.domain.donantes;
 
-public enum TipoOrganizacion {
+public enum TipoDonante
+{
+  PERSONA,
   GUBERNAMENTAL,
   ONG,
   EMPRESA,

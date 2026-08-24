@@ -11,21 +11,25 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Component
-public class AsignadorDonaciones {
+public class AsignadorDonaciones
+{
   private final List<AlgoritmoAsignacion> algoritmos;
 
-  public AsignadorDonaciones(List<AlgoritmoAsignacion> algoritmos) {
+  public AsignadorDonaciones(List<AlgoritmoAsignacion> algoritmos)
+  {
     this.algoritmos = new ArrayList<>(algoritmos);
   }
 
   public List<EntidadBeneficiaria> asignar(
       DonacionSegmentada donacion,
       List<EntidadBeneficiaria> entidadesBeneficiarias
-  ) {
+  )
+  {
     List<EntidadBeneficiaria> entidades = new ArrayList<>(entidadesBeneficiarias);
     List<EntidadBeneficiaria> resultado = new ArrayList<>();
 
-    for (AlgoritmoAsignacion algoritmo : algoritmos) {
+    for (AlgoritmoAsignacion algoritmo : algoritmos)
+    {
       resultado.addAll(algoritmo.asignar(donacion, entidades));
     }
 
@@ -41,7 +45,8 @@ public class AsignadorDonaciones {
       una lista enorme de resultados en la DB
     */
 
-    if (!coincidencias.isEmpty()) {
+    if (!coincidencias.isEmpty())
+    {
       return coincidencias;
     }
 
