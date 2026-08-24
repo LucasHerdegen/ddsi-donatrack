@@ -1,0 +1,126 @@
+@startuml
+left to right direction
+
+entity donacion_segmentada
+{
+    * id : BIGINT <<PK>>
+    * id_donacion_entrante : BIGINT <<FK>>
+    * id_subcategoria : BIGINT <<FK>>
+    id_entidad_beneficiaria : BIGINT <<FK>>
+    * fecha_ingreso : DATE
+    descripcion : TEXT
+    * estado : CHECK
+    justificacion : TEXT
+
+}
+
+note top of donacion_segmentada {
+    - estado =
+        EN_DEPOSITO
+        ASIGNACION_REALIZADA
+        LISTA_PARA_ENTREGAR
+        EN_TRASLADO
+        ENTREGADA
+        VENCIDA
+        ENTREGA_FALLIDA
+}
+
+entity registro_estado
+{
+    * id : BIGINT <<PK>>
+    * id_donacion_segmentada : BIGINT <<FK>>
+    * fecha : DATE
+    * estado : CHECK
+}
+
+registro_estado }|--|| donacion_segmentada
+
+entity donante
+{
+    * id : BIGINT <<PK>>
+    nombre : VARCHAR(50)
+    apellido : VARCHAR(50)
+    fecha_nacimiento : DATE
+    documento : VARCHAR(50)
+    genero : VARCHAR(50)
+    direccion : VARCHAR(50)
+    razon_social : VARCHAR(50)
+    tipo : CHECK
+}
+
+note RIGHT of donante {
+    - TIPO =
+        PERSONA
+        GUBERNAMENTAL
+        ONG
+        EMPRESA
+        INSTITUCION
+}
+
+entity donacion_entrante
+{
+    * id : BIGINT <<PK>>
+    * id_donante : BIGINT <<FK>>
+}
+
+donacion_entrante ||--|{ donacion_segmentada
+donacion_entrante }o--|| donante
+
+entity bien
+{
+    * id : BIGINT <<PK>>
+    * id_donacion_segmentada : BIGINT <<FK>>
+    * id_subcategoria : BIGINT <<FK>>
+    descripcion : TEXT
+    foto : VARCHAR(50)
+    magnitud : VARCHAR(50)
+    cantidad : INTEGER
+    perecedero : BIT
+    es_nuevo : BIT
+    fecha_vencimiento : DATE
+}
+
+entity subcategoria
+{
+    * id : BIGINT <<PK>>
+    * id_categoria : BIGINT <<FK>>
+    * nombre : VARCHAR(50)
+}
+
+subcategoria ||--o{ bien
+
+entity categoria
+{
+    * id : BIGINT <<PK>>
+    * nombre : VARCHAR(50)
+}
+
+categoria ||--o{ subcategoria
+
+bien }|--|| donacion_segmentada
+
+entity entidad_beneficiaria
+{
+    * id : BIGINT <<PK>>
+    * razon_social : VARCHAR(50)
+    * direccion : VARCHAR(50)
+}
+
+entity necesidad_material
+{
+    * id : BIGINT <<PK>>
+    * id_entidad_beneficiaria : BIGINT <<FK>>
+    * id_subcategoria : BIGINT <<FK>>
+    descripcion : TEXT
+    cantidad_recibida : INTEGER
+    es_recurrente : BIT
+    fecha : DATE
+    es_urgente : BIT
+}
+
+necesidad_material }o--|| entidad_beneficiaria
+necesidad_material }o--|| subcategoria
+
+donacion_segmentada }o--o| entidad_beneficiaria
+
+@enduml
