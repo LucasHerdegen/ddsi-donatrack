@@ -1,0 +1,206 @@
+@startuml
+left to right direction
+
+' 1. Se factorizo todo a clase concreta 'Donante'
+' 2. Se elimino todo lo que tenga que ver por contacto
+' 3. Para la propiedad 'direccion' de 'Donante' se creo clase 'Ubicacion'
+' 4. Se actualizo el 'FactoryDonacion' para que se llame 'SegmentadorDonaciones' junto con su metodo
+' 5. Se elimino la aplicacion del patron State por una maquina de estados
+' 6. Se agrego IDs
+
+' donantes
+
+class Donante
+{
+    - id: Long
+    - nombre: string
+    - apellido: string
+    - edad: int
+    - documento: int
+    - genero: String
+    - ubicacion: Ubicacion
+    - razonSocial: string
+    - rubro: string
+    - tipo: TipoDonante
+}
+
+enum TipoDonante
+{
+    PERSONA
+    GUBERNAMENTAL
+    ONG
+    EMPRESA
+    INSTITUCION
+}
+
+' donaciones
+
+class SegmentadorDonaciones
+{
+    + crearDonacionesSegmentadas(bienes: List<Bien>, donante: Donante, descripcion: Descripcion): List<DonacionSegmentada>
+}
+
+class DonacionEntrante
+{
+    - id: Long
+    - fechaIngreso: Date
+    - donante: Donante
+    - descripcion: string
+    - bienes: List<DonacionSegmentada>
+}
+
+class DonacionSegmentada
+{
+    - id: Long
+    - fechaIngreso: Date
+    - estado : EstadoDonacion
+    - bienes: List<Bien>
+    - subCategoria: SubCategoria
+    - entidadBeneficiaria : EntidadBeneficiaria
+    - justificacion : String
+    - historialEstados: List<RegistroEstado>
+    + pasarEstado(tipoEstado: TipoEstadoDonacion) : void
+}
+
+class EstadoDonacion
+{
+    - tipo: TipoEstadoDonacion
+    - posiblesEstados: List<EstadoDonacion>
+    + pasarEstado(donacionSegmentada: DonacionSegmentada, tipoEstado: TipoEstadoDonacion) : void
+}
+
+enum TipoEstadoDonacion
+{
+    EN_DEPOSITO
+    ASIGNACION_REALIZADA
+    LISTA_PARA_ENTREGAR
+    EN_TRASLADO
+    ENTREGADA
+    VENCIDA
+    ENTREGA_FALLIDA
+}
+
+class Bien
+{
+    - descripcion: string
+    - foto: string
+    - magnitud: string
+    - cantidad: int
+    - subCategoria: SubCategoria
+    - perecedero: bool
+    - esNuevo: bool
+    - fechaVencimiento: Date
+    + esNuevo(): bool
+    + esVigente(): bool
+}
+
+class Categoria
+{
+    - id: Long
+    - nombre: String
+}
+
+class SubCategoria
+{
+    - id: Long
+    - nombre : String
+    - categoria: Categoria
+}
+
+class RegistroEstado
+{
+    - estado: TipoEstadoDonacion
+    - fecha: Date
+}
+
+' asignador donaciones
+
+interface AlgoritmoAsignacion
+{
+    + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+}
+
+class AsignadorDonaciones
+{
+    - algoritmos: List<AlgoritmoAsignacion>
+    + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+}
+
+class CompatibilidadSemantica implements AlgoritmoAsignacion
+{
+    + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+}
+
+class PrioridadSubatendidos implements AlgoritmoAsignacion
+{
+    + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+}
+
+' entidades beneficiarias y necesidades
+
+class EntidadBeneficiaria
+{
+    - id: Long
+    - razonSocial: string
+    - ubicacion: Ubicacion
+    - necesidades : List<NecesidadMaterial>
+}
+
+class NecesidadMaterial
+{
+    - descripcion : String
+    - subCategoria : SubCategoria
+    - cantidadRecibida : int
+    - cantidadRecibida: int
+    - esRecurrente: bool
+    - fecha: Date
+    - esUrgente: bool
+    + asignarDonacion(DonacionSegmentada donacion) : void
+    + esSatisfecha(donacion: DonacionSegmentada) : bool
+}
+
+class Ubicacion
+{
+    - latitud: double
+    - longitud: double
+    - barrio: string
+}
+
+' donantes
+
+Donante --> TipoDonante
+Donante --> Ubicacion
+
+' donaciones
+
+SegmentadorDonaciones ..> DonacionSegmentada : "<<crea>>"
+
+DonacionEntrante -->"*" DonacionSegmentada
+DonacionEntrante --> Donante
+
+DonacionSegmentada -->"*" Bien
+DonacionSegmentada --> EstadoDonacion
+DonacionSegmentada --> SubCategoria
+DonacionSegmentada --> EntidadBeneficiaria : "puede tener"
+DonacionSegmentada -->"*" RegistroEstado
+
+EstadoDonacion --> TipoEstadoDonacion
+EstadoDonacion -->"*" EstadoDonacion
+
+Bien --> SubCategoria
+
+SubCategoria --> Categoria
+
+' entidades beneficiarias y necesidades
+
+EntidadBeneficiaria -->"0..n" NecesidadMaterial
+EntidadBeneficiaria --> Ubicacion
+
+NecesidadMaterial --> SubCategoria
+
+' asignacion de donaciones
+
+AsignadorDonaciones -->"*" AlgoritmoAsignacion
+AsignadorDonaciones ..> EntidadBeneficiaria : "<<usa>>"
+
+@enduml
