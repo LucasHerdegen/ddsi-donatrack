@@ -6,8 +6,8 @@ entity donacion_segmentada
     * id : BIGINT <<PK>>
     * id_donacion_entrante : BIGINT <<FK>>
     * id_subcategoria : BIGINT <<FK>>
-    id_entidad_beneficiaria : BIGINT <<FK>>
-    * fecha_ingreso : DATE
+    id_necesidad_material : BIGINT <<FK>>
+    * fecha_ingreso : DATETIME
     descripcion : TEXT
     * estado : CHECK
     justificacion : TEXT
@@ -29,7 +29,7 @@ entity registro_estado
 {
     * id : BIGINT <<PK>>
     * id_donacion_segmentada : BIGINT <<FK>>
-    * fecha : DATE
+    * fecha : DATETIME
     * estado : CHECK
 }
 
@@ -38,15 +38,27 @@ registro_estado }|--|| donacion_segmentada
 entity donante
 {
     * id : BIGINT <<PK>>
+    * id_ubicacion : BIGINT <<FK>>
     nombre : VARCHAR(50)
     apellido : VARCHAR(50)
     fecha_nacimiento : DATE
-    documento : VARCHAR(50)
+    documento : BIGINT
     genero : VARCHAR(50)
-    direccion : VARCHAR(50)
     razon_social : VARCHAR(50)
     tipo : CHECK
+    rubro : VARCHAR(50)
 }
+
+entity ubicacion
+{
+    * id : BIGINT <<PK>>
+    * latitud : DOUBLE
+    * longitud : DOUBLE
+    * barrio : VARCHAR(50)
+    direccion : TEXT
+}
+
+donante ||--|| ubicacion
 
 note RIGHT of donante {
     - TIPO =
@@ -61,6 +73,8 @@ entity donacion_entrante
 {
     * id : BIGINT <<PK>>
     * id_donante : BIGINT <<FK>>
+    * fecha_ingreso : DATETIME
+    descripcion : TEXT
 }
 
 donacion_entrante ||--|{ donacion_segmentada
@@ -72,7 +86,7 @@ entity bien
     * id_donacion_segmentada : BIGINT <<FK>>
     * id_subcategoria : BIGINT <<FK>>
     descripcion : TEXT
-    foto : VARCHAR(50)
+    foto : TEXT
     magnitud : VARCHAR(50)
     cantidad : INTEGER
     perecedero : BIT
@@ -102,9 +116,11 @@ bien }|--|| donacion_segmentada
 entity entidad_beneficiaria
 {
     * id : BIGINT <<PK>>
+    * id_ubicacion : BIGINT <<FK>>
     * razon_social : VARCHAR(50)
-    * direccion : VARCHAR(50)
 }
+
+entidad_beneficiaria ||--|| ubicacion
 
 entity necesidad_material
 {
@@ -113,6 +129,7 @@ entity necesidad_material
     * id_subcategoria : BIGINT <<FK>>
     descripcion : TEXT
     cantidad_recibida : INTEGER
+    cantidad_requerida : INTEGER
     es_recurrente : BIT
     fecha : DATE
     es_urgente : BIT
@@ -121,6 +138,6 @@ entity necesidad_material
 necesidad_material }o--|| entidad_beneficiaria
 necesidad_material }o--|| subcategoria
 
-donacion_segmentada }o--o| entidad_beneficiaria
+donacion_segmentada }o--o| necesidad_material
 
 @enduml
