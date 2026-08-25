@@ -37,7 +37,7 @@ public class DonanteMapper
         .nombre(dto.getNombre())
         .apellido(dto.getApellido())
         .fechaNacimiento(dto.getFechaNacimiento())
-        .documento(dto.getDocumento() != null ? dto.getDocumento() : 0)
+        .documento(dto.getDocumento() != null ? dto.getDocumento() : 0L)
         .genero(dto.getGenero())
         .ubicacion(ubicacionMapper.ubicacionDtoToUbicacion(dto.getUbicacion()))
         .razonSocial(dto.getRazonSocial())

@@ -116,7 +116,7 @@ class DonacionServiceTest
     );
     var dto = new DonacionEntrantePostDto(donanteId, "Descripcion donacion", bienes);
 
-    Donante persona = Donante.builder().nombre("Juan").documento(12345678).id(donanteId).tipoDonante(TipoDonante.PERSONA).build();
+    Donante persona = Donante.builder().nombre("Juan").documento(12345678L).id(donanteId).tipoDonante(TipoDonante.PERSONA).build();
 
     when(donanteRepository.getDonante(donanteId)).thenReturn(persona);
     when(subcategoriaRepository.getSubcategoria(subcategoriaId)).thenReturn(null);
@@ -139,7 +139,7 @@ class DonacionServiceTest
     BienPostDto bienPostDto = new BienPostDto("a", "a", "a", 12, subcategoriaId, true, true, LocalDate.now());
     var dto = new DonacionEntrantePostDto(donanteId, "Test Donacion Persona", List.of(bienPostDto));
 
-    Donante persona = Donante.builder().nombre("Ana").documento(87654321).id(donanteId).tipoDonante(TipoDonante.PERSONA).build();
+    Donante persona = Donante.builder().nombre("Ana").documento(87654321L).id(donanteId).tipoDonante(TipoDonante.PERSONA).build();
 
     com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria subcategoriaMock = mock(com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria.class);
     Bien bienMock = mock(Bien.class);

@@ -16,8 +16,8 @@ class Donante
     - id: Long
     - nombre: string
     - apellido: string
-    - edad: int
-    - documento: int
+    - fechaNacimiento: Date
+    - documento: Long
     - genero: String
     - ubicacion: Ubicacion
     - razonSocial: string
@@ -158,8 +158,8 @@ class NecesidadMaterial
 {
     - descripcion : String
     - subCategoria : SubCategoria
+    - cantidadRequerida : int
     - cantidadRecibida : int
-    - cantidadRecibida: int
     - esRecurrente: bool
     - fecha: Date
     - esUrgente: bool
@@ -172,6 +172,7 @@ class Ubicacion
     - latitud: double
     - longitud: double
     - barrio: string
+    - direccion: string
 }
 
 ' donantes

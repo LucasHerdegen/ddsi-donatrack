@@ -17,7 +17,7 @@ public class Donante
   private String nombre;
   private String apellido;
   private LocalDateTime fechaNacimiento;
-  private int documento;
+  private Long documento;
   private String genero;
   private Ubicacion ubicacion;
   private String razonSocial;

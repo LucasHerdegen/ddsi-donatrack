@@ -7,15 +7,26 @@ public class FactoryDonante {
   public static Donante crearDonante(DonanteInput inputDonante) {
     switch (inputDonante.getTipoPersona()) {
       case "HUMANA":
+        String[] partesNombre = inputDonante.getNombre().split(" ", 2);
+        String nombre = partesNombre[0];
+        String apellido = partesNombre.length > 1 ? partesNombre[1] : "";
         return Donante.builder()
-            .nombre(inputDonante.getNombre())
-            .documento(Integer.parseInt(inputDonante.getDocumento()))
+            .nombre(nombre)
+            .apellido(apellido)
+            .documento(Long.parseLong(inputDonante.getDocumento().replace("-", "")))
             .tipoDonante(TipoDonante.PERSONA)
             .build();
 
       case "JURIDICA":
+        Long documentoJuridico;
+        try {
+            documentoJuridico = Long.parseLong(inputDonante.getDocumento().replace("-", ""));
+        } catch (NumberFormatException e) {
+            documentoJuridico = null;
+        }
         return Donante.builder()
             .razonSocial(inputDonante.getNombre())
+            .documento(documentoJuridico)
             .tipoDonante(TipoDonante.EMPRESA)
             .build();
 

@@ -19,9 +19,9 @@ public class DonacionRepositoryImplem implements DonacionRepository
 {
   private static final List<DonacionEntrante> donaciones = new ArrayList<>(
       Arrays.asList(
-          new DonacionEntrante(Donante.builder().id(51423L).nombre("Lucas").documento(1212).tipoDonante(TipoDonante.PERSONA).build(), "Borren a Cristina", new ArrayList<>(), 1L),
-          new DonacionEntrante(Donante.builder().id(51424L).nombre("Tu vieja").documento(6767).tipoDonante(TipoDonante.PERSONA).build(), "Borren a Cristina x2", new ArrayList<>(), 2L),
-          new DonacionEntrante(Donante.builder().id(51425L).nombre("B Nacional").documento(2011).tipoDonante(TipoDonante.PERSONA).build(), "Borren a Cristina x3", new ArrayList<>(), 3L)
+          new DonacionEntrante(Donante.builder().id(51423L).nombre("Lucas").documento(1212L).tipoDonante(TipoDonante.PERSONA).build(), "Borren a Cristina", new ArrayList<>(), 1L),
+          new DonacionEntrante(Donante.builder().id(51424L).nombre("Tu vieja").documento(6767L).tipoDonante(TipoDonante.PERSONA).build(), "Borren a Cristina x2", new ArrayList<>(), 2L),
+          new DonacionEntrante(Donante.builder().id(51425L).nombre("B Nacional").documento(2011L).tipoDonante(TipoDonante.PERSONA).build(), "Borren a Cristina x3", new ArrayList<>(), 3L)
       )
   );
 

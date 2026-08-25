@@ -17,9 +17,9 @@ public class DonanteRepositoryImplem implements DonanteRepository
 
   private static final List<Donante> donantes = new ArrayList<>(
       Arrays.asList(
-          Donante.builder().id(idGlobal++).nombre("Lucas").documento(1212).tipoDonante(TipoDonante.PERSONA).build(),
+          Donante.builder().id(idGlobal++).nombre("Lucas").documento(1212L).tipoDonante(TipoDonante.PERSONA).build(),
           Donante.builder().id(idGlobal++).razonSocial("Galeno").tipoDonante(TipoDonante.EMPRESA).build(),
-          Donante.builder().id(idGlobal++).nombre("Juan Domingo Peron").documento(12).tipoDonante(TipoDonante.PERSONA).build()
+          Donante.builder().id(idGlobal++).nombre("Juan Domingo Peron").documento(12L).tipoDonante(TipoDonante.PERSONA).build()
       )
   );
 

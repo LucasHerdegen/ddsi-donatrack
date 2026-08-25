@@ -76,13 +76,13 @@ class DonanteControllerTest
     DonantePostDto postDto = new DonantePostDto();
     postDto.setTipoDonante(TipoDonante.PERSONA);
     postDto.setNombre("Lucas");
-    postDto.setDocumento(1212);
+    postDto.setDocumento(1212L);
 
     DonanteDto responseDto = DonanteDto.builder()
         .id(1L)
         .tipoDonante(TipoDonante.PERSONA)
         .nombre("Lucas")
-        .documento(1212)
+        .documento(1212L)
         .build();
 
     when(donanteService.createDonante(any(DonantePostDto.class))).thenReturn(responseDto);

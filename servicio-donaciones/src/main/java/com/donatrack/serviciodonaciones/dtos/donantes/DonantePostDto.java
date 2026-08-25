@@ -25,7 +25,7 @@ public class DonantePostDto
   @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
   private LocalDateTime fechaNacimiento;
 
-  private Integer documento;
+  private Long documento;
   private String genero;
   private UbicacionDto ubicacion;
 }
