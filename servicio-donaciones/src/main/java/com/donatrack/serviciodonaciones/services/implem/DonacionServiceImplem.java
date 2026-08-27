@@ -1,9 +1,12 @@
 package com.donatrack.serviciodonaciones.services.implem;
 
-import com.donatrack.serviciodonaciones.domain.donaciones.FactoryDonacion;
+import com.donatrack.serviciodonaciones.domain.donaciones.Bien;
+import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
+import com.donatrack.serviciodonaciones.domain.donaciones.SegmentadorDonaciones;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
+import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
 import com.donatrack.serviciodonaciones.events.DonacionCreadaEvent;
@@ -25,9 +28,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -36,7 +39,7 @@ public class DonacionServiceImplem implements DonacionService
 {
   private final DonacionRepository donacionRepository;
   private final DonanteRepository donanteRepository;
-  private final FactoryDonacion factoryDonacion;
+  private final SegmentadorDonaciones factoryDonacion;
   private final SubcategoriaRepository subcategoriaRepository;
   private final BienMapper bienMapper;
   private final DonacionEntranteMapper donacionEntranteMapper;
@@ -47,7 +50,7 @@ public class DonacionServiceImplem implements DonacionService
 
   @SuppressFBWarnings("EI_EXPOSE_REP2")
   public DonacionServiceImplem(DonacionRepository donacionRepository, DonanteRepository donanteRepository,
-                               SubcategoriaRepository subcategoriaRepository, FactoryDonacion factoryDonacion,
+                               SubcategoriaRepository subcategoriaRepository, SegmentadorDonaciones factoryDonacion,
                                BienMapper bienMapper, DonacionEntranteMapper donacionEntranteMapper,
                                List<TransicionStrategy> strategies, DonacionSegmentadaMapper donacionSegmentadaMapper,
                                DonanteMapper donanteMapper, ApplicationEventPublisher eventPublisher)
@@ -75,23 +78,22 @@ public class DonacionServiceImplem implements DonacionService
     if (donante == null)
       throw new DonanteNullException("The Donante was not found");
 
-    var donacionEntrante = this.donacionEntranteMapper.donacionEntrantePostDtoToDonacionEntrante(dto, donante,
-        dto.getBienes().stream().map(
-                b -> {
-                  var subcategoria = this.subcategoriaRepository.getSubcategoria(b.getSubcategoria());
-                  if (subcategoria == null)
-                    throw new SubcategoriaNullException("The subcategory cannot be null");
+    List<Bien> bienes = dto.getBienes().stream().map(
+            b -> {
+              var subcategoria = this.subcategoriaRepository.getSubcategoria(b.getSubcategoria());
+              if (subcategoria == null)
+                throw new SubcategoriaNullException("The subcategory cannot be null");
 
-                  return this.bienMapper.bienPostDtoToBien(b, subcategoria);
-                })
-            .toList()
-    );
-
-    var nuevaDonacion = donacionRepository.createDonacion(donacionEntrante);
+              return this.bienMapper.bienPostDtoToBien(b, subcategoria);
+            })
+        .toList();
 
     var donacionesSegmentadas = this.factoryDonacion.crearDonacionesSegmentadas(
-        nuevaDonacion.getBienes(), nuevaDonacion.getDonante(), nuevaDonacion.getDescripcion()
+        bienes, donante, dto.getDescripcion()
     );
+
+    var donacionEntrante = new DonacionEntrante(donante, dto.getDescripcion(), donacionesSegmentadas);
+    var nuevaDonacion = donacionRepository.createDonacion(donacionEntrante);
 
     donacionRepository.createDonacionSegmentada(donacionesSegmentadas);
 
@@ -101,12 +103,7 @@ public class DonacionServiceImplem implements DonacionService
       this.eventPublisher.publishEvent(evento);
     });
 
-    var donanteDto = donanteMapper.donanteToDonanteDto(donante);
-
-    return this.donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(nuevaDonacion, donanteDto,
-        nuevaDonacion.getBienes().stream().map(
-            this.bienMapper::bienToBienDto).toList()
-    );
+    return this.donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(nuevaDonacion);
   }
 
   @Override
@@ -117,20 +114,15 @@ public class DonacionServiceImplem implements DonacionService
     if (donacion == null)
       throw new DonacionNullException("The Donacion was not found");
 
-    var donanteDto = donanteMapper.donanteToDonanteDto(donacion.getDonante());
-
-    return this.donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(donacion, donanteDto,
-        donacion.getBienes().stream().map(
-            this.bienMapper::bienToBienDto).toList()
-    );
+    return this.donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(donacion);
   }
 
   @Override
   public DonacionSegmentadaDto changeDonacionState(Long id, ComandoTransicionDto comandoTransicion)
   {
-    var donacion = this.donacionRepository.getDonacionSegmentada(id);
+    var donacionSegmentada = this.donacionRepository.getDonacionSegmentada(id);
 
-    if (donacion == null)
+    if (donacionSegmentada == null)
       throw new DonacionNullException("The Donacion was not found");
 
     var strategy = this.transicionStrategyMap.get(comandoTransicion.getAccion());
@@ -138,41 +130,52 @@ public class DonacionServiceImplem implements DonacionService
     if (strategy == null)
       throw new InvalidTransitionException("The transition does not exist");
 
-    strategy.ejecutar(donacion, comandoTransicion);
+    strategy.ejecutar(donacionSegmentada, comandoTransicion);
 
-    return this.donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(donacion);
+    DonacionEntrante entrante = donacionRepository.getDonaciones().stream()
+        .filter(de -> de.getDonacionesSegmentadas().contains(donacionSegmentada))
+        .findFirst().orElse(null);
+
+    DonanteDto donanteDto = entrante != null ? donanteMapper.donanteToDonanteDto(entrante.getDonante()) : null;
+    String descripcion = entrante != null ? entrante.getDescripcion() : null;
+
+    return this.donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(donacionSegmentada, donanteDto, descripcion);
   }
 
   @Override
   public List<DonacionSegmentadaDto> getDonacionesSegmentadas()
   {
-    var donacionesSegmentadas = this.donacionRepository.getDonacionesSegmentadas();
-
-    return donacionesSegmentadas.stream()
-        .map(this.donacionSegmentadaMapper::donacionSegmentadaToDonacionSegmentadaDto).toList();
+    return this.donacionRepository.getDonaciones().stream()
+        .flatMap(de -> {
+          DonanteDto donanteDto = donanteMapper.donanteToDonanteDto(de.getDonante());
+          return de.getDonacionesSegmentadas().stream()
+              .map(ds -> donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(ds, donanteDto, de.getDescripcion()));
+        }).toList();
   }
 
   @Override
   public List<DonacionSegmentadaDto> getDonacionesByDonanteId(Long donanteId)
   {
-    return this.donacionRepository.getDonacionesByDonanteId(donanteId).stream()
-        .map(this.donacionSegmentadaMapper::donacionSegmentadaToDonacionSegmentadaDto)
-        .toList();
+    return this.donacionRepository.getDonaciones().stream()
+        .filter(de -> de.getDonante() != null && Objects.equals(de.getDonante().getId(), donanteId))
+        .flatMap(de -> {
+          DonanteDto donanteDto = donanteMapper.donanteToDonanteDto(de.getDonante());
+          return de.getDonacionesSegmentadas().stream()
+              .map(ds -> donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(ds, donanteDto, de.getDescripcion()));
+        }).toList();
   }
 
   @Override
   public DonacionEntranteDto deleteDonacionEntrante(Long id)
   {
-    var donacion = this.donacionRepository.deleteDonacionEntrante(id);
+    var donacion = this.donacionRepository.getDonacion(id);
 
     if (donacion == null)
       throw new DonacionNullException("The Donacion cannot be eliminated if it does not exist");
 
-    donacion.getSegmentadasIds().forEach(this.donacionRepository::deleteDonacionSegmentada);
+    donacion.getDonacionesSegmentadas().forEach(ds -> this.donacionRepository.deleteDonacionSegmentada(ds.getId()));
+    this.donacionRepository.deleteDonacionEntrante(id);
 
-    var donanteDto = this.donanteMapper.donanteToDonanteDto(donacion.getDonante());
-    var bienesDto = donacion.getBienes().stream().map(this.bienMapper::bienToBienDto).toList();
-
-    return this.donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(donacion, donanteDto, bienesDto);
+    return this.donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(donacion);
   }
 }

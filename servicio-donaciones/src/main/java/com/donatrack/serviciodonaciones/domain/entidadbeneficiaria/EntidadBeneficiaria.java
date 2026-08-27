@@ -1,24 +1,29 @@
 package com.donatrack.serviciodonaciones.domain.entidadbeneficiaria;
 
-import com.donatrack.serviciodonaciones.domain.contacto.GestorContactos;
+import com.donatrack.serviciodonaciones.domain.donantes.Ubicacion;
 import com.donatrack.serviciodonaciones.domain.necesidadmaterial.NecesidadMaterial;
 import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
 @Getter
 @Setter
+@AllArgsConstructor
+@NoArgsConstructor
 public class EntidadBeneficiaria
 {
   private Long id;
+
   private String razonSocial;
-  private String direccion;
-  private GestorContactos contacto;
+
+  private Ubicacion ubicacion;
+
   @Setter(AccessLevel.NONE)
   @Getter(AccessLevel.NONE)
   private List<NecesidadMaterial> necesidades;
@@ -33,10 +38,9 @@ public class EntidadBeneficiaria
     this.necesidades = necesidades != null ? new ArrayList<>(necesidades) : null;
   }
 
-  public EntidadBeneficiaria(String razonSocial, String direccion, GestorContactos contacto)
+  public EntidadBeneficiaria(String razonSocial, Ubicacion ubicacion)
   {
     this.razonSocial = razonSocial;
-    this.direccion = direccion;
-    this.contacto = contacto;
+    this.ubicacion = ubicacion;
   }
 }

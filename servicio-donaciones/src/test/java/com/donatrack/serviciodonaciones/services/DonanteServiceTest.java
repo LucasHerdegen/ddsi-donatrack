@@ -25,11 +25,11 @@ class DonanteServiceTest
     postDto.setTipoDonante(TipoDonante.PERSONA);
     postDto.setNombre("Messi");
     postDto.setApellido("Lionel");
-    postDto.setDocumento(1010);
+    postDto.setDocumento(1010L);
 
     DonanteDto created = donanteService.createDonante(postDto);
     assertNotNull(created.getId());
-    assertEquals("PERSONA", created.getTipo());
+    assertEquals(TipoDonante.PERSONA, created.getTipoDonante());
     assertEquals("Messi", created.getNombre());
 
     DonanteDto found = donanteService.getDonante(created.getId());
@@ -41,13 +41,13 @@ class DonanteServiceTest
   void createAndGetJuridicoDonante()
   {
     DonantePostDto postDto = new DonantePostDto();
-    postDto.setTipoDonante(TipoDonante.JURIDICO);
+    postDto.setTipoDonante(TipoDonante.EMPRESA);
     postDto.setRazonSocial("AFA");
     postDto.setRubro("Futbol");
 
     DonanteDto created = donanteService.createDonante(postDto);
     assertNotNull(created.getId());
-    assertEquals("JURIDICO", created.getTipo());
+    assertEquals(TipoDonante.EMPRESA, created.getTipoDonante());
     assertEquals("AFA", created.getRazonSocial());
 
     DonanteDto found = donanteService.getDonante(created.getId());
@@ -67,14 +67,14 @@ class DonanteServiceTest
     DonantePostDto postDto = new DonantePostDto();
     postDto.setTipoDonante(TipoDonante.PERSONA);
     postDto.setNombre("Original");
-    postDto.setDocumento(1);
+    postDto.setDocumento(1L);
     
     DonanteDto created = donanteService.createDonante(postDto);
 
     DonantePostDto updateDto = new DonantePostDto();
     updateDto.setTipoDonante(TipoDonante.PERSONA);
     updateDto.setNombre("Updated");
-    updateDto.setDocumento(1);
+    updateDto.setDocumento(1L);
 
     DonanteDto updated = donanteService.updateDonante(created.getId(), updateDto);
     assertEquals("Updated", updated.getNombre());
@@ -89,7 +89,7 @@ class DonanteServiceTest
     DonantePostDto postDto = new DonantePostDto();
     postDto.setTipoDonante(TipoDonante.PERSONA);
     postDto.setNombre("To be deleted");
-    postDto.setDocumento(2);
+    postDto.setDocumento(2L);
     
     DonanteDto created = donanteService.createDonante(postDto);
     

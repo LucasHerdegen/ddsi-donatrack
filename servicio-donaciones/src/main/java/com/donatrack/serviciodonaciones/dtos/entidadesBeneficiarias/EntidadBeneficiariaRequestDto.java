@@ -1,12 +1,14 @@
 package com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias;
 
+import com.donatrack.serviciodonaciones.dtos.donantes.UbicacionDto;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 public record EntidadBeneficiariaRequestDto (
         @NotBlank(message = "La razón social es obligatoria")
         String razonSocial,
 
-        @NotBlank(message = "La dirección es obligatoria")
-        String direccion
+        @NotNull(message = "La ubicación es obligatoria")
+        UbicacionDto ubicacion
 ){
 }

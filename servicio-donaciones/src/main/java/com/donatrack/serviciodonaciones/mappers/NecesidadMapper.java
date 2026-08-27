@@ -32,6 +32,6 @@ public class NecesidadMapper {
   public CategoriaDto mapCategoria(Categoria categoria)
   {
     if (categoria == null) return null;
-    return new CategoriaDto(categoria.getNombre());
+    return new CategoriaDto(categoria.getId(), categoria.getNombre());
   }
 }

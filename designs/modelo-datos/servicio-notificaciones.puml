@@ -1,0 +1,48 @@
+@startuml
+left to right direction
+
+entity notificacion
+{
+    * id : BIGINT <<PK>>
+    * id_usuario : BIGINT <<FK>>
+    * id_medio_contacto : BIGINT <<FK>>
+    * titulo_mensaje : VARCHAR(50)
+    * contenido_mensaje : TEXT
+    * fecha_creacion : DATETIME
+    * completada : BIT
+}
+
+note left of notificacion {
+    Mensaje embebido
+    en notificacion
+    (titulo + contenido)
+}
+
+entity usuario
+{
+    * id : BIGINT <<PK>>
+    fecha_ultima_donacion : DATE
+}
+
+entity medio_contacto
+{
+    * id : BIGINT <<PK>>
+    * id_usuario : BIGINT <<FK>>
+    * medio : VARCHAR(255)
+    * tipo : CHECK
+    * predeterminado : BIT
+}
+
+note right of medio_contacto {
+    - tipo =
+        TELEFONO
+        WHATSAPP
+        EMAIL
+}
+
+notificacion }o--|| usuario
+notificacion }o--|| medio_contacto
+
+medio_contacto }o--|| usuario
+
+@enduml

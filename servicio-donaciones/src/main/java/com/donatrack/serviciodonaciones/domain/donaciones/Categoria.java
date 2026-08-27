@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 @Getter
-public class Categoria {
+public class Categoria
+{
+  private Long id;
   private final String nombre;
 }

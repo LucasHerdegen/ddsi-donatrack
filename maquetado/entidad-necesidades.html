@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DonaTrack - Necesidades Materiales</title>
+    
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Tailwind Config for branding -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4f46e5', // Indigo 600
+                        'primary-hover': '#4338ca', // Indigo 700
+                        accent: '#f43f5e', // Rose 500
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo / Branding -->
+                <div class="flex-shrink-0 flex items-center">
+                    <a href="landing-user.html" class="text-2xl font-bold text-primary flex items-center gap-2 hover:opacity-80 transition-opacity">
+                        <!-- Icon Placeholder -->
+                        <svg class="w-8 h-8 text-accent" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                        DonaTrack
+                    </a>
+                </div>
+                <!-- User Actions -->
+                <div class="flex items-center space-x-6">
+                    <!-- Notifications Bell -->
+                    <button class="text-slate-400 hover:text-slate-600 focus:outline-none relative">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                        <!-- Badge indicator -->
+                        <span class="absolute top-0 right-0 block h-2 w-2 rounded-full bg-accent ring-2 ring-white"></span>
+                    </button>
+                    <!-- User Dropdown -->
+                    <div class="relative">
+                        <button class="flex items-center space-x-2 border border-slate-300 rounded-lg px-3 py-1.5 text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none">
+                            <span class="font-medium text-sm">ENTIDAD</span>
+                            <svg class="h-5 w-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Navigation Bar (Rol: Entidad Beneficiaria) -->
+        <nav class="bg-slate-50 border-t border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex space-x-8 h-12 overflow-x-auto whitespace-nowrap">
+                    <a href="landing-user.html" class="inline-flex items-center px-1 border-b-2 border-transparent text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
+                        INICIO
+                    </a>
+                    <a href="entidad-necesidades.html" class="inline-flex items-center px-1 border-b-2 border-primary text-sm font-medium text-slate-900">
+                        Mis necesidades
+                    </a>
+                    <a href="entidad-entregas.html" class="inline-flex items-center px-1 border-b-2 border-transparent text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
+                        Mapa entregas activas
+                    </a>
+                    <a href="#" class="inline-flex items-center px-1 border-b-2 border-transparent text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
+                        Registro de donación
+                    </a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <div class="flex flex-col lg:flex-row gap-8">
+            
+            <!-- Left Column: Registration Form -->
+            <div class="w-full lg:w-1/3 flex flex-col space-y-6 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                
+                <h2 class="text-xl font-bold text-slate-800 text-center mb-2">Nueva Necesidad</h2>
+                
+                <form class="space-y-4">
+                    <!-- Action Button at the top as per mockup -->
+                    <button type="button" class="w-full bg-primary text-white font-semibold py-4 rounded-xl shadow-sm hover:bg-primary-hover transition-colors text-lg mb-6 hover-scale">
+                        Registrar Necesidades
+                    </button>
+
+                    <!-- Cantidad -->
+                    <div>
+                        <label for="cantidad" class="sr-only">Cantidad</label>
+                        <input type="number" id="cantidad" placeholder="Cantidad" class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700">
+                    </div>
+                    
+                    <!-- Tipo -->
+                    <div>
+                        <label for="tipo" class="sr-only">Tipo</label>
+                        <select id="tipo" class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700 bg-white appearance-none">
+                            <option value="" disabled selected>Tipo (Recurrente/Extraordinaria)</option>
+                            <option value="recurrente">Recurrente</option>
+                            <option value="extraordinaria">Extraordinaria</option>
+                        </select>
+                    </div>
+
+                    <!-- Producto -->
+                    <div>
+                        <label for="producto" class="sr-only">Producto</label>
+                        <input type="text" id="producto" placeholder="Producto (Categoría)" class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700">
+                    </div>
+
+                    <!-- Descripción -->
+                    <div>
+                        <label for="descripcion" class="sr-only">Descripción</label>
+                        <textarea id="descripcion" rows="3" placeholder="Descripción" class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700 resize-none"></textarea>
+                    </div>
+                </form>
+
+            </div>
+
+            <!-- Right Column: Needs List -->
+            <div class="w-full lg:w-2/3 flex flex-col space-y-4">
+                
+                <!-- Search/Filter bar -->
+                <div class="w-full">
+                    <input type="text" placeholder="Buscar en mis necesidades..." class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm">
+                </div>
+
+                <!-- Mis Necesidades Box -->
+                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm h-full min-h-[500px] flex flex-col relative overflow-hidden flex-grow">
+                    <div class="absolute inset-0 bg-slate-50 opacity-50"></div>
+                    <div class="z-10 flex-grow flex flex-col items-center justify-center text-slate-500 p-8 text-center">
+                        <svg class="w-16 h-16 mb-4 text-primary opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                        <span class="text-2xl font-medium tracking-wide">Mis Necesidades</span>
+                        <p class="mt-4 text-slate-400 text-sm max-w-md">Aquí se visualizarán las necesidades registradas por la entidad beneficiaria, su estado y el progreso de recolección.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+</body>
+</html>

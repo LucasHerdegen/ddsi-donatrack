@@ -49,7 +49,7 @@ class DonacionControllerTest
         .id(1L)
         .nombre("Juan")
         .apellido("Perez")
-        .documento(12345678)
+        .documento(12345678L)
         .build();
 
     DonacionEntranteDto responseDto = new DonacionEntranteDto(1L, LocalDate.now(), donanteDto, "Donacion de prueba",

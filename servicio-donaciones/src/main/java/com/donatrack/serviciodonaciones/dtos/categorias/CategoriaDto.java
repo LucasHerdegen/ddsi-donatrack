@@ -1,5 +1,5 @@
 package com.donatrack.serviciodonaciones.dtos.categorias;
 
-public record CategoriaDto(String nombre)
+public record CategoriaDto(Long id, String nombre)
 {
 }

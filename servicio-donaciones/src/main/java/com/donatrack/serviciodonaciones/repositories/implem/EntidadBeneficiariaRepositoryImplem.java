@@ -1,7 +1,7 @@
 package com.donatrack.serviciodonaciones.repositories.implem;
 
-import com.donatrack.serviciodonaciones.domain.contacto.GestorContactos;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
+import com.donatrack.serviciodonaciones.domain.donantes.Ubicacion;
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import org.springframework.stereotype.Repository;
@@ -14,9 +14,9 @@ public class EntidadBeneficiariaRepositoryImplem implements EntidadBeneficiariaR
   private static final AtomicLong id= new AtomicLong(1L);
   private static final List<EntidadBeneficiaria> entidades = new ArrayList<EntidadBeneficiaria>(
       Arrays.asList(
-          new EntidadBeneficiaria("ONG", "Avenida Siempre viva 123", new GestorContactos()),
-          new EntidadBeneficiaria("BLU", "aca a la vuelta", new GestorContactos()),
-          new EntidadBeneficiaria("RED", "medrano 951", new GestorContactos())
+          new EntidadBeneficiaria("ONG", new Ubicacion(-34.6, -58.4, "Palermo")),
+          new EntidadBeneficiaria("BLU", new Ubicacion(-34.7, -58.5, "Almagro")),
+          new EntidadBeneficiaria("RED", new Ubicacion(-34.8, -58.6, "Villa Crespo"))
       )
   );
 

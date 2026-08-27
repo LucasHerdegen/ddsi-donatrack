@@ -1,37 +1,34 @@
 package com.donatrack.serviciodonaciones.domain.importadorcsv;
 
-import com.donatrack.serviciodonaciones.domain.contacto.MedioDeContacto;
-import com.donatrack.serviciodonaciones.domain.contacto.TipoContacto;
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
-import com.donatrack.serviciodonaciones.domain.donantes.Juridico;
-import com.donatrack.serviciodonaciones.domain.donantes.Persona;
+import com.donatrack.serviciodonaciones.domain.donantes.TipoDonante;
 
 public class FactoryDonante {
   public static Donante crearDonante(DonanteInput inputDonante) {
-    MedioDeContacto telefono = new MedioDeContacto(
-        inputDonante.getTelefono(),
-        TipoContacto.TELEFONO
-    );
-    MedioDeContacto email = new MedioDeContacto(
-        inputDonante.getEmail(),
-        TipoContacto.EMAIL
-    );
-
     switch (inputDonante.getTipoPersona()) {
       case "HUMANA":
-        Persona donanteHumano = new Persona(
-            inputDonante.getNombre(),
-            Integer.parseInt(inputDonante.getDocumento())
-        );
-        donanteHumano.getContacto().agregarMedioDeContacto(telefono);
-        donanteHumano.getContacto().agregarMedioDeContacto(email);
-        return donanteHumano;
+        String[] partesNombre = inputDonante.getNombre().split(" ", 2);
+        String nombre = partesNombre[0];
+        String apellido = partesNombre.length > 1 ? partesNombre[1] : "";
+        return Donante.builder()
+            .nombre(nombre)
+            .apellido(apellido)
+            .documento(Long.parseLong(inputDonante.getDocumento().replace("-", "")))
+            .tipoDonante(TipoDonante.PERSONA)
+            .build();
 
       case "JURIDICA":
-        Juridico donanteJuridico = new Juridico(inputDonante.getNombre());
-        donanteJuridico.getContacto().agregarMedioDeContacto(telefono);
-        donanteJuridico.getContacto().agregarMedioDeContacto(email);
-        return donanteJuridico;
+        Long documentoJuridico;
+        try {
+            documentoJuridico = Long.parseLong(inputDonante.getDocumento().replace("-", ""));
+        } catch (NumberFormatException e) {
+            documentoJuridico = null;
+        }
+        return Donante.builder()
+            .razonSocial(inputDonante.getNombre())
+            .documento(documentoJuridico)
+            .tipoDonante(TipoDonante.EMPRESA)
+            .build();
 
       default:
         throw new RuntimeException(

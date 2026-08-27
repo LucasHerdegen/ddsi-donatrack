@@ -1,8 +1,7 @@
 package com.donatrack.serviciodonaciones.repositories.implem;
 
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
-import com.donatrack.serviciodonaciones.domain.donantes.Juridico;
-import com.donatrack.serviciodonaciones.domain.donantes.Persona;
+import com.donatrack.serviciodonaciones.domain.donantes.TipoDonante;
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
 import org.springframework.stereotype.Repository;
 
@@ -18,9 +17,9 @@ public class DonanteRepositoryImplem implements DonanteRepository
 
   private static final List<Donante> donantes = new ArrayList<>(
       Arrays.asList(
-          new Persona("Lucas", 1212, idGlobal++),
-          new Juridico("Galeno", idGlobal++),
-          new Persona("Juan Domingo Peron", 12, idGlobal++)
+          Donante.builder().id(idGlobal++).nombre("Lucas").documento(1212L).tipoDonante(TipoDonante.PERSONA).build(),
+          Donante.builder().id(idGlobal++).razonSocial("Galeno").tipoDonante(TipoDonante.EMPRESA).build(),
+          Donante.builder().id(idGlobal++).nombre("Juan Domingo Peron").documento(12L).tipoDonante(TipoDonante.PERSONA).build()
       )
   );
 

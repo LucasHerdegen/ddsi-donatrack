@@ -1,7 +1,7 @@
 package com.donatrack.serviciodonaciones.dtos.donacionEntrante;
 
+import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
-import com.donatrack.serviciodonaciones.dtos.bienes.BienDto;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -9,16 +9,16 @@ import java.util.Collections;
 import java.util.List;
 
 public record DonacionEntranteDto(Long id, LocalDate fechaIngreso, DonanteDto donante, String descripcion,
-                                  List<BienDto> bienes)
+                                  List<DonacionSegmentadaDto> donacionesSegmentadas)
 {
   public DonacionEntranteDto
   {
-    bienes = bienes != null ? new ArrayList<>(bienes) : null;
+    donacionesSegmentadas = donacionesSegmentadas != null ? new ArrayList<>(donacionesSegmentadas) : null;
   }
 
   @Override
-  public List<BienDto> bienes()
+  public List<DonacionSegmentadaDto> donacionesSegmentadas()
   {
-    return bienes != null ? Collections.unmodifiableList(bienes) : null;
+    return donacionesSegmentadas != null ? Collections.unmodifiableList(donacionesSegmentadas) : null;
   }
 }

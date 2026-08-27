@@ -8,18 +8,20 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Component
-public class CompatibilidadSemantica implements AlgoritmoAsignacion {
+public class CompatibilidadSemantica implements AlgoritmoAsignacion
+{
 
   @Override
   public List<EntidadBeneficiaria> asignar(
       DonacionSegmentada donacion,
       List<EntidadBeneficiaria> entidadesBeneficiarias
-  ) {
+  )
+  {
     return entidadesBeneficiarias.stream()
         .filter(entidad -> entidad.getNecesidades().stream()
-          .anyMatch(necesidad ->
-            necesidad.getSubcategoria().equals(donacion.getSubcategoria())
-        )
-    ).collect(Collectors.toList());
+            .anyMatch(necesidad ->
+                necesidad.getSubcategoria().equals(donacion.getSubcategoria())
+            )
+        ).collect(Collectors.toList());
   }
 }

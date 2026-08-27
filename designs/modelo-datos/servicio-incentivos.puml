@@ -1,0 +1,77 @@
+@startuml
+left to right direction
+
+' una mision puede completarse mas de una vez? A DEBATIR
+
+entity donante
+{
+    * id : BIGINT <<PK>>
+    * id_categoria : BIGINT <<FK>>
+    * nombre : VARCHAR(50)
+    meses_racha : INTEGER
+    * insignias_visibles : BIT
+}
+
+entity donacion
+{
+    * id : BIGINT <<PK>>
+    * id_donante : BIGINT <<FK>>
+    id_entidad_beneficiaria : BIGINT
+    * categoria : VARCHAR(50)
+    * entregada : BIT
+    * fecha : DATE
+    * cantidad_items : INTEGER
+}
+
+entity categoria_donante
+{
+    * id : BIGINT <<PK>>
+    * nombre : VARCHAR(50)
+    * siguiente_categoria : VARCHAR(50)
+}
+
+entity mision_completada
+{
+    * id : BIGINT <<PK>>
+    * id_donante : BIGINT <<FK>>
+    * id_mision : BIGINT <<FK>>
+    * fecha_finalizacion : DATETIME
+}
+
+entity donante_x_insignia
+{
+    * id_donante : BIGINT <<FK>>
+    * id_insignia : BIGINT <<FK>>
+}
+
+entity mision
+{
+    * id : BIGINT <<PK>>
+    * id_insignia : BIGINT <<FK>>
+    * id_categoria_donante : BIGINT <<FK>>
+    * nombre : VARCHAR(50)
+    * cantidad_total : INTEGER
+    * tipo_mision : CHECK
+}
+
+entity insignia
+{
+    * id : BIGINT <<PK>>
+    * nombre : VARCHAR(50)
+    * descripcion : TEXT
+    * foto : TEXT
+}
+
+donante ||--|{ donacion
+donante ||--o{ mision_completada
+donante }o--|| categoria_donante
+donante ||--o{ donante_x_insignia
+insignia ||--o{ donante_x_insignia
+
+mision_completada }o--|| mision
+
+categoria_donante ||--|{ mision
+
+mision ||--|| insignia
+
+@enduml

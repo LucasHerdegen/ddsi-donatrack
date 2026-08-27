@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DonaTrack - Inicio</title>
+    
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Tailwind Config for branding -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4f46e5', // Indigo 600
+                        'primary-hover': '#4338ca', // Indigo 700
+                        accent: '#f43f5e', // Rose 500
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo / Branding -->
+                <div class="flex-shrink-0 flex items-center">
+                    <a href="landing.html" class="text-2xl font-bold text-primary flex items-center gap-2 hover:opacity-80 transition-opacity">
+                        <!-- Icon Placeholder -->
+                        <svg class="w-8 h-8 text-accent" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                        DonaTrack
+                    </a>
+                </div>
+                <!-- Navigation Actions -->
+                <div class="flex items-center space-x-4">
+                    <a href="login.html" class="text-slate-600 hover:text-primary font-medium transition-colors">LOGIN</a>
+                    <a href="register-humana.html" class="bg-primary text-white px-5 py-2 rounded-xl font-medium hover:bg-primary-hover shadow-sm transition-all hover-scale focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none">REGISTER</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12 w-full">
+        
+        <!-- Hero Section -->
+        <section class="flex flex-col items-center text-center space-y-6">
+            <div class="w-full max-w-2xl overflow-hidden rounded-2xl shadow-md border border-slate-200 bg-white">
+                <img src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?q=80&w=1470&auto=format&fit=crop" alt="Corazón en manos, donaciones" class="w-full h-64 object-cover object-center">
+            </div>
+            
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 w-full hover:shadow-md transition-shadow">
+                <h1 class="text-3xl font-bold text-slate-900 mb-4">Propósito y Objetivo</h1>
+                <p class="text-slate-600 leading-relaxed max-w-3xl mx-auto">
+                    DonaTrack es una solución digital orientada a organizar, registrar y monitorear las donaciones desde su recepción hasta su entrega a entidades beneficiarias que las requieran, promoviendo la transparencia y eficiencia.
+                </p>
+            </div>
+        </section>
+
+        <!-- Image Grid Section -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Image Card 1 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover-scale cursor-pointer group">
+                <div class="h-48 bg-slate-200 flex items-center justify-center overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1593113598332-cd288d649433?q=80&w=1470&auto=format&fit=crop" alt="Donación 1" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                </div>
+                <div class="p-4 text-center">
+                    <span class="text-sm font-medium text-slate-500">Foto donación</span>
+                </div>
+            </div>
+            <!-- Image Card 2 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover-scale cursor-pointer group">
+                <div class="h-48 bg-slate-200 flex items-center justify-center overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?q=80&w=1470&auto=format&fit=crop" alt="Donación 2" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                </div>
+                <div class="p-4 text-center">
+                    <span class="text-sm font-medium text-slate-500">Foto donación</span>
+                </div>
+            </div>
+            <!-- Image Card 3 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover-scale cursor-pointer group">
+                <div class="h-48 bg-slate-200 flex items-center justify-center overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1532629345422-7515f3d16bb0?q=80&w=1470&auto=format&fit=crop" alt="Donación 3" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                </div>
+                <div class="p-4 text-center">
+                    <span class="text-sm font-medium text-slate-500">Foto donación</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Map Section -->
+        <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 h-96 flex flex-col">
+            <h2 class="text-xl font-bold mb-4 text-slate-800">Mapa interactivo</h2>
+            <div class="flex-grow bg-slate-100 rounded-xl flex items-center justify-center border border-slate-200 relative overflow-hidden">
+                <!-- Placeholder for the actual map widget -->
+                <div class="absolute inset-0 bg-slate-200 opacity-50"></div>
+                <div class="z-10 flex flex-col items-center text-slate-500">
+                    <svg class="w-12 h-12 mb-2 text-primary opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    <span class="font-medium">El mapa interactivo cargará aquí</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Featured Donations List -->
+        <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+            <h2 class="text-xl font-bold mb-4 text-slate-800">Donaciones destacadas del último mes:</h2>
+            <ul class="space-y-3">
+                <li class="flex items-center p-3 hover:bg-slate-50 rounded-xl transition-colors border border-transparent hover:border-slate-100">
+                    <div class="w-2 h-2 rounded-full bg-accent mr-3"></div>
+                    <span class="text-slate-700 font-medium">100 paquetes de fideos para el comedor "Escobar Sonrisas"</span>
+                </li>
+                <li class="flex items-center p-3 hover:bg-slate-50 rounded-xl transition-colors border border-transparent hover:border-slate-100">
+                    <div class="w-2 h-2 rounded-full bg-accent mr-3"></div>
+                    <span class="text-slate-700 font-medium">Lote de mobiliario (mesas y sillas) para escuela rural</span>
+                </li>
+                <li class="flex items-center p-3 hover:bg-slate-50 rounded-xl transition-colors border border-transparent hover:border-slate-100">
+                    <div class="w-2 h-2 rounded-full bg-accent mr-3"></div>
+                    <span class="text-slate-700 font-medium">50 camperas de abrigo para el Hospital Gandulfo</span>
+                </li>
+                <li class="flex items-center p-3 hover:bg-slate-50 rounded-xl transition-colors border border-transparent hover:border-slate-100">
+                    <div class="w-2 h-2 rounded-full bg-accent mr-3"></div>
+                    <span class="text-slate-700 font-medium">50 tetra-packs de puré de tomate entregados exitosamente</span>
+                </li>
+                <li class="flex items-center p-3 hover:bg-slate-50 rounded-xl transition-colors border border-transparent hover:border-slate-100">
+                    <div class="w-2 h-2 rounded-full bg-accent mr-3"></div>
+                    <span class="text-slate-700 font-medium">Material didáctico para hogar de niños</span>
+                </li>
+            </ul>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center text-sm text-slate-500">
+                <p>&copy; 2026 DonaTrack. UTN BA - Diseño de Sistemas de Información.</p>
+                <div class="mt-4 md:mt-0 space-x-4">
+                    <a href="#" class="hover:text-primary transition-colors">Cuestiones legales</a>
+                    <a href="#" class="hover:text-primary transition-colors">Política de Privacidad</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

@@ -1,9 +1,12 @@
 package com.donatrack.serviciodonaciones.services;
 
-import com.donatrack.serviciodonaciones.domain.contacto.GestorContactos;
+import com.donatrack.serviciodonaciones.domain.donantes.Ubicacion;
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
+import com.donatrack.serviciodonaciones.dtos.donantes.UbicacionDto;
 import com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias.EntidadBeneficiariaDto;
 import com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias.EntidadBeneficiariaRequestDto;
+import com.donatrack.serviciodonaciones.mappers.EntidadBeneficiariaMapper;
+import com.donatrack.serviciodonaciones.mappers.UbicacionMapper;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.services.implem.EntidadBeneficiariaService;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +27,12 @@ class EntidadBeneficiariaServiceTest {
     @Mock
     private EntidadBeneficiariaRepository repository;
 
+    @Mock
+    private EntidadBeneficiariaMapper mapper;
+
+    @Mock
+    private UbicacionMapper ubicacionMapper;
+
     @InjectMocks
     private EntidadBeneficiariaService service;
 
@@ -34,17 +43,24 @@ class EntidadBeneficiariaServiceTest {
 
     @Test
     void testCrearEntidadExitosamente() {
-
-        EntidadBeneficiariaRequestDto request = new EntidadBeneficiariaRequestDto("ONG Test", "Calle Falsa 123");
-        EntidadBeneficiaria entidadGuardada = new EntidadBeneficiaria("ONG Test", "Calle Falsa 123", new GestorContactos());
+        UbicacionDto ubicacionDto = new UbicacionDto(-34.0, -58.0, "Barrio");
+        Ubicacion ubicacion = new Ubicacion(-34.0, -58.0, "Barrio");
+        EntidadBeneficiariaRequestDto request = new EntidadBeneficiariaRequestDto("ONG Test", ubicacionDto);
+        EntidadBeneficiaria entidadGuardada = new EntidadBeneficiaria("ONG Test", ubicacion);
         entidadGuardada.setNecesidades(new ArrayList<>());
         entidadGuardada.setId(1L);
 
-        when(repository.save(any(EntidadBeneficiaria.class))).thenReturn(entidadGuardada);
+        EntidadBeneficiariaDto dtoEsperado = EntidadBeneficiariaDto.builder()
+                .id(1L)
+                .razonSocial("ONG Test")
+                .ubicacion(ubicacionDto)
+                .build();
 
+        when(ubicacionMapper.ubicacionDtoToUbicacion(any())).thenReturn(ubicacion);
+        when(repository.save(any(EntidadBeneficiaria.class))).thenReturn(entidadGuardada);
+        when(mapper.entidadToEntidadDto(any())).thenReturn(dtoEsperado);
 
         EntidadBeneficiariaDto resultado = service.crear(request);
-
 
         assertNotNull(resultado);
         assertEquals(1L, resultado.getId());

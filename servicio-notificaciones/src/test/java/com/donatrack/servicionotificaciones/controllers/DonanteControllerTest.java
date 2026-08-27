@@ -23,7 +23,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(DonanteController.class)
-public class DonanteControllerTest {
+public class DonanteControllerTest
+{
 
   @Autowired
   private MockMvc mockMvc;
@@ -39,7 +40,8 @@ public class DonanteControllerTest {
 
   @Test
   @DisplayName("Al realizar un POST al endpoint /donante/donaciones se debe devolver un codigo de estado ok y llamar a DonanteService")
-  void postDonaciones() throws Exception {
+  void postDonaciones() throws Exception
+  {
     NotificacionDonacionRequest donacionRequest = new NotificacionDonacionRequest(5501L);
 
     this.mockMvc.perform(
@@ -56,7 +58,8 @@ public class DonanteControllerTest {
 
   @Test
   @DisplayName("Al realizar un POST al endpoint /donante/asignaciones se debe devolver un codigo de estado ok y llamar a DonanteService")
-  void postAsignaciones() throws Exception {
+  void postAsignaciones() throws Exception
+  {
     NotificacionAsignacionRequest asignacionRequest = new NotificacionAsignacionRequest();
     asignacionRequest.setIdUsuario(5501L);
     asignacionRequest.setEntidad("Comedor Los Piletones");
@@ -76,7 +79,8 @@ public class DonanteControllerTest {
 
   @Test
   @DisplayName("Al realizar un POST al endpoint /donante/misiones se debe devolver un codigo de estado ok y llamar a DonanteService")
-  void postMisiones() throws Exception {
+  void postMisiones() throws Exception
+  {
     NotificacionMisionRequest misionRequest = new NotificacionMisionRequest();
     misionRequest.setIdUsuario(7702L);
     misionRequest.setMision("Primera donacion de mobiliario completada");
@@ -96,7 +100,8 @@ public class DonanteControllerTest {
 
   @Test
   @DisplayName("Al realizar un POST al endpoint /donante/categorias se debe devolver un codigo de estado ok y llamar a DonanteService")
-  void postCategorias() throws Exception {
+  void postCategorias() throws Exception
+  {
     NotificacionCategoriaRequest categoriaRequest = new NotificacionCategoriaRequest();
     categoriaRequest.setIdUsuario(8804L);
     categoriaRequest.setCategoria("Donante de Platino");
@@ -116,7 +121,8 @@ public class DonanteControllerTest {
 
   @Test
   @DisplayName("Al realizar un POST al endpoint /donante/insignia se debe devolver un codigo de estado ok y llamar a ServiceNotificacionN8n")
-  void postInsignia() throws Exception {
+  void postInsignia() throws Exception
+  {
     EventoInsigniaGanada insigniaRequest = new EventoInsigniaGanada();
     insigniaRequest.setNombreInsignia("Gran Protector de Merenderos");
 

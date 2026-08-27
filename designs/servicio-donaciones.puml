@@ -239,4 +239,17 @@ DonacionSegmentada -->"*" RegistroEstado
 
 NecesidadMaterial o-- SubCategoria
 NecesidadMaterial <-- EntidadBeneficiaria
+
+
+class DonacionEntrantee
+{
+    - fecha
+    - crearDonacionesSegmentadas
+}
+
+class DonacionSegmentaa
+{
+
+}
+
 @enduml

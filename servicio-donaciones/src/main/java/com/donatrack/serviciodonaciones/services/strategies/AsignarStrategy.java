@@ -1,6 +1,7 @@
 package com.donatrack.serviciodonaciones.services.strategies;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
+import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
 import com.donatrack.serviciodonaciones.exceptions.EntidadBeneficiariaNullException;
@@ -26,7 +27,8 @@ public class AsignarStrategy implements TransicionStrategy
     if (entidad == null)
       throw new EntidadBeneficiariaNullException("The EntidadBeneficiaria was not found");
 
-    donacion.asignar(entidad);
+    donacion.setEntidadBeneficiaria(entidad);
+    donacion.pasarEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA);
   }
 
   @Override

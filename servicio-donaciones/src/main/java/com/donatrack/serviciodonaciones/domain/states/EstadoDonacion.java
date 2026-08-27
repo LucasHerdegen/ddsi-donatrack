@@ -1,49 +1,35 @@
 package com.donatrack.serviciodonaciones.domain.states;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
-import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
 import com.donatrack.serviciodonaciones.exceptions.InvalidTransitionException;
 import lombok.Getter;
-import lombok.Setter;
 
-public abstract class EstadoDonacion
+import java.util.EnumMap;
+import java.util.Map;
+
+public class EstadoDonacion
 {
+  private final Map<TipoEstadoDonacion, EstadoDonacion> posiblesEstados;
+
   @Getter
-  @Setter
-  private String nombre;
+  private final TipoEstadoDonacion tipoEstadoDonacion;
 
-  public EstadoDonacion(String nombre)
+  public EstadoDonacion(TipoEstadoDonacion tipoEstadoDonacion)
   {
-    this.nombre = nombre;
+    this.posiblesEstados = new EnumMap<>(TipoEstadoDonacion.class);
+    this.tipoEstadoDonacion = tipoEstadoDonacion;
   }
 
-  public void asignar(DonacionSegmentada donacionSegmentada, EntidadBeneficiaria entidadBeneficiaria)
+  public void pasarEstado(DonacionSegmentada donacionSegmentada, TipoEstadoDonacion tipoEstadoDonacion)
   {
-    throw new InvalidTransitionException("Cannot transit to this state");
+    if (!this.posiblesEstados.containsKey(tipoEstadoDonacion))
+      throw new InvalidTransitionException("Cannot transit from " + this.tipoEstadoDonacion + " to " + tipoEstadoDonacion);
+
+    donacionSegmentada.setEstado(this.posiblesEstados.get(tipoEstadoDonacion));
   }
 
-  public void marcarVencida(DonacionSegmentada donacionSegmentada)
+  public void agregarPosibleEstado(TipoEstadoDonacion tipoEstado, EstadoDonacion estado)
   {
-    throw new InvalidTransitionException("Cannot transit to this state");
-  }
-
-  public void preparar(DonacionSegmentada donacionSegmentada)
-  {
-    throw new InvalidTransitionException("Cannot transit to this state");
-  }
-
-  public void despachar(DonacionSegmentada donacionSegmentada)
-  {
-    throw new InvalidTransitionException("Cannot transit to this state");
-  }
-
-  public void entregar(DonacionSegmentada donacionSegmentada)
-  {
-    throw new InvalidTransitionException("Cannot transit to this state");
-  }
-
-  public void registrarFalla(DonacionSegmentada donacionSegmentada, String justificacion)
-  {
-    throw new InvalidTransitionException("Cannot transit to this state");
+    this.posiblesEstados.put(tipoEstado, estado);
   }
 }

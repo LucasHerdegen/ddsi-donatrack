@@ -44,7 +44,7 @@ class DonanteControllerTest
     Long donanteId = 1L;
     DonanteDto responseDto = DonanteDto.builder()
         .id(donanteId)
-        .tipo("PERSONA")
+        .tipoDonante(TipoDonante.PERSONA)
         .nombre("Lucas")
         .build();
 
@@ -59,7 +59,7 @@ class DonanteControllerTest
   @Test
   void getDonantes_ShouldReturnList() throws Exception
   {
-    DonanteDto donante1 = DonanteDto.builder().id(1L).tipo("PERSONA").nombre("Lucas").build();
+    DonanteDto donante1 = DonanteDto.builder().id(1L).tipoDonante(TipoDonante.PERSONA).nombre("Lucas").build();
     List<DonanteDto> list = List.of(donante1);
 
     when(donanteService.getDonantes()).thenReturn(list);
@@ -76,13 +76,13 @@ class DonanteControllerTest
     DonantePostDto postDto = new DonantePostDto();
     postDto.setTipoDonante(TipoDonante.PERSONA);
     postDto.setNombre("Lucas");
-    postDto.setDocumento(1212);
+    postDto.setDocumento(1212L);
 
     DonanteDto responseDto = DonanteDto.builder()
         .id(1L)
-        .tipo("PERSONA")
+        .tipoDonante(TipoDonante.PERSONA)
         .nombre("Lucas")
-        .documento(1212)
+        .documento(1212L)
         .build();
 
     when(donanteService.createDonante(any(DonantePostDto.class))).thenReturn(responseDto);
@@ -105,7 +105,7 @@ class DonanteControllerTest
 
     DonanteDto responseDto = DonanteDto.builder()
         .id(donanteId)
-        .tipo("PERSONA")
+        .tipoDonante(TipoDonante.PERSONA)
         .nombre("Lucas Updated")
         .build();
 

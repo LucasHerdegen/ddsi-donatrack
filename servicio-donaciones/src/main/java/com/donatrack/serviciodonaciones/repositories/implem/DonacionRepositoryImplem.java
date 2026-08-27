@@ -2,7 +2,8 @@ package com.donatrack.serviciodonaciones.repositories.implem;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
-import com.donatrack.serviciodonaciones.domain.donantes.Persona;
+import com.donatrack.serviciodonaciones.domain.donantes.Donante;
+import com.donatrack.serviciodonaciones.domain.donantes.TipoDonante;
 import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
 import org.springframework.stereotype.Repository;
 
@@ -18,9 +19,9 @@ public class DonacionRepositoryImplem implements DonacionRepository
 {
   private static final List<DonacionEntrante> donaciones = new ArrayList<>(
       Arrays.asList(
-          new DonacionEntrante(new Persona("Lucas", 1212, 51423L), "Borren a Cristina", new ArrayList<>(), 1L),
-          new DonacionEntrante(new Persona("Tu vieja", 6767, 51424L), "Borren a Cristina x2", new ArrayList<>(), 2L),
-          new DonacionEntrante(new Persona("B Nacional", 2011, 51425L), "Borren a Cristina x3", new ArrayList<>(), 3L)
+          new DonacionEntrante(Donante.builder().id(51423L).nombre("Lucas").documento(1212L).tipoDonante(TipoDonante.PERSONA).build(), "Borren a Cristina", new ArrayList<>(), 1L),
+          new DonacionEntrante(Donante.builder().id(51424L).nombre("Tu vieja").documento(6767L).tipoDonante(TipoDonante.PERSONA).build(), "Borren a Cristina x2", new ArrayList<>(), 2L),
+          new DonacionEntrante(Donante.builder().id(51425L).nombre("B Nacional").documento(2011L).tipoDonante(TipoDonante.PERSONA).build(), "Borren a Cristina x3", new ArrayList<>(), 3L)
       )
   );
 
@@ -32,6 +33,12 @@ public class DonacionRepositoryImplem implements DonacionRepository
   public DonacionEntrante getDonacion(Long id)
   {
     return donaciones.stream().filter(d -> Objects.equals(d.getId(), id)).findFirst().orElse(null);
+  }
+
+  @Override
+  public List<DonacionEntrante> getDonaciones()
+  {
+    return Collections.unmodifiableList(donaciones);
   }
 
   @Override
@@ -64,15 +71,17 @@ public class DonacionRepositoryImplem implements DonacionRepository
   @Override
   public List<DonacionSegmentada> getDonacionesByEstado(String estadoDonacion)
   {
-    return donacionesSegmentadas.stream().filter(d -> Objects.equals(d.getEstado().getNombre(), estadoDonacion))
+    return donacionesSegmentadas.stream()
+        .filter(d -> d.getEstado() != null && Objects.equals(d.getEstado().getTipoEstadoDonacion().name(), estadoDonacion))
         .toList();
   }
 
   @Override
   public List<DonacionSegmentada> getDonacionesByDonanteId(Long donanteId)
   {
-    return donacionesSegmentadas.stream()
-        .filter(d -> Objects.equals(d.getDonante().getId(), donanteId))
+    return donaciones.stream()
+        .filter(de -> de.getDonante() != null && Objects.equals(de.getDonante().getId(), donanteId))
+        .flatMap(de -> de.getDonacionesSegmentadas().stream())
         .toList();
   }
 

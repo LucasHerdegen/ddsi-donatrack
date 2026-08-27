@@ -25,7 +25,7 @@ public class BienMapper
       subcategoriaDto = new SubcategoriaDto(
           bien.getSubcategoria().getId(),
           bien.getSubcategoria().getNombre(),
-          bien.getSubcategoria().getCategoria() != null ? new CategoriaDto(bien.getSubcategoria().getCategoria().getNombre()) : null
+          bien.getSubcategoria().getCategoria() != null ? new CategoriaDto(bien.getSubcategoria().getCategoria().getId(), bien.getSubcategoria().getCategoria().getNombre()) : null
       );
     }
     return new BienDto(bien.getDescripcion(), bien.getFoto(), bien.getMagnitud(), bien.getCantidad(),
