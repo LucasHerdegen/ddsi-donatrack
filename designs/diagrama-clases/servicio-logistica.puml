@@ -3,6 +3,7 @@ left to right direction
 
 class Camion
 {
+    - id : ObjectId
     - volumen: double
     - altura: double
     - capacidadCarga: double
@@ -11,6 +12,7 @@ class Camion
 
 class Coordenada
 {
+    - id : ObjectId
     - camionId: Long
     - latitud: double
     - longitud: double
@@ -19,10 +21,16 @@ class Coordenada
 
 class Entrega
 {
+    - id : ObjectId
     - fechaEntregada: Date
     - estado: Estado
     - bienes: List<Bien>
-    - destino: string
+    - destino: String
+    - latitud : double
+    - longitud : double
+    - pesoEnKg : double
+    - volumenEnMCubicos : double
+    - fotos : List<String>
     - entidadBeneficiaria: Long
     - donante: Long
     + pasarSiguienteEstado(tipoEstado: TipoEstado): void
@@ -47,6 +55,7 @@ Parada --> Entrega
 
 class EntregaDiaria
 {
+    - id : ObjectId
     - fechaEntrega: Date
     - camion: Camion
     - tiempoInicio : Date
@@ -92,6 +101,7 @@ Estado --> TipoEstado
 
 Estados -->"*" Estado
 Estados ..> TipoEstado
+
 
 
 @enduml
