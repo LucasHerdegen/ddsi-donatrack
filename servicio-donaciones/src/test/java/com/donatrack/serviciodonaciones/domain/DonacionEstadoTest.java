@@ -27,7 +27,7 @@ public class DonacionEstadoTest
   void setUp()
   {
     donacion = new DonacionSegmentada(LocalDate.now(), new ArrayList<>(), null);
-    entidadBeneficiaria = new EntidadBeneficiaria("Galeno", new Ubicacion(-34.0, -58.0, "Bogota"));
+    entidadBeneficiaria = new EntidadBeneficiaria("Galeno", new Ubicacion(-34.0, -58.0, "Bogota", ""));
   }
 
   @Test

@@ -44,7 +44,7 @@ class EntidadBeneficiariaServiceTest {
     @Test
     void testCrearEntidadExitosamente() {
         UbicacionDto ubicacionDto = new UbicacionDto(-34.0, -58.0, "Barrio");
-        Ubicacion ubicacion = new Ubicacion(-34.0, -58.0, "Barrio");
+        Ubicacion ubicacion = new Ubicacion(-34.0, -58.0, "Barrio", "");
         EntidadBeneficiariaRequestDto request = new EntidadBeneficiariaRequestDto("ONG Test", ubicacionDto);
         EntidadBeneficiaria entidadGuardada = new EntidadBeneficiaria("ONG Test", ubicacion);
         entidadGuardada.setNecesidades(new ArrayList<>());

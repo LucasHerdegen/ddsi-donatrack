@@ -7,10 +7,11 @@ import java.util.Collections;
 import java.util.List;
 
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
-import com.donatrack.serviciodonaciones.domain.states.EstadosDonacion;
 import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
+import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
@@ -19,30 +20,46 @@ import lombok.Setter;
  * una descripción opcional, una lista de bienes donados, y una subcategoría que
  * agrupa a los bienes en una clasificación específica.
  */
+@NoArgsConstructor
+@Entity
+@Table(name = "donacion_segmentada")
 @Getter
 public class DonacionSegmentada
 {
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
   @Setter
   private Long id;
 
-  private final LocalDate fechaIngreso;
+  @Column(name = "fecha_ingreso")
+  private LocalDate fechaIngreso;
 
-  @Getter(AccessLevel.NONE)
+  @Enumerated(value = EnumType.STRING)
+  @Column(name = "estado")
   private TipoEstadoDonacion tipoEstado;
 
+  @OneToMany(cascade = {CascadeType.REMOVE}, fetch = FetchType.EAGER)
+  @JoinColumn(name = "id_donacion_segmentada")
   @Getter(AccessLevel.NONE)
-  private final List<Bien> bienes;
+  private List<Bien> bienes;
 
-  private final Subcategoria subcategoria;
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "id_subcategoria")
+  private Subcategoria subcategoria;
 
+  @ManyToOne(fetch = FetchType.LAZY)
   @Setter
+  @JoinColumn(name = "id_entidad_beneficiaria")
   private EntidadBeneficiaria entidadBeneficiaria;
 
+  @Column(name = "justificacion", columnDefinition = "TEXT")
   @Setter
   private String justificacion;
 
+  @OneToMany(cascade = {CascadeType.REMOVE}, fetch = FetchType.EAGER)
+  @JoinColumn(name = "id_donacion_segmentada")
   @Getter(AccessLevel.NONE)
-  private final List<RegistroEstado> historialEstados = new ArrayList<>();
+  private List<RegistroEstado> historialEstados = new ArrayList<>();
 
   public List<RegistroEstado> getHistorialEstados()
   {
@@ -67,7 +84,7 @@ public class DonacionSegmentada
     this.justificacion = null;
     this.tipoEstado = TipoEstadoDonacion.EN_DEPOSITO;
     this.entidadBeneficiaria = null;
-    this.historialEstados.add(new RegistroEstado(this.tipoEstado, LocalDateTime.now()));
+    this.historialEstados.add(new RegistroEstado(null, this.tipoEstado, LocalDateTime.now()));
   }
 
   public DonacionSegmentada(LocalDate fechaIngreso, List<Bien> bienes, Subcategoria subcategoria, Long id)
@@ -79,7 +96,7 @@ public class DonacionSegmentada
     this.tipoEstado = TipoEstadoDonacion.EN_DEPOSITO;
     this.id = id;
     this.entidadBeneficiaria = null;
-    this.historialEstados.add(new RegistroEstado(this.tipoEstado, LocalDateTime.now()));
+    this.historialEstados.add(new RegistroEstado(null, this.tipoEstado, LocalDateTime.now()));
   }
 
   public List<Bien> getBienes()
@@ -122,20 +139,10 @@ public class DonacionSegmentada
 //    this.estado.registrarFalla(this, justificacion);
 //  }
 
-  public TipoEstadoDonacion getTipoEstado()
-  {
-    return tipoEstado;
-  }
-
   public void setTipoEstado(TipoEstadoDonacion tipoEstado)
   {
     this.tipoEstado = tipoEstado;
-    this.historialEstados.add(new RegistroEstado(this.tipoEstado, LocalDateTime.now()));
-  }
-
-  public void pasarEstado(TipoEstadoDonacion tipoEstado)
-  {
-    EstadosDonacion.getEstado(this.tipoEstado).pasarEstado(this, tipoEstado);
+    this.historialEstados.add(new RegistroEstado(null, this.tipoEstado, LocalDateTime.now()));
   }
 }
 

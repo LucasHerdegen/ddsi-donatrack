@@ -38,7 +38,10 @@ registro_estado }|--|| donacion_segmentada
 entity donante
 {
     * id : BIGINT <<PK>>
-    * id_ubicacion : BIGINT <<FK>>
+        latitud : DOUBLE
+    longitud : DOUBLE
+    barrio : VARCHAR(50)
+    direccion : TEXT
     nombre : VARCHAR(50)
     apellido : VARCHAR(50)
     fecha_nacimiento : DATE
@@ -48,17 +51,6 @@ entity donante
     tipo : CHECK
     rubro : VARCHAR(50)
 }
-
-entity ubicacion
-{
-    * id : BIGINT <<PK>>
-    * latitud : DOUBLE
-    * longitud : DOUBLE
-    * barrio : VARCHAR(50)
-    direccion : TEXT
-}
-
-donante ||--|| ubicacion
 
 note RIGHT of donante {
     - TIPO =
@@ -113,14 +105,17 @@ categoria ||--o{ subcategoria
 
 bien }|--|| donacion_segmentada
 
+donacion_segmentada }o--|| subcategoria
+
 entity entidad_beneficiaria
 {
     * id : BIGINT <<PK>>
-    * id_ubicacion : BIGINT <<FK>>
+        latitud : DOUBLE
+    longitud : DOUBLE
+    barrio : VARCHAR(50)
+    direccion : TEXT
     * razon_social : VARCHAR(50)
 }
-
-entidad_beneficiaria ||--|| ubicacion
 
 entity necesidad_material
 {

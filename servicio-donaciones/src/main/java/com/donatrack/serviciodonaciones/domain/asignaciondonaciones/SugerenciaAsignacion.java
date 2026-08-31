@@ -13,22 +13,40 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import jakarta.persistence.*;
+
 @Setter
 @Getter
+@Entity
+@Table(name = "sugerencia_asignacion")
+@lombok.NoArgsConstructor
 public class SugerenciaAsignacion
 {
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
   @Setter(AccessLevel.NONE)
   @Getter(AccessLevel.NONE)
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "id_donacion_segmentada")
   private DonacionSegmentada donacion;
 
   @Setter(AccessLevel.NONE)
   @Getter(AccessLevel.NONE)
+  @ManyToMany(fetch = FetchType.LAZY)
+  @JoinTable(
+      name = "sugerencia_entidad",
+      joinColumns = @JoinColumn(name = "id_sugerencia"),
+      inverseJoinColumns = @JoinColumn(name = "id_entidad_beneficiaria")
+  )
   private List<EntidadBeneficiaria> entidadesSugeridas;
 
+  @Column(name = "fecha_generacion")
   private LocalDateTime fechaGeneracion;
 
+  @Enumerated(EnumType.STRING)
+  @Column(name = "estado")
   private EstadoSugerencia estado;
 
   // tengo que hacer esto a mano o sino mvn me llora DIOS

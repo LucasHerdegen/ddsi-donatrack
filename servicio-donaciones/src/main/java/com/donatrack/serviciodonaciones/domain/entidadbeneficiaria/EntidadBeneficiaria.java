@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import jakarta.persistence.*;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,16 +17,24 @@ import java.util.List;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
+@Entity
+@Table(name = "entidad_beneficiaria")
 public class EntidadBeneficiaria
 {
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
+  @Column(name = "razon_social", columnDefinition = "VARCHAR(50)")
   private String razonSocial;
 
+  @Embedded
   private Ubicacion ubicacion;
 
   @Setter(AccessLevel.NONE)
   @Getter(AccessLevel.NONE)
+  @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+  @JoinColumn(name = "id_entidad_beneficiaria")
   private List<NecesidadMaterial> necesidades;
 
   public List<NecesidadMaterial> getNecesidades()

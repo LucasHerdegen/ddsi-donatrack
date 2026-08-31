@@ -14,9 +14,9 @@ public class EntidadBeneficiariaRepositoryImplem implements EntidadBeneficiariaR
   private static final AtomicLong id= new AtomicLong(1L);
   private static final List<EntidadBeneficiaria> entidades = new ArrayList<EntidadBeneficiaria>(
       Arrays.asList(
-          new EntidadBeneficiaria("ONG", new Ubicacion(-34.6, -58.4, "Palermo")),
-          new EntidadBeneficiaria("BLU", new Ubicacion(-34.7, -58.5, "Almagro")),
-          new EntidadBeneficiaria("RED", new Ubicacion(-34.8, -58.6, "Villa Crespo"))
+          new EntidadBeneficiaria("ONG", new Ubicacion(-34.6, -58.4, "Palermo", "")),
+          new EntidadBeneficiaria("BLU", new Ubicacion(-34.7, -58.5, "Almagro", "")),
+          new EntidadBeneficiaria("RED", new Ubicacion(-34.8, -58.6, "Villa Crespo", ""))
       )
   );
 

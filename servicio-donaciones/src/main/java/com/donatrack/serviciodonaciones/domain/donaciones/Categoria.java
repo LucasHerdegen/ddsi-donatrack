@@ -1,12 +1,26 @@
 package com.donatrack.serviciodonaciones.domain.donaciones;
 
+import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.NoArgsConstructor;
+import jakarta.persistence.*;
 
-@RequiredArgsConstructor
+@AllArgsConstructor
+@NoArgsConstructor(force = true)
+@Entity
+@Table(name = "categoria")
 @Getter
 public class Categoria
 {
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
-  private final String nombre;
+
+  @Column(name = "nombre", columnDefinition = "VARCHAR(50)")
+  private String nombre;
+
+  public Categoria(String nombre)
+  {
+    this.nombre = nombre;
+  }
 }

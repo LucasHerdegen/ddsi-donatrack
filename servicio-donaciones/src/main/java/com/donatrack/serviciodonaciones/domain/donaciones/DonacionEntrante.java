@@ -1,8 +1,10 @@
 package com.donatrack.serviciodonaciones.domain.donaciones;
 
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
+import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
@@ -10,21 +12,32 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+@NoArgsConstructor
+@Entity
+@Table(name = "donacion_entrante")
 @Getter
 public class DonacionEntrante
 {
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
   @Setter
   private Long id;
 
-  private final LocalDate fechaIngreso;
+  @Column(name = "fecha_ingreso")
+  private LocalDate fechaIngreso;
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "id_donante")
   @Getter(AccessLevel.NONE)
-  private final Donante donante;
+  private Donante donante;
 
-  private final String descripcion;
+  @Column(name = "descripcion", columnDefinition = "TEXT")
+  private String descripcion;
 
+  @OneToMany(cascade = {CascadeType.REMOVE}, fetch = FetchType.EAGER)
+  @JoinColumn(name = "id_donacion_entrante")
   @Getter(AccessLevel.NONE)
-  private final List<DonacionSegmentada> donacionesSegmentadas;
+  private List<DonacionSegmentada> donacionesSegmentadas;
 
   public DonacionEntrante(Donante donante, String descripcion, List<DonacionSegmentada> donacionesSegmentadas, Long id)
   {
@@ -50,7 +63,7 @@ public class DonacionEntrante
 
   @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
       value = "EI_EXPOSE_REP",
-      justification = "El donante es una entidad de dominio y su exposición es necesaria."
+      justification = "El donante es una entidad de dominio y su exposiciA3n es necesaria."
   )
   public Donante getDonante()
   {

@@ -13,7 +13,7 @@ public class BienMapper
 {
   public Bien bienPostDtoToBien(BienPostDto bien, Subcategoria subcategoria)
   {
-    return new Bien(bien.getDescripcion(), bien.getFoto(), bien.getMagnitud(), bien.getCantidad(), subcategoria,
+    return new Bien(null, bien.getDescripcion(), bien.getFoto(), bien.getMagnitud(), bien.getCantidad(), subcategoria,
         bien.isPerecedero(), bien.isEsNuevo(), bien.getFechaVencimiento()
     );
   }
