@@ -18,7 +18,6 @@ Notificacion --> Mensaje
 class Usuario
 {
     - id: Long
-    - fechaUltimaDonacion : Date
     - medios : List<MedioDeContacto>
     + agregarMedioDeContacto(medio: MedioDeContacto): void
     + eliminarMedioDeContacto(medio: MedioDeContacto): void
