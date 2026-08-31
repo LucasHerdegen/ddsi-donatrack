@@ -54,13 +54,12 @@ class DonacionSegmentada
 {
     - id: Long
     - fechaIngreso: Date
-    - estado : EstadoDonacion
+    - tipoEstado : TipoEstadoDonacion
     - bienes: List<Bien>
     - subCategoria: SubCategoria
     - entidadBeneficiaria : EntidadBeneficiaria
     - justificacion : String
     - historialEstados: List<RegistroEstado>
-    + pasarEstado(tipoEstado: TipoEstadoDonacion) : void
 }
 
 class EstadoDonacion
@@ -188,7 +187,7 @@ DonacionEntrante -->"*" DonacionSegmentada
 DonacionEntrante --> Donante
 
 DonacionSegmentada -->"*" Bien
-DonacionSegmentada --> EstadoDonacion
+DonacionSegmentada --> TipoEstadoDonacion
 DonacionSegmentada --> SubCategoria
 DonacionSegmentada --> EntidadBeneficiaria : "puede tener"
 DonacionSegmentada -->"*" RegistroEstado

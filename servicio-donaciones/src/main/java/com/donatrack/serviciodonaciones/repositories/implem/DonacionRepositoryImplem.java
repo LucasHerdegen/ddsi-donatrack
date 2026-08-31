@@ -72,7 +72,7 @@ public class DonacionRepositoryImplem implements DonacionRepository
   public List<DonacionSegmentada> getDonacionesByEstado(String estadoDonacion)
   {
     return donacionesSegmentadas.stream()
-        .filter(d -> d.getEstado() != null && Objects.equals(d.getEstado().getTipoEstadoDonacion().name(), estadoDonacion))
+        .filter(d -> d.getTipoEstado() != null && Objects.equals(d.getTipoEstado().name(), estadoDonacion))
         .toList();
   }
 

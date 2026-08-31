@@ -1,6 +1,7 @@
 package com.donatrack.serviciodonaciones.services.strategies;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
+import com.donatrack.serviciodonaciones.domain.states.EstadosDonacion;
 import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
@@ -20,7 +21,7 @@ public class EntregarStrategy implements TransicionStrategy
   @Override
   public void ejecutar(DonacionSegmentada donacion, ComandoTransicionDto comandoTransicion)
   {
-    donacion.pasarEstado(TipoEstadoDonacion.ENTREGADA);
+    EstadosDonacion.getEstado(donacion.getTipoEstado()).pasarEstado(donacion, TipoEstadoDonacion.ENTREGADA);
 
     var entrante = donacionRepository.getDonaciones().stream()
         .filter(de -> de.getDonacionesSegmentadas().contains(donacion))

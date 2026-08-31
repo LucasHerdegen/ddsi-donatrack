@@ -7,7 +7,6 @@ import java.util.Collections;
 import java.util.List;
 
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
-import com.donatrack.serviciodonaciones.domain.states.EstadoDonacion;
 import com.donatrack.serviciodonaciones.domain.states.EstadosDonacion;
 import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
 import lombok.AccessLevel;
@@ -29,7 +28,7 @@ public class DonacionSegmentada
   private final LocalDate fechaIngreso;
 
   @Getter(AccessLevel.NONE)
-  private EstadoDonacion estado;
+  private TipoEstadoDonacion tipoEstado;
 
   @Getter(AccessLevel.NONE)
   private final List<Bien> bienes;
@@ -66,9 +65,9 @@ public class DonacionSegmentada
     this.bienes = bienes != null ? new ArrayList<>(bienes) : null;
     this.subcategoria = subcategoria;
     this.justificacion = null;
-    this.estado = EstadosDonacion.getEstado(TipoEstadoDonacion.EN_DEPOSITO);
+    this.tipoEstado = TipoEstadoDonacion.EN_DEPOSITO;
     this.entidadBeneficiaria = null;
-    this.historialEstados.add(new RegistroEstado(this.estado.getTipoEstadoDonacion(), LocalDateTime.now()));
+    this.historialEstados.add(new RegistroEstado(this.tipoEstado, LocalDateTime.now()));
   }
 
   public DonacionSegmentada(LocalDate fechaIngreso, List<Bien> bienes, Subcategoria subcategoria, Long id)
@@ -77,10 +76,10 @@ public class DonacionSegmentada
     this.bienes = bienes != null ? new ArrayList<>(bienes) : null;
     this.subcategoria = subcategoria;
     this.justificacion = null;
-    this.estado = EstadosDonacion.getEstado(TipoEstadoDonacion.EN_DEPOSITO);
+    this.tipoEstado = TipoEstadoDonacion.EN_DEPOSITO;
     this.id = id;
     this.entidadBeneficiaria = null;
-    this.historialEstados.add(new RegistroEstado(this.estado.getTipoEstadoDonacion(), LocalDateTime.now()));
+    this.historialEstados.add(new RegistroEstado(this.tipoEstado, LocalDateTime.now()));
   }
 
   public List<Bien> getBienes()
@@ -123,28 +122,20 @@ public class DonacionSegmentada
 //    this.estado.registrarFalla(this, justificacion);
 //  }
 
-  @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
-      value = "EI_EXPOSE_REP",
-      justification = "Aplicación del patrón State. La exposición de la referencia directa es necesaria para la lógica del patrón."
-  )
-  public EstadoDonacion getEstado()
+  public TipoEstadoDonacion getTipoEstado()
   {
-    return estado;
+    return tipoEstado;
   }
 
-  @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
-      value = "EI_EXPOSE_REP2",
-      justification = "Aplicación del patrón State. La asignación de la referencia directa es necesaria y controlada."
-  )
-
-  public void setEstado(EstadoDonacion estado)
+  public void setTipoEstado(TipoEstadoDonacion tipoEstado)
   {
-    this.estado = estado;
-    this.historialEstados.add(new RegistroEstado(this.estado.getTipoEstadoDonacion(), LocalDateTime.now()));
+    this.tipoEstado = tipoEstado;
+    this.historialEstados.add(new RegistroEstado(this.tipoEstado, LocalDateTime.now()));
   }
 
   public void pasarEstado(TipoEstadoDonacion tipoEstado)
   {
-    this.estado.pasarEstado(this, tipoEstado);
+    EstadosDonacion.getEstado(this.tipoEstado).pasarEstado(this, tipoEstado);
   }
 }
+

@@ -25,7 +25,7 @@ public class EstadoDonacion
     if (!this.posiblesEstados.containsKey(tipoEstadoDonacion))
       throw new InvalidTransitionException("Cannot transit from " + this.tipoEstadoDonacion + " to " + tipoEstadoDonacion);
 
-    donacionSegmentada.setEstado(this.posiblesEstados.get(tipoEstadoDonacion));
+    donacionSegmentada.setTipoEstado(tipoEstadoDonacion);
   }
 
   public void agregarPosibleEstado(TipoEstadoDonacion tipoEstado, EstadoDonacion estado)

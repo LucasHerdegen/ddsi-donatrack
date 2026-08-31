@@ -43,7 +43,7 @@ public class DonacionSegmentadaMapper
         donacion.getEntidadBeneficiaria() != null ? entidadBeneficiariaMapper.entidadToEntidadDto(donacion.getEntidadBeneficiaria()) : null,
         donacion.cantidad(),
         donacion.getId(),
-        donacion.getEstado() != null ? donacion.getEstado().getTipoEstadoDonacion().name() : null,
+        donacion.getTipoEstado() != null ? donacion.getTipoEstado().name() : null,
         donacion.getJustificacion(),
         donacion.getHistorialEstados().stream()
             .map(r -> new RegistroEstadoDto(r.getNombre().name(), r.getFecha()))
