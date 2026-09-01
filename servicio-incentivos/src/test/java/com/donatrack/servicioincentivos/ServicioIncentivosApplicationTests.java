@@ -9,7 +9,6 @@ import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.domain.mision.Racha;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
 

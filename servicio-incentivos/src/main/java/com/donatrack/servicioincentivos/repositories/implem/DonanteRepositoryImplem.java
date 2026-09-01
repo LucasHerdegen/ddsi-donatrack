@@ -6,7 +6,6 @@ import com.donatrack.servicioincentivos.domain.donante.Colaborador;
 import com.donatrack.servicioincentivos.domain.donante.Donante;
 import com.donatrack.servicioincentivos.domain.mision.DonacionesExitosas;
 import com.donatrack.servicioincentivos.domain.mision.Insignia;
-import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.domain.mision.Racha;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import java.time.LocalDate;
@@ -14,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import jakarta.annotation.PostConstruct;
-import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Repository;
 
 

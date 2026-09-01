@@ -15,7 +15,7 @@ import java.util.Objects;
 @Repository
 public class MisionesRepositoryImplem implements MisionRepository {
 
-  private static Long idMision = 0L;
+  private static final Long idMision = 0L;
 
   private  static final List<Mision> MisionesColaborador = new ArrayList<>(
       List.of(
