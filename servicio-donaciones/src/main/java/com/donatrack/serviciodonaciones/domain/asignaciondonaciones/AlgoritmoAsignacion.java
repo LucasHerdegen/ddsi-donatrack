@@ -7,8 +7,5 @@ import java.util.List;
 
 public interface AlgoritmoAsignacion
 {
-  List<EntidadBeneficiaria> asignar(
-      DonacionSegmentada donacion,
-      List<EntidadBeneficiaria> entidadesBeneficiarias
-  );
+  RankingNecesidades asignar(DonacionSegmentada donacion, List<EntidadBeneficiaria> entidades);
 }

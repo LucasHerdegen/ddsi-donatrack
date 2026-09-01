@@ -124,23 +124,29 @@ class RegistroEstado
 
 interface AlgoritmoAsignacion
 {
-    + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+    + asignar(donacion: DonacionSegmentada, necesidadesMateriales: List<NecesidadMaterial>): RankingNecesidades
 }
 
 class AsignadorDonaciones
 {
     - algoritmos: List<AlgoritmoAsignacion>
-    + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+    + asignar(donacion: DonacionSegmentada, necesidadesMateriales: List<NecesidadMaterial>): List<RankingNecesidades>
 }
 
 class CompatibilidadSemantica implements AlgoritmoAsignacion
 {
-    + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+    + asignar(donacion: DonacionSegmentada, necesidadesMateriales: List<NecesidadMaterial>): RankingNecesidades
 }
 
 class PrioridadSubatendidos implements AlgoritmoAsignacion
 {
-    + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+    + asignar(donacion: DonacionSegmentada, necesidadesMateriales: List<NecesidadMaterial>): RankingNecesidades
+}
+
+class RankingNecesidades
+{
+    - donacion: DonacionSegmentada
+    - rankingNecesidades: List<NecesidadMaterial>
 }
 
 ' entidades beneficiarias y necesidades
@@ -209,6 +215,9 @@ NecesidadMaterial --> SubCategoria
 ' asignacion de donaciones
 
 AsignadorDonaciones -->"*" AlgoritmoAsignacion
-AsignadorDonaciones ..> EntidadBeneficiaria : "<<usa>>"
+AsignadorDonaciones ..> NecesidadMaterial : "<<usa>>"
+AsignadorDonaciones ..> RankingNecesidades: "<<devuelve>>"
+RankingNecesidades --> DonacionSegmentada
+RankingNecesidades -->"0..n" NecesidadMaterial
 
 @enduml

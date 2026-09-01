@@ -1,14 +1,12 @@
 package com.donatrack.serviciodonaciones.batch;
 
 import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.AsignadorDonaciones;
-import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.EstadoSugerencia;
-import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.SugerenciaAsignacion;
+import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.RankingNecesidades;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
 import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
-import com.donatrack.serviciodonaciones.repositories.SugerenciaRepository;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import com.donatrack.serviciodonaciones.repositories.RankingNecesidadesRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -21,19 +19,19 @@ public class AsignacionDonacionesJob implements BatchJob {
   private final AsignadorDonaciones asignador;
   private final DonacionRepository donacionRepo;
   private final EntidadBeneficiariaRepository entidadRepo;
-  private final SugerenciaRepository sugerenciaRepo;
+  private final RankingNecesidadesRepository rankingNecesidadesRepository;
   private final AtomicBoolean ejecutando = new AtomicBoolean(false);
 
   public AsignacionDonacionesJob(
       AsignadorDonaciones asignador,
       DonacionRepository donacionRepository,
       EntidadBeneficiariaRepository entidadRepo,
-      SugerenciaRepository sugerenciaRepo
+      RankingNecesidadesRepository rankingNecesidadesRepository
   ) {
     this.asignador = asignador;
     this.donacionRepo = donacionRepository;
     this.entidadRepo = entidadRepo;
-    this.sugerenciaRepo = sugerenciaRepo;
+    this.rankingNecesidadesRepository = rankingNecesidadesRepository;
   }
 
   @Override
@@ -59,28 +57,15 @@ public class AsignacionDonacionesJob implements BatchJob {
 
       List<DonacionSegmentada> donacionesPendientes = donacionRepo.getDonacionesByEstado("EnDeposito");
       List<EntidadBeneficiaria> entidades = entidadRepo.getAllEntidades();
-
       for (DonacionSegmentada donacion : donacionesPendientes) {
-
-        List<EntidadBeneficiaria> candidatas = asignador.asignar(donacion, entidades);
-
-        SugerenciaAsignacion sugerencia = new SugerenciaAsignacion(
-            donacion,
-            LocalDateTime.now(),
-            EstadoSugerencia.PENDIENTE
-        );
-
-        sugerencia.setEntidadesSugeridas(candidatas);
-
-        if (candidatas.isEmpty())
-        {
+        List<RankingNecesidades> rankingsGuardar = asignador.asignar(donacion, entidades);
+        if (rankingsGuardar.isEmpty() || rankingsGuardar.getFirst().getRankingNecesidades().isEmpty()) {
           errores++;
+        } else {
+          for (RankingNecesidades ranking : rankingsGuardar) {
+            rankingNecesidadesRepository.save(ranking);
+          }
         }
-        else
-        {
-          sugerenciaRepo.save(sugerencia);
-        }
-
         procesados++;
       }
 

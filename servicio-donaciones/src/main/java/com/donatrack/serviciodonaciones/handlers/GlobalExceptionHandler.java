@@ -50,10 +50,4 @@ public class GlobalExceptionHandler
   {
     return ResponseEntity.badRequest().body(ex.getMessage());
   }
-
-  @ExceptionHandler(SugerenciaNullException.class)
-  public ResponseEntity<String> handleSugerenciaException(SugerenciaNullException ex)
-  {
-    return ResponseEntity.notFound().build();
-  }
 }

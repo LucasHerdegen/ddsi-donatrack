@@ -100,4 +100,16 @@ public class DonacionRepositoryImplem implements DonacionRepository
     var donacion = this.getDonacionSegmentada(id);
     donacionesSegmentadas.remove(donacion);
   }
+
+  @Override
+  public int contarDonacionesUltimoTrimestre(Long entidadId)
+  {
+    java.time.LocalDate hace3Meses = java.time.LocalDate.now().minusMonths(3);
+
+    return (int) donacionesSegmentadas.stream()
+        .filter(d -> d.getEntidadBeneficiaria() != null)
+        .filter(d -> Objects.equals(d.getEntidadBeneficiaria().getId(), entidadId))
+        .filter(d -> d.getFechaIngreso() != null && !d.getFechaIngreso().isBefore(hace3Meses))
+        .count();
+  }
 }

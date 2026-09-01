@@ -26,4 +26,6 @@ public interface DonacionRepository
   DonacionEntrante deleteDonacionEntrante(Long id);
 
   void deleteDonacionSegmentada(Long id);
+
+  int contarDonacionesUltimoTrimestre(Long entidadId);
 }

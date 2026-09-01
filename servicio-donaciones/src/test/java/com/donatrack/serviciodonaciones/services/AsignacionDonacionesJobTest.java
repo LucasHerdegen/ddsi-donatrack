@@ -3,11 +3,13 @@ package com.donatrack.serviciodonaciones.services;
 import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
 import com.donatrack.serviciodonaciones.batch.BatchJobResult;
 import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.AsignadorDonaciones;
+import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.RankingNecesidades;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
+import com.donatrack.serviciodonaciones.domain.necesidadmaterial.NecesidadMaterial;
 import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
-import com.donatrack.serviciodonaciones.repositories.SugerenciaRepository;
+import com.donatrack.serviciodonaciones.repositories.RankingNecesidadesRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -24,59 +26,66 @@ class AsignacionDonacionesJobTest {
 
   @Mock
   private AsignadorDonaciones asignador;
+
   @Mock
   private DonacionRepository donacionRepo;
+
   @Mock
   private EntidadBeneficiariaRepository entidadRepo;
+
   @Mock
-  private SugerenciaRepository sugerenciaRepo;
+  private RankingNecesidadesRepository rankingNecesidadesRepository; // Reemplazamos al viejo sugerenciaRepo
 
   @InjectMocks
   private AsignacionDonacionesJob asignacionJob;
 
   @Test
-  void ejecutar_ConCandidatas_CreaYGuardaSugerencia() {
-    // Arrange
+  void ejecutar_ConCandidatas_CreaYGuardaRankings() {
     DonacionSegmentada donacionMock = mock(DonacionSegmentada.class);
     EntidadBeneficiaria entidadMock = mock(EntidadBeneficiaria.class);
+    NecesidadMaterial necesidadMock = mock(NecesidadMaterial.class);
+
+    RankingNecesidades rankingMock = mock(RankingNecesidades.class);
+    when(rankingMock.getRankingNecesidades()).thenReturn(List.of(necesidadMock));
+
     List<DonacionSegmentada> donacionesPendientes = List.of(donacionMock);
     List<EntidadBeneficiaria> entidades = List.of(entidadMock);
-    List<EntidadBeneficiaria> candidatas = List.of(entidadMock);
+    List<RankingNecesidades> rankingsDevueltos = List.of(rankingMock);
 
     when(donacionRepo.getDonacionesByEstado("EnDeposito")).thenReturn(donacionesPendientes);
     when(entidadRepo.getAllEntidades()).thenReturn(entidades);
-    when(asignador.asignar(donacionMock, entidades)).thenReturn(candidatas);
+    when(asignador.asignar(donacionMock, entidades)).thenReturn(rankingsDevueltos);
 
-    // Act
     BatchJobResult result = asignacionJob.ejecutar();
 
-    // Assert
     assertTrue(result.exitoso());
     assertEquals(1, result.elementosProcesados());
     assertEquals(0, result.errores());
-    verify(sugerenciaRepo, times(1)).save(any());
+
+    verify(rankingNecesidadesRepository, times(1)).save(rankingMock);
   }
 
   @Test
   void ejecutar_SinCandidatas_IncrementaErrores() {
-    // Arrange
     DonacionSegmentada donacionMock = mock(DonacionSegmentada.class);
     EntidadBeneficiaria entidadMock = mock(EntidadBeneficiaria.class);
+
     List<DonacionSegmentada> donacionesPendientes = List.of(donacionMock);
     List<EntidadBeneficiaria> entidades = List.of(entidadMock);
-    List<EntidadBeneficiaria> candidatas = List.of(); // Empty
+
+    List<RankingNecesidades> rankingsVacios = List.of();
 
     when(donacionRepo.getDonacionesByEstado("EnDeposito")).thenReturn(donacionesPendientes);
     when(entidadRepo.getAllEntidades()).thenReturn(entidades);
-    when(asignador.asignar(donacionMock, entidades)).thenReturn(candidatas);
+    when(asignador.asignar(donacionMock, entidades)).thenReturn(rankingsVacios);
 
-    // Act
     BatchJobResult result = asignacionJob.ejecutar();
 
-    // Assert
     assertTrue(result.exitoso());
     assertEquals(1, result.elementosProcesados());
-    assertEquals(1, result.errores()); // Validation of error sum
-    verify(sugerenciaRepo, never()).save(any());
+
+    assertEquals(1, result.errores());
+
+    verify(rankingNecesidadesRepository, never()).save(any());
   }
 }
