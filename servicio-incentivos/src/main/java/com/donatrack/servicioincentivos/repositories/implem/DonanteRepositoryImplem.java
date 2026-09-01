@@ -27,7 +27,7 @@ public class DonanteRepositoryImplem implements DonanteRepository {
   @PostConstruct
   public void initData(){
     donantes.add(new Donante(idGlobal++, "Lautaro Narizzano", new Colaborador("Colaborador", List.of(
-              new Racha(3L, "racha 10", "nueva categoria nuevo vos", new Insignia("mundo mejor", "el colaborador", "first colab"), 10)))));
+              new Racha(3L, "racha 10", "nueva categoria nuevo vos", new Insignia(null, "mundo mejor", "el colaborador", "first colab"), 10)))));
     donantes.add(  new Donante(idGlobal++, "Francisco Garcia", new Colaborador("Transformador", List.of())));
     donantes.add(new Donante(idGlobal++, "jefrey", new Colaborador("Transformador", List.of())));
     donantes.add(new Donante(idGlobal++, "carlos", new Colaborador("Transformador", List.of())));
@@ -40,7 +40,7 @@ public class DonanteRepositoryImplem implements DonanteRepository {
     lautaro.nuevaDonacion(new Donacion(4L, 13L, "Vestimenta", EstadoDonacion.ENTREGADA, LocalDate.of(2025, 3, 5), 20));
     lautaro.nuevaDonacion(new Donacion(5L, null, "Alimentos", EstadoDonacion.EN_DEPOSITO, LocalDate.of(2025, 3, 20), 40));
 
-    Insignia insigniaTest = new Insignia("Donador Activo", "Completo donaciones exitosas", "foto.png");
+    Insignia insigniaTest = new Insignia(null, "Donador Activo", "Completo donaciones exitosas", "foto.png");
     DonacionesExitosas mision1 = new DonacionesExitosas(1L, "Mision 1", "Descripcion 1", insigniaTest, 5);
     DonacionesExitosas mision2 = new DonacionesExitosas(2L, "Mision 2", "Descripcion 2", insigniaTest, 10);
     lautaro.completarMision(mision1);

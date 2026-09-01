@@ -123,9 +123,9 @@ public class DonanteServiceImplem implements DonanteService {
       throw new DonanteNoMissionExeption(id);
     }
     Mision misionActual = donante.getCategoria().getMisiones().getFirst();
-    InsigniaResponse insignea = new InsigniaResponse(misionActual.getInsignia().nombre(),
-                        misionActual.getInsignia().descripcion(),
-                        misionActual.getInsignia().foto());
+    InsigniaResponse insignea = new InsigniaResponse(misionActual.getInsignia().getNombre(),
+                        misionActual.getInsignia().getDescripcion(),
+                        misionActual.getInsignia().getFoto());
 
     return new MisionResponse(
         misionActual.getNombre(),
@@ -146,9 +146,9 @@ public class DonanteServiceImplem implements DonanteService {
 
     return donante.getInsigniasObtenidas().stream()
         .map(i -> new InsigniaResponse(
-            i.nombre(),
-            i.descripcion(),
-            i.foto()
+            i.getNombre(),
+            i.getDescripcion(),
+            i.getFoto()
         )).
         toList();
   }
