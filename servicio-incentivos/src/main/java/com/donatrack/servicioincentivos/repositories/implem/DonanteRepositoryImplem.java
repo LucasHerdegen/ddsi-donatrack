@@ -31,7 +31,7 @@ public class DonanteRepositoryImplem implements DonanteRepository {
     donantes.add(new Donante(idGlobal++, "carlos", new Colaborador("Transformador", List.of())));
     donantes.add(new Donante(idGlobal++, "adolfo", new Colaborador("Transformador", List.of())));
 
-    Donante lautaro = donantes.get(0);
+    Donante lautaro = donantes.getFirst();
     lautaro.nuevaDonacion(new Donacion(1L, 10L, "Alimentos", EstadoDonacion.ENTREGADA, LocalDate.of(2025, 1, 10), 50));
     lautaro.nuevaDonacion(new Donacion(2L, 11L, "Mobiliario", EstadoDonacion.ENTREGADA, LocalDate.of(2025, 1, 25), 6));
     lautaro.nuevaDonacion(new Donacion(3L, 12L, "Alimentos", EstadoDonacion.ENTREGADA, LocalDate.of(2025, 2, 14), 30));

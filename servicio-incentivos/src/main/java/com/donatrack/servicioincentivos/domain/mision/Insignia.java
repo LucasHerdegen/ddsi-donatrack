@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 
 
 @Entity
-@Table(name= "insignia")
+@Table(name="insignia")
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
