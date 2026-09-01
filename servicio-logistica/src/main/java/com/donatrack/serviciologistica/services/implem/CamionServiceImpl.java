@@ -2,9 +2,11 @@ package com.donatrack.serviciologistica.services.implem;
 
 import com.donatrack.serviciologistica.domain.transportes.Camion;
 import com.donatrack.serviciologistica.dtos.camiones.CamionDto;
+import com.donatrack.serviciologistica.dtos.camiones.RequestCreacionCamion;
 import com.donatrack.serviciologistica.exceptions.CamionNullException;
 import com.donatrack.serviciologistica.repositories.CamionRepository;
 import com.donatrack.serviciologistica.services.CamionService;
+import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -16,7 +18,7 @@ class CamionServiceImpl implements CamionService {
   }
 
   @Override
-  public CamionDto obtenerCamion(Long id) {
+  public CamionDto obtenerCamion(ObjectId id) {
     Camion camion = this.camionRepository.getCamionPorId(id);
 
     if (camion == null) {
@@ -27,13 +29,13 @@ class CamionServiceImpl implements CamionService {
   }
 
   @Override
-  public void crearCamion(CamionDto camionDto) {
-    Camion camion = new Camion(camionDto.getVolumen(), camionDto.getCapacidadCarga(), camionDto.getCapacidadCarga(), camionDto.getPatente());
+  public void crearCamion(RequestCreacionCamion camionDto) {
+    Camion camion = new Camion(camionDto.volumen(), camionDto.altura(), camionDto.capacidadCarga(), camionDto.patente());
     this.camionRepository.guardarCamion(camion);
   }
 
   @Override
-  public void modificarCamion(Long id, CamionDto camionDto) {
+  public void modificarCamion(ObjectId id, CamionDto camionDto) {
     Camion camion = this.camionRepository.getCamionPorId(id);
     if (camion == null) {
       throw new CamionNullException("No se encontro el camion con ID " + id.toString());
@@ -48,7 +50,7 @@ class CamionServiceImpl implements CamionService {
   }
 
   @Override
-  public void eliminarCamion(Long id) {
+  public void eliminarCamion(ObjectId id) {
     Camion camion = this.camionRepository.getCamionPorId(id);
 
     if (camion == null) {

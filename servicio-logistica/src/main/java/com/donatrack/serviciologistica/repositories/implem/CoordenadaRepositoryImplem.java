@@ -2,44 +2,57 @@ package com.donatrack.serviciologistica.repositories.implem;
 
 import com.donatrack.serviciologistica.domain.transportes.Coordenada;
 import com.donatrack.serviciologistica.repositories.CoordenadaRepository;
+import dev.morphia.Datastore;
+import static dev.morphia.aggregation.stages.Group.group;
+import static dev.morphia.aggregation.stages.Group.id;
+import static dev.morphia.aggregation.stages.Sort.sort;
+import dev.morphia.query.FindOptions;
+import dev.morphia.query.MorphiaCursor;
+import dev.morphia.query.Sort;
+import dev.morphia.query.filters.Filters;
+import org.bson.types.ObjectId;
 import org.springframework.stereotype.Repository;
-
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Repository
-public class CoordenadaRepositoryImplem implements CoordenadaRepository
-{
-  private final List<Coordenada> coordenadas = new ArrayList<>();
-  private long nextId = 1;
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
+public class CoordenadaRepositoryImplem implements CoordenadaRepository {
+    private final Datastore datastore;
 
-  @Override
-  public void guardar(Coordenada coordenada)
-  {
-    coordenada.setId(nextId++);
-    this.coordenadas.add(coordenada);
-  }
+    public CoordenadaRepositoryImplem(Datastore datastore) {
+        this.datastore = datastore;
+    }
 
-  @Override
-  public Coordenada getUltimaCoordenada(Long camionId)
-  {
-    return this.coordenadas.stream()
-        .filter(c -> c.getCamionId().equals(camionId))
-        .reduce((first, second) -> second)
-        .orElse(null);
-  }
+    @Override
+    public void guardar(Coordenada coordenada) {
+        datastore.save(coordenada);
+    }
 
-  @Override
-  public List<Coordenada> getUltimasCoordenadas()
-  {
-    return this.coordenadas.stream()
-        .collect(Collectors.toMap(
-            Coordenada::getCamionId,
-            c -> c,
-            (first, second) -> second))
-        .values()
-        .stream()
-        .toList();
-  }
+    @Override
+    public Coordenada getUltimaCoordenada(ObjectId camionId) {
+        FindOptions findOptions = new FindOptions().sort(Sort.descending("timestamp")).limit(1);
+
+        return datastore.find(Coordenada.class, findOptions)
+                .filter(Filters.eq("camionId", camionId))
+                .first();
+    }
+
+
+
+
+    @Override
+    public List<Coordenada> getUltimasCoordenadas() {
+        List<Coordenada> coordenadas = new ArrayList<>();
+
+        try (MorphiaCursor<Coordenada> cursor = datastore.aggregate(Coordenada.class)
+                .sort(sort().descending("timestamp"))
+                .group(group(id("camionId")))
+                .execute(Coordenada.class)) {
+            while (cursor.hasNext())
+                coordenadas.add(cursor.next());
+        }
+
+        return coordenadas;
+    }
 }

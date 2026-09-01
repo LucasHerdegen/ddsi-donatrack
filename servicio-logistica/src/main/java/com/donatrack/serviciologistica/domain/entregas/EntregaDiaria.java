@@ -4,9 +4,15 @@ import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.domain.transportes.Camion;
 import java.time.OffsetDateTime;
 import java.util.Date;
+
+import dev.morphia.annotations.Entity;
+import dev.morphia.annotations.Id;
+import dev.morphia.annotations.Reference;
 import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.bson.types.ObjectId;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -15,14 +21,20 @@ import java.util.List;
 
 @Getter
 @Setter
+@NoArgsConstructor
+@Entity("entregas_diarias")
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
 public class EntregaDiaria
 {
+  @Id
+  private ObjectId id;
+
   private LocalDate fechaEntrega;
 
   @Getter(AccessLevel.NONE)
   @Setter(AccessLevel.NONE)
+  @Reference
   private Camion camion;
-
 
   @Getter(AccessLevel.NONE)
   @Setter(AccessLevel.NONE)
@@ -36,7 +48,6 @@ public class EntregaDiaria
 
   private int duracion;
   private int distancia;
-  private Long id;
 
 
 

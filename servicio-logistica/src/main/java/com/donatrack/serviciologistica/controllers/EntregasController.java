@@ -6,6 +6,7 @@ import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
 import com.donatrack.serviciologistica.services.EntregasService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.bson.types.ObjectId;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +19,7 @@ public class EntregasController
   private final EntregasService entregasService;
 
   @PostMapping("/diarias/{id}/traslado")
-  public ResponseEntity<?> empezarTraslado(@PathVariable Long id)
+  public ResponseEntity<?> empezarTraslado(@PathVariable ObjectId id)
   {
     this.entregasService.empezarTraslado(id);
 
@@ -26,7 +27,7 @@ public class EntregasController
   }
 
   @PostMapping("/{id}/fotos")
-  public ResponseEntity<EntregaDto> cargarFotos(@PathVariable Long id,
+  public ResponseEntity<EntregaDto> cargarFotos(@PathVariable ObjectId id,
                                                 @Valid @RequestBody EntregaConfirmadaDto entregaConfirmadaDto)
   {
     var entregaDto = this.entregasService.cargarFotos(id, entregaConfirmadaDto);
@@ -42,7 +43,7 @@ public class EntregasController
   }
 
   @PostMapping("/{id}/falla")
-  public ResponseEntity<?> registrarFalla(@PathVariable Long id)
+  public ResponseEntity<?> registrarFalla(@PathVariable ObjectId id)
   {
     var entrega = this.entregasService.registrarFalla(id);
 
@@ -50,7 +51,7 @@ public class EntregasController
   }
 
   @PostMapping("/{id}/deposito")
-  public ResponseEntity<?> regresarDeposito(@PathVariable Long id)
+  public ResponseEntity<?> regresarDeposito(@PathVariable ObjectId id)
   {
     var entrega = this.entregasService.regresarDeposito(id);
 

@@ -12,6 +12,7 @@ import com.donatrack.serviciologistica.exceptions.EntregaNullException;
 import com.donatrack.serviciologistica.mappers.EntregasMapper;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
 import com.donatrack.serviciologistica.services.implem.EntregasServiceImplem;
+import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -45,7 +46,7 @@ class EntregasServiceTest
   @Test
   void empezarTraslado_ShouldThrowEntregaNullException_IfEntregaDiariaWasNotFound()
   {
-    Long entregaDiariaId = 1L;
+    ObjectId entregaDiariaId = new ObjectId();
     when(entregasRepository.getEntregaDiaria(entregaDiariaId)).thenReturn(null);
 
     assertThatThrownBy(() -> entregasService.empezarTraslado(entregaDiariaId))
@@ -56,13 +57,13 @@ class EntregasServiceTest
   @Test
   void empezarTraslado_ShouldUpdateStateAndPublishEvents_WhenEntregaDiariaExists()
   {
-    Long entregaDiariaId = 1L;
+    ObjectId entregaDiariaId = new ObjectId();
     EntregaDiaria entregaDiariaMock = mock(EntregaDiaria.class);
     Entrega entregaMock1 = mock(Entrega.class);
     Entrega entregaMock2 = mock(Entrega.class);
 
-    when(entregaMock1.getId()).thenReturn(10L);
-    when(entregaMock2.getId()).thenReturn(11L);
+    when(entregaMock1.getId()).thenReturn(new ObjectId());
+    when(entregaMock2.getId()).thenReturn(new ObjectId());
     when(entregaDiariaMock.getEntregas()).thenReturn(List.of(entregaMock1, entregaMock2));
 
     when(entregasRepository.getEntregaDiaria(entregaDiariaId)).thenReturn(entregaDiariaMock);
@@ -77,7 +78,7 @@ class EntregasServiceTest
   @Test
   void cargarFotos_ShouldThrowEntregaNullException_IfEntregaWasNotFound()
   {
-    Long entregaId = 1L;
+    ObjectId entregaId = new ObjectId();
     EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("foto1.jpg"));
     when(entregasRepository.getEntrega(entregaId)).thenReturn(null);
 
@@ -89,7 +90,7 @@ class EntregasServiceTest
   @Test
   void cargarFotos_ShouldUpdateStateAddFotosAndPublishEvent_WhenEntregaExists()
   {
-    Long entregaId = 1L;
+    ObjectId entregaId = new ObjectId();
     Entrega entregaMock = mock(Entrega.class);
     List<String> fotos = List.of("foto1.jpg", "foto2.jpg");
     EntregaConfirmadaDto dto = new EntregaConfirmadaDto(fotos);
@@ -132,7 +133,7 @@ class EntregasServiceTest
   @Test
   void registrarFalla_ShouldThrowEntregaNullException_IfEntregaWasNotFound()
   {
-    Long entregaId = 1L;
+    ObjectId entregaId = new ObjectId();
     when(entregasRepository.getEntrega(entregaId)).thenReturn(null);
 
     assertThatThrownBy(() -> entregasService.registrarFalla(entregaId))
@@ -143,7 +144,7 @@ class EntregasServiceTest
   @Test
   void registrarFalla_ShouldUpdateStateAndPublishEvent_WhenEntregaExists()
   {
-    Long entregaId = 1L;
+    ObjectId entregaId = new ObjectId();
     Entrega entregaMock = mock(Entrega.class);
     when(entregasRepository.getEntrega(entregaId)).thenReturn(entregaMock);
 
@@ -160,7 +161,7 @@ class EntregasServiceTest
   @Test
   void regresarDeposito_ShouldThrowEntregaNullException_IfEntregaWasNotFound()
   {
-    Long entregaId = 1L;
+    ObjectId entregaId = new ObjectId();
     when(entregasRepository.getEntrega(entregaId)).thenReturn(null);
 
     assertThatThrownBy(() -> entregasService.regresarDeposito(entregaId))
@@ -171,7 +172,7 @@ class EntregasServiceTest
   @Test
   void regresarDeposito_ShouldUpdateState_WhenEntregaExists()
   {
-    Long entregaId = 1L;
+    ObjectId entregaId = new ObjectId();
     Entrega entregaMock = mock(Entrega.class);
     when(entregasRepository.getEntrega(entregaId)).thenReturn(entregaMock);
 

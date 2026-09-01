@@ -4,6 +4,7 @@ import com.donatrack.serviciologistica.clients.NotificacionesClient;
 import com.donatrack.serviciologistica.events.EntregaConfirmadaEvent;
 import com.donatrack.serviciologistica.events.EntregaFallidaEvent;
 import com.donatrack.serviciologistica.events.EntregaIniciadaEvent;
+import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -25,24 +26,27 @@ class NotificacionesListenerTest
   @Test
   void notificarTraslado_ShouldCallClient()
   {
-    EntregaIniciadaEvent event = new EntregaIniciadaEvent(1L);
+    ObjectId id = new ObjectId();
+    EntregaIniciadaEvent event = new EntregaIniciadaEvent(id);
     notificacionesListener.notificarTraslado(event);
-    verify(notificacionesClient).notificarInicioTraslado(1L);
+    verify(notificacionesClient).notificarInicioTraslado(id);
   }
 
   @Test
   void notificarFalla_ShouldCallClient()
   {
-    EntregaFallidaEvent event = new EntregaFallidaEvent(2L);
+    ObjectId id = new ObjectId();
+    EntregaFallidaEvent event = new EntregaFallidaEvent(id);
     notificacionesListener.notificarFalla(event);
-    verify(notificacionesClient).notificarFallaEntrega(2L);
+    verify(notificacionesClient).notificarFallaEntrega(id);
   }
 
   @Test
   void notificarConfirmacion_ShouldCallClient()
   {
-    EntregaConfirmadaEvent event = new EntregaConfirmadaEvent(3L, null);
+    ObjectId id = new ObjectId();
+    EntregaConfirmadaEvent event = new EntregaConfirmadaEvent(id, null);
     notificacionesListener.notificarConfirmacion(event);
-    verify(notificacionesClient).notificarConfirmacionEntrega(3L);
+    verify(notificacionesClient).notificarConfirmacionEntrega(id);
   }
 }

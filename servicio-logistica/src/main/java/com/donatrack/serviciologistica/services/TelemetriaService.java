@@ -11,6 +11,7 @@ import com.donatrack.serviciologistica.repositories.CamionRepository;
 import com.donatrack.serviciologistica.repositories.CoordenadaRepository;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
 import lombok.RequiredArgsConstructor;
+import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -30,7 +31,7 @@ public class TelemetriaService
         .toList();
   }
 
-  public SeguimientoDto getSeguimiento(Long entregaId)
+  public SeguimientoDto getSeguimiento(ObjectId entregaId)
   {
     EntregaDiaria entregaDiaria = entregasRepository.getEntregaDiariaByEntregaId(entregaId);
     if (entregaDiaria == null) {
