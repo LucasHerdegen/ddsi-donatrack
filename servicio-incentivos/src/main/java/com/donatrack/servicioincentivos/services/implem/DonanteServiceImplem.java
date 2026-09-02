@@ -1,7 +1,6 @@
 package com.donatrack.servicioincentivos.services.implem;
 
 import com.donatrack.servicioincentivos.clients.DonacionesClient;
-import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
@@ -10,8 +9,6 @@ import com.donatrack.servicioincentivos.dto.InsigniaResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
 import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
 import com.donatrack.servicioincentivos.dto.MisionResponse;
-import com.donatrack.servicioincentivos.dto.NotificaionCategoriaResponse;
-import com.donatrack.servicioincentivos.dto.NotificaionMisionResponse;
 import com.donatrack.servicioincentivos.exceptions.DonanteNoMissionExeption;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
@@ -85,7 +82,7 @@ public class DonanteServiceImplem implements DonanteService {
 
     Map<String, Long> donacionesPorPeriodo = historial.stream()
         .collect(Collectors.groupingBy(
-            d -> YearMonth.from(d.getFecha()).toString(),
+            d -> YearMonth.from(d.fecha()).toString(),
             TreeMap::new,
             Collectors.counting()
         ));
@@ -95,7 +92,7 @@ public class DonanteServiceImplem implements DonanteService {
 
   @Override
   public List<DonacionResponse> getHistorial(Long id) {
-    var donante = donanteRepository.getDonante(id);
+    /*var donante = donanteRepository.getDonante(id);
 
     if (donante == null) {
       throw new DonanteNotFoundException(id);
@@ -110,7 +107,9 @@ public class DonanteServiceImplem implements DonanteService {
             d.getFecha(),
             d.getCantidadItems()
         ))
-        .toList();
+        .toList();*/
+    //TODO
+  return null;
   }
 
   @Override

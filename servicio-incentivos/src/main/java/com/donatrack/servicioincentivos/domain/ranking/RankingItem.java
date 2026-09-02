@@ -10,7 +10,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 @Entity
 @Table(name = "rankingItem")
@@ -34,10 +33,13 @@ public class RankingItem {
   @Column(name = "misionesCompletadas", nullable = false)
   private int misionesCompletadas;
 
-  @Setter
   @ManyToOne
   @JoinColumn(name = "idRanking", nullable = false)
   private Ranking ranking;
+
+  public final void setRanking(Ranking ranking) {
+    this.ranking = ranking;
+  }
 
   public RankingItem(int posicion, Long donanteId, String nombre, int misionesCompletadas) {
     this.posicion = posicion;
