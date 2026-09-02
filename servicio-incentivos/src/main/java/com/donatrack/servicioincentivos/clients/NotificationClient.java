@@ -19,11 +19,11 @@ public class NotificationClient {
       this.ClienteNotification = RestClient.builder().baseUrl(BaseUrl).build();
   }
   public void enviarMisionCompletada(NotificaionMisionResponse notificacion){
-    this.ClienteNotification.post().uri("donates/misiones").body(notificacion).retrieve().toBodilessEntity();
+    this.ClienteNotification.post().uri("/donante/misiones").body(notificacion).retrieve().toBodilessEntity();
     }
 
   public void enviarCategoriaCompletada(NotificaionCategoriaResponse notificacion){
-    this.ClienteNotification.post().uri("donates/categorias").body(notificacion).retrieve().toBodilessEntity();
+    this.ClienteNotification.post().uri("/donante/categorias").body(notificacion).retrieve().toBodilessEntity();
   }
 }
 

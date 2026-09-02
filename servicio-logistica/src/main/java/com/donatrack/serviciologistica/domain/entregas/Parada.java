@@ -1,0 +1,23 @@
+package com.donatrack.serviciologistica.domain.entregas;
+
+import com.fasterxml.jackson.datatype.jsr310.ser.OffsetDateTimeSerializer;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.time.OffsetDateTime;
+import java.util.Date;
+import lombok.AccessLevel;
+import lombok.Getter;
+
+@Getter
+@SuppressFBWarnings("EI_EXPOSE_REP")
+public class Parada {
+  private int numero;
+  private Entrega entrega;
+
+  private OffsetDateTime tiempoArribo;
+
+  public Parada(int numero, Entrega entrega, OffsetDateTime tiempoArribo) {
+    this.numero = numero;
+    this.entrega = entrega;
+    this.tiempoArribo = tiempoArribo;
+  }
+}

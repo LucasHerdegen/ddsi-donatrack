@@ -3,7 +3,8 @@ package com.donatrack.serviciodonaciones.domain.importadorcsv;
 import lombok.Getter;
 
 @Getter
-public class DonanteInput {
+public class DonanteInput
+{
   private String tipoPersona;
   private String tipoDocumento;
   private String documento;
@@ -12,7 +13,8 @@ public class DonanteInput {
   private String telefono;
 
   public DonanteInput(String tipoPersona, String tipoDocumento, String documento,
-                      String nombre, String email, String telefono) {
+                      String nombre, String email, String telefono)
+  {
     this.tipoPersona = tipoPersona;
     this.tipoDocumento = tipoDocumento;
     this.documento = documento;

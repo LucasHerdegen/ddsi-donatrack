@@ -1,0 +1,108 @@
+package com.donatrack.servicionotificaciones.service.impl;
+
+import com.donatrack.servicionotificaciones.domain.Usuario;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionCategoriaRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionDonacionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionMisionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
+import com.donatrack.servicionotificaciones.dto.notificaciones.*;
+import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
+import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
+import com.donatrack.servicionotificaciones.service.interfaces.DonanteService;
+import com.donatrack.servicionotificaciones.service.notificadores.Notificador;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.util.Date;
+import java.util.List;
+import org.springframework.stereotype.Service;
+
+@Service
+@SuppressFBWarnings("EI_EXPOSE_REP2")
+public class DonanteServiceImpl implements DonanteService {
+  private final UsuarioRepository usuarioRepository;
+  private final Notificador notificador;
+
+  public DonanteServiceImpl(UsuarioRepository usuarioRepository, Notificador notificador) {
+    this.usuarioRepository = usuarioRepository;
+    this.notificador = notificador;
+  }
+  @Override
+  public void notificarDonacion(NotificacionDonacionRequest donacionRequest) {
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONANTE, donacionRequest.idUsuario()).orElseThrow(
+        () -> new UsuarioNullException("No se encontró al usuario con ID " + donacionRequest.idUsuario()
+        )
+    );
+
+    usuario.setFechaUltimaDonancion(new Date());
+
+    this.usuarioRepository.save(usuario);
+  }
+
+  @Override
+  public void notificarAsignacion(NotificacionAsignacionRequest asignacionRequest) {
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONANTE, asignacionRequest.getIdUsuario()).orElseThrow(
+        () -> new UsuarioNullException("No se encontró al usuario con ID " + asignacionRequest.getIdUsuario()
+        )
+    );
+
+    String mensaje = "Una donación fue asignada a la entidad" + asignacionRequest.getEntidad();
+
+    this.notificador.notificar(mensaje, usuario);
+  }
+
+  @Override
+  public void notificarMisionCumplida(NotificacionMisionRequest misionRequest) {
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONANTE, misionRequest.getIdUsuario()).orElseThrow(
+        () -> new UsuarioNullException("No se encontró al usuario con ID " + misionRequest.getIdUsuario()
+        )
+    );
+
+    String mensaje = "¡Felicitaciones! Has cumplido la misión " + misionRequest.getMision();
+
+    this.notificador.notificar(mensaje, usuario);
+  }
+
+  @Override
+  public void notificarCambioCategoria(NotificacionCategoriaRequest categoriaRequest) {
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.DONANTE, categoriaRequest.getIdUsuario()).orElseThrow(
+        () -> new UsuarioNullException("No se encontró al usuario con ID " + categoriaRequest.getIdUsuario()
+        )
+    );
+
+    String mensaje = "¡Felicitaciones! Ascendiste a categoría " + categoriaRequest.getCategoria();
+
+    this.notificador.notificar(mensaje, usuario);
+  }
+  @Override
+  public void notificarInactivos() {
+    List<Usuario> usuarios = this.usuarioRepository.findWithDayGreaterThan(20);
+
+    String mensaje = "Detectamos que en estos últimos veinte días no realizaste donaciones!";
+
+    usuarios.forEach(
+        usuario -> this.notificador.notificar(mensaje, usuario)
+    );
+  }
+  @Override
+  public void notificarEntrega(NotificacionEntregaRealizada notificacion)
+  {
+    Usuario usuario=this.usuarioRepository.findById(TipoUser.DONANTE, notificacion.getDonanteId()).orElseThrow(
+            () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getDonanteId()
+            ));
+    String mensaje = "¡Felicitaciones! Su donación fue entregada con éxito! en la fecha: " + notificacion.getFechaEntrega()
+            +" Entregado por el camion "+notificacion.getPatenteCamion();
+
+    this.notificador.notificar(mensaje, usuario);
+  }
+  @Override
+  public void notificarEntregaFallida(NotificacionEntregaFallida notificacion)
+  {
+    Usuario usuario=this.usuarioRepository.findById(TipoUser.DONANTE,notificacion.getDonanteId()).orElseThrow(
+            () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getDonanteId()
+            ));
+    String mensaje = "Lo sentimos, Su donación no pudo ser  entregada con éxito! en la fecha: " + notificacion.getFechaEntrega()
+            +" Entregado por el camion "+notificacion.getPatenteCamion();
+
+    this.notificador.notificar(mensaje, usuario);
+  }
+}

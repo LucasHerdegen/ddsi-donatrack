@@ -79,38 +79,38 @@ package "donaciones"
     abstract class EstadoDonacion
     {
         # nombre: string
-        + pasarSiguienteEstado(donacion: Donacion): void
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
         + getNombre(): string
     }
 
     class EnDeposito extends EstadoDonacion
     {
-        + pasarSiguienteEstado(donacion: Donacion): void
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
     }
 
     class AsignacionRealizada extends EstadoDonacion
     {
-        + pasarSiguienteEstado(donacion: Donacion): void
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
     }
 
     class ListaParaEntregar extends EstadoDonacion
     {
-        + pasarSiguienteEstado(donacion: Donacion): void
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
     }
 
     class EnTraslado extends EstadoDonacion
     {
-        + pasarSiguienteEstado(donacion: Donacion): void
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
     }
 
     class Entregada extends EstadoDonacion
     {
-        + pasarSiguienteEstado(donacion: Donacion): void
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
     }
 
-    class EntregaFaliida extends EstadoDonacion
+    class EntregaFallida extends EstadoDonacion
     {
-        + pasarSiguienteEstado(donacion: Donacion): void
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
     }
 
     class Vencida extends EstadoDonacion
@@ -128,6 +128,7 @@ package "donaciones"
         - subCategoria: SubCategoria
         - entidadBeneficiaria : EntidadBeneficiaria
         - justificacion : String
+        - historialEstados: List<RegistroEstado>
         + pasarSiguienteEstado() : void
     }
 
@@ -155,6 +156,12 @@ package "donaciones"
     {
         - nombre : String
         - categoria: Categoria
+    }
+
+    class RegistroEstado
+    {
+        - nombre: string
+        - fecha: Date
     }
 }
 
@@ -228,7 +235,21 @@ DonacionSegmentada "*"*-- Bien
 DonacionSegmentada --> EstadoDonacion
 DonacionSegmentada --> SubCategoria
 FactoryDonacion ..> DonacionEntrante
+DonacionSegmentada -->"*" RegistroEstado
 
 NecesidadMaterial o-- SubCategoria
 NecesidadMaterial <-- EntidadBeneficiaria
+
+
+class DonacionEntrantee
+{
+    - fecha
+    - crearDonacionesSegmentadas
+}
+
+class DonacionSegmentaa
+{
+
+}
+
 @enduml

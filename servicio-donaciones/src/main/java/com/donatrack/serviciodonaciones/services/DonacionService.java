@@ -1,0 +1,23 @@
+package com.donatrack.serviciodonaciones.services;
+
+import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
+import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
+import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
+import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
+
+import java.util.List;
+
+public interface DonacionService
+{
+  DonacionEntranteDto createDonacion(DonacionEntrantePostDto dto);
+
+  DonacionEntranteDto getDonacion(Long id);
+
+  DonacionSegmentadaDto changeDonacionState(Long id, ComandoTransicionDto comandoTransicion);
+
+  List<DonacionSegmentadaDto> getDonacionesSegmentadas();
+
+  List<DonacionSegmentadaDto> getDonacionesByDonanteId(Long donanteId);
+
+  DonacionEntranteDto deleteDonacionEntrante(Long id);
+}

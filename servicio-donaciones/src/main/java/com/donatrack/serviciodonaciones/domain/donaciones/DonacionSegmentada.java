@@ -1,13 +1,15 @@
 package com.donatrack.serviciodonaciones.domain.donaciones;
 
-import com.donatrack.serviciodonaciones.domain.donantes.Donante;
-
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 
+import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
+import com.donatrack.serviciodonaciones.domain.states.EstadoDonacion;
+import com.donatrack.serviciodonaciones.domain.states.EstadosDonacion;
+import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,58 +21,130 @@ import lombok.Setter;
  * agrupa a los bienes en una clasificación específica.
  */
 @Getter
-public class DonacionSegmentada {
+public class DonacionSegmentada
+{
+  @Setter
+  private Long id;
+
   private final LocalDate fechaIngreso;
-  private final Donante donante;
-  private final String descripcion;
+
+  @Getter(AccessLevel.NONE)
+  private EstadoDonacion estado;
+
   @Getter(AccessLevel.NONE)
   private final List<Bien> bienes;
+
   private final Subcategoria subcategoria;
+
+  @Setter
+  private EntidadBeneficiaria entidadBeneficiaria;
+
   @Setter
   private String justificacion;
-  private int estado; // TODO: EL ENCARGADO CAMBIAR A INTERFAZ ESTADO
 
-  /**
-   * Constructor de la clase Donacion.
-   * Realiza una copia defensiva de la lista de bienes para evitar
-   * la exposición de la representación interna.
-   *
-   * @param fechaIngreso fecha en que ingresa la donación.
-   * @param donante      donante que realiza la donación.
-   * @param descripcion  descripción de la donación.
-   * @param bienes       lista de bienes incluidos.
-   * @param subcategoria subcategoría de los bienes.
-   */
-  public DonacionSegmentada(LocalDate fechaIngreso, Donante donante, String descripcion,
-                            List<Bien> bienes, Subcategoria subcategoria) {
+  @Getter(AccessLevel.NONE)
+  private final List<RegistroEstado> historialEstados = new ArrayList<>();
+
+  public List<RegistroEstado> getHistorialEstados()
+  {
+    return Collections.unmodifiableList(historialEstados);
+  }
+
+  @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "Si."
+  )
+  public EntidadBeneficiaria getEntidadBeneficiaria()
+  {
+    return entidadBeneficiaria;
+  }
+
+  // TODO CHEQUEAR
+  public DonacionSegmentada(LocalDate fechaIngreso, List<Bien> bienes, Subcategoria subcategoria)
+  {
     this.fechaIngreso = fechaIngreso;
-    this.donante = donante;
-    this.descripcion = descripcion;
     this.bienes = bienes != null ? new ArrayList<>(bienes) : null;
     this.subcategoria = subcategoria;
     this.justificacion = null;
+    this.estado = EstadosDonacion.getEstado(TipoEstadoDonacion.EN_DEPOSITO);
+    this.entidadBeneficiaria = null;
+    this.historialEstados.add(new RegistroEstado(this.estado.getTipoEstadoDonacion(), LocalDateTime.now()));
   }
 
-  /**
-   * Devuelve una vista inmodificable de la lista de bienes para evitar
-   * la exposición de la representación interna.
-   *
-   * @return lista de bienes.
-   */
-  public List<Bien> getBienes() {
+  public DonacionSegmentada(LocalDate fechaIngreso, List<Bien> bienes, Subcategoria subcategoria, Long id)
+  {
+    this.fechaIngreso = fechaIngreso;
+    this.bienes = bienes != null ? new ArrayList<>(bienes) : null;
+    this.subcategoria = subcategoria;
+    this.justificacion = null;
+    this.estado = EstadosDonacion.getEstado(TipoEstadoDonacion.EN_DEPOSITO);
+    this.id = id;
+    this.entidadBeneficiaria = null;
+    this.historialEstados.add(new RegistroEstado(this.estado.getTipoEstadoDonacion(), LocalDateTime.now()));
+  }
+
+  public List<Bien> getBienes()
+  {
     return bienes != null ? Collections.unmodifiableList(bienes) : null;
   }
 
-  /**
-   * Calcula la cantidad total de bienes incluidos en la donación.
-   *
-   * @return la suma de las cantidades de todos los bienes.
-   */
-  public int cantidad() {
+  public int cantidad()
+  {
     return bienes != null ? bienes.stream().mapToInt(Bien::getCantidad).sum() : 0;
   }
 
-  public void pasarSiguienteEstado() {
-    //TODO
+//  public void asignar(EntidadBeneficiaria entidadBeneficiaria)
+//  {
+//    this.estado.asignar(this, entidadBeneficiaria);
+//  }
+//
+//  public void marcarVencida()
+//  {
+//    this.estado.marcarVencida(this);
+//  }
+//
+//  public void preparar()
+//  {
+//    this.estado.preparar(this);
+//  }
+//
+//  public void despachar()
+//  {
+//    this.estado.despachar(this);
+//  }
+//
+//  public void entregar()
+//  {
+//    this.estado.entregar(this);
+//  }
+//
+//  public void registrarFalla(String justificacion)
+//  {
+//    this.estado.registrarFalla(this, justificacion);
+//  }
+
+  @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+      value = "EI_EXPOSE_REP",
+      justification = "Aplicación del patrón State. La exposición de la referencia directa es necesaria para la lógica del patrón."
+  )
+  public EstadoDonacion getEstado()
+  {
+    return estado;
+  }
+
+  @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+      value = "EI_EXPOSE_REP2",
+      justification = "Aplicación del patrón State. La asignación de la referencia directa es necesaria y controlada."
+  )
+
+  public void setEstado(EstadoDonacion estado)
+  {
+    this.estado = estado;
+    this.historialEstados.add(new RegistroEstado(this.estado.getTipoEstadoDonacion(), LocalDateTime.now()));
+  }
+
+  public void pasarEstado(TipoEstadoDonacion tipoEstado)
+  {
+    this.estado.pasarEstado(this, tipoEstado);
   }
 }

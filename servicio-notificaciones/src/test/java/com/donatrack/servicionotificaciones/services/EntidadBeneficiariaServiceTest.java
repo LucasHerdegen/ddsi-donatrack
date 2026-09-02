@@ -1,0 +1,60 @@
+package com.donatrack.servicionotificaciones.services;
+
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+import org.mockito.Mockito;
+
+import com.donatrack.servicionotificaciones.domain.Usuario;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
+import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
+import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
+import com.donatrack.servicionotificaciones.service.impl.EntidadBeneficiariaServiceImpl;
+import com.donatrack.servicionotificaciones.service.notificadores.Notificador;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class EntidadBeneficiariaServiceTest
+{
+
+  @Mock
+  private UsuarioRepository usuarioRepository;
+
+  @Mock
+  private Notificador notificador;
+
+  @InjectMocks
+  private EntidadBeneficiariaServiceImpl entidadBeneficiariaService;
+
+  @Test
+  @DisplayName("Al pasarle al metodo crearAsignacion() un usuario que no existe debe lanzar UsuarioNullException y no notificar")
+  void crearAsignacionUsuarioInexistente()
+  {
+    Long idUsuario = 9999L;
+    NotificacionAsignacionRequest asignacionRequest = new NotificacionAsignacionRequest();
+    asignacionRequest.setIdUsuario(idUsuario);
+    asignacionRequest.setEntidad("Fundacion Caritas");
+
+    when(this.usuarioRepository.findById(Mockito.any(TipoUser.class), Mockito.eq(idUsuario))).thenReturn(
+        Optional.empty());
+
+    Assertions.assertThrows(UsuarioNullException.class, () -> {
+      this.entidadBeneficiariaService.crearAsignacion(asignacionRequest);
+    });
+
+    verify(this.usuarioRepository).findById(Mockito.any(TipoUser.class), Mockito.eq(idUsuario));
+    verifyNoInteractions(this.notificador);
+  }
+
+}

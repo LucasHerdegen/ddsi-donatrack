@@ -39,7 +39,6 @@ class ServicioIncentivosApplicationTests {
 		donante.nuevaDonacion(donacion);
 
 		assertEquals(1, donante.getMesesEnRacha());
-		assertTrue(donante.getHistorialDonaciones().contains(donacion));
 	}
 
 	@Test

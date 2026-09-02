@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DonaTrack - Registro Persona Jurídica</title>
+    
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Tailwind Config for branding -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4f46e5', // Indigo 600
+                        'primary-hover': '#4338ca', // Indigo 700
+                        accent: '#f43f5e', // Rose 500
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex items-center justify-center p-4 antialiased">
+
+    <div class="max-w-6xl w-full bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row border border-slate-100 min-h-[600px]">
+        
+        <!-- Left Side: Branding -->
+        <div class="w-full md:w-1/2 bg-slate-50 border-b md:border-b-0 md:border-r border-slate-200 p-8 flex flex-col items-center justify-center space-y-8 relative overflow-hidden">
+            <!-- Decorative background elements -->
+            <div class="absolute top-0 left-0 w-full h-full overflow-hidden opacity-30 pointer-events-none">
+                <div class="absolute -top-24 -left-24 w-64 h-64 bg-indigo-100 rounded-full mix-blend-multiply filter blur-3xl"></div>
+                <div class="absolute bottom-0 right-0 w-80 h-80 bg-rose-100 rounded-full mix-blend-multiply filter blur-3xl"></div>
+            </div>
+
+            <div class="z-10 text-center w-full max-w-md">
+                <div class="bg-white px-8 py-6 rounded-2xl shadow-sm border border-slate-100 mb-8 w-full flex items-center justify-center space-x-3 hover:shadow-md transition-shadow">
+                    <svg class="w-10 h-10 text-accent" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                    <h1 class="text-4xl font-bold text-slate-900 tracking-tight">DonaTrack</h1>
+                </div>
+                
+                <div class="rounded-2xl overflow-hidden shadow-md border border-slate-200 bg-white hover-scale">
+                    <img src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?q=80&w=1470&auto=format&fit=crop" alt="Corazón en manos, donaciones" class="w-full h-auto object-cover">
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Register Form -->
+        <div class="w-full md:w-1/2 p-8 sm:p-12 flex flex-col justify-center">
+            
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-3xl font-bold text-slate-900">Register</h2>
+                <!-- UTN Logo Placeholder -->
+                <div class="flex items-center text-slate-700 font-bold text-xl tracking-tighter hidden sm:flex">
+                    <div class="w-10 h-10 border-4 border-slate-800 rounded-full flex items-center justify-center mr-2">
+                        <span class="text-xl">❋</span>
+                    </div>
+                    UTN.BA
+                </div>
+            </div>
+
+            <form class="space-y-4 max-w-lg w-full mx-auto md:mx-0">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Razon social -->
+                    <div>
+                        <label for="razon_social" class="block text-sm font-medium text-slate-700 mb-1">Razon social</label>
+                        <input type="text" id="razon_social" name="razon_social" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                    </div>
+                    <!-- Tipo -->
+                    <div>
+                        <label for="tipo" class="block text-sm font-medium text-slate-700 mb-1">Tipo</label>
+                        <select id="tipo" name="tipo" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm bg-white appearance-none">
+                            <option value="" disabled selected>&lt;seleccionar&gt;</option>
+                            <option value="gubernamental">Gubernamental</option>
+                            <option value="ong">ONG</option>
+                            <option value="empresa">Empresa</option>
+                            <option value="institucion">Institución</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Rubro -->
+                    <div>
+                        <label for="rubro" class="block text-sm font-medium text-slate-700 mb-1">Rubro</label>
+                        <input type="text" id="rubro" name="rubro" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                    </div>
+                    <!-- Contacto -->
+                    <div>
+                        <label for="contacto" class="block text-sm font-medium text-slate-700 mb-1">Contacto</label>
+                        <input type="text" id="contacto" name="contacto" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm" placeholder="Email o Teléfono">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Representante -->
+                    <div class="sm:col-span-2">
+                        <label for="representante" class="block text-sm font-medium text-slate-700 mb-1">Representante</label>
+                        <input type="text" id="representante" name="representante" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm" placeholder="Nombre completo del representante">
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="pt-6">
+                    <button type="button" class="w-full bg-blue-500 text-white font-semibold rounded-xl px-4 py-3 hover:bg-blue-600 transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 hover-scale">
+                        Registrarme
+                    </button>
+                </div>
+            </form>
+            
+            <div class="mt-6 text-center text-sm text-slate-500 flex flex-col space-y-2">
+                <span>
+                    ¿Sos persona humana? 
+                    <a href="register-humana.html" class="text-primary hover:text-primary-hover font-medium transition-colors">Registrate aquí</a>
+                </span>
+                <span>
+                    ¿Ya tenés cuenta? 
+                    <a href="login.html" class="text-primary hover:text-primary-hover font-medium transition-colors">Iniciá sesión</a>
+                </span>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

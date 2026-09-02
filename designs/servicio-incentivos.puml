@@ -9,7 +9,7 @@ class Donante {
     - misionesCompletadas: List<Mision>
     - insigniasObtenidas: List<Insignia>
     - categoria: CategoriaDonante
-    + nuevaDonacion(donacion: Donacion): void
+    + nuevaDonacion(donacion: Donacion): ResultadoDonacion
     + completarMision(mision: Mision): void
     + donacionEntregada(donacionId: Long, entidadBeneficiariaId: Long): void
     + actualizarVisibilidadInsignias(visible: boolean): void
@@ -21,7 +21,7 @@ Donante --> "*" Donacion
 Donante --> "*" Mision
 Donante --> "*" Insignia
 Donante --> CategoriaDonante
-Donante --> RankingItem
+Donante <-- RankingItem
 class Donacion {
     - entidadBeneficiariaId: Long
     - categoria: String
@@ -37,27 +37,24 @@ enum EstadoDonacion {
     ENTREGADA
 }
 
-abstract class CategoriaDonante {
+class CategoriaDonante {
     # nombre: String
     # misiones: List<Mision>
-    + nuevaDonacion(donante: Donante, donacion: Donacion): void
-    + pasarSiguienteCategoria(donante: Donante): void
+    # siguienteCategoria : String
+    + nuevaDonacion(donante: Donante, donacion: Donacion): ResultadoDonacion
+    + pasarSiguienteCategoria(): void
     + asignarInsignia(donante: Donante): void
     + getNombreMisionActual(): String
 }
 
 CategoriaDonante --> "*" Mision
 
-class Colaborador extends CategoriaDonante {
-    + pasarSiguienteCategoria(donante: Donante): void
-}
-
-class Sostenedor extends CategoriaDonante {
-    + pasarSiguienteCategoria(donante: Donante): void
-}
-
-class Transformador extends CategoriaDonante {
-    + pasarSiguienteCategoria(donante: Donante): void
+class Categoria{
+    # nombre: String
+    # misiones : List<Mision>
+    + getNombre(): String
+    + setNombre(String nombre): void
+    + getMisiones() : List<Mision>
 }
 
 abstract class Mision {

@@ -2,9 +2,10 @@ package com.donatrack.servicioincentivos.repositories.implem;
 
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
-import com.donatrack.servicioincentivos.domain.donante.Colaborador;
+import com.donatrack.servicioincentivos.domain.donante.CategoriaDonante;
 import com.donatrack.servicioincentivos.domain.donante.Donante;
 import com.donatrack.servicioincentivos.domain.mision.DonacionesExitosas;
+import com.donatrack.servicioincentivos.domain.mision.HabilDonador;
 import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import com.donatrack.servicioincentivos.domain.mision.Racha;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
@@ -24,12 +25,13 @@ public class DonanteRepositoryImplem implements DonanteRepository {
 
   @PostConstruct
   public void initData(){
-    donantes.add(new Donante(idGlobal++, "Lautaro Narizzano", new Colaborador("Colaborador", List.of(
-              new Racha(3L, "racha 10", "nueva categoria nuevo vos", new Insignia(null, "mundo mejor", "el colaborador", "first colab"), 10)))));
-    donantes.add(  new Donante(idGlobal++, "Francisco Garcia", new Colaborador("Transformador", List.of())));
-    donantes.add(new Donante(idGlobal++, "jefrey", new Colaborador("Transformador", List.of())));
-    donantes.add(new Donante(idGlobal++, "carlos", new Colaborador("Transformador", List.of())));
-    donantes.add(new Donante(idGlobal++, "adolfo", new Colaborador("Transformador", List.of())));
+    donantes.add(new Donante(idGlobal++, "Lautaro Narizzano", new CategoriaDonante("Colaborador", List.of(
+              new Racha(3L, "racha 10", "nueva categoria nuevo vos", new Insignia(null,"mundo mejor", "el colaborador", "first colab"), 10)), new MisionesRepositoryImplem())));
+    donantes.add(new Donante(idGlobal++, "Francisco Garcia", new CategoriaDonante("Colaborador", List.of(
+            new HabilDonador(4L, "racha 10", "nueva categoria nuevo vos", new Insignia(null,"mundo mejor", "el colaborador", "first colab"), 1)), new MisionesRepositoryImplem())));
+    donantes.add(new Donante(idGlobal++, "jefrey", new CategoriaDonante("Transformador", List.of(), new MisionesRepositoryImplem())));
+    donantes.add(new Donante(idGlobal++, "carlos", new CategoriaDonante("Transformador", List.of(), new MisionesRepositoryImplem())));
+    donantes.add(new Donante(idGlobal++, "adolfo", new CategoriaDonante("Transformador", List.of(), new MisionesRepositoryImplem())));
 
     Donante lautaro = donantes.getFirst();
     lautaro.nuevaDonacion(new Donacion(1L, 10L, "Alimentos", EstadoDonacion.ENTREGADA, LocalDate.of(2025, 1, 10), 50));
@@ -46,10 +48,10 @@ public class DonanteRepositoryImplem implements DonanteRepository {
     lautaro.completarMision(mision2);
     mision2.setFechaFinalizacion(LocalDate.of(2026, 5, 20));
 
-    Donante francisco = donantes.get(1);
+    /*Donante francisco = donantes.get(1);
     DonacionesExitosas mision3 = new DonacionesExitosas(3L, "Mision 3", "Descripcion 3", insigniaTest, 5);
     francisco.completarMision(mision3);
-    mision3.setFechaFinalizacion(LocalDate.of(2026, 5, 15));
+    mision3.setFechaFinalizacion(LocalDate.of(2026, 5, 15));*/
   }
 
   @Override

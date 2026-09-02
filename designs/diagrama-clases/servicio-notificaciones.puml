@@ -1,0 +1,104 @@
+@startuml
+left to right direction
+
+class Notificacion
+{
+    - id: Long
+    - destinatario: Usuario
+    - medio: MedioDeContacto
+    - mensaje: Mensaje
+    - completada: bool
+    + completar(): void
+}
+
+Notificacion --> Usuario
+Notificacion --> MedioDeContacto
+Notificacion --> Mensaje
+
+class Usuario
+{
+    - id: Long
+    - fechaUltimaDonacion : Date
+    - medios : List<MedioDeContacto>
+    + agregarMedioDeContacto(medio: MedioDeContacto): void
+    + eliminarMedioDeContacto(medio: MedioDeContacto): void
+    + medioPrincipal(): MedioDeContacto
+}
+
+Usuario -->"*" MedioDeContacto
+
+class Mensaje
+{
+    - titulo : String
+    - contenido : String
+}
+
+class MedioDeContacto
+{
+    - medio : String
+    - tipo : TipoContacto
+    - predeterminado : bool
+}
+
+MedioDeContacto --> TipoContacto
+
+enum TipoContacto
+{
+    TELEFONO
+    WHATSAPP
+    EMAIL
+}
+
+class Notificador
+{
+    - notificadores : Map<TipoContacto, EstrategiasNotifiacion>
+    + notificar(mensaje : Mensaje, usuario : Usuario) : Notificacion
+}
+
+Notificador ...> Notificacion : "<<crea>>"
+Notificador --> EstrategiasNotificacion
+
+interface EstrategiasNotificacion
+{
+    + enviar(mensaje : Mensaje, medio : MedioDeContacto, idNotificacion : Long) : void
+}
+
+class WhatsappEstrategia implements EstrategiasNotificacion
+{
+    - whatsappSender : WhatsappSender
+    + enviar(mensaje : Mensaje, medio : MedioDeContacto, idNotificacion : Long) : void
+}
+
+WhatsappEstrategia --> WhatsappSender
+
+class EmailEstrategia implements EstrategiasNotificacion
+{
+    - emailSender : EmailSender
+    + enviar(mensaje : Mensaje, medio : MedioDeContacto, idNotificacion : Long) : void
+}
+EmailEstrategia --> EmailSender
+
+class SMSEstrategia implements EstrategiasNotificacion
+{
+    - smsSender : SMSSender
+    + enviar(mensaje : Mensaje, medio : MedioDeContacto, idNotificacion : Long) : void
+}
+
+SMSEstrategia --> SMSSender
+
+interface WhatsappSender
+{
+    + enviar(telefono : String, mensaje : Mensaje, idNotificacion : Long) : void
+}
+
+interface EmailSender
+{
+    + enviar(email : String, mensaje : Mensaje, idNotificacion : Long) : void
+}
+
+interface SMSSender
+{
+    + enviar(telefono : String,mensaje : Mensaje, idNotificacion : Long) : void
+}
+
+@enduml

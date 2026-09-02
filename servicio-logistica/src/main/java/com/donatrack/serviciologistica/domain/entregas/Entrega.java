@@ -1,0 +1,72 @@
+package com.donatrack.serviciologistica.domain.entregas;
+
+import com.donatrack.serviciologistica.domain.entregas.estados.Estado;
+import com.donatrack.serviciologistica.domain.entregas.estados.Estados;
+import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+@Getter
+@Setter
+public class Entrega
+{
+  private LocalDate fechaEntregada;
+  private Estado estado;
+  private String destino;
+  private double latitud;
+  private double longitud;
+  private Long entidadBeneficiariaId;
+  private Long donanteId;
+  private double pesoKg;
+  private double volumenM3;
+  private String codigo; // diferente a id ya que el servicio externo necesita una identificacion de tipo string (cualquier cosa me lo preguntan)
+
+  @Getter(AccessLevel.NONE)
+  @Setter(AccessLevel.NONE)
+  private List<Bien> bienes;
+
+  @Getter(AccessLevel.NONE)
+  @Setter(AccessLevel.NONE)
+  private List<String> fotos;
+
+  private Long id;
+
+  public Entrega(List<Bien> bienes, String destino, Long entidadBeneficiariaId, Long donanteId)
+  {
+    this.bienes = bienes != null ? new ArrayList<>(bienes) : new ArrayList<>();
+    this.destino = destino;
+    this.entidadBeneficiariaId = entidadBeneficiariaId;
+    this.fotos = new ArrayList<>();
+    this.donanteId = donanteId;
+
+    this.fechaEntregada = null;
+    this.estado = Estados.getEstado(TipoEstado.PENDIENTE);
+  }
+
+  public void pasarSiguienteEstado(TipoEstado tipoEstado)
+  {
+    this.estado.pasarSiguienteEstado(this, tipoEstado);
+  }
+
+  public List<Bien> getBienes()
+  {
+    return Collections.unmodifiableList(this.bienes);
+  }
+
+  public void agregarFotos(List<String> fotos)
+  {
+    this.fotos.addAll(fotos);
+  }
+
+  public TipoEstado getTipoEstado()
+  {
+    return this.estado.getTipoEstado();
+  }
+
+}
