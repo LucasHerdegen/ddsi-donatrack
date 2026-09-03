@@ -43,7 +43,7 @@ class Donacion
 class CategoriaDonante
 {
     - nombre: String
-    - misiones: List<Mision>
+    - misionactual : mision
     - siguienteCategoria : String
     + nuevaDonacion(donante: Donante, donacion: Donacion): ResultadoDonacion
     + pasarSiguienteCategoria(): void
@@ -80,11 +80,13 @@ RankingItem --> Donante
 
 class Mision
 {
+    - idMision : int
     - nombre: string
     - descripcion: string
     - insignia: Insignia
     - cantidadTotal: int
     - tipoMision: TipoMision
+    - sigMision : int
     + estadoActual(donante: Donante): EstadoMision
     + recibirDonacion(donante: Donante, donacion: Donacion): boolean
 }

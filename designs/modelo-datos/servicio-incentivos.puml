@@ -8,7 +8,7 @@ entity donante
     * id : BIGINT <<PK>>
     * id_categoria : BIGINT <<FK>>
     * nombre : VARCHAR(50)
-    meses_racha : INTEGER
+    * comienzo_racha : DATE
     * insignias_visibles : BIT
 }
 
@@ -21,6 +21,7 @@ entity donacion
     * entregada : BIT
     * fecha : DATE
     * cantidad_items : INTEGER
+    * mision_completada: BIGINT<<FK>>
 }
 
 entity categoria_donante
@@ -52,6 +53,7 @@ entity mision
     * nombre : VARCHAR(50)
     * cantidad_total : INTEGER
     * tipo_mision : CHECK
+    * sig_mision : BIGINT <<FK>>
 }
 
 entity insignia
@@ -67,7 +69,7 @@ donante ||--o{ mision_completada
 donante }o--|| categoria_donante
 donante ||--o{ donante_x_insignia
 insignia ||--o{ donante_x_insignia
-
+donacion }o--o| mision_completada
 mision_completada }o--|| mision
 
 categoria_donante ||--|{ mision
