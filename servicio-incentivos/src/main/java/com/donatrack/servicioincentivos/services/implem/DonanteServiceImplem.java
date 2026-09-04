@@ -119,10 +119,10 @@ public class DonanteServiceImplem implements DonanteService {
     if (donante == null) {
       throw new DonanteNotFoundException(id);
     }
-    if (donante.getCategoria().getMisiones().isEmpty()) {
+    if (donante.getCategoria().getMisionActual() == null) {
       throw new DonanteNoMissionExeption(id);
     }
-    Mision misionActual = donante.getCategoria().getMisiones().getFirst();
+    Mision misionActual = donante.getCategoria().getMisionActual();
     InsigniaResponse insignea = new InsigniaResponse(misionActual.getInsignia().getNombre(),
                         misionActual.getInsignia().getDescripcion(),
                         misionActual.getInsignia().getFoto());

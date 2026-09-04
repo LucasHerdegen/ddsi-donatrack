@@ -6,55 +6,45 @@ import com.donatrack.servicioincentivos.domain.mision.Mision;
 import java.util.ArrayList;
 import java.util.List;
 import com.donatrack.servicioincentivos.repositories.implem.MisionesRepositoryImplem;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 @Getter
 public class CategoriaDonante {
   private String nombre;
-  private List<Mision> misiones;
-  public List<Mision> getMisiones() {
-    return new ArrayList<>(misiones);
-  }
+  private Mision misionActual;
   MisionesRepositoryImplem repositorio;
 
-  public CategoriaDonante(String nombre, List<Mision> misiones, MisionesRepositoryImplem repository) {
+  public CategoriaDonante(String nombre, Mision mision, MisionesRepositoryImplem repository) {
     this.nombre = nombre;
-    this.misiones = new ArrayList<>(misiones);
+    this.misionActual = new Mision(mision);
     this.repositorio = repository;
 
   }
+  public Mision getMisionActual() {
+
+    if (this.misionActual == null) {
+      return null;
+    }
+    //copia
+    return new Mision(this.misionActual);
+  }
   public ResultadoDonacion nuevaDonacion(Donante donante, Donacion donacion ){
-    String nombreMision = null;
-    String nombreNuevaCategoria = null;
-
-    if(!misiones.isEmpty() && misiones.getFirst().estaCompletada(donante, donacion)){
-      Mision misionCompletada = misiones.removeFirst();
-      nombreMision = misionCompletada.getNombre();
-
-      this.asignarInsignia(donante, misionCompletada);
-      donante.completarMision(misionCompletada);
-
-      if (misiones.isEmpty()) {
-        this.pasarSiguienteCategoria();
-        nombreNuevaCategoria = nombre;
+    String nombremision = null;
+    String categoriaSuperada = null;
+    //TODO cambiar las cosas de como agarro la donacion, ahora la no es una lista de donaciones
+    //me fijo que la mision se cumpla y si esta en null la siguente signfica que es la ultima entonces
+    //paso la categoria para que lo hagan subir, antes hablaba con el repo
+    if(misionActual != null && misionActual.estaCompletada(donante, donacion)){
+      nombremision=misionActual.getNombre();
+      //service es quien pasa de categoria l donate
+      if (misionActual.getSigMisionId() == null) {
+        categoriaSuperada=nombre;
       }
     }
-    return new ResultadoDonacion(nombreMision, nombreNuevaCategoria);
+    return new ResultadoDonacion(nombremision, categoriaSuperada);
   }
-
-
-
-  public String getNombreMisionActual(){
-    return misiones.getFirst().getNombre();
-  }
-
-  public void pasarSiguienteCategoria() {
-    CategoriaMisiones nuevaCategoria = repositorio.nuevaCategoria(nombre);
-
-    nombre = nuevaCategoria.getCategoria();
-    misiones = nuevaCategoria.getMisiones();
-  }
-
+  //todo verificar que hacee eta funcion
   public void asignarInsignia(Donante donante, Mision mision) {
     donante.setMesesEnRacha(0) ;
     donante.agregarInsignia(mision.getInsignia());

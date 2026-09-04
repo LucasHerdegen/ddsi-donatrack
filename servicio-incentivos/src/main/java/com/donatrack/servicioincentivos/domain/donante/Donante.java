@@ -19,6 +19,7 @@ public class Donante {
   private final String nombre;
   @Setter
   private int mesesEnRacha;
+  private LocalDate inicioRacha ;
   @Getter(AccessLevel.NONE)
   private final List<Mision> misionesCompletadas;
   private CategoriaDonante categoria;
@@ -26,8 +27,9 @@ public class Donante {
   private List<Insignia> insigniasObtenidas;
   private boolean insigniasVisibles;
   private YearMonth ultimoMesDonacion;
+  private final List<Donacion> donaciones;
 
-  public Donante(Long id, String nombre, CategoriaDonante categoria) {
+  public Donante(Long id, String nombre, CategoriaDonante categoria, List<Donacion> donaciones, LocalDate inicioRacha) {
     this.id = id;
     this.nombre = nombre;
     this.categoria = categoria;
@@ -35,6 +37,13 @@ public class Donante {
     this.insigniasVisibles = true;
     this.misionesCompletadas = new ArrayList<>();
     this.ultimoMesDonacion = null;
+    this.donaciones = new ArrayList<>(donaciones);
+    this.inicioRacha= inicioRacha;
+
+  }
+
+  public List<Donacion> getDonaciones(){
+    return new ArrayList<>(this.donaciones);
   }
 
   public void cambiarCategoria(CategoriaDonante nuevaCategoria) {

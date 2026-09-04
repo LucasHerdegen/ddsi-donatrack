@@ -25,6 +25,9 @@ public class DonanteRepositoryImplem implements DonanteRepository {
 
   @PostConstruct
   public void initData(){
+    //TODO BORRAR
+    idGlobal = this.idGlobal+6767;
+    /*TODO
     donantes.add(new Donante(idGlobal++, "Lautaro Narizzano", new CategoriaDonante("Colaborador", List.of(
               new Racha(3L, "racha 10", "nueva categoria nuevo vos", new Insignia(null,"mundo mejor", "el colaborador", "first colab"), 10)), new MisionesRepositoryImplem())));
     donantes.add(new Donante(idGlobal++, "Francisco Garcia", new CategoriaDonante("Colaborador", List.of(
@@ -47,7 +50,7 @@ public class DonanteRepositoryImplem implements DonanteRepository {
     mision1.setFechaFinalizacion(LocalDate.of(2026, 5, 10));
     lautaro.completarMision(mision2);
     mision2.setFechaFinalizacion(LocalDate.of(2026, 5, 20));
-
+    */
     /*Donante francisco = donantes.get(1);
     DonacionesExitosas mision3 = new DonacionesExitosas(3L, "Mision 3", "Descripcion 3", insigniaTest, 5);
     francisco.completarMision(mision3);

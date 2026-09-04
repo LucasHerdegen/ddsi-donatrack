@@ -9,22 +9,15 @@ import lombok.Getter;
 import java.util.List;
 
 @Getter
-public class DonacionesExitosas extends Mision{
+public class DonacionesExitosas implements TipoMision{
 
-  private int cantidadDonacionesExitosas;
 
-  public DonacionesExitosas(Long id, String nombre, String descripcion, Insignia insignia, int objetivoDonaciones) {
-    super(id, nombre, descripcion, insignia, null, objetivoDonaciones) ;
-  }
-  @Override
+
   public int estadoActual(Donante donante) {
-    return cantidadDonacionesExitosas;
+     return (int) donante.getDonaciones().stream().filter(d -> d.getEstado() == ENTREGADA).count();
   }
 
-  public boolean estaCompletada(Donante donante, Donacion donacion){
-    if(donacion.getEstado() == ENTREGADA) {
-    cantidadDonacionesExitosas++;
-    }
-    return this.getCantidadTotal() <= cantidadDonacionesExitosas ;
+  public boolean estaCompletada(Donante donante, Donacion donacion, int cantidad){
+    return this.estadoActual(donante) <= cantidad ;
   }
 }
