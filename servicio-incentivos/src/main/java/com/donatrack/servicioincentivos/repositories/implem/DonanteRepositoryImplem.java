@@ -7,6 +7,7 @@ import com.donatrack.servicioincentivos.domain.donante.Donante;
 import com.donatrack.servicioincentivos.domain.mision.DonacionesExitosas;
 import com.donatrack.servicioincentivos.domain.mision.HabilDonador;
 import com.donatrack.servicioincentivos.domain.mision.Insignia;
+import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.domain.mision.Racha;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import java.time.LocalDate;
@@ -25,16 +26,27 @@ public class DonanteRepositoryImplem implements DonanteRepository {
 
   @PostConstruct
   public void initData(){
-    //TODO BORRAR
-    idGlobal = this.idGlobal+6767;
-    /*TODO
-    donantes.add(new Donante(idGlobal++, "Lautaro Narizzano", new CategoriaDonante("Colaborador", List.of(
-              new Racha(3L, "racha 10", "nueva categoria nuevo vos", new Insignia(null,"mundo mejor", "el colaborador", "first colab"), 10)), new MisionesRepositoryImplem())));
-    donantes.add(new Donante(idGlobal++, "Francisco Garcia", new CategoriaDonante("Colaborador", List.of(
-            new HabilDonador(4L, "racha 10", "nueva categoria nuevo vos", new Insignia(null,"mundo mejor", "el colaborador", "first colab"), 1)), new MisionesRepositoryImplem())));
-    donantes.add(new Donante(idGlobal++, "jefrey", new CategoriaDonante("Transformador", List.of(), new MisionesRepositoryImplem())));
-    donantes.add(new Donante(idGlobal++, "carlos", new CategoriaDonante("Transformador", List.of(), new MisionesRepositoryImplem())));
-    donantes.add(new Donante(idGlobal++, "adolfo", new CategoriaDonante("Transformador", List.of(), new MisionesRepositoryImplem())));
+    Insignia insigniaColaborador = new Insignia(null, "mundo mejor", "el colaborador", "first colab");
+
+    Mision misionLautaro = new Mision(3L, "racha 10", "nueva categoria nuevo vos", insigniaColaborador, null, 10, new Racha(), null);
+    Mision misionFrancisco = new Mision(4L, "habil 1", "nueva categoria nuevo vos", insigniaColaborador, null, 1, new HabilDonador(), null);
+    Mision misionTransformador = new Mision(5L, "racha 24", "rachaaaaa", insigniaColaborador, null, 24, new Racha(), null);
+
+    donantes.add(new Donante(idGlobal++, "Lautaro Narizzano",
+        new CategoriaDonante("Colaborador", misionLautaro, new MisionesRepositoryImplem()),
+        List.of(), LocalDate.now()));
+    donantes.add(new Donante(idGlobal++, "Francisco Garcia",
+        new CategoriaDonante("Colaborador", misionFrancisco, new MisionesRepositoryImplem()),
+        List.of(), LocalDate.now()));
+    donantes.add(new Donante(idGlobal++, "jefrey",
+        new CategoriaDonante("Transformador", misionTransformador, new MisionesRepositoryImplem()),
+        List.of(), LocalDate.now()));
+    donantes.add(new Donante(idGlobal++, "carlos",
+        new CategoriaDonante("Transformador", misionTransformador, new MisionesRepositoryImplem()),
+        List.of(), LocalDate.now()));
+    donantes.add(new Donante(idGlobal++, "adolfo",
+        new CategoriaDonante("Transformador", misionTransformador, new MisionesRepositoryImplem()),
+        List.of(), LocalDate.now()));
 
     Donante lautaro = donantes.getFirst();
     lautaro.nuevaDonacion(new Donacion(1L, 10L, "Alimentos", EstadoDonacion.ENTREGADA, LocalDate.of(2025, 1, 10), 50));
@@ -44,17 +56,12 @@ public class DonanteRepositoryImplem implements DonanteRepository {
     lautaro.nuevaDonacion(new Donacion(5L, null, "Alimentos", EstadoDonacion.EN_DEPOSITO, LocalDate.of(2025, 3, 20), 40));
 
     Insignia insigniaTest = new Insignia(null, "Donador Activo", "Completo donaciones exitosas", "foto.png");
-    DonacionesExitosas mision1 = new DonacionesExitosas(1L, "Mision 1", "Descripcion 1", insigniaTest, 5);
-    DonacionesExitosas mision2 = new DonacionesExitosas(2L, "Mision 2", "Descripcion 2", insigniaTest, 10);
+    Mision mision1 = new Mision(1L, "Mision 1", "Descripcion 1", insigniaTest, null, 5, new DonacionesExitosas(), null);
+    Mision mision2 = new Mision(2L, "Mision 2", "Descripcion 2", insigniaTest, null, 10, new DonacionesExitosas(), null);
     lautaro.completarMision(mision1);
     mision1.setFechaFinalizacion(LocalDate.of(2026, 5, 10));
     lautaro.completarMision(mision2);
     mision2.setFechaFinalizacion(LocalDate.of(2026, 5, 20));
-    */
-    /*Donante francisco = donantes.get(1);
-    DonacionesExitosas mision3 = new DonacionesExitosas(3L, "Mision 3", "Descripcion 3", insigniaTest, 5);
-    francisco.completarMision(mision3);
-    mision3.setFechaFinalizacion(LocalDate.of(2026, 5, 15));*/
   }
 
   @Override

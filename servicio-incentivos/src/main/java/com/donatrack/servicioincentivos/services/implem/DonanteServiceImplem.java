@@ -1,6 +1,6 @@
 package com.donatrack.servicioincentivos.services.implem;
 
-import com.donatrack.servicioincentivos.clients.DonacionesClient;
+import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
@@ -27,7 +27,6 @@ import org.springframework.stereotype.Service;
 public class DonanteServiceImplem implements DonanteService {
 
   private final DonanteRepository donanteRepository;
-  private final DonacionesClient donacionesClient;
 
 
   @Override
@@ -67,7 +66,9 @@ public class DonanteServiceImplem implements DonanteService {
       throw new DonanteNotFoundException(id);
     }
 
-    List<DonacionResponse> historial = donacionesClient.getHistorialDonante(id);
+    List<DonacionResponse> historial = donante.getHistorialDonaciones().stream()
+        .map(this::aDonacionResponse)
+        .toList();
 
     long totalOrganizaciones = historial.stream()
         .map(DonacionResponse::entidadBeneficiariaId)
@@ -92,24 +93,26 @@ public class DonanteServiceImplem implements DonanteService {
 
   @Override
   public List<DonacionResponse> getHistorial(Long id) {
-    /*var donante = donanteRepository.getDonante(id);
+    var donante = donanteRepository.getDonante(id);
 
     if (donante == null) {
       throw new DonanteNotFoundException(id);
     }
 
     return donante.getHistorialDonaciones().stream()
-        .map(d -> new DonacionResponse(
-            d.getId(),
-            d.getEntidadBeneficiariaId(),
-            d.getCategoria(),
-            d.getEstado().name(),
-            d.getFecha(),
-            d.getCantidadItems()
-        ))
-        .toList();*/
-    //TODO
-  return null;
+        .map(this::aDonacionResponse)
+        .toList();
+  }
+
+  private DonacionResponse aDonacionResponse(Donacion d) {
+    return new DonacionResponse(
+        d.getId(),
+        d.getEntidadBeneficiariaId(),
+        d.getCategoria(),
+        d.getEstado().name(),
+        d.getFecha(),
+        d.getCantidadItems()
+    );
   }
 
   @Override

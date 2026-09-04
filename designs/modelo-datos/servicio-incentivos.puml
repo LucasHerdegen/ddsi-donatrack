@@ -51,6 +51,7 @@ entity mision
     * id_insignia : BIGINT <<FK>>
     * id_categoria_donante : BIGINT <<FK>>
     * nombre : VARCHAR(50)
+    * descripcion : VARCHAR(255)
     * cantidad_total : INTEGER
     * tipo_mision : CHECK
     * sig_mision : BIGINT <<FK>>
@@ -64,6 +65,23 @@ entity insignia
     * foto : TEXT
 }
 
+entity ranking
+{
+    * id : BIGINT <<PK>>
+    * fecha : DATE
+}
+
+entity rankingItem
+{
+    * id : BIGINT <<PK>>
+    * idRanking : BIGINT <<FK>>
+    * posicion : INTEGER
+    * donanteId : BIGINT
+    * nombre : VARCHAR(50)
+    * misionesCompletadas : INTEGER
+    * esTop3 : BIT
+}
+
 donante ||--|{ donacion
 donante ||--o{ mision_completada
 donante }o--|| categoria_donante
@@ -75,5 +93,7 @@ mision_completada }o--|| mision
 categoria_donante ||--|{ mision
 
 mision ||--|| insignia
+
+ranking ||--|{ rankingItem
 
 @enduml

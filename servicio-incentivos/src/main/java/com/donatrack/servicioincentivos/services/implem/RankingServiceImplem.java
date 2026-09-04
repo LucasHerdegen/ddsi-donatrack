@@ -27,7 +27,7 @@ public class RankingServiceImplem implements RankingService {
   @Override
   public void guardarRanking(int anio, int mes, RankingResponse request) {
     List<RankingItem> items = request.donantes().stream()
-        .map(this::aRankingItem)
+        .map(d -> aRankingItem(d, false))
         .toList();
     rankingRepository.guardarRanking(new Ranking(LocalDate.of(anio, mes, 1), items));
   }
@@ -47,7 +47,7 @@ public class RankingServiceImplem implements RankingService {
   @Override
   public void guardarTop3(Top3Request request) {
     List<RankingItem> items = request.top3().stream()
-        .map(this::aRankingItem)
+        .map(d -> aRankingItem(d, true))
         .toList();
     rankingRepository.guardarTop3(LocalDate.of(request.anio(), request.mes(), 1), items);
   }
@@ -64,10 +64,10 @@ public class RankingServiceImplem implements RankingService {
     return new Top3Response(anio, mes, top3);
   }
 
-  private RankingItem aRankingItem(DonanteRankingItemResponse d) {
+  private RankingItem aRankingItem(DonanteRankingItemResponse d, boolean esTop3) {
     if (donanteRepository.getDonante(d.donanteId()) == null) {
       throw new DonanteNotFoundException(d.donanteId());
     }
-    return new RankingItem(d.posicion(), d.donanteId(), d.nombre(), d.misionesCompletadas());
+    return new RankingItem(d.posicion(), d.donanteId(), d.nombre(), d.misionesCompletadas(), esTop3);
   }
 }
