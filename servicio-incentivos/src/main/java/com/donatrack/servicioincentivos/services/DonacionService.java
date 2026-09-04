@@ -1,5 +1,7 @@
 package com.donatrack.servicioincentivos.services;
 
+import com.donatrack.servicioincentivos.domain.donante.Donante;
+import com.donatrack.servicioincentivos.domain.donante.ResultadoDonacion;
 import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
 import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
@@ -9,5 +11,5 @@ public interface DonacionService {
 
   void procesarDonacionEntregada(Long donacionId, DonacionEntregadaRequest request);
 
-
+  void procesarResultadoDonacion(ResultadoDonacion resultado, Donante donante);
 }

@@ -3,22 +3,18 @@ package com.donatrack.servicioincentivos.domain.donante;
 
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
-import java.util.ArrayList;
-import java.util.List;
-import com.donatrack.servicioincentivos.repositories.implem.MisionesRepositoryImplem;
-import lombok.AccessLevel;
+import java.time.LocalDate;
 import lombok.Getter;
 
 @Getter
 public class CategoriaDonante {
   private String nombre;
   private Mision misionActual;
-  MisionesRepositoryImplem repositorio;
-
-  public CategoriaDonante(String nombre, Mision mision, MisionesRepositoryImplem repository) {
+  private long idCat;
+  public CategoriaDonante(String nombre, Mision mision, long idCat) {
     this.nombre = nombre;
     this.misionActual = new Mision(mision);
-    this.repositorio = repository;
+    this.idCat=idCat;
 
   }
   public Mision getMisionActual() {
@@ -48,5 +44,22 @@ public class CategoriaDonante {
   public void asignarInsignia(Donante donante, Mision mision) {
     donante.setMesesEnRacha(0) ;
     donante.agregarInsignia(mision.getInsignia());
+  }
+
+  public Mision completarMision(){
+
+    misionActual.setFechaFinalizacion(LocalDate.now());
+    return this.getMisionActual();
+  }
+
+  public void cambiarCategoria(String nuevaCat) {
+    nombre = nuevaCat;
+  }
+  public void actualizarMisionActual(Mision nuevaMision) {
+    if (nuevaMision != null) {
+      this.misionActual = new Mision(nuevaMision);
+    } else {
+      this.misionActual = null;
+    }
   }
 }

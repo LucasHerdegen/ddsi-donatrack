@@ -10,6 +10,7 @@ import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.domain.mision.Racha;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
+import java.io.Console;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,19 +34,19 @@ public class DonanteRepositoryImplem implements DonanteRepository {
     Mision misionTransformador = new Mision(5L, "racha 24", "rachaaaaa", insigniaColaborador, null, 24, new Racha(), null);
 
     donantes.add(new Donante(idGlobal++, "Lautaro Narizzano",
-        new CategoriaDonante("Colaborador", misionLautaro, new MisionesRepositoryImplem()),
+        new CategoriaDonante("Colaborador", misionLautaro,1 ),
         List.of(), LocalDate.now()));
     donantes.add(new Donante(idGlobal++, "Francisco Garcia",
-        new CategoriaDonante("Colaborador", misionFrancisco, new MisionesRepositoryImplem()),
+        new CategoriaDonante("Colaborador", misionFrancisco,1 ),
         List.of(), LocalDate.now()));
     donantes.add(new Donante(idGlobal++, "jefrey",
-        new CategoriaDonante("Transformador", misionTransformador, new MisionesRepositoryImplem()),
+        new CategoriaDonante("Transformador", misionTransformador, 2),
         List.of(), LocalDate.now()));
     donantes.add(new Donante(idGlobal++, "carlos",
-        new CategoriaDonante("Transformador", misionTransformador, new MisionesRepositoryImplem()),
+        new CategoriaDonante("Transformador", misionTransformador, 2),
         List.of(), LocalDate.now()));
     donantes.add(new Donante(idGlobal++, "adolfo",
-        new CategoriaDonante("Transformador", misionTransformador, new MisionesRepositoryImplem()),
+        new CategoriaDonante("Transformador", misionTransformador, 2),
         List.of(), LocalDate.now()));
 
     Donante lautaro = donantes.getFirst();
@@ -55,13 +56,39 @@ public class DonanteRepositoryImplem implements DonanteRepository {
     lautaro.nuevaDonacion(new Donacion(4L, 13L, "Vestimenta", EstadoDonacion.ENTREGADA, LocalDate.of(2025, 3, 5), 20));
     lautaro.nuevaDonacion(new Donacion(5L, null, "Alimentos", EstadoDonacion.EN_DEPOSITO, LocalDate.of(2025, 3, 20), 40));
 
-    Insignia insigniaTest = new Insignia(null, "Donador Activo", "Completo donaciones exitosas", "foto.png");
-    Mision mision1 = new Mision(1L, "Mision 1", "Descripcion 1", insigniaTest, null, 5, new DonacionesExitosas(), null);
-    Mision mision2 = new Mision(2L, "Mision 2", "Descripcion 2", insigniaTest, null, 10, new DonacionesExitosas(), null);
-    lautaro.completarMision(mision1);
-    mision1.setFechaFinalizacion(LocalDate.of(2026, 5, 10));
-    lautaro.completarMision(mision2);
-    mision2.setFechaFinalizacion(LocalDate.of(2026, 5, 20));
+    //Insignia insigniaTest = new Insignia(null, "Donador Activo", "Completo donaciones exitosas", "foto.png");
+    //Mision mision1 = new Mision(1L, "Mision 1", "Descripcion 1", insigniaTest, null, 5, new DonacionesExitosas(), null);
+    //Mision mision2 = new Mision(2L, "Mision 2", "Descripcion 2", insigniaTest, null, 10, new DonacionesExitosas(), null);
+
+    lautaro.completarMision();
+    //mision1.setFechaFinalizacion(LocalDate.of(2026, 5, 10));
+    lautaro.completarMision();
+    //mision2.setFechaFinalizacion(LocalDate.of(2026, 5, 20));
+    //todo arregalr como se finalizan
+  }
+
+  @Override
+  public String siguienteCategoria(String categoriaActual){
+    //TODO
+    //pedirle a la base de datos que me diga el nombre la siguiente categoria
+    return "Transformador";
+  }
+
+  public Mision proximaMision(CategoriaDonante categoriaDonante){
+    //TODO
+    String hola=null;
+    if(categoriaDonante.getMisionActual().getSigMisionId() == null){
+      //agarrar de la categoria donate la mision con id 1
+      hola="hola";
+      //TODO
+
+    }else{
+      //agarrar el numero de
+      // categoriaDonante.getMisionActual().getSigMisionId()
+      hola="chau";
+    }
+    System.out.println(hola);//esta ercho para que maven pase
+    return null;
   }
 
   @Override

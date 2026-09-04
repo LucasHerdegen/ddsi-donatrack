@@ -61,7 +61,7 @@ public class Donante {
     if (donacion.getEstado() == EstadoDonacion.EN_DEPOSITO) {
       if (!this.donoMes(donacion.getFecha()) || this.getMesesEnRacha() == 0) {
         this.mesesEnRacha++;
-      }
+      }//TODO CAMBIAR RACHA
       this.ultimoMesDonacion = YearMonth.from(donacion.getFecha());
     }
     return this.categoria.nuevaDonacion(this, donacion);
@@ -83,9 +83,9 @@ public class Donante {
     return List.copyOf(historialDonaciones);
   }
 
-  public void completarMision(Mision mision) {
-    mision.setFechaFinalizacion(LocalDate.now());
-    this.misionesCompletadas.addFirst(mision);
+  public void completarMision() {
+    Mision misionCompletada = this.categoria.completarMision();
+    this.misionesCompletadas.addFirst(misionCompletada);
   }
 
   public int cantidadMisionesCompletadasEn(int anio, int mes) {

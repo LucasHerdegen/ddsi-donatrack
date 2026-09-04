@@ -2,7 +2,9 @@ package com.donatrack.servicioincentivos.services.implem;
 
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
+import com.donatrack.servicioincentivos.domain.donante.Donante;
 import com.donatrack.servicioincentivos.domain.donante.ResultadoDonacion;
+import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
 import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
@@ -46,7 +48,7 @@ public class DonacionServiceImplem implements DonacionService {
     );
 
     ResultadoDonacion resultado= donante.nuevaDonacion(donacion);
-
+    procesarResultadoDonacion(resultado, donante);
     notificar(resultado, request.donanteId());
 
     return new DonacionResponse(
@@ -68,7 +70,24 @@ public class DonacionServiceImplem implements DonacionService {
     }
 
     ResultadoDonacion resultado = donante.donacionEntregada(donacionId, request.entidadBeneficiariaId());
+    procesarResultadoDonacion(resultado, donante);
     notificar(resultado, request.donanteId());
+  }
+
+  public void procesarResultadoDonacion(ResultadoDonacion resultado, Donante donante){
+    if (resultado.misionCompletada() != null) {//si la misions e completa
+      donante.completarMision();
+      if(resultado.categoriaSuperada() != null){
+        String nuevaCat = donanteRepository.siguienteCategoria(resultado.categoriaSuperada());
+        donante.getCategoria().cambiarCategoria(nuevaCat);
+        //se sube de dategoria. esto pasa cuando id de sig mision es null
+      }
+      Mision Nuevamision = donanteRepository.proximaMision(donante.getCategoria());
+      //se actualiza la mision actual, si es null tambiens e actualiza ya que se debe
+      // agarrar la del id 1 de la nueva cat
+      donante.getCategoria().actualizarMisionActual(Nuevamision);
+    }
+
   }
 
   public void notificar(ResultadoDonacion resultado, long donanteId){
@@ -78,8 +97,8 @@ public class DonacionServiceImplem implements DonacionService {
         mensaje= "¡Felicitaciones! Has cumplido la misión "+ resultado.misionCompletada();
         enviarNotificacion(donanteId, mensaje);
     }
-    if (resultado.nuevaCategoria() != null) {
-      mensaje = "¡Felicitaciones! Ascendiste a categoría " + resultado.nuevaCategoria();
+    if (resultado.categoriaSuperada() != null) {
+      mensaje = "¡Felicitaciones! Ascendiste a categoría " + resultado.categoriaSuperada();
       enviarNotificacion(donanteId, mensaje);
     }
   }
