@@ -1,18 +1,10 @@
 package com.donatrack.serviciodonaciones.repositories;
 
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-import java.util.List;
-
-public interface DonanteRepository
+@Repository
+public interface DonanteRepository extends JpaRepository<Donante, Long>
 {
-  Donante getDonante(Long id);
-
-  List<Donante> getDonantes();
-
-  Donante createDonante(Donante donante);
-
-  Donante updateDonante(Donante donante);
-
-  void deleteDonante(Long id);
 }

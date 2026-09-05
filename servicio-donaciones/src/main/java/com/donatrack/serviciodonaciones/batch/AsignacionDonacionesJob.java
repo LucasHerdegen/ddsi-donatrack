@@ -4,7 +4,8 @@ import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.AsignadorDon
 import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.RankingNecesidades;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
-import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
+import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
+import com.donatrack.serviciodonaciones.repositories.DonacionSegmentadaRepository;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.repositories.RankingNecesidadesRepository;
 import java.time.LocalDateTime;
@@ -17,14 +18,14 @@ import org.springframework.stereotype.Component;
 public class AsignacionDonacionesJob implements BatchJob {
 
   private final AsignadorDonaciones asignador;
-  private final DonacionRepository donacionRepo;
+  private final DonacionSegmentadaRepository donacionRepo;
   private final EntidadBeneficiariaRepository entidadRepo;
   private final RankingNecesidadesRepository rankingNecesidadesRepository;
   private final AtomicBoolean ejecutando = new AtomicBoolean(false);
 
   public AsignacionDonacionesJob(
       AsignadorDonaciones asignador,
-      DonacionRepository donacionRepository,
+      DonacionSegmentadaRepository donacionRepository,
       EntidadBeneficiariaRepository entidadRepo,
       RankingNecesidadesRepository rankingNecesidadesRepository
   ) {
@@ -55,8 +56,8 @@ public class AsignacionDonacionesJob implements BatchJob {
 
     try {
 
-      List<DonacionSegmentada> donacionesPendientes = donacionRepo.getDonacionesByEstado("EnDeposito");
-      List<EntidadBeneficiaria> entidades = entidadRepo.getAllEntidades();
+      List<DonacionSegmentada> donacionesPendientes = donacionRepo.findByTipoEstado(TipoEstadoDonacion.EN_DEPOSITO);
+      List<EntidadBeneficiaria> entidades = entidadRepo.findAll();
       for (DonacionSegmentada donacion : donacionesPendientes) {
         List<RankingNecesidades> rankingsGuardar = asignador.asignar(donacion, entidades);
         if (rankingsGuardar.isEmpty() || rankingsGuardar.getFirst().getRankingNecesidades().isEmpty()) {

@@ -7,7 +7,8 @@ import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.RankingNeces
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
 import com.donatrack.serviciodonaciones.domain.necesidadmaterial.NecesidadMaterial;
-import com.donatrack.serviciodonaciones.repositories.DonacionRepository;
+import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
+import com.donatrack.serviciodonaciones.repositories.DonacionSegmentadaRepository;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.repositories.RankingNecesidadesRepository;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,7 @@ class AsignacionDonacionesJobTest {
   private AsignadorDonaciones asignador;
 
   @Mock
-  private DonacionRepository donacionRepo;
+  private DonacionSegmentadaRepository donacionRepo;
 
   @Mock
   private EntidadBeneficiariaRepository entidadRepo;
@@ -52,8 +53,8 @@ class AsignacionDonacionesJobTest {
     List<EntidadBeneficiaria> entidades = List.of(entidadMock);
     List<RankingNecesidades> rankingsDevueltos = List.of(rankingMock);
 
-    when(donacionRepo.getDonacionesByEstado("EnDeposito")).thenReturn(donacionesPendientes);
-    when(entidadRepo.getAllEntidades()).thenReturn(entidades);
+    when(donacionRepo.findByTipoEstado(TipoEstadoDonacion.EN_DEPOSITO)).thenReturn(donacionesPendientes);
+    when(entidadRepo.findAll()).thenReturn(entidades);
     when(asignador.asignar(donacionMock, entidades)).thenReturn(rankingsDevueltos);
 
     BatchJobResult result = asignacionJob.ejecutar();
@@ -75,8 +76,8 @@ class AsignacionDonacionesJobTest {
 
     List<RankingNecesidades> rankingsVacios = List.of();
 
-    when(donacionRepo.getDonacionesByEstado("EnDeposito")).thenReturn(donacionesPendientes);
-    when(entidadRepo.getAllEntidades()).thenReturn(entidades);
+    when(donacionRepo.findByTipoEstado(TipoEstadoDonacion.EN_DEPOSITO)).thenReturn(donacionesPendientes);
+    when(entidadRepo.findAll()).thenReturn(entidades);
     when(asignador.asignar(donacionMock, entidades)).thenReturn(rankingsVacios);
 
     BatchJobResult result = asignacionJob.ejecutar();

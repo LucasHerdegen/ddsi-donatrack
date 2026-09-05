@@ -26,7 +26,7 @@ public class DonanteServiceImplem implements DonanteService
   @Override
   public DonanteDto getDonante(Long id)
   {
-    var donante = this.donanteRepository.getDonante(id);
+    var donante = this.donanteRepository.findById(id).orElse(null);
 
     if (donante == null)
       throw new DonanteNullException("The donante was not found");
@@ -37,7 +37,7 @@ public class DonanteServiceImplem implements DonanteService
   @Override
   public List<DonanteDto> getDonantes()
   {
-    return this.donanteRepository.getDonantes().stream()
+    return this.donanteRepository.findAll().stream()
         .map(this.donanteMapper::donanteToDonanteDto)
         .collect(Collectors.toList());
   }
@@ -46,7 +46,7 @@ public class DonanteServiceImplem implements DonanteService
   public DonanteDto createDonante(DonantePostDto donantePostDto)
   {
     var donante = this.donanteMapper.donantePostDtoToDonante(donantePostDto);
-    var savedDonante = this.donanteRepository.createDonante(donante);
+    var savedDonante = this.donanteRepository.save(donante);
 
     return this.donanteMapper.donanteToDonanteDto(savedDonante);
   }
@@ -54,20 +54,20 @@ public class DonanteServiceImplem implements DonanteService
   @Override
   public DonanteDto updateDonante(Long id, DonantePostDto donantePostDto)
   {
-    var existingDonante = this.donanteRepository.getDonante(id);
+    var existingDonante = this.donanteRepository.findById(id).orElse(null);
 
     if (existingDonante == null)
       throw new DonanteNullException("The donante was not found");
 
     var donante = this.donanteMapper.donantePostDtoToDonante(donantePostDto);
     donante.setId(id);
-    var updatedDonante = this.donanteRepository.updateDonante(donante);
+    var updatedDonante = this.donanteRepository.save(donante);
     return this.donanteMapper.donanteToDonanteDto(updatedDonante);
   }
 
   @Override
   public void deleteDonante(Long id)
   {
-    this.donanteRepository.deleteDonante(id);
+    this.donanteRepository.deleteById(id);
   }
 }

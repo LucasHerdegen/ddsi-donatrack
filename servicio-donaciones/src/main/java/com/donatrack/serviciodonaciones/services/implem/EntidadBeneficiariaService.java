@@ -37,7 +37,7 @@ public class EntidadBeneficiariaService {
     }
 
     public List<EntidadBeneficiariaDto> getAll() {
-        return repository.getAllEntidades().stream()
+        return repository.findAll().stream()
                 .map(mapper::entidadToEntidadDto)
                 .toList();
     }

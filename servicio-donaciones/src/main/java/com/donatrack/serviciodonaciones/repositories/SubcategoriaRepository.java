@@ -1,9 +1,11 @@
 package com.donatrack.serviciodonaciones.repositories;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-public interface SubcategoriaRepository
+@Repository
+public interface SubcategoriaRepository extends JpaRepository<Subcategoria, Long>
 {
-  Subcategoria getSubcategoria(Long id);
-  Subcategoria getSubcategoria(String nombre);
+  Subcategoria findByNombre(String nombre);
 }

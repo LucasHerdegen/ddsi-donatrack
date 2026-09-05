@@ -23,7 +23,7 @@ public class AsignarStrategy implements TransicionStrategy
     if (comandoTransicion.getEntidadBeneficiariaId() == null)
       throw new InvalidTransitionException("The entidadBeneficiariaId is required for assignment");
 
-    var entidad = this.entidadBeneficiariaRepository.getEntidad(comandoTransicion.getEntidadBeneficiariaId());
+    var entidad = this.entidadBeneficiariaRepository.findById(comandoTransicion.getEntidadBeneficiariaId()).orElse(null);
 
     if (entidad == null)
       throw new EntidadBeneficiariaNullException("The EntidadBeneficiaria was not found");
