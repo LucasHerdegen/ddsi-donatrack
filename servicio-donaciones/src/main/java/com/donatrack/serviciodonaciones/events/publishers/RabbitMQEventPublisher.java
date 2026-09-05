@@ -1,0 +1,46 @@
+package com.donatrack.serviciodonaciones.events.publishers;
+
+import com.donatrack.serviciodonaciones.config.RabbitMQConfig;
+import com.donatrack.serviciodonaciones.events.DonacionCreadaEvent;
+import com.donatrack.serviciodonaciones.events.DonacionAsignadaEvent;
+import com.donatrack.serviciodonaciones.events.DonanteInactivoEvent;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class RabbitMQEventPublisher
+{
+
+  private final RabbitTemplate rabbitTemplate;
+
+  @Async
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+  public void onDonacionCreada(DonacionCreadaEvent event)
+  {
+    log.info("Publicando evento de donacion creada en RabbitMQ: {}", event);
+    rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_NAME, RabbitMQConfig.ROUTING_KEY_CREADA, event);
+  }
+
+  @Async
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+  public void onDonacionAsignada(DonacionAsignadaEvent event)
+  {
+    log.info("Publicando evento de donacion asignada en RabbitMQ: {}", event);
+    rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_NAME, RabbitMQConfig.ROUTING_KEY_ASIGNADA, event);
+  }
+
+  @Async
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+  public void onDonanteInactivo(DonanteInactivoEvent event)
+  {
+    log.info("Publicando evento de donante inactivo en RabbitMQ: {}", event);
+    rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_NAME, RabbitMQConfig.ROUTING_KEY_INACTIVO, event);
+  }
+}

@@ -31,6 +31,7 @@ public class EstadosDonacion
     enTraslado.agregarPosibleEstado(TipoEstadoDonacion.VENCIDA, vencida);
 
     entregaFallida.agregarPosibleEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA, asignacionRealizada);
+    entregaFallida.agregarPosibleEstado(TipoEstadoDonacion.EN_DEPOSITO, enDeposito);
     entregaFallida.agregarPosibleEstado(TipoEstadoDonacion.VENCIDA, vencida);
 
     estados = Arrays.asList(enDeposito, asignacionRealizada, listaParaEntregar, enTraslado, entregada, vencida, entregaFallida);

@@ -7,5 +7,6 @@ public enum ComandoTransicion
   DESPACHAR,
   FALLAR,
   ASIGNAR,
-  PREPARAR
+  PREPARAR,
+  DEVOLVER
 }
