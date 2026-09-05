@@ -76,7 +76,7 @@ entity rankingItem
     * id : BIGINT <<PK>>
     * idRanking : BIGINT <<FK>>
     * posicion : INTEGER
-    * donanteId : BIGINT
+    * donanteId : BIGINT <<FK>>
     * nombre : VARCHAR(50)
     * misionesCompletadas : INTEGER
     * esTop3 : BIT
@@ -95,5 +95,6 @@ categoria_donante ||--|{ mision
 mision ||--|| insignia
 
 ranking ||--|{ rankingItem
+donante ||--o{ rankingItem
 
 @enduml
