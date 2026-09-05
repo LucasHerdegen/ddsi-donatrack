@@ -20,7 +20,6 @@ public class Donante {
   private final Long id;
   private final String nombre;
   @Setter
-  private int mesesEnRacha;
   private LocalDate inicioRacha ;
   @Getter(AccessLevel.NONE)
   private final List<Mision> misionesCompletadas;
@@ -59,9 +58,9 @@ public class Donante {
     this.historialDonaciones.add(donacion);
 
     if (donacion.getEstado() == EstadoDonacion.EN_DEPOSITO) {
-      if (!this.donoMes(donacion.getFecha()) || this.getMesesEnRacha() == 0) {
-        this.mesesEnRacha++;
-      }//TODO CAMBIAR RACHA
+      if ( this.inicioRacha == null) {
+        this.inicioRacha = donacion.getFecha();
+      }
       this.ultimoMesDonacion = YearMonth.from(donacion.getFecha());
     }
     return this.categoria.nuevaDonacion(this, donacion);

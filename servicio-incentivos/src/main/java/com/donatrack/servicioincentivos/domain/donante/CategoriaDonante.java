@@ -8,9 +8,12 @@ import lombok.Getter;
 
 @Getter
 public class CategoriaDonante {
-  private String nombre;
-  private Mision misionActual;
   private long idCat;
+
+  private String nombre;
+
+  private Mision misionActual;
+
   public CategoriaDonante(String nombre, Mision mision, long idCat) {
     this.nombre = nombre;
     this.misionActual = new Mision(mision);
@@ -42,7 +45,7 @@ public class CategoriaDonante {
   }
   //todo verificar que hacee eta funcion
   public void asignarInsignia(Donante donante, Mision mision) {
-    donante.setMesesEnRacha(0) ;
+    donante.setInicioRacha(null); ;
     donante.agregarInsignia(mision.getInsignia());
   }
 
