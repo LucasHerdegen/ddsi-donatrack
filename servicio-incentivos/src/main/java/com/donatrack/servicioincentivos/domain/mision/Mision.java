@@ -12,6 +12,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
@@ -47,8 +48,9 @@ public class Mision {
   @Column(name = "sig_mision")
   private Long sigMisionId;
 
-  @Transient
-  private CategoriaDonante categoriaDonante; //TODO mapear cuando CategoriaDonante sea @Entity
+  @ManyToOne
+  @JoinColumn(name = "id_categoria_donante")
+  private CategoriaDonante categoriaDonante;
 
   protected Mision() { }
 

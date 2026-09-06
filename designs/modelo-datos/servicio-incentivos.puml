@@ -27,9 +27,8 @@ entity donacion
 
 entity categoria_donante
 {
-    * id : BIGINT <<PK>>
+    * id_categoria: BIGINT <<PK>>
     * nombre : VARCHAR(50)
-    * siguiente_categoria : VARCHAR(50)
 }
 
 entity donante_x_insignia
