@@ -22,6 +22,6 @@ public class HabilDonador implements TipoMision {
   }
 
   public boolean estaCompletada(Donante donante, Donacion donacion, int cantidad){
-    return donacion.getCantidadItems() >= cantidad;
+    return this.estadoActual(donante) >= cantidad;
   }
 }

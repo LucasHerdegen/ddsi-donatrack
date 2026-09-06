@@ -5,7 +5,9 @@ import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import java.time.LocalDate;
+import jakarta.persistence.Transient;
 import lombok.Getter;
+import lombok.Setter;
 
 @Getter
 public class CategoriaDonante {
@@ -13,8 +15,11 @@ public class CategoriaDonante {
 
   private String nombre;
 
+  @Transient
   private Mision misionActual;
+  //misiona ctual la sabesmos por la ultima isignea del doante
 
+  //valor nulleable en caso de ser la ultima cat
   public CategoriaDonante(String nombre, Mision mision, long idCat) {
     this.nombre = nombre;
     this.misionActual = new Mision(mision);
@@ -29,20 +34,11 @@ public class CategoriaDonante {
     //copia
     return new Mision(this.misionActual);
   }
-  public ResultadoDonacion nuevaDonacion(Donante donante, Donacion donacion ){
-    String nombremision = null;
-    String categoriaSuperada = null;
-    //TODO cambiar las cosas de como agarro la donacion, ahora la no es una lista de donaciones
-    //me fijo que la mision se cumpla y si esta en null la siguente signfica que es la ultima entonces
-    //paso la categoria para que lo hagan subir, antes hablaba con el repo
+  public Mision nuevaDonacion(Donante donante, Donacion donacion) {
     if(misionActual != null && misionActual.estaCompletada(donante, donacion)){
-      nombremision=misionActual.getNombre();
-      //service es quien pasa de categoria l donate
-      if (misionActual.getSigMisionId() == null) {
-        categoriaSuperada=nombre;
-      }
+      return new Mision(misionActual);
     }
-    return new ResultadoDonacion(nombremision, categoriaSuperada);
+    return null;
   }
   //todo verificar que hacee eta funcion
   public void asignarInsignia(Donante donante, Mision mision) {
@@ -50,8 +46,8 @@ public class CategoriaDonante {
     donante.agregarInsignia(new Insignia(mision.getInsignia(), LocalDate.now()));
   }
 
-  public Mision completarMision(){
-    return this.getMisionActual();
+  public void setMisionActual(Mision misionActual) {
+    this.misionActual = (misionActual != null) ? new Mision(misionActual) : null;
   }
 
   public void cambiarCategoria(String nuevaCat) {
@@ -64,4 +60,11 @@ public class CategoriaDonante {
       this.misionActual = null;
     }
   }
+
+  public CategoriaDonante(CategoriaDonante otra) {
+    this.idCat = otra.idCat;
+    this.nombre = otra.nombre;
+    this.misionActual = (otra.misionActual != null) ? new Mision(otra.misionActual) : null;
+  }
+
 }

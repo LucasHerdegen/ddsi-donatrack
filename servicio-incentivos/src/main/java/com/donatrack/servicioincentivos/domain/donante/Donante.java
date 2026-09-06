@@ -33,7 +33,7 @@ public class Donante {
   public Donante(Long id, String nombre, CategoriaDonante categoria, List<Donacion> donaciones, LocalDate inicioRacha) {
     this.id = id;
     this.nombre = nombre;
-    this.categoria = categoria;
+    this.categoria = (categoria != null) ? new CategoriaDonante(categoria) : null;
     this.insigniasObtenidas = new ArrayList<>();
     this.insigniasVisibles = true;
     this.historialDonaciones = new ArrayList<>();
@@ -47,28 +47,25 @@ public class Donante {
     return new ArrayList<>(this.donaciones);
   }
 
-  public void cambiarCategoria(CategoriaDonante nuevaCategoria) {
-    this.categoria = nuevaCategoria;
-  }
-
-  public ResultadoDonacion nuevaDonacion(Donacion donacion) {
+  public Mision nuevaDonacion(Donacion donacion) {
     this.historialDonaciones.add(donacion);
 
     if (donacion.getEstado() == EstadoDonacion.EN_DEPOSITO) {
       if ( this.inicioRacha == null) {
         this.inicioRacha = donacion.getFecha();
       }
-      this.ultimoMesDonacion = YearMonth.from(donacion.getFecha());
+      this.ultimoMesDonacion = YearMonth.from(donacion.getFecha());//TODO
     }
     return this.categoria.nuevaDonacion(this, donacion);
   }
 
-  public ResultadoDonacion donacionEntregada(Long donacionId, Long entidadBeneficiariaId) {
+  public Mision donacionEntregada(Long donacionId, Long entidadBeneficiariaId) {
     Donacion donacion = this.historialDonaciones.stream()
         .filter(d -> Objects.equals(d.getId(), donacionId))
         .findFirst()
-        .orElseThrow(() -> new DonacionNotFoundException(donacionId));
+        .orElse(null);
 
+    if (donacion == null) {return null;}
     donacion.setEstado(EstadoDonacion.ENTREGADA);
     donacion.setEntidadBeneficiariaId(entidadBeneficiariaId);
 
@@ -79,8 +76,7 @@ public class Donante {
     return List.copyOf(historialDonaciones);
   }
 
-  public void completarMision() {
-    Mision misionCompletada = this.categoria.completarMision();
+  public void completarMision(Mision misionCompletada) {
     this.agregarInsignia(new Insignia(misionCompletada.getInsignia(), LocalDate.now()));
   }
 
@@ -107,5 +103,11 @@ public class Donante {
   public boolean donoMes(LocalDate fechaDonacion) {
     if (ultimoMesDonacion == null) return false;
     return ultimoMesDonacion.equals(YearMonth.from(fechaDonacion));
+  }
+  public void setCategoria(CategoriaDonante categoria) {
+    this.categoria = (categoria != null) ? new CategoriaDonante(categoria) : null;
+  }
+  public CategoriaDonante getCategoria() {
+    return new CategoriaDonante(this.categoria);
   }
 }

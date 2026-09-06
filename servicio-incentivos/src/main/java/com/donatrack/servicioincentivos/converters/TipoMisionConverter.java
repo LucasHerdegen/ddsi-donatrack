@@ -1,5 +1,10 @@
-package com.donatrack.servicioincentivos.domain.mision;
+package com.donatrack.servicioincentivos.converters;
 
+import com.donatrack.servicioincentivos.domain.mision.Completitud;
+import com.donatrack.servicioincentivos.domain.mision.DonacionesExitosas;
+import com.donatrack.servicioincentivos.domain.mision.HabilDonador;
+import com.donatrack.servicioincentivos.domain.mision.Racha;
+import com.donatrack.servicioincentivos.domain.mision.TipoMision;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 

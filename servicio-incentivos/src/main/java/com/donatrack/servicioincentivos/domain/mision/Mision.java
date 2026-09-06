@@ -1,5 +1,6 @@
 package com.donatrack.servicioincentivos.domain.mision;
 
+import com.donatrack.servicioincentivos.converters.TipoMisionConverter;
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donante.CategoriaDonante;
 import com.donatrack.servicioincentivos.domain.donante.Donante;
@@ -47,7 +48,6 @@ public class Mision {
   private Long sigMisionId;
 
   @Transient
-  @Setter
   private CategoriaDonante categoriaDonante; //TODO mapear cuando CategoriaDonante sea @Entity
 
   protected Mision() { }
@@ -81,5 +81,9 @@ public class Mision {
     this.sigMisionId = otraMision.sigMisionId;
     this.categoriaDonante = otraMision.categoriaDonante;
   }
+  public CategoriaDonante getCategoriaDonante() {
+    return (this.categoriaDonante != null) ? new CategoriaDonante(this.categoriaDonante) : null;
+  }
+
 
 }

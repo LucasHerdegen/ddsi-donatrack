@@ -14,6 +14,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import com.donatrack.servicioincentivos.repositories.categoriaDonateJpaRepository;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -23,7 +25,6 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class DonanteRepositoryImplem implements DonanteRepository {
   private final List<Donante> donantes = new ArrayList<>();
-  private final MisionJpaRepository misionJpaRepository;
   private Long idGlobal = 0L;
 
   @PostConstruct
@@ -57,24 +58,8 @@ public class DonanteRepositoryImplem implements DonanteRepository {
     lautaro.nuevaDonacion(new Donacion(4L, 13L, "Vestimenta", EstadoDonacion.ENTREGADA, LocalDate.of(2025, 3, 5), 20));
     lautaro.nuevaDonacion(new Donacion(5L, null, "Alimentos", EstadoDonacion.EN_DEPOSITO, LocalDate.of(2025, 3, 20), 40));
 
-    lautaro.completarMision();
-    lautaro.completarMision();
-  }
-
-  @Override
-  public String siguienteCategoria(String categoriaActual){
-    //TODO
-    //pedirle a la base de datos que me diga el nombre la siguiente categoria
-    return "Transformador";
-  }
-
-  public Mision proximaMision(CategoriaDonante categoriaDonante){
-    Long sigMisionId = categoriaDonante.getMisionActual().getSigMisionId();
-    if (sigMisionId == null) {
-      //TODO era la ultima mision de la categoria vieja,hay que traer la primera mision de la categoria nueva y todavia no esta mapeada
-      return null;
-    }
-    return misionJpaRepository.findById(sigMisionId).orElse(null);
+    lautaro.completarMision(misionTransformador);
+    lautaro.completarMision(misionTransformador);
   }
 
   @Override
