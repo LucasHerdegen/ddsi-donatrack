@@ -2,6 +2,7 @@ package com.donatrack.servicioincentivos.domain.donante;
 
 
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
+import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import java.time.LocalDate;
 import lombok.Getter;
@@ -46,12 +47,10 @@ public class CategoriaDonante {
   //todo verificar que hacee eta funcion
   public void asignarInsignia(Donante donante, Mision mision) {
     donante.setInicioRacha(null); ;
-    donante.agregarInsignia(mision.getInsignia());
+    donante.agregarInsignia(new Insignia(mision.getInsignia(), LocalDate.now()));
   }
 
   public Mision completarMision(){
-
-    misionActual.setFechaFinalizacion(LocalDate.now());
     return this.getMisionActual();
   }
 

@@ -1,7 +1,9 @@
 @startuml
 left to right direction
 
-' una mision puede completarse mas de una vez? A DEBATIR
+' mision_completada eliminada: ahora se sabe que una mision fue completada por
+' un donante viendo si tiene la insignia asociada a esa mision, y cuando la
+' completo viendo el campo fecha de donante_x_insignia.
 
 entity donante
 {
@@ -21,7 +23,6 @@ entity donacion
     * entregada : BIT
     * fecha : DATE
     * cantidad_items : INTEGER
-    * mision_completada: BIGINT<<FK>>
 }
 
 entity categoria_donante
@@ -31,18 +32,11 @@ entity categoria_donante
     * siguiente_categoria : VARCHAR(50)
 }
 
-entity mision_completada
-{
-    * id : BIGINT <<PK>>
-    * id_donante : BIGINT <<FK>>
-    * id_mision : BIGINT <<FK>>
-    * fecha_finalizacion : DATETIME
-}
-
 entity donante_x_insignia
 {
     * id_donante : BIGINT <<FK>>
     * id_insignia : BIGINT <<FK>>
+    * fecha : DATE
 }
 
 entity mision
@@ -83,12 +77,9 @@ entity rankingItem
 }
 
 donante ||--|{ donacion
-donante ||--o{ mision_completada
 donante }o--|| categoria_donante
 donante ||--o{ donante_x_insignia
 insignia ||--o{ donante_x_insignia
-donacion }o--o| mision_completada
-mision_completada }o--|| mision
 
 categoria_donante ||--|{ mision
 

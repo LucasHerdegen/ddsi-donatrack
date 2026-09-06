@@ -21,8 +21,6 @@ public class Donante {
   private final String nombre;
   @Setter
   private LocalDate inicioRacha ;
-  @Getter(AccessLevel.NONE)
-  private final List<Mision> misionesCompletadas;
   private CategoriaDonante categoria;
   @Getter(AccessLevel.NONE)
   private List<Insignia> insigniasObtenidas;
@@ -38,7 +36,6 @@ public class Donante {
     this.categoria = categoria;
     this.insigniasObtenidas = new ArrayList<>();
     this.insigniasVisibles = true;
-    this.misionesCompletadas = new ArrayList<>();
     this.historialDonaciones = new ArrayList<>();
     this.ultimoMesDonacion = null;
     this.donaciones = new ArrayList<>(donaciones);
@@ -84,14 +81,14 @@ public class Donante {
 
   public void completarMision() {
     Mision misionCompletada = this.categoria.completarMision();
-    this.misionesCompletadas.addFirst(misionCompletada);
+    this.agregarInsignia(new Insignia(misionCompletada.getInsignia(), LocalDate.now()));
   }
 
   public int cantidadMisionesCompletadasEn(int anio, int mes) {
-    return (int) this.misionesCompletadas.stream()
-        .filter(m -> m.getFechaFinalizacion() != null
-            && m.getFechaFinalizacion().getYear() == anio
-            && m.getFechaFinalizacion().getMonthValue() == mes)
+    return (int) this.insigniasObtenidas.stream()
+        .filter(i -> i.getFecha() != null
+            && i.getFecha().getYear() == anio
+            && i.getFecha().getMonthValue() == mes)
         .count();
   }
 

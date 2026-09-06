@@ -26,7 +26,7 @@ public class RankingItem {
   private int posicion;
 
   @Column(name = "donanteId", nullable = false)
-  private Long donanteId; // Donante todavia no es @Entity; queda como columna simple hasta que se mapee
+  private Long donanteId; //TODO mapear cuando Donante sea @Entity
 
   @Column(nullable = false, length = 50)
   private String nombre;
