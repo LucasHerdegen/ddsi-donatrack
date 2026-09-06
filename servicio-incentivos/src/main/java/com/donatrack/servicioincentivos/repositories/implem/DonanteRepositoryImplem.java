@@ -9,19 +9,21 @@ import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.domain.mision.Racha;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
-import java.io.Console;
+import com.donatrack.servicioincentivos.repositories.MisionJpaRepository;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 
 @Repository
-
+@RequiredArgsConstructor
 public class DonanteRepositoryImplem implements DonanteRepository {
   private final List<Donante> donantes = new ArrayList<>();
+  private final MisionJpaRepository misionJpaRepository;
   private Long idGlobal = 0L;
 
   @PostConstruct
@@ -67,20 +69,12 @@ public class DonanteRepositoryImplem implements DonanteRepository {
   }
 
   public Mision proximaMision(CategoriaDonante categoriaDonante){
-    //TODO
-    String hola=null;
-    if(categoriaDonante.getMisionActual().getSigMisionId() == null){
-      //agarrar de la categoria donate la mision con id 1
-      hola="hola";
-      //TODO
-
-    }else{
-      //agarrar el numero de
-      // categoriaDonante.getMisionActual().getSigMisionId()
-      hola="chau";
+    Long sigMisionId = categoriaDonante.getMisionActual().getSigMisionId();
+    if (sigMisionId == null) {
+      //TODO era la ultima mision de la categoria vieja,hay que traer la primera mision de la categoria nueva y todavia no esta mapeada
+      return null;
     }
-    System.out.println(hola);//esta ercho para que maven pase
-    return null;
+    return misionJpaRepository.findById(sigMisionId).orElse(null);
   }
 
   @Override

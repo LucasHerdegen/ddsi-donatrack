@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "rankingItem")
+@Table(name = "ranking_item")
 @Getter
 @NoArgsConstructor
 public class RankingItem {
@@ -25,21 +25,21 @@ public class RankingItem {
   @Column(nullable = false)
   private int posicion;
 
-  @Column(name = "donanteId", nullable = false)
+  @Column(name = "donante_id", nullable = false)
   private Long donanteId; //TODO mapear cuando Donante sea @Entity
 
   @Column(nullable = false, length = 50)
   private String nombre;
 
-  @Column(name = "misionesCompletadas", nullable = false)
+  @Column(name = "misiones_completadas", nullable = false)
   private int misionesCompletadas;
 
   @Setter
-  @Column(name = "esTop3", nullable = false)
+  @Column(name = "es_top3", nullable = false)
   private boolean esTop3;
 
   @ManyToOne
-  @JoinColumn(name = "idRanking", nullable = false)
+  @JoinColumn(name = "id_ranking", nullable = false)
   private Ranking ranking;
 
   public final void setRanking(Ranking ranking) {

@@ -32,18 +32,18 @@ public class Mision {
   private String descripcion;
 
   @OneToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "idInsignia", nullable = false, unique = true)
+  @JoinColumn(name = "id_insignia", nullable = false, unique = true)
   private Insignia insignia;
 
-  @Column(name = "cantidadTotal", nullable = false)
+  @Column(name = "cantidad_total", nullable = false)
   private int cantidadTotal;
 
   //se persiste con TipoMisionConverter, no es herencia (interfaz stateless)
   @Convert(converter = TipoMisionConverter.class)
-  @Column(name = "tipoMision", nullable = false, length = 30)
+  @Column(name = "tipo_mision", nullable = false, length = 30)
   private TipoMision tipoMision;
 
-  @Column(name = "sigMision")
+  @Column(name = "sig_mision")
   private Long sigMisionId;
 
   @Transient

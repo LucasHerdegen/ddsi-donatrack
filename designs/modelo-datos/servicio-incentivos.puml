@@ -65,15 +65,15 @@ entity ranking
     * fecha : DATE
 }
 
-entity rankingItem
+entity ranking_item
 {
     * id : BIGINT <<PK>>
-    * idRanking : BIGINT <<FK>>
+    * id_ranking : BIGINT <<FK>>
     * posicion : INTEGER
-    * donanteId : BIGINT <<FK>>
+    * donante_id : BIGINT <<FK>>
     * nombre : VARCHAR(50)
-    * misionesCompletadas : INTEGER
-    * esTop3 : BIT
+    * misiones_completadas : INTEGER
+    * es_top3 : BIT
 }
 
 donante ||--|{ donacion
@@ -85,7 +85,7 @@ categoria_donante ||--|{ mision
 
 mision ||--|| insignia
 
-ranking ||--|{ rankingItem
-donante ||--o{ rankingItem
+ranking ||--|{ ranking_item
+donante ||--o{ ranking_item
 
 @enduml

@@ -23,7 +23,7 @@ public class Donacion {
   @Id//con solo id esta bien porque nos llega de otro servicio
   private Long id;
   @Setter
-  @Column(name = "donanteId")
+  @Column(name = "donante_id")
   private Long entidadBeneficiariaId;
   @Column(name = "categoria", length = 50)
   private String categoria;
@@ -32,6 +32,6 @@ public class Donacion {
   private EstadoDonacion estado;//puede ir como boolean
   @Column(name = "fecha")
   private LocalDate fecha;
-  @Column(name = "cantidadItems")
+  @Column(name = "cantidad_items")
   private int cantidadItems;
 }
