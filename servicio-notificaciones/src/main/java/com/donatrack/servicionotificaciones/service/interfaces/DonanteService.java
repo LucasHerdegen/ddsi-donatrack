@@ -10,4 +10,5 @@ public interface DonanteService {
   void notificarInactivos();
   void notificarEntrega(NotificacionEntregaRealizada notificacion);
   void notificarEntregaFallida(NotificacionEntregaFallida notificacion);
+  void notificarEnTraslado(NotificacionEntregaEnTraslado event);
 }

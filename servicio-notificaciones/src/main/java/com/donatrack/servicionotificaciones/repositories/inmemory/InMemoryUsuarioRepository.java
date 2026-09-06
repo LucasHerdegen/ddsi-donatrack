@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
-@Repository
+//@Repository
 public class InMemoryUsuarioRepository implements UsuarioRepository {
   private final List<Usuario> entidadesBeneficiarias = new ArrayList<>();
   private final List<Usuario> usuarios = new ArrayList<>();

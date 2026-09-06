@@ -50,7 +50,7 @@ class EntidadBeneficiariaServiceTest {
     this.entidadBeneficiariaService.crearAsignacion(asignacionRequest);
 
     verify(this.usuarioRepository).findById(Mockito.any(TipoUser.class), Mockito.eq(idUsuario));
-    verify(this.notificador).notificar("Se te ha asignado la siguiente donacion ", usuario);
+    verify(this.notificador).notificar("Se te ha asignado la siguiente donacion ", usuario,"Donación asignada");
   }
 
   @Test

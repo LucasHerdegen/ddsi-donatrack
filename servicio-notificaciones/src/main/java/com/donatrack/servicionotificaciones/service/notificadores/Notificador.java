@@ -24,11 +24,19 @@ public class Notificador {
     this.notificacionRepository = notificacionRepository;
   }
 
-  public Notificacion notificar(String mensaje, Usuario usuario) {
-
-    Notificacion notificacion = this.notificacionRepository.save(new Notificacion(mensaje, usuario));
+  public Notificacion notificar(String mensaje, Usuario usuario, String titulo) {
 
     MedioDeContacto medioPrincipal = usuario.getGestorContactos().obtenerMedioPrincipal();
+
+    Notificacion notificacion = this.notificacionRepository.save(new Notificacion(mensaje, usuario,medioPrincipal,titulo));
+
+    medioPrincipal.getNotificaionesRealizadas().add(notificacion);
+
+    medioPrincipal.setUsuarioCreador(usuario);
+
+    usuario.getNotificacionesRealizadas().add(notificacion);
+
+    usuario.getMediosUtilizados().add(medioPrincipal);
 
     NotificacionEstrategias estrategia = this.notificadores.get(medioPrincipal.getTipo());
 

@@ -25,12 +25,13 @@ public class UsuariosServiceImpl {
         )
     );
     String mensaje;
+    String titulo="";
     if (notification.mensaje() != null) {
       mensaje= notification.mensaje();
     } else{
       mensaje = "nueva notificación esperando";
     }
-    this.notificador.notificar(mensaje, usuario);
+    this.notificador.notificar(mensaje, usuario,titulo);
 
   }
 }

@@ -32,8 +32,8 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
     );
 
     String mensaje = "Se te ha asignado la siguiente donacion ";
-
-    this.notificador.notificar(mensaje, usuario);
+    String titulo = "Donación asignada";
+    this.notificador.notificar(mensaje, usuario,titulo);
   }
 
   @Override
@@ -46,7 +46,8 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
     String mensaje = "¡Felicitaciones! Su donación fue entregada con éxit! en la fecha: " + notificacion.getFechaEntrega()
           +" Entregado por el camion "+notificacion.getPatenteCamion();
 
-    this.notificador.notificar(mensaje, usuario);
+    String titulo = "Donación entregada";
+    this.notificador.notificar(mensaje, usuario,titulo);
   }
   @Override
   public void notificarEntregaFallida(NotificacionEntregaFallida notificacion)
@@ -58,6 +59,7 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
     String mensaje = "Lo sentimos, Su donación no pudo ser  entregada con éxito! en la fecha: " + notificacion.getFechaEntrega()
           +" Entregado por el camion "+notificacion.getPatenteCamion();
 
-    this.notificador.notificar(mensaje, usuario);
+    String titulo = "Donación no entregada";
+    this.notificador.notificar(mensaje, usuario,titulo);
   }
 }
