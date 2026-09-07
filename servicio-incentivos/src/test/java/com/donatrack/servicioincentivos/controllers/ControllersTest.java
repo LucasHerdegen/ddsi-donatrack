@@ -140,7 +140,7 @@ public class ControllersTest {
 
     @Test
     void testRecibirDonacionEntregada() throws Exception {
-        DonacionEntregadaRequest request = new DonacionEntregadaRequest(1L, 1L, "categoria", 1, LocalDate.now());
+        DonacionEntregadaRequest request = new DonacionEntregadaRequest(1L, 1L, 1L, "categoria", 1, LocalDate.now());
         mockMvc.perform(patch("/api/donaciones/1/entregado")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(request)))
