@@ -11,7 +11,6 @@ import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
 import com.donatrack.servicioincentivos.dto.NotificationRequest;
 import com.donatrack.servicioincentivos.dto.TipoUser;
-import com.donatrack.servicioincentivos.exceptions.CategoriaDonateNotFoundExeption;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.repositories.MisionJpaRepository;
@@ -57,7 +56,7 @@ public class DonacionServiceImplem implements DonacionService {
     Mision misionSuperada= donante.nuevaDonacion(donacion);
     if (misionSuperada != null){
       ResultadoDonacion resultado = procesarResultadoDonacion(misionSuperada, donante);
-      notificar(resultado, request.donanteId());
+      notificarResultado(resultado, request.donanteId());
     }
 
     return new DonacionResponse(
@@ -81,7 +80,7 @@ public class DonacionServiceImplem implements DonacionService {
     Mision misionSuperada = donante.donacionEntregada(donacionId, request.entidadBeneficiariaId());
     if (misionSuperada == null) return;
     ResultadoDonacion resultado = procesarResultadoDonacion(misionSuperada, donante);
-    notificar(resultado, request.donanteId());
+    notificarResultado(resultado, request.donanteId());
   }
 
   public ResultadoDonacion procesarResultadoDonacion(Mision misionSuperada, Donante donante){
@@ -90,6 +89,7 @@ public class DonacionServiceImplem implements DonacionService {
     if (misionSuperada != null){
       //si la mision se completa
       donante.completarMision(misionSuperada);
+      this.notificarInsignea(donante.getId(), misionSuperada.getInsignia().getNombre());
       misionNombre= misionSuperada.getNombre();
       Mision Nuevamision = misionJpaRepository.findById(misionSuperada.getSigMisionId()).orElse(null);
       if (Nuevamision != null
@@ -108,7 +108,7 @@ public class DonacionServiceImplem implements DonacionService {
     return new ResultadoDonacion(misionNombre, categoriaNombre);
   }
 
-  public void notificar(ResultadoDonacion resultado, long donanteId){
+  public void notificarResultado(ResultadoDonacion resultado, long donanteId){
     String mensaje;
 
     if (resultado.misionCompletada() != null) {
@@ -119,6 +119,14 @@ public class DonacionServiceImplem implements DonacionService {
       mensaje = "¡Felicitaciones! Ascendiste a categoría " + resultado.categoriaSuperada();
       enviarNotificacion(donanteId, mensaje);
     }
+  }
+
+  public void notificarInsignea(long donanteId, String nombreInsignia){
+      String mensaje;
+      if (nombreInsignia != null) {
+        mensaje= "Has obtenido una nueva insignea: " + nombreInsignia;
+        enviarNotificacion(donanteId, mensaje);
+      }
   }
 
   private void enviarNotificacion(long donanteId, String mensaje) {

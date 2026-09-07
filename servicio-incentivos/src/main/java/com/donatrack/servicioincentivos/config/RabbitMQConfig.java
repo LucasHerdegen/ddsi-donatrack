@@ -5,6 +5,7 @@ import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.rabbit.annotation.EnableRabbit;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -15,6 +16,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@EnableRabbit
 public class RabbitMQConfig {
 
   @Value("${donatrack.events.exchange}")
@@ -25,6 +27,20 @@ public class RabbitMQConfig {
 
   @Value("${donatrack.events.queues.nueva-notificacion}")
   private String nuevaNotificacionQueueName;
+
+  //subcripcion a
+  @Value("${donatrack.events.queues.nueva-donacion}")
+  private String donacionCreadaQueueName;
+
+  @Value("${donatrack.events.routing-keys.nueva-donacion}")
+  private String donacionCreadaRoutingKey;
+
+
+  @Value("${donatrack.events.queues.nueva-entrega}")
+  private String entregaEntregadaQueueName;
+
+  @Value("${donatrack.events.routing-keys.nueva-entrega}")
+  private String entregaEntregadaRoutingKey;
 
   @Bean
   public DirectExchange eventosExchange() {
@@ -39,6 +55,26 @@ public class RabbitMQConfig {
   @Bean
   public Binding nuevaNotificacionBinding(Queue nuevaNotificacionQueue, DirectExchange eventosExchange) {
     return BindingBuilder.bind(nuevaNotificacionQueue).to(eventosExchange).with(nuevaNotificacionRoutingKey);
+  }
+
+  @Bean
+  public Queue donacionCreadaQueue() {
+    return QueueBuilder.durable(donacionCreadaQueueName).build();
+  }
+
+  @Bean
+  public Binding donacionCreadaBinding(Queue donacionCreadaQueue, DirectExchange eventosExchange) {
+    return BindingBuilder.bind(donacionCreadaQueue).to(eventosExchange).with(donacionCreadaRoutingKey);
+  }
+
+  @Bean
+  public Queue entregaEntregadaQueue() {
+    return QueueBuilder.durable(entregaEntregadaQueueName).build();
+  }
+
+  @Bean
+  public Binding entregaEntregadaBinding(Queue entregaEntregadaQueue, DirectExchange eventosExchange) {
+    return BindingBuilder.bind(entregaEntregadaQueue).to(eventosExchange).with(entregaEntregadaRoutingKey);
   }
 
   @Bean
