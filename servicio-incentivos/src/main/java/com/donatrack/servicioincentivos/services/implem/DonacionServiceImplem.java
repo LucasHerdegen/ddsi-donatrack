@@ -113,19 +113,21 @@ public class DonacionServiceImplem implements DonacionService {
 
     if (resultado.misionCompletada() != null) {
         mensaje= "¡Felicitaciones! Has cumplido la misión "+ resultado.misionCompletada();
-        enviarNotificacion(donanteId, mensaje);
+        this.enviarNotificacion(donanteId, mensaje);
     }
     if (resultado.categoriaSuperada() != null) {
       mensaje = "¡Felicitaciones! Ascendiste a categoría " + resultado.categoriaSuperada();
-      enviarNotificacion(donanteId, mensaje);
+      this.enviarNotificacion(donanteId, mensaje);
     }
+    
   }
 
   public void notificarInsignea(long donanteId, String nombreInsignia){
       String mensaje;
       if (nombreInsignia != null) {
         mensaje= "Has obtenido una nueva insignea: " + nombreInsignia;
-        enviarNotificacion(donanteId, mensaje);
+        this.enviarNotificacion(donanteId, mensaje);
+        //cambiar a la cola con insignea
       }
   }
 
