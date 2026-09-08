@@ -34,8 +34,17 @@ public class DonacionServiceImplem implements DonacionService {
   @Value("${donatrack.events.exchange}")
   private String exchange;
 
-  @Value("${donatrack.events.routing-keys.nueva-notificacion}")
-  private String routingKey;
+  @Value("${donatrack.events.routing-keys.incentivos-mision-cumplida}")
+  private String routingKeyMisionCumplida;
+
+  @Value("${donatrack.events.routing-keys.incentivos-insignia}")
+  private String routingKeyInsignia;
+
+  @Value("${donatrack.events.routing-keys.incentivos-categoria}")
+  private String routingKeyCategoria;
+
+  //agregar colas aca
+
   @Override
   public DonacionResponse procesarEventoDonacion(DonacionEventoRequest request) {
     var donante = donanteRepository.getDonante(request.donanteId());
@@ -113,11 +122,11 @@ public class DonacionServiceImplem implements DonacionService {
 
     if (resultado.misionCompletada() != null) {
         mensaje= "¡Felicitaciones! Has cumplido la misión "+ resultado.misionCompletada();
-        this.enviarNotificacion(donanteId, mensaje);
+        this.enviarNotificacion(donanteId, mensaje, routingKeyMisionCumplida);
     }
     if (resultado.categoriaSuperada() != null) {
       mensaje = "¡Felicitaciones! Ascendiste a categoría " + resultado.categoriaSuperada();
-      this.enviarNotificacion(donanteId, mensaje);
+      this.enviarNotificacion(donanteId, mensaje, routingKeyCategoria);
     }
     
   }
@@ -126,14 +135,13 @@ public class DonacionServiceImplem implements DonacionService {
       String mensaje;
       if (nombreInsignia != null) {
         mensaje= "Has obtenido una nueva insignea: " + nombreInsignia;
-        this.enviarNotificacion(donanteId, mensaje);
-        //cambiar a la cola con insignea
+        this.enviarNotificacion(donanteId, mensaje, routingKeyInsignia);
       }
   }
 
-  private void enviarNotificacion(long donanteId, String mensaje) {
+  private void enviarNotificacion(long donanteId, String mensaje, String routingKeyDestino) {
     NotificationRequest notificationRequest = new NotificationRequest(donanteId, TipoUser.DONANTE, mensaje);
-    rabbitTemplate.convertAndSend(exchange, routingKey, notificationRequest);
+    rabbitTemplate.convertAndSend(exchange, routingKeyDestino, notificationRequest);
   }
 
 

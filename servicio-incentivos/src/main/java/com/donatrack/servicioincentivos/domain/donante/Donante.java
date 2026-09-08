@@ -52,7 +52,7 @@ public class Donante {
   @Column(name = "insignias_visibles")
   private boolean insigniasVisibles;
   @Column(name = "ultimo_mes_donacion")
-  private YearMonth ultimoMesDonacion;
+  private LocalDate ultimoMesDonacion;
   @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
   @JoinColumn(name = "id_donante")
   private List<Donacion> donaciones;
@@ -82,7 +82,7 @@ public class Donante {
       if ( this.inicioRacha == null) {
         this.inicioRacha = donacion.getFecha();
       }
-      this.ultimoMesDonacion = YearMonth.from(donacion.getFecha());//TODO
+      this.ultimoMesDonacion = donacion.getFecha();
     }
     return this.categoria.nuevaDonacion(this, donacion);
   }
@@ -130,7 +130,7 @@ public class Donante {
 
   public boolean donoMes(LocalDate fechaDonacion) {
     if (ultimoMesDonacion == null) return false;
-    return ultimoMesDonacion.equals(YearMonth.from(fechaDonacion));
+    return YearMonth.from(ultimoMesDonacion).equals(YearMonth.from(fechaDonacion));
   }
   public void setCategoria(CategoriaDonante categoria) {
     this.categoria = (categoria != null) ? new CategoriaDonante(categoria) : null;

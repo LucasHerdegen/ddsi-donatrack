@@ -28,7 +28,7 @@ public class RabbitMQConfig {
   @Value("${donatrack.events.queues.nueva-notificacion}")
   private String nuevaNotificacionQueueName;
 
-  //subcripcion a
+  //subcripcion a Donaciones
   @Value("${donatrack.events.queues.nueva-donacion}")
   private String donacionCreadaQueueName;
 
@@ -37,24 +37,32 @@ public class RabbitMQConfig {
 
 
   @Value("${donatrack.events.queues.nueva-entrega}")
-  private String entregaEntregadaQueueName;
+  private String donacionEntregadaQueueName;
 
   @Value("${donatrack.events.routing-keys.nueva-entrega}")
-  private String entregaEntregadaRoutingKey;
+  private String donacionEntregadaRoutingKey;
+
+  @Value("${donatrack.events.queues.incentivos-mision-cumplida}")
+  private String incentivosMisionCumplidaQueueName;
+
+  @Value("${donatrack.events.routing-keys.incentivos-mision-cumplida}")
+  private String incentivosMisionCumplidaRoutingKey;
+
+  @Value("${donatrack.events.queues.incentivos-insignia}")
+  private String incentivosInsigniaQueueName;
+
+  @Value("${donatrack.events.routing-keys.incentivos-insignia}")
+  private String incentivosInsigniaRoutingKey;
+
+  @Value("${donatrack.events.queues.incentivos-categoria}")
+  private String incentivosCategoriaQueueName;
+
+  @Value("${donatrack.events.routing-keys.incentivos-categoria}")
+  private String incentivosCategoriaRoutingKey;
 
   @Bean
   public DirectExchange eventosExchange() {
     return new DirectExchange(eventosExchangeName, true, false);
-  }
-
-  @Bean
-  public Queue nuevaNotificacionQueue() {
-    return QueueBuilder.durable(nuevaNotificacionQueueName).build();
-  }
-
-  @Bean
-  public Binding nuevaNotificacionBinding(Queue nuevaNotificacionQueue, DirectExchange eventosExchange) {
-    return BindingBuilder.bind(nuevaNotificacionQueue).to(eventosExchange).with(nuevaNotificacionRoutingKey);
   }
 
   @Bean
@@ -69,13 +77,57 @@ public class RabbitMQConfig {
 
   @Bean
   public Queue entregaEntregadaQueue() {
-    return QueueBuilder.durable(entregaEntregadaQueueName).build();
+    return QueueBuilder.durable(donacionEntregadaQueueName).build();
   }
 
   @Bean
   public Binding entregaEntregadaBinding(Queue entregaEntregadaQueue, DirectExchange eventosExchange) {
-    return BindingBuilder.bind(entregaEntregadaQueue).to(eventosExchange).with(entregaEntregadaRoutingKey);
+    return BindingBuilder.bind(entregaEntregadaQueue).to(eventosExchange).with(donacionEntregadaRoutingKey);
   }
+  //subcripcion a incentivos
+
+  @Bean
+  public Queue incentivosMisionCumplidaQueue() {
+    return QueueBuilder.durable(incentivosMisionCumplidaQueueName).build();
+  }
+
+  @Bean
+  public Binding incentivosMisionCumplidaBinding(Queue incentivosMisionCumplidaQueue, DirectExchange eventosExchange) {
+    return BindingBuilder.bind(incentivosMisionCumplidaQueue).to(eventosExchange).with(incentivosMisionCumplidaRoutingKey);
+  }
+
+  @Bean
+  public Queue incentivosInsigniaQueue() {
+    return QueueBuilder.durable(incentivosInsigniaQueueName).build();
+  }
+
+  @Bean
+  public Binding incentivosInsigniaBinding(Queue incentivosInsigniaQueue, DirectExchange eventosExchange) {
+    return BindingBuilder.bind(incentivosInsigniaQueue).to(eventosExchange).with(incentivosInsigniaRoutingKey);
+  }
+
+  @Bean
+  public Queue incentivosCategoriaQueue() {
+    return QueueBuilder.durable(incentivosCategoriaQueueName).build();
+  }
+
+  @Bean
+  public Binding incentivosCategoriaBinding(Queue incentivosCategoriaQueue, DirectExchange eventosExchange) {
+    return BindingBuilder.bind(incentivosCategoriaQueue).to(eventosExchange).with(incentivosCategoriaRoutingKey);
+  }
+
+
+  @Bean
+  public Queue nuevaNotificacionQueue() {
+    return QueueBuilder.durable(nuevaNotificacionQueueName).build();
+  }
+
+  @Bean
+  public Binding nuevaNotificacionBinding(Queue nuevaNotificacionQueue, DirectExchange eventosExchange) {
+    return BindingBuilder.bind(nuevaNotificacionQueue).to(eventosExchange).with(nuevaNotificacionRoutingKey);
+  }
+
+
 
   @Bean
   public RabbitAdmin rabbitAdmin(ConnectionFactory connectionFactory) {
