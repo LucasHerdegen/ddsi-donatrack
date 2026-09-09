@@ -2,5 +2,5 @@ package com.donatrack.servicioincentivos.domain.donante;
 
 public record ResultadoDonacion(
     String misionCompletada,
-    String nuevaCategoria)
+    String categoriaSuperada)
 {}

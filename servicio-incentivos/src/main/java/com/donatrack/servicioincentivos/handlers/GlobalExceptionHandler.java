@@ -1,5 +1,6 @@
 package com.donatrack.servicioincentivos.handlers;
 
+import com.donatrack.servicioincentivos.exceptions.DonacionNotFoundException;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.exceptions.RankingNotFoundException;
 import com.donatrack.servicioincentivos.exceptions.Top3NotFoundException;
@@ -12,6 +13,11 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(DonanteNotFoundException.class)
   public ResponseEntity<String> handleDonanteNotFound(DonanteNotFoundException ex) {
+    return ResponseEntity.status(404).body(ex.getMessage());
+  }
+
+  @ExceptionHandler(DonacionNotFoundException.class)
+  public ResponseEntity<String> handleDonacionNotFound(DonacionNotFoundException ex) {
     return ResponseEntity.status(404).body(ex.getMessage());
   }
 

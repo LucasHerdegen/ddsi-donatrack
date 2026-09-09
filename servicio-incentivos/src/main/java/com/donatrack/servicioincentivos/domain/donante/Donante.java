@@ -5,62 +5,114 @@ import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import com.donatrack.servicioincentivos.domain.mision.Insignia;
+import com.donatrack.servicioincentivos.exceptions.DonacionNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+@NoArgsConstructor
 @Getter
+@Entity
+@Table(name = "donante")
 public class Donante {
-  private final Long id;
-  private final String nombre;
+  @Id
+  private Long id;
+  @Column(name = "nombre", length = 50)
+  private String nombre;
   @Setter
-  private int mesesEnRacha;
-  @Getter(AccessLevel.NONE)
-  private final List<Mision> misionesCompletadas;
+  @Column(name = "comienzo_racha")
+  private LocalDate inicioRacha ;
+
+  @ManyToOne
+  @JoinColumn(name = "id_categoria")
   private CategoriaDonante categoria;
   @Getter(AccessLevel.NONE)
+  @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+  @JoinColumn(name = "id_donante")
   private List<Insignia> insigniasObtenidas;
+  @Getter(AccessLevel.NONE)
+  @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+  @JoinColumn(name = "id_donante")
+  private List<Donacion> historialDonaciones;
+  @Column(name = "insignias_visibles")
   private boolean insigniasVisibles;
-  private YearMonth ultimoMesDonacion;
+  @Column(name = "ultimo_mes_donacion")
+  private LocalDate ultimoMesDonacion;
+  @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+  @JoinColumn(name = "id_donante")
+  private List<Donacion> donaciones;
 
-  public Donante(Long id, String nombre, CategoriaDonante categoria) {
+  public Donante(Long id, String nombre, CategoriaDonante categoria, List<Donacion> donaciones, LocalDate inicioRacha) {
     this.id = id;
     this.nombre = nombre;
-    this.categoria = categoria;
+    this.categoria = (categoria != null) ? new CategoriaDonante(categoria) : null;
     this.insigniasObtenidas = new ArrayList<>();
     this.insigniasVisibles = true;
-    this.misionesCompletadas = new ArrayList<>();
+    this.historialDonaciones = new ArrayList<>();
     this.ultimoMesDonacion = null;
+    this.donaciones = new ArrayList<>(donaciones);
+    this.inicioRacha= inicioRacha;
+
   }
 
-  public void cambiarCategoria(CategoriaDonante nuevaCategoria) {
-    this.categoria = nuevaCategoria;
+
+  public List<Donacion> getDonaciones(){
+    return new ArrayList<>(this.donaciones);
   }
 
-  public ResultadoDonacion nuevaDonacion(Donacion donacion) {
+  public Mision nuevaDonacion(Donacion donacion) {
+    this.historialDonaciones.add(donacion);
+
     if (donacion.getEstado() == EstadoDonacion.EN_DEPOSITO) {
-      if (!this.donoMes(donacion.getFecha()) || this.getMesesEnRacha() == 0) {
-        this.mesesEnRacha++;
+      if ( this.inicioRacha == null) {
+        this.inicioRacha = donacion.getFecha();
       }
-      this.ultimoMesDonacion = YearMonth.from(donacion.getFecha());
+      this.ultimoMesDonacion = donacion.getFecha();
     }
     return this.categoria.nuevaDonacion(this, donacion);
   }
 
-  public void completarMision(Mision mision) {
-    mision.setFechaFinalizacion(LocalDate.now());
-    this.misionesCompletadas.addFirst(mision);
+  public Mision donacionEntregada(Long donacionId, Long entidadBeneficiariaId) {
+    Donacion donacion = this.historialDonaciones.stream()
+        .filter(d -> Objects.equals(d.getId(), donacionId))
+        .findFirst()
+        .orElse(null);
+
+    if (donacion == null) {return null;}
+    donacion.setEstado(EstadoDonacion.ENTREGADA);
+    donacion.setEntidadBeneficiariaId(entidadBeneficiariaId);
+
+    return this.categoria.nuevaDonacion(this, donacion);
+  }
+
+  public List<Donacion> getHistorialDonaciones() {
+    return List.copyOf(historialDonaciones);
+  }
+
+  public void completarMision(Mision misionCompletada) {
+    this.agregarInsignia(new Insignia(misionCompletada.getInsignia(), LocalDate.now()));
   }
 
   public int cantidadMisionesCompletadasEn(int anio, int mes) {
-    return (int) this.misionesCompletadas.stream()
-        .filter(m -> m.getFechaFinalizacion() != null
-            && m.getFechaFinalizacion().getYear() == anio
-            && m.getFechaFinalizacion().getMonthValue() == mes)
+    return (int) this.insigniasObtenidas.stream()
+        .filter(i -> i.getFecha() != null
+            && i.getFecha().getYear() == anio
+            && i.getFecha().getMonthValue() == mes)
         .count();
   }
 
@@ -78,6 +130,12 @@ public class Donante {
 
   public boolean donoMes(LocalDate fechaDonacion) {
     if (ultimoMesDonacion == null) return false;
-    return ultimoMesDonacion.equals(YearMonth.from(fechaDonacion));
+    return YearMonth.from(ultimoMesDonacion).equals(YearMonth.from(fechaDonacion));
+  }
+  public void setCategoria(CategoriaDonante categoria) {
+    this.categoria = (categoria != null) ? new CategoriaDonante(categoria) : null;
+  }
+  public CategoriaDonante getCategoria() {
+    return new CategoriaDonante(this.categoria);
   }
 }

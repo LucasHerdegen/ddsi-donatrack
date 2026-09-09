@@ -5,7 +5,7 @@ left to right direction
 ' estaCompletada --> recibirDonacion
 ' EstadoMision para un mayor detalle
 ' fechaFinalizacion X
-' MisionCompletada
+' MisionCompletada X (reemplazada por fecha en Insignia)
 
 class Donante
 {
@@ -14,7 +14,6 @@ class Donante
     - mesesEnRacha: int
     - insigniasVisibles: boolean
     - historialDonaciones: List<Donacion>
-    - misionesCompletadas: List<MisionCompletada>
     - insigniasObtenidas: List<Insignia>
     - categoria: CategoriaDonante
     + nuevaDonacion(donacion: Donacion): ResultadoDonacion
@@ -26,7 +25,6 @@ class Donante
 }
 
 Donante --> "*" Donacion
-Donante --> "*" MisionCompletada
 Donante --> "*" Insignia
 Donante --> CategoriaDonante
 
@@ -43,7 +41,7 @@ class Donacion
 class CategoriaDonante
 {
     - nombre: String
-    - misiones: List<Mision>
+    - misionactual : mision
     - siguienteCategoria : String
     + nuevaDonacion(donante: Donante, donacion: Donacion): ResultadoDonacion
     + pasarSiguienteCategoria(): void
@@ -58,6 +56,7 @@ class Insignia <<record>>
     - nombre: String
     - descripcion: String
     - foto: String
+    - fecha: Date
 }
 
 class Ranking
@@ -80,11 +79,13 @@ RankingItem --> Donante
 
 class Mision
 {
+    - idMision : int
     - nombre: string
     - descripcion: string
     - insignia: Insignia
     - cantidadTotal: int
     - tipoMision: TipoMision
+    - sigMision : int
     + estadoActual(donante: Donante): EstadoMision
     + recibirDonacion(donante: Donante, donacion: Donacion): boolean
 }
@@ -130,13 +131,5 @@ class EstadoMision <<Record>>
     - cantidadActual: int
     - cantidadObjetivo: int
 }
-
-class MisionCompletada
-{
-    - fechaFinalizacion: Date
-    - mision: Mision
-}
-
-MisionCompletada --> Mision
 
 @enduml

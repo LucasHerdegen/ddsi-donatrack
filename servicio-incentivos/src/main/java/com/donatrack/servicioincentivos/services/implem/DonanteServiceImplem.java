@@ -1,6 +1,6 @@
 package com.donatrack.servicioincentivos.services.implem;
 
-import com.donatrack.servicioincentivos.clients.DonacionesClient;
+import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
@@ -27,7 +27,6 @@ import org.springframework.stereotype.Service;
 public class DonanteServiceImplem implements DonanteService {
 
   private final DonanteRepository donanteRepository;
-  private final DonacionesClient donacionesClient;
 
 
   @Override
@@ -67,7 +66,9 @@ public class DonanteServiceImplem implements DonanteService {
       throw new DonanteNotFoundException(id);
     }
 
-    List<DonacionResponse> historial = donacionesClient.getHistorialDonante(id);
+    List<DonacionResponse> historial = donante.getHistorialDonaciones().stream()
+        .map(this::aDonacionResponse)
+        .toList();
 
     long totalOrganizaciones = historial.stream()
         .map(DonacionResponse::entidadBeneficiariaId)
@@ -98,7 +99,20 @@ public class DonanteServiceImplem implements DonanteService {
       throw new DonanteNotFoundException(id);
     }
 
-    return donacionesClient.getHistorialDonante(id);
+    return donante.getHistorialDonaciones().stream()
+        .map(this::aDonacionResponse)
+        .toList();
+  }
+
+  private DonacionResponse aDonacionResponse(Donacion d) {
+    return new DonacionResponse(
+        d.getId(),
+        d.getEntidadBeneficiariaId(),
+        d.getCategoria(),
+        d.getEstado().name(),
+        d.getFecha(),
+        d.getCantidadItems()
+    );
   }
 
   @Override
@@ -108,13 +122,13 @@ public class DonanteServiceImplem implements DonanteService {
     if (donante == null) {
       throw new DonanteNotFoundException(id);
     }
-    if (donante.getCategoria().getMisiones().isEmpty()) {
+    if (donante.getCategoria().getMisionActual() == null) {
       throw new DonanteNoMissionExeption(id);
     }
-    Mision misionActual = donante.getCategoria().getMisiones().getFirst();
-    InsigniaResponse insignea = new InsigniaResponse(misionActual.getInsignia().nombre(),
-                        misionActual.getInsignia().descripcion(),
-                        misionActual.getInsignia().foto());
+    Mision misionActual = donante.getCategoria().getMisionActual();
+    InsigniaResponse insignea = new InsigniaResponse(misionActual.getInsignia().getNombre(),
+                        misionActual.getInsignia().getDescripcion(),
+                        misionActual.getInsignia().getFoto());
 
     return new MisionResponse(
         misionActual.getNombre(),
@@ -135,9 +149,9 @@ public class DonanteServiceImplem implements DonanteService {
 
     return donante.getInsigniasObtenidas().stream()
         .map(i -> new InsigniaResponse(
-            i.nombre(),
-            i.descripcion(),
-            i.foto()
+            i.getNombre(),
+            i.getDescripcion(),
+            i.getFoto()
         )).
         toList();
   }

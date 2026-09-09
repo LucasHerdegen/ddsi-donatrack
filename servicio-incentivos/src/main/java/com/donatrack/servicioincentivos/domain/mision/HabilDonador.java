@@ -11,22 +11,17 @@ import java.util.List;
 
 @Getter
 
-public class HabilDonador extends Mision {
+public class HabilDonador implements TipoMision {
 
-  private int maximoDonado = 0;
-
-  public HabilDonador(Long id, String nombre, String descripcion, Insignia insignia, int objetivoBienes) {
-    super(id, nombre, descripcion, insignia, null, objetivoBienes);
-
-  }
   public int estadoActual(Donante donante) {
-    return maximoDonado;
+
+    return donante.getDonaciones().stream()
+        .mapToInt(Donacion::getCantidadItems)
+        .max()
+        .orElse(0);
   }
 
-  public boolean estaCompletada(Donante donante, Donacion donacion){
-
-    maximoDonado = Math.max(maximoDonado, donacion.getCantidadItems());
-
-    return this.getCantidadTotal() <= maximoDonado;
+  public boolean estaCompletada(Donante donante, Donacion donacion, int cantidad){
+    return this.estadoActual(donante) >= cantidad;
   }
 }

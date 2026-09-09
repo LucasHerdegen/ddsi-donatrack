@@ -38,3 +38,5 @@ target/**
 # VS Code configuration 
 
 .vscode
+/target/
+/servicio-incentivos/target/

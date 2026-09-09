@@ -1,14 +1,16 @@
 @startuml
 left to right direction
 
-' una mision puede completarse mas de una vez? A DEBATIR
+' mision_completada eliminada: ahora se sabe que una mision fue completada por
+' un donante viendo si tiene la insignia asociada a esa mision, y cuando la
+' completo viendo el campo fecha de donante_x_insignia.
 
 entity donante
 {
     * id : BIGINT <<PK>>
     * id_categoria : BIGINT <<FK>>
     * nombre : VARCHAR(50)
-    meses_racha : INTEGER
+    * comienzo_racha : DATE
     * insignias_visibles : BIT
 }
 
@@ -25,23 +27,15 @@ entity donacion
 
 entity categoria_donante
 {
-    * id : BIGINT <<PK>>
+    * id_categoria: BIGINT <<PK>>
     * nombre : VARCHAR(50)
-    * siguiente_categoria : VARCHAR(50)
-}
-
-entity mision_completada
-{
-    * id : BIGINT <<PK>>
-    * id_donante : BIGINT <<FK>>
-    * id_mision : BIGINT <<FK>>
-    * fecha_finalizacion : DATETIME
 }
 
 entity donante_x_insignia
 {
     * id_donante : BIGINT <<FK>>
     * id_insignia : BIGINT <<FK>>
+    * fecha : DATE
 }
 
 entity mision
@@ -50,8 +44,10 @@ entity mision
     * id_insignia : BIGINT <<FK>>
     * id_categoria_donante : BIGINT <<FK>>
     * nombre : VARCHAR(50)
+    * descripcion : VARCHAR(255)
     * cantidad_total : INTEGER
     * tipo_mision : CHECK
+    * sig_mision : BIGINT <<FK>>
 }
 
 entity insignia
@@ -62,16 +58,33 @@ entity insignia
     * foto : TEXT
 }
 
+entity ranking
+{
+    * id : BIGINT <<PK>>
+    * fecha : DATE
+}
+
+entity ranking_item
+{
+    * id : BIGINT <<PK>>
+    * id_ranking : BIGINT <<FK>>
+    * posicion : INTEGER
+    * donante_id : BIGINT <<FK>>
+    * nombre : VARCHAR(50)
+    * misiones_completadas : INTEGER
+    * es_top3 : BIT
+}
+
 donante ||--|{ donacion
-donante ||--o{ mision_completada
 donante }o--|| categoria_donante
 donante ||--o{ donante_x_insignia
 insignia ||--o{ donante_x_insignia
 
-mision_completada }o--|| mision
-
 categoria_donante ||--|{ mision
 
 mision ||--|| insignia
+
+ranking ||--|{ ranking_item
+donante ||--o{ ranking_item
 
 @enduml

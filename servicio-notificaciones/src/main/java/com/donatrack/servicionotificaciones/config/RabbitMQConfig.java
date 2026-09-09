@@ -29,7 +29,6 @@ public class RabbitMQConfig {
   @Bean
   public DirectExchange eventosExchange() {
     return new DirectExchange(eventosExchangeName,true, false);
-
   }
 
   @Bean
