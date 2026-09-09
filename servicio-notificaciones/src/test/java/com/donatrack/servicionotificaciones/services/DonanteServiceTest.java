@@ -95,7 +95,7 @@ class DonanteServiceTest
     this.donanteService.notificarAsignacion(request);
 
     verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
-    verify(this.notificador).notificar("Una donación fue asignada a la entidadComedor Rayito de Sol", usuario);
+    verify(this.notificador).notificar("Una donación fue asignada a la entidadComedor Rayito de Sol", usuario,"Donación asignada");
   }
 
   @Test
@@ -115,7 +115,7 @@ class DonanteServiceTest
     this.donanteService.notificarMisionCumplida(request);
 
     verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
-    verify(this.notificador).notificar("¡Felicitaciones! Has cumplido la misión Donar 5 abrigos de invierno", usuario);
+    verify(this.notificador).notificar("¡Felicitaciones! Has cumplido la misión Donar 5 abrigos de invierno", usuario,"Mision cumplida");
   }
 
   @Test
@@ -135,7 +135,7 @@ class DonanteServiceTest
     this.donanteService.notificarCambioCategoria(request);
 
     verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
-    verify(this.notificador).notificar("¡Felicitaciones! Ascendiste a categoría Donante Experto de Alimentos", usuario);
+    verify(this.notificador).notificar("¡Felicitaciones! Ascendiste a categoría Donante Experto de Alimentos", usuario,"Ascenso de categoria");
   }
 
   @Test
@@ -158,7 +158,7 @@ class DonanteServiceTest
     verify(this.usuarioRepository).findWithDayGreaterThan(20);
 
     String mensajeEsperado = "Detectamos que en estos últimos veinte días no realizaste donaciones!";
-    verify(this.notificador, times(1)).notificar(mensajeEsperado, usuario1);
-    verify(this.notificador, times(1)).notificar(mensajeEsperado, usuario2);
+    verify(this.notificador, times(1)).notificar(mensajeEsperado, usuario1,"Incentivo a donar");
+    verify(this.notificador, times(1)).notificar(mensajeEsperado, usuario2,"Incentivo a donar");
   }
 }

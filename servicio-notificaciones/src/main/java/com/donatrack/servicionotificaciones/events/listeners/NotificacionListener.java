@@ -21,7 +21,7 @@ public class NotificacionListener {
     this.usuariosService = usuariosServiceImpl;
   }
 
-  @RabbitListener(queues = "${donatrack.events.queues.nueva-notificacion}")
+  //@RabbitListener(queues = "${donatrack.events.queues.nueva-notificacion}")
   public void onNuevaNotificacion(NotificationRequest notificacionAsignacionRequest) {
     try {
       usuariosService.notificar(notificacionAsignacionRequest);
