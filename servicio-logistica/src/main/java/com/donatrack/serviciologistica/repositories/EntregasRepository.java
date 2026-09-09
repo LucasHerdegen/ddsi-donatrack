@@ -2,21 +2,22 @@ package com.donatrack.serviciologistica.repositories;
 
 import com.donatrack.serviciologistica.domain.entregas.Entrega;
 import com.donatrack.serviciologistica.domain.entregas.EntregaDiaria;
-import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
+import org.bson.types.ObjectId;
 
 import java.util.List;
-import java.util.function.Function;
 import java.util.function.Predicate;
 
 public interface EntregasRepository
 {
-  EntregaDiaria getEntregaDiaria(Long id);
+  EntregaDiaria getEntregaDiaria(ObjectId id);
 
-  EntregaDiaria getEntregaDiariaByEntregaId(Long entregaId);
+  EntregaDiaria getEntregaDiariaByEntregaId(ObjectId entregaId);
 
-  Entrega getEntrega(Long Id);
+  Entrega getEntrega(ObjectId Id);
 
   void guardarEntregaDiaria(EntregaDiaria entregaDiaria);
+
+  List<Entrega> getEntregas();
 
   List<Entrega> getEntregas(Predicate<? super Entrega> predicate);
 

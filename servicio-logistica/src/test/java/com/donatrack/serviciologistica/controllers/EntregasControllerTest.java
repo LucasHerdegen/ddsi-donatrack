@@ -5,6 +5,7 @@ import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
 import com.donatrack.serviciologistica.services.EntregasService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,7 +48,7 @@ class EntregasControllerTest
   @Test
   void empezarTraslado_ShouldReturnOk_WhenValidRequest() throws Exception
   {
-    Long entregaDiariaId = 1L;
+    ObjectId entregaDiariaId = new ObjectId();
 
     doNothing().when(entregasService).empezarTraslado(entregaDiariaId);
 
@@ -59,7 +60,7 @@ class EntregasControllerTest
   @Test
   void cargarFotos_ShouldReturnOk_WhenValidRequest() throws Exception
   {
-    Long entregaId = 1L;
+    ObjectId entregaId = new ObjectId();
     EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("foto1.jpg", "foto2.jpg"));
     EntregaDto responseDto = new EntregaDto();
 
@@ -74,7 +75,7 @@ class EntregasControllerTest
   @Test
   void registrarFalla_ShouldReturnOk_WhenValidRequest() throws Exception
   {
-    Long entregaId = 1L;
+    ObjectId entregaId = new ObjectId();
     EntregaDto responseDto = new EntregaDto();
 
     when(entregasService.registrarFalla(entregaId)).thenReturn(responseDto);
@@ -86,7 +87,7 @@ class EntregasControllerTest
   @Test
   void regresarDeposito_ShouldReturnOk_WhenValidRequest() throws Exception
   {
-    Long entregaId = 1L;
+    ObjectId entregaId = new ObjectId();
     EntregaDto responseDto = new EntregaDto();
 
     when(entregasService.regresarDeposito(entregaId)).thenReturn(responseDto);

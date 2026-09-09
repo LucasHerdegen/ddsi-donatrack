@@ -11,6 +11,7 @@ import com.donatrack.serviciologistica.mappers.EntregasMapper;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
 import com.donatrack.serviciologistica.services.EntregasService;
 import lombok.RequiredArgsConstructor;
+import org.bson.types.ObjectId;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -25,7 +26,7 @@ public class EntregasServiceImplem implements EntregasService
   private final ApplicationEventPublisher eventPublisher;
 
   @Override
-  public void empezarTraslado(Long entregaDiariaId)
+  public void empezarTraslado(ObjectId entregaDiariaId)
   {
     var entregaDiaria = this.entregasRepository.getEntregaDiaria(entregaDiariaId);
 
@@ -39,7 +40,7 @@ public class EntregasServiceImplem implements EntregasService
   }
 
   @Override
-  public EntregaDto cargarFotos(Long entregaId, EntregaConfirmadaDto entregaConfirmadaDto)
+  public EntregaDto cargarFotos(ObjectId entregaId, EntregaConfirmadaDto entregaConfirmadaDto)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
@@ -64,7 +65,7 @@ public class EntregasServiceImplem implements EntregasService
   }
 
   @Override
-  public EntregaDto registrarFalla(Long entregaId)
+  public EntregaDto registrarFalla(ObjectId entregaId)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
@@ -79,7 +80,7 @@ public class EntregasServiceImplem implements EntregasService
   }
 
   @Override
-  public EntregaDto regresarDeposito(Long entregaId)
+  public EntregaDto regresarDeposito(ObjectId entregaId)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 

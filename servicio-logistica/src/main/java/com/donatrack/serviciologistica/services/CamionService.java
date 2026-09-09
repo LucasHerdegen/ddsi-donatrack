@@ -1,10 +1,12 @@
 package com.donatrack.serviciologistica.services;
 
 import com.donatrack.serviciologistica.dtos.camiones.CamionDto;
+import com.donatrack.serviciologistica.dtos.camiones.RequestCreacionCamion;
+import org.bson.types.ObjectId;
 
 public interface CamionService {
-  CamionDto obtenerCamion(Long id);
-  void crearCamion(CamionDto camion);
-  void modificarCamion(Long id, CamionDto camionDto);
-  void eliminarCamion(Long id);
+  CamionDto obtenerCamion(ObjectId id);
+  void crearCamion(RequestCreacionCamion camion);
+  void modificarCamion(ObjectId id, CamionDto camionDto);
+  void eliminarCamion(ObjectId id);
 }

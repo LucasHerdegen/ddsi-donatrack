@@ -4,6 +4,7 @@ import com.donatrack.serviciologistica.dtos.clients.NotificationRequest;
 import com.donatrack.serviciologistica.dtos.clients.TipoUser;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
 import lombok.RequiredArgsConstructor;
+import org.bson.types.ObjectId;
 import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -21,7 +22,7 @@ public class NotificacionesClient
   @Value("${donatrack.events.routing-keys.nueva-notificacion}")
   private String routingKey;
 
-  public void notificarInicioTraslado(Long entregaId)
+  public void notificarInicioTraslado(ObjectId entregaId)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
@@ -35,7 +36,7 @@ public class NotificacionesClient
 
   }
 
-  public void notificarFallaEntrega(Long entregaId)
+  public void notificarFallaEntrega(ObjectId entregaId)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
@@ -48,7 +49,7 @@ public class NotificacionesClient
     this.enviarNotificacion(entrega.getEntidadBeneficiariaId(), TipoUser.ENTIDAD_BENEFICIARIA, mensajeEntidad);
   }
 
-  public void notificarConfirmacionEntrega(Long entregaId)
+  public void notificarConfirmacionEntrega(ObjectId entregaId)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 

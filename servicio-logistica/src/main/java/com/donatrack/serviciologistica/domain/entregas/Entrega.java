@@ -3,9 +3,14 @@ package com.donatrack.serviciologistica.domain.entregas;
 import com.donatrack.serviciologistica.domain.entregas.estados.Estado;
 import com.donatrack.serviciologistica.domain.entregas.estados.Estados;
 import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
+import dev.morphia.annotations.Entity;
+import dev.morphia.annotations.Id;
+import dev.morphia.annotations.Property;
 import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.bson.types.ObjectId;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -14,8 +19,14 @@ import java.util.List;
 
 @Getter
 @Setter
+@NoArgsConstructor
+@Entity("entregas")
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
 public class Entrega
 {
+  @Id
+  private ObjectId id;
+
   private LocalDate fechaEntregada;
   private Estado estado;
   private String destino;
@@ -34,8 +45,6 @@ public class Entrega
   @Getter(AccessLevel.NONE)
   @Setter(AccessLevel.NONE)
   private List<String> fotos;
-
-  private Long id;
 
   public Entrega(List<Bien> bienes, String destino, Long entidadBeneficiariaId, Long donanteId)
   {

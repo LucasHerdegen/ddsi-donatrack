@@ -2,52 +2,51 @@ package com.donatrack.serviciologistica.repositories.implem;
 
 import com.donatrack.serviciologistica.domain.transportes.Camion;
 import com.donatrack.serviciologistica.repositories.CamionRepository;
+import dev.morphia.Datastore;
+import dev.morphia.query.MorphiaCursor;
+import dev.morphia.query.filters.Filters;
+import org.bson.types.ObjectId;
+import org.springframework.stereotype.Repository;
 
-import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import org.springframework.stereotype.Component;
 
-@Component
-public final class CamionRepositoryImplem implements CamionRepository {
+@Repository
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
+public class CamionRepositoryImplem implements CamionRepository {
 
-  private final static List<Camion> camiones = new ArrayList<>();
 
-  @PostConstruct
-  public void init()
-  {
-    camiones.add(new Camion(1L, 50.0, 3.5, 1000.0, "ABC123"));
-    camiones.add(new Camion(2L, 40.0, 3.0, 800.0, "XYZ456"));
-    camiones.add(new Camion(3L, 60.0, 4.0, 1200.0, "DEF789"));
-  }
+    private final Datastore datastore;
 
-  @Override
-  public List<Camion> getCamionesDisponibles() {
-    return List.copyOf(camiones);
-  }
-
-  public Camion getCamionPorId(Long id)
-  {
-    return camiones.stream().filter(c -> Objects.equals(c.getId(), id)).findFirst().orElse(null);
-  }
-
-  @Override
-  public void guardarCamion(Camion camion) {
-    Camion camionPorId = getCamionPorId(camion.getId());
-    if (camionPorId != null)
-    {
-      this.eliminarCamion(camion);
+    public CamionRepositoryImplem(Datastore datastore) {
+        this.datastore = datastore;
     }
-    camiones.add(camion);
-  }
 
-  @Override
-  public void eliminarCamion(Camion camion) {
-    if(camion.getId() == null)
-    {
-      return;
+    @Override
+    public List<Camion> getCamionesDisponibles() {
+        List<Camion> camiones = new ArrayList<>();
+
+        try (MorphiaCursor<Camion> cursor = datastore.find(Camion.class).iterator())
+        {
+            while (cursor.hasNext())
+                camiones.add(cursor.next());
+        }
+
+        return camiones;
     }
-    camiones.removeIf(c -> camion.getId().equals(c.getId()));
-  }
+
+    @Override
+    public Camion getCamionPorId(ObjectId id) {
+        return datastore.find(Camion.class).filter(Filters.eq("_id", id)).first();
+    }
+
+    @Override
+    public void guardarCamion(Camion camion) {
+        datastore.save(camion);
+    }
+
+    @Override
+    public void eliminarCamion(Camion camion) {
+        datastore.delete(camion);
+    }
 }

@@ -7,6 +7,7 @@ import com.donatrack.serviciologistica.dtos.coordenadas.UbicacionCamionDto;
 import com.donatrack.serviciologistica.services.CoordenadaService;
 import com.donatrack.serviciologistica.services.TelemetriaService;
 import lombok.RequiredArgsConstructor;
+import org.bson.types.ObjectId;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +29,7 @@ public class TelemetriaController
 
   @PostMapping("/camiones/{camionId}/coordenadas")
   public ResponseEntity<Void> recibirCoordenada(
-      @PathVariable Long camionId,
+      @PathVariable ObjectId camionId,
       @RequestBody CoordenadaRequestDto dto)
   {
     CoordenadaMensajeDto mensaje = new CoordenadaMensajeDto(camionId, dto.getLatitud(), dto.getLongitud());
@@ -43,7 +44,7 @@ public class TelemetriaController
   }
 
   @GetMapping("/seguimiento/{entregaId}")
-  public ResponseEntity<SeguimientoDto> getSeguimiento(@PathVariable Long entregaId)
+  public ResponseEntity<SeguimientoDto> getSeguimiento(@PathVariable ObjectId entregaId)
   {
     return ResponseEntity.ok(this.telemetriaService.getSeguimiento(entregaId));
   }

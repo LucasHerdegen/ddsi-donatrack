@@ -1,0 +1,72 @@
+package com.donatrack.serviciologistica.repositories.implem;
+
+import com.donatrack.serviciologistica.domain.entregas.Entrega;
+import com.donatrack.serviciologistica.domain.entregas.EntregaDiaria;
+import com.donatrack.serviciologistica.repositories.EntregasRepository;
+import dev.morphia.Datastore;
+import dev.morphia.query.MorphiaCursor;
+import dev.morphia.query.filters.Filters;
+import org.bson.types.ObjectId;
+import org.springframework.stereotype.Repository;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+
+
+@Repository
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
+public class EntregaRepositoryImplem implements EntregasRepository {
+
+    private final Datastore datastore;
+
+    public EntregaRepositoryImplem(Datastore datastore) {
+        this.datastore = datastore;
+    }
+
+    @Override
+    public EntregaDiaria getEntregaDiaria(ObjectId id) {
+        return datastore.find(EntregaDiaria.class).filter(Filters.eq("_id", id)).first();
+    }
+
+    @Override
+    public EntregaDiaria getEntregaDiariaByEntregaId(ObjectId entregaId) {
+        return datastore.find(EntregaDiaria.class)
+                .filter(Filters.eq("entregas._id", entregaId))
+                .first();
+    }
+
+    @Override
+    public Entrega getEntrega(ObjectId id) {
+        return datastore.find(Entrega.class).filter(Filters.eq("_id", id)).first();
+    }
+
+    @Override
+    public void guardarEntregaDiaria(EntregaDiaria entregaDiaria) {
+        datastore.save(entregaDiaria);
+    }
+
+    @Override
+    public List<Entrega> getEntregas() {
+        List<Entrega> entregas = new ArrayList<>();
+
+        try (MorphiaCursor<Entrega> cursor = datastore.find(Entrega.class).iterator())
+        {
+            while (cursor.hasNext())
+                entregas.add(cursor.next());
+        }
+
+        return entregas;
+    }
+
+
+    @Override
+    public List<Entrega> getEntregas(Predicate<? super Entrega> predicate) {
+        return this.getEntregas().stream().filter(predicate).toList();
+    }
+
+    @Override
+    public void guardarEntrega(Entrega entrega) {
+        datastore.save(entrega);
+    }
+}

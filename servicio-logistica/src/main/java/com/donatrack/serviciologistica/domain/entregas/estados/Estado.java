@@ -2,6 +2,7 @@ package com.donatrack.serviciologistica.domain.entregas.estados;
 
 import com.donatrack.serviciologistica.domain.entregas.Entrega;
 import com.donatrack.serviciologistica.exceptions.InvalidTransitionException;
+import jakarta.persistence.Transient;
 import lombok.Getter;
 
 import java.util.EnumMap;
@@ -12,6 +13,7 @@ public class Estado
   @Getter
   private final TipoEstado tipoEstado;
 
+  @Transient
   private final Map<TipoEstado, Estado> posiblesEstados;
 
   public Estado(TipoEstado tipoEstado)

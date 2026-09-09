@@ -34,3 +34,13 @@ volumes:
       RABBITMQ_DEFAULT_PASS: guest
     restart: unless-stopped
 
+  mongodb:
+    image: mongo:latest
+    container_name: donatrack-mongogo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: SangucheDePaltaConTomateYQueso
+    ports:
+      - "27017:27017"
+

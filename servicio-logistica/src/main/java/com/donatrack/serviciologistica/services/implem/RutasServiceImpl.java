@@ -13,6 +13,8 @@ import com.donatrack.serviciologistica.services.EstadoRutasService;
 import com.donatrack.serviciologistica.services.RutasService;
 import java.time.LocalDate;
 import java.util.List;
+
+import org.bson.types.ObjectId;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -41,13 +43,16 @@ public class RutasServiceImpl implements RutasService {
     estadoRutasService.actualizarEstado(request.getRequestId(), "COMPLETED");
 
     List<RutaDto> rutas = request.getData().routes();
+
     for (RutaDto ruta : rutas) {
-      Camion camion = this.camionRepository.getCamionPorId(Long.valueOf(ruta.truckId()));
-      List<Parada> paradas = ruta.stops().stream().map(parada -> new Parada(parada.stopNumber(), this.entregasRepository.getEntrega(Long.valueOf(parada.deliveryCode())), parada.estimatedArrivalTime())).toList();
+      if (ObjectId.isValid(ruta.truckId())) {
+        Camion camion = this.camionRepository.getCamionPorId(new ObjectId(ruta.truckId()));
+        List<Parada> paradas = ruta.stops().stream().map(parada -> new Parada(parada.stopNumber(), this.entregasRepository.getEntrega(new ObjectId(parada.deliveryCode())), parada.estimatedArrivalTime())).toList();
 
-      EntregaDiaria entregaDiaria = new EntregaDiaria(LocalDate.now(), camion, paradas, ruta.estimatedStartTime(), ruta.estimatedEndTime(), ruta.totalDurationMins(), ruta.totalDistanceKm());
+        EntregaDiaria entregaDiaria = new EntregaDiaria(LocalDate.now(), camion, paradas, ruta.estimatedStartTime(), ruta.estimatedEndTime(), ruta.totalDurationMins(), ruta.totalDistanceKm());
 
-      this.entregasRepository.guardarEntregaDiaria(entregaDiaria);
+        this.entregasRepository.guardarEntregaDiaria(entregaDiaria);
+      }
     }
   }
 }

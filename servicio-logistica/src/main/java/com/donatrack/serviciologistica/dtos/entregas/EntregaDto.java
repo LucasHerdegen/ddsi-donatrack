@@ -3,6 +3,7 @@ package com.donatrack.serviciologistica.dtos.entregas;
 import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.dtos.bienes.BienDto;
 import lombok.*;
+import org.bson.types.ObjectId;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -11,9 +12,10 @@ import java.util.List;
 
 @Getter
 @NoArgsConstructor(force = true)
+@edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
 public class EntregaDto
 {
-  private final Long id;
+  private final ObjectId id;
   private final LocalDate fechaEntregada;
   private final TipoEstado estado;
   private final String destino;
@@ -23,7 +25,7 @@ public class EntregaDto
   private final List<BienDto> bienes;
 
   @Builder
-  public EntregaDto(Long id, LocalDate fechaEntregada, TipoEstado estado, String destino, Long entidadBeneficiariaId, List<BienDto> bienes)
+  public EntregaDto(ObjectId id, LocalDate fechaEntregada, TipoEstado estado, String destino, Long entidadBeneficiariaId, List<BienDto> bienes)
   {
     this.id = id;
     this.fechaEntregada = fechaEntregada;
