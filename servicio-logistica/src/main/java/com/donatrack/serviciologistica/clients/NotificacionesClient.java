@@ -22,7 +22,7 @@ public class NotificacionesClient
   @Value("${donatrack.events.routing-keys.nueva-notificacion}")
   private String routingKey;
 
-  public void notificarInicioTraslado(ObjectId entregaId)
+  public void notificarInicioTraslado(Long entregaId)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
@@ -36,7 +36,7 @@ public class NotificacionesClient
 
   }
 
-  public void notificarFallaEntrega(ObjectId entregaId)
+  public void notificarFallaEntrega(Long entregaId)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
@@ -49,7 +49,7 @@ public class NotificacionesClient
     this.enviarNotificacion(entrega.getEntidadBeneficiariaId(), TipoUser.ENTIDAD_BENEFICIARIA, mensajeEntidad);
   }
 
-  public void notificarConfirmacionEntrega(ObjectId entregaId)
+  public void notificarConfirmacionEntrega(Long entregaId)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 

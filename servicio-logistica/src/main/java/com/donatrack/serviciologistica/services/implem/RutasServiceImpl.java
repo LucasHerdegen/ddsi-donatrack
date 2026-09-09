@@ -47,7 +47,7 @@ public class RutasServiceImpl implements RutasService {
     for (RutaDto ruta : rutas) {
       if (ObjectId.isValid(ruta.truckId())) {
         Camion camion = this.camionRepository.getCamionPorId(new ObjectId(ruta.truckId()));
-        List<Parada> paradas = ruta.stops().stream().map(parada -> new Parada(parada.stopNumber(), this.entregasRepository.getEntrega(new ObjectId(parada.deliveryCode())), parada.estimatedArrivalTime())).toList();
+        List<Parada> paradas = ruta.stops().stream().map(parada -> new Parada(parada.stopNumber(), this.entregasRepository.getEntrega(Long.valueOf(parada.deliveryCode())), parada.estimatedArrivalTime())).toList();
 
         EntregaDiaria entregaDiaria = new EntregaDiaria(LocalDate.now(), camion, paradas, ruta.estimatedStartTime(), ruta.estimatedEndTime(), ruta.totalDurationMins(), ruta.totalDistanceKm());
 

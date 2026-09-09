@@ -25,7 +25,7 @@ import java.util.List;
 public class Entrega
 {
   @Id
-  private ObjectId id;
+  private Long id;
 
   private LocalDate fechaEntregada;
   private Estado estado;

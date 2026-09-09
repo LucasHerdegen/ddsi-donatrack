@@ -12,12 +12,12 @@ import java.util.List;
 @edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
 public class EntregaConfirmadaEvent
 {
-  private final ObjectId entregaId;
+  private final Long entregaId;
 
   @Getter(AccessLevel.NONE)
   private final List<String> fotos;
 
-  public EntregaConfirmadaEvent(ObjectId entregaId, List<String> fotos)
+  public EntregaConfirmadaEvent(Long entregaId, List<String> fotos)
   {
     this.entregaId = entregaId;
     this.fotos = fotos != null ? new ArrayList<>(fotos) : new ArrayList<>();

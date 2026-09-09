@@ -11,11 +11,11 @@ public interface EntregasService
 {
   void empezarTraslado(ObjectId entregaDiariaId);
 
-  EntregaDto cargarFotos(ObjectId entregaId, EntregaConfirmadaDto entregaConfirmadaDto);
+  EntregaDto cargarFotos(Long entregaId, EntregaConfirmadaDto entregaConfirmadaDto);
 
   List<EntregaDto> obtenerEntregasPorEstado(TipoEstado tipoEstado);
 
-  EntregaDto registrarFalla(ObjectId entregaId);
+  EntregaDto registrarFalla(Long entregaId);
 
-  EntregaDto regresarDeposito(ObjectId entregaId);
+  EntregaDto regresarDeposito(Long entregaId);
 }

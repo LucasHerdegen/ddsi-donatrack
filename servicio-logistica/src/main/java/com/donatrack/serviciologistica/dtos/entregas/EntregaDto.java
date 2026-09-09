@@ -15,7 +15,7 @@ import java.util.List;
 @edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
 public class EntregaDto
 {
-  private final ObjectId id;
+  private final Long id;
   private final LocalDate fechaEntregada;
   private final TipoEstado estado;
   private final String destino;
@@ -25,7 +25,7 @@ public class EntregaDto
   private final List<BienDto> bienes;
 
   @Builder
-  public EntregaDto(ObjectId id, LocalDate fechaEntregada, TipoEstado estado, String destino, Long entidadBeneficiariaId, List<BienDto> bienes)
+  public EntregaDto(Long id, LocalDate fechaEntregada, TipoEstado estado, String destino, Long entidadBeneficiariaId, List<BienDto> bienes)
   {
     this.id = id;
     this.fechaEntregada = fechaEntregada;

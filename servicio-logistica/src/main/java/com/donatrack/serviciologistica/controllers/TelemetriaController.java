@@ -44,7 +44,7 @@ public class TelemetriaController
   }
 
   @GetMapping("/seguimiento/{entregaId}")
-  public ResponseEntity<SeguimientoDto> getSeguimiento(@PathVariable ObjectId entregaId)
+  public ResponseEntity<SeguimientoDto> getSeguimiento(@PathVariable Long entregaId)
   {
     return ResponseEntity.ok(this.telemetriaService.getSeguimiento(entregaId));
   }

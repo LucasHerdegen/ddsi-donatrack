@@ -30,14 +30,14 @@ public class EntregaRepositoryImplem implements EntregasRepository {
     }
 
     @Override
-    public EntregaDiaria getEntregaDiariaByEntregaId(ObjectId entregaId) {
+    public EntregaDiaria getEntregaDiariaByEntregaId(Long entregaId) {
         return datastore.find(EntregaDiaria.class)
                 .filter(Filters.eq("entregas._id", entregaId))
                 .first();
     }
 
     @Override
-    public Entrega getEntrega(ObjectId id) {
+    public Entrega getEntrega(Long id) {
         return datastore.find(Entrega.class).filter(Filters.eq("_id", id)).first();
     }
 

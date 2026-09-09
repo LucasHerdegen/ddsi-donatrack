@@ -40,7 +40,7 @@ public class EntregasServiceImplem implements EntregasService
   }
 
   @Override
-  public EntregaDto cargarFotos(ObjectId entregaId, EntregaConfirmadaDto entregaConfirmadaDto)
+  public EntregaDto cargarFotos(Long entregaId, EntregaConfirmadaDto entregaConfirmadaDto)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
@@ -65,7 +65,7 @@ public class EntregasServiceImplem implements EntregasService
   }
 
   @Override
-  public EntregaDto registrarFalla(ObjectId entregaId)
+  public EntregaDto registrarFalla(Long entregaId)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
@@ -80,7 +80,7 @@ public class EntregasServiceImplem implements EntregasService
   }
 
   @Override
-  public EntregaDto regresarDeposito(ObjectId entregaId)
+  public EntregaDto regresarDeposito(Long entregaId)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 

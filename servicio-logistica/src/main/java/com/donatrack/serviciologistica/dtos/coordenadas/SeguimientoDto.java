@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 @edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
 public class SeguimientoDto
 {
-  private ObjectId entregaId;
+  private Long entregaId;
   private ObjectId camionId;
   private String patente;
   private Double latitud;
