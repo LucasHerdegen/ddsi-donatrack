@@ -19,6 +19,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import com.donatrack.serviciologistica.services.implem.PublicadorService;
 
 import java.util.List;
 
@@ -39,6 +40,9 @@ class EntregasServiceTest
 
   @Mock
   private ApplicationEventPublisher eventPublisher;
+
+  @Mock
+  private PublicadorService publicadorService;
 
   @InjectMocks
   private EntregasServiceImplem entregasService;
@@ -73,6 +77,7 @@ class EntregasServiceTest
     verify(entregaMock1, times(1)).pasarSiguienteEstado(TipoEstado.EN_TRASLADO);
     verify(entregaMock2, times(1)).pasarSiguienteEstado(TipoEstado.EN_TRASLADO);
     verify(eventPublisher, times(2)).publishEvent(any(EntregaIniciadaEvent.class));
+    verify(publicadorService, times(2)).publicarDonacionEnTraslado(0L);
   }
 
   @Test
@@ -106,6 +111,7 @@ class EntregasServiceTest
     verify(entregaMock, times(1)).pasarSiguienteEstado(TipoEstado.ENTREGADA);
     verify(entregaMock, times(1)).agregarFotos(fotos);
     verify(eventPublisher, times(1)).publishEvent(any(EntregaConfirmadaEvent.class));
+    verify(publicadorService, times(1)).publicarDonacionEntregada(entregaId);
   }
 
   @Test
@@ -156,6 +162,7 @@ class EntregasServiceTest
     assertThat(result).isEqualTo(expectedDto);
     verify(entregaMock, times(1)).pasarSiguienteEstado(TipoEstado.NO_RECIBIDA);
     verify(eventPublisher, times(1)).publishEvent(any(EntregaFallidaEvent.class));
+    verify(publicadorService, times(1)).publicarDonacionFallida(entregaId);
   }
 
   @Test
@@ -184,5 +191,6 @@ class EntregasServiceTest
     assertThat(result).isEqualTo(expectedDto);
     verify(entregaMock, times(1)).pasarSiguienteEstado(TipoEstado.PENDIENTE);
     verify(eventPublisher, never()).publishEvent(any());
+    verify(publicadorService, times(1)).publicarDonacionEnDeposito(entregaId);
   }
 }

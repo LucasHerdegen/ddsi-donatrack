@@ -27,6 +27,7 @@ public class EntregasServiceImplem implements EntregasService
   private final EntregasRepository entregasRepository;
   private final EntregasMapper entregasMapper;
   private final ApplicationEventPublisher eventPublisher;
+  private final PublicadorService publicadorService;
 
   @Override
   public void crearEntregaConDonacion(DonacionAsignadaRequest donacion) {
@@ -58,7 +59,9 @@ public class EntregasServiceImplem implements EntregasService
     entregaDiaria.getEntregas().forEach(e -> {
       e.pasarSiguienteEstado(TipoEstado.EN_TRASLADO);
       this.eventPublisher.publishEvent(new EntregaIniciadaEvent(e.getId()));
+      publicadorService.publicarDonacionEnTraslado(e.getId());
     });
+
   }
 
   @Override
@@ -73,6 +76,7 @@ public class EntregasServiceImplem implements EntregasService
     entrega.agregarFotos(entregaConfirmadaDto.getFotos());
 
     this.eventPublisher.publishEvent(new EntregaConfirmadaEvent(entregaId, entregaConfirmadaDto.getFotos()));
+    this.publicadorService.publicarDonacionEntregada(entregaId);
 
     return this.entregasMapper.entregaToEntregaDto(entrega);
   }
@@ -97,6 +101,7 @@ public class EntregasServiceImplem implements EntregasService
     entrega.pasarSiguienteEstado(TipoEstado.NO_RECIBIDA);
 
     this.eventPublisher.publishEvent(new EntregaFallidaEvent(entregaId));
+    this.publicadorService.publicarDonacionFallida(entregaId);
 
     return this.entregasMapper.entregaToEntregaDto(entrega);
   }
@@ -110,6 +115,8 @@ public class EntregasServiceImplem implements EntregasService
       throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
 
     entrega.pasarSiguienteEstado(TipoEstado.PENDIENTE);
+
+    this.publicadorService.publicarDonacionEnDeposito(entregaId);
 
     return this.entregasMapper.entregaToEntregaDto(entrega);
   }
