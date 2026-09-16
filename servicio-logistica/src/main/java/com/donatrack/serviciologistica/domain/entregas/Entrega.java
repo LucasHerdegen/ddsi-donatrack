@@ -3,6 +3,7 @@ package com.donatrack.serviciologistica.domain.entregas;
 import com.donatrack.serviciologistica.domain.entregas.estados.Estado;
 import com.donatrack.serviciologistica.domain.entregas.estados.Estados;
 import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
+import com.donatrack.serviciologistica.dtos.bienes.BienDto;
 import dev.morphia.annotations.Entity;
 import dev.morphia.annotations.Id;
 import dev.morphia.annotations.Property;
@@ -45,6 +46,19 @@ public class Entrega
   @Getter(AccessLevel.NONE)
   @Setter(AccessLevel.NONE)
   private List<String> fotos;
+
+  public Entrega(Long id, Long donanteId, List<Bien> bienes, String destino, double latitud, double longitud, double pesoKg, double volumenM3, Long entidadBeneficiriaId)
+  {
+    this.id = id;
+    this.donanteId = donanteId;
+    this.bienes = bienes;
+    this.destino = destino;
+    this.latitud = latitud;
+    this.longitud = longitud;
+    this.pesoKg = pesoKg;
+    this.volumenM3 = volumenM3;
+    this.entidadBeneficiariaId = entidadBeneficiriaId;
+  }
 
   public Entrega(List<Bien> bienes, String destino, Long entidadBeneficiariaId, Long donanteId)
   {

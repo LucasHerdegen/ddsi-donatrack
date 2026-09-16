@@ -1,6 +1,9 @@
 package com.donatrack.serviciologistica.services.implem;
 
+import com.donatrack.serviciologistica.domain.entregas.Bien;
+import com.donatrack.serviciologistica.domain.entregas.Entrega;
 import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
+import com.donatrack.serviciologistica.dtos.donaciones.DonacionAsignadaRequest;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
 import com.donatrack.serviciologistica.events.EntregaConfirmadaEvent;
@@ -24,6 +27,25 @@ public class EntregasServiceImplem implements EntregasService
   private final EntregasRepository entregasRepository;
   private final EntregasMapper entregasMapper;
   private final ApplicationEventPublisher eventPublisher;
+
+  @Override
+  public void crearEntregaConDonacion(DonacionAsignadaRequest donacion) {
+    List<Bien> bienes = donacion.bienes().stream().map(b -> new Bien(b.getDescripcion(), "", b.getMagnitud(), b.getCantidad())).toList();
+
+    Entrega entrega = new Entrega(
+            donacion.donacionId(),
+            donacion.donacionId(),
+            bienes,
+            donacion.destino(),
+            donacion.latitud(),
+            donacion.longitud(),
+            donacion.pesoKg(),
+            donacion.volumenM3(),
+            donacion.entidadBeneficiriaId()
+            );
+
+    this.entregasRepository.guardarEntrega(entrega);
+  }
 
   @Override
   public void empezarTraslado(ObjectId entregaDiariaId)
