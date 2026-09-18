@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 @RestController
-@RequestMapping("/estados")
+@RequestMapping("/api/notificaciones/estados")
 class SengridWebhookController {
   private final SendgridWebhookService service;
 

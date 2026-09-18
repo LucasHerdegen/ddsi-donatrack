@@ -39,7 +39,7 @@ public class EntidadBeneficiariaControllerTest
     asignacionRequest.setEntidad("Fundacion Caritas");
 
     this.mockMvc.perform(
-            post("/entidad-beneficiaria/asignaciones")
+            post("/api/notificaciones/entidad-beneficiaria/asignaciones")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(this.mapper.writeValueAsString(asignacionRequest)))
         .andExpect(status().isOk());

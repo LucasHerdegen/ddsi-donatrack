@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/EntregaFallida")
+@RequestMapping("/api/notificaciones/EntregaFallida")
 public class EntregaFallidaController {
     private final DonanteService donanteService;
     private final EntidadBeneficiariaService entidadBeneficiariaService;

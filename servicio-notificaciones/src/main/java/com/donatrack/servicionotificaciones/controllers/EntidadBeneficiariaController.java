@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 @RestController
-@RequestMapping("/entidad-beneficiaria")
+@RequestMapping("/api/notificaciones/entidad-beneficiaria")
 class EntidadBeneficiariaController {
   private final EntidadBeneficiariaService service;
 

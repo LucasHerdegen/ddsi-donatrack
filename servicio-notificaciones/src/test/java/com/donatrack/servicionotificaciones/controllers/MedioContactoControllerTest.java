@@ -54,7 +54,7 @@ class MedioContactoControllerTest
     Mockito.when(this.mediosContactoService.crear(medioContactoRequest)).thenReturn(medioContactoResponse);
 
     this.mockMvc.perform(
-            post("/usuarios/medios")
+            post("/api/notificaciones/usuarios/medios")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(medioContactoRequest)))
         .andExpect(status().isCreated())
@@ -77,7 +77,7 @@ class MedioContactoControllerTest
     Mockito.when(this.mediosContactoService.obtener(mediosRequest)).thenReturn(mediosResponse);
 
     this.mockMvc.perform(
-            get("/usuarios/medios")
+            get("/api/notificaciones/usuarios/medios")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(this.mapper.writeValueAsString(mediosRequest)))
         .andExpect(status().isOk())

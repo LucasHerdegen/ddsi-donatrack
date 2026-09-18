@@ -50,7 +50,9 @@ services:
         MODULE_NAME: servicio-autenticacion
     container_name: donatrack-autenticacion
     ports:
-      - "8084:8084"
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
     depends_on:
       - mysql-db
     restart: unless-stopped
@@ -63,6 +65,10 @@ services:
     container_name: donatrack-donaciones
     ports:
       - "8081:8081"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SERVICIO_INCENTIVOS_API_URL=http://servicio-incentivos:8082/api
     depends_on:
       - mysql-db
       - rabbitmq
@@ -76,6 +82,9 @@ services:
     container_name: donatrack-logistica
     ports:
       - "8083:8083"
+    environment:
+      - SPRING_DATA_MONGODB_URI=mongodb://admin:SangucheDePaltaConTomateYQueso@mongodb:27017/?authSource=admin
+      - SPRING_RABBITMQ_HOST=rabbitmq
     depends_on:
       - mongodb
       - rabbitmq
@@ -88,7 +97,11 @@ services:
         MODULE_NAME: servicio-notificaciones
     container_name: donatrack-notificaciones
     ports:
-      - "8085:8085"
+      - "8084:8084"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - N8N_URL=http://n8n:5678
     depends_on:
       - mysql-db
       - rabbitmq
@@ -101,7 +114,11 @@ services:
         MODULE_NAME: servicio-incentivos
     container_name: donatrack-incentivos
     ports:
-      - "8086:8086"
+      - "8082:8082"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_servicio-incentivos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - NOTIFICACIONES_URL=http://servicio-notificaciones:8084/api/notificaciones
     depends_on:
       - mysql-db
       - rabbitmq
@@ -114,7 +131,7 @@ services:
         MODULE_NAME: frontend
     container_name: donatrack-frontend
     ports:
-      - "8080:8080"
+      - "8085:8085"
     depends_on:
       - servicio-autenticacion
       - servicio-donaciones

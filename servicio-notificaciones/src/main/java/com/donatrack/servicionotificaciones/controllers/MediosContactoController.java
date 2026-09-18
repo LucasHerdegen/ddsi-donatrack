@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @RestController
-@RequestMapping("/usuarios/medios")
+@RequestMapping("/api/notificaciones/usuarios/medios")
 class MediosContactoController {
   private final MediosContactoService service;
 

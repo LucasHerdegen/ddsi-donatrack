@@ -45,7 +45,7 @@ public class DonanteControllerTest
     NotificacionDonacionRequest donacionRequest = new NotificacionDonacionRequest(5501L);
 
     this.mockMvc.perform(
-            post("/donante/donaciones")
+            post("/api/notificaciones/donante/donaciones")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(this.mapper.writeValueAsString(donacionRequest)))
         .andExpect(status().isOk());
@@ -65,7 +65,7 @@ public class DonanteControllerTest
     asignacionRequest.setEntidad("Comedor Los Piletones");
 
     this.mockMvc.perform(
-            post("/donante/asignaciones")
+            post("/api/notificaciones/donante/asignaciones")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(this.mapper.writeValueAsString(asignacionRequest)))
         .andExpect(status().isOk());
@@ -86,7 +86,7 @@ public class DonanteControllerTest
     misionRequest.setMision("Primera donacion de mobiliario completada");
 
     this.mockMvc.perform(
-            post("/donante/misiones")
+            post("/api/notificaciones/donante/misiones")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(this.mapper.writeValueAsString(misionRequest)))
         .andExpect(status().isOk());
@@ -107,7 +107,7 @@ public class DonanteControllerTest
     categoriaRequest.setCategoria("Donante de Platino");
 
     this.mockMvc.perform(
-            post("/donante/categorias")
+            post("/api/notificaciones/donante/categorias")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(this.mapper.writeValueAsString(categoriaRequest)))
         .andExpect(status().isOk());
@@ -127,7 +127,7 @@ public class DonanteControllerTest
     insigniaRequest.setNombreInsignia("Gran Protector de Merenderos");
 
     this.mockMvc.perform(
-            post("/donante/insignia")
+            post("/api/notificaciones/donante/insignia")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(this.mapper.writeValueAsString(insigniaRequest)))
         .andExpect(status().isOk());
