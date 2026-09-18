@@ -8,6 +8,8 @@ services:
       MYSQL_DATABASE: donatrack_db
     ports:
       - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
     restart: unless-stopped
 
   n8n:
@@ -38,6 +40,87 @@ services:
       MONGO_INITDB_ROOT_PASSWORD: SangucheDePaltaConTomateYQueso
     ports:
       - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+  servicio-autenticacion:
+    build:
+      context: .
+      args:
+        MODULE_NAME: servicio-autenticacion
+    container_name: donatrack-autenticacion
+    ports:
+      - "8084:8084"
+    depends_on:
+      - mysql-db
+    restart: unless-stopped
+
+  servicio-donaciones:
+    build:
+      context: .
+      args:
+        MODULE_NAME: servicio-donaciones
+    container_name: donatrack-donaciones
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mysql-db
+      - rabbitmq
+    restart: unless-stopped
+
+  servicio-logistica:
+    build:
+      context: .
+      args:
+        MODULE_NAME: servicio-logistica
+    container_name: donatrack-logistica
+    ports:
+      - "8083:8083"
+    depends_on:
+      - mongodb
+      - rabbitmq
+    restart: unless-stopped
+
+  servicio-notificaciones:
+    build:
+      context: .
+      args:
+        MODULE_NAME: servicio-notificaciones
+    container_name: donatrack-notificaciones
+    ports:
+      - "8085:8085"
+    depends_on:
+      - mysql-db
+      - rabbitmq
+    restart: unless-stopped
+
+  servicio-incentivos:
+    build:
+      context: .
+      args:
+        MODULE_NAME: servicio-incentivos
+    container_name: donatrack-incentivos
+    ports:
+      - "8086:8086"
+    depends_on:
+      - mysql-db
+      - rabbitmq
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      args:
+        MODULE_NAME: frontend
+    container_name: donatrack-frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      - servicio-autenticacion
+      - servicio-donaciones
+    restart: unless-stopped
 
 volumes:
   n8n_data:
+  mysql_data:
+  mongodb_data:
