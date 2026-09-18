@@ -30,6 +30,8 @@
     <module>servicio-notificaciones</module>
     <module>servicio-incentivos</module>
     <module>servicio-autenticacion</module>
+    <module>servicio-logistica</module>
+    <module>frontend</module>
   </modules>
 
   <dependencies>
