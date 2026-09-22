@@ -1,6 +1,7 @@
 package com.donatrack.servicioautenticacion.domain;
 
 import jakarta.persistence.*;
+import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -24,6 +25,7 @@ public class Usuario implements UserDetails
   @Column(name = "username", unique = true, nullable = false)
   private String username;
 
+  @Getter
   @Column(name = "email", unique = true, nullable = false)
   private String email;
 
@@ -63,7 +65,7 @@ public class Usuario implements UserDetails
   @Override
   public String getUsername()
   {
-    return username ;
+    return username;
   }
 
   @Override
@@ -71,4 +73,5 @@ public class Usuario implements UserDetails
   {
     return !this.cuentaBloqueada;
   }
+
 }
