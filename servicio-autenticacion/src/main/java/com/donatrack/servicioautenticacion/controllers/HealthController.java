@@ -6,12 +6,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 @RestController
 @RequestMapping("/api")
-class BasicController
+class HealthController
 {
   @GetMapping("/health")
   public String hello()
   {
     return "Hola";
   }
-
 }

@@ -1,0 +1,35 @@
+@startuml
+left to right direction
+
+entity usuario
+{
+    * id : BIGINT <<PK>>
+    * username : VARCHAR(50)
+    * email : VARCHAR(50)
+    * password : VARCHAR(255)
+    * rol : CHECK
+    cuentaBloqueada : BIT
+    intentosFallidos : INT
+    fechaDesbloqueo : DATETIME
+}
+
+note left of usuario {
+    ROL =
+        DONANTE
+        ENTIDAD_BENEFICIARIA
+        ADMIN
+}
+
+entity registro_sesion
+{
+    * id : BIGINT <<PK>>
+    * id_usuario : BIGINT <<FK>>
+    * fechaIngreso : DATETIME
+    * ipAddress : VARCHAR(255)
+    * userAgent : VARCHAR(255)
+    * exitoso : BIT
+}
+
+usuario ||--o{ registro_sesion
+
+@enduml

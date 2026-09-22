@@ -1,0 +1,36 @@
+@startuml
+left to right direction
+
+class Usuario
+{
+    - id: Long
+    - username: String
+    - email: String
+    - password: String
+    - rol: Rol
+    - cuentaBloqueada: Boolean
+    - intentosFallidos: Integer
+    - fechaDesbloqueo: LocalDateTime
+    - historialSesion: List<RegistroSesion>
+}
+
+Usuario -->"*" RegistroSesion
+Usuario --> Rol
+
+class RegistroSesion
+{
+    - id: Long
+    - fechaIngreso: LocalDateTime
+    - ipAddress: String
+    - userAgent: String
+    - exitoso: Boolean
+}
+
+enum Rol
+{
+    DONANTE
+    ENTIDAD_BENEFICIARIA
+    ADMIN
+}
+
+@enduml
