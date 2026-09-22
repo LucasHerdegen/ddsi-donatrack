@@ -1,36 +1,44 @@
 package com.donatrack.servicioautenticacion.domain;
 
 import jakarta.persistence.*;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 
+import java.io.Serial;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 @Entity
 @Table(name = "usuario")
-public class Usuario
+public class Usuario implements UserDetails
 {
+  @Serial
+  private static final long serialVersionUID = 1L;
+
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  @Column(name = "username")
+  @Column(name = "username", unique = true, nullable = false)
   private String username;
 
-  @Column(name = "email")
+  @Column(name = "email", unique = true, nullable = false)
   private String email;
 
-  @Column(name = "password")
+  @Column(name = "password", nullable = false)
   private String password;
 
-  @Column
+  @Column(name = "rol", nullable = false)
   @Enumerated(EnumType.STRING)
   private Rol rol;
 
   @Column(name = "cuenta_bloqueada")
-  private Boolean cuentaBloqueada;
+  private Boolean cuentaBloqueada = false;
 
   @Column(name = "intentos_fallidos")
-  private Integer intentosFallidos;
+  private Integer intentosFallidos = 0;
 
   @Column(name = "fecha_desbloqueo")
   private LocalDateTime fechaDesbloqueo;
@@ -38,4 +46,29 @@ public class Usuario
   @OneToMany(fetch = FetchType.LAZY)
   @JoinColumn(name = "id_usuario")
   private List<RegistroSesion> historialSesiones;
+
+  @Override
+  public Collection<? extends GrantedAuthority> getAuthorities()
+  {
+    SimpleGrantedAuthority sopermi = new SimpleGrantedAuthority("ROLE_" + this.rol.toString());
+    return List.of(sopermi);
+  }
+
+  @Override
+  public String getPassword()
+  {
+    return password;
+  }
+
+  @Override
+  public String getUsername()
+  {
+    return username ;
+  }
+
+  @Override
+  public boolean isAccountNonLocked()
+  {
+    return !this.cuentaBloqueada;
+  }
 }
