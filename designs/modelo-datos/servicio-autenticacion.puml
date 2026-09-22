@@ -8,9 +8,9 @@ entity usuario
     * email : VARCHAR(50)
     * password : VARCHAR(255)
     * rol : CHECK
-    cuentaBloqueada : BIT
-    intentosFallidos : INT
-    fechaDesbloqueo : DATETIME
+    cuenta_bloqueada : BIT
+    intentos_fallidos : INT
+    fecha_desbloqueo : DATETIME
 }
 
 note left of usuario {
@@ -25,8 +25,8 @@ entity registro_sesion
     * id : BIGINT <<PK>>
     * id_usuario : BIGINT <<FK>>
     * fechaIngreso : DATETIME
-    * ipAddress : VARCHAR(255)
-    * userAgent : VARCHAR(255)
+    * ip_address : VARCHAR(255)
+    * user_agent : VARCHAR(255)
     * exitoso : BIT
 }
 

@@ -11,7 +11,7 @@ class Usuario
     - cuentaBloqueada: Boolean
     - intentosFallidos: Integer
     - fechaDesbloqueo: LocalDateTime
-    - historialSesion: List<RegistroSesion>
+    - historialSesiones: List<RegistroSesion>
 }
 
 Usuario -->"*" RegistroSesion
