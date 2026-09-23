@@ -8,8 +8,6 @@ import lombok.Setter;
 public class NotificacionAsignacionRequest {
     private Long idUsuario;
     private String entidad;
-    private  Long entidadBeneficiariaId;
-    private  Long donacionId;
 }
 
 

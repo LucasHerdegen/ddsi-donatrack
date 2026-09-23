@@ -118,4 +118,5 @@ public class DonanteServiceImpl implements DonanteService {
     String titulo = "Donación en traslado";
     this.notificador.notificar(mensaje, usuario,titulo);
   }
+  
 }

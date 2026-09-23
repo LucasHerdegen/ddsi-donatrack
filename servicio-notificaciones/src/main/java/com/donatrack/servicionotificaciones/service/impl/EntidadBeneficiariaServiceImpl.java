@@ -39,8 +39,8 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
   @Override
   public void notificarEntrega(NotificacionEntregaRealizada notificacion)
   {
-    Usuario usuario = this.usuarioRepository.findById(TipoUser.ENTIDAD_BENEFICIARIA ,notificacion.getEntidadId()).orElseThrow(
-            () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getEntidadId()
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.ENTIDAD_BENEFICIARIA ,notificacion.getDonanteId()).orElseThrow(
+            () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getDonanteId()
             )
     );
     String mensaje = "¡Felicitaciones! Su donación fue entregada con éxit! en la fecha: " + notificacion.getFechaEntrega()
@@ -52,8 +52,8 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
   @Override
   public void notificarEntregaFallida(NotificacionEntregaFallida notificacion)
   {
-    Usuario usuario = this.usuarioRepository.findById(TipoUser.ENTIDAD_BENEFICIARIA, notificacion.getEntidadId()).orElseThrow(
-            () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getEntidadId()
+    Usuario usuario = this.usuarioRepository.findById(TipoUser.ENTIDAD_BENEFICIARIA, notificacion.getDonanteId()).orElseThrow(
+            () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getDonanteId()
             )
     );
     String mensaje = "Lo sentimos, Su donación no pudo ser  entregada con éxito! en la fecha: " + notificacion.getFechaEntrega()
