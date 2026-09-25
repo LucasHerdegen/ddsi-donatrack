@@ -14,21 +14,36 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import com.donatrack.servicioautenticacion.authentication.OAuth2AuthenticationSuccessHandler;
+
+import lombok.RequiredArgsConstructor;
 
 @Configuration
 @EnableWebSecurity
+@RequiredArgsConstructor
 class SecurityConfiguration
 {
+
+  private final OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception
   {
     return httpSecurity
         .csrf(AbstractHttpConfigurer::disable)
         .sessionManagement(s ->
-            s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
         )
         .authorizeHttpRequests(a ->
-            a.requestMatchers("/api/register", "/api/login").permitAll().anyRequest().authenticated()
+            a.requestMatchers(
+              "/api/register", 
+                "/api/login", 
+                "/oauth2/**", 
+                "/login/oauth2/**"
+            ).permitAll()
+            .anyRequest().authenticated()
+        )
+        .oauth2Login(oauth ->
+            oauth.successHandler(this.oAuth2AuthenticationSuccessHandler)
         )
         .build();
   }

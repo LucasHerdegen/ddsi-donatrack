@@ -2,6 +2,7 @@ package com.donatrack.servicioautenticacion.domain;
 
 import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -13,6 +14,8 @@ import java.util.List;
 
 @Entity
 @Table(name = "usuario")
+@Getter
+@Setter
 public class Usuario implements UserDetails
 {
   @Serial
@@ -29,7 +32,7 @@ public class Usuario implements UserDetails
   @Column(name = "email", unique = true, nullable = false)
   private String email;
 
-  @Column(name = "password", nullable = false)
+  @Column(name = "password", nullable = true)
   private String password;
 
   @Column(name = "rol", nullable = false)
@@ -45,6 +48,8 @@ public class Usuario implements UserDetails
   @Column(name = "fecha_desbloqueo")
   private LocalDateTime fechaDesbloqueo;
 
+  @Getter(lombok.AccessLevel.NONE)
+  @Setter(lombok.AccessLevel.NONE)
   @OneToMany(fetch = FetchType.LAZY)
   @JoinColumn(name = "id_usuario")
   private List<RegistroSesion> historialSesiones;
