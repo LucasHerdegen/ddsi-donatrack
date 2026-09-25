@@ -1,6 +1,7 @@
 package com.donatrack.servicioautenticacion.controllers;
 
 import com.donatrack.servicioautenticacion.dtos.AuthDto;
+import com.donatrack.servicioautenticacion.dtos.UsuarioLoginDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioPostDto;
 import com.donatrack.servicioautenticacion.services.AuthService;
 import jakarta.validation.Valid;
@@ -22,5 +23,11 @@ class AuthController
   public ResponseEntity<AuthDto> register(@Valid @RequestBody UsuarioPostDto usuarioPostDto)
   {
     return ResponseEntity.ok(this.authService.register(usuarioPostDto));
+  }
+
+  @PostMapping("/login")
+  public ResponseEntity<AuthDto> login(@Valid @RequestBody UsuarioLoginDto usuarioLoginDto) throws Exception
+  {
+    return ResponseEntity.ok(this.authService.login(usuarioLoginDto));
   }
 }

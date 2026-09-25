@@ -23,8 +23,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class SecurityConfiguration
 {
-
   private final OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
+
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception
   {
@@ -35,12 +35,12 @@ class SecurityConfiguration
         )
         .authorizeHttpRequests(a ->
             a.requestMatchers(
-              "/api/register", 
-                "/api/login", 
-                "/oauth2/**", 
-                "/login/oauth2/**"
-            ).permitAll()
-            .anyRequest().authenticated()
+                    "/api/register",
+                    "/api/login",
+                    "/oauth2/**",
+                    "/login/oauth2/**"
+                ).permitAll()
+                .anyRequest().authenticated()
         )
         .oauth2Login(oauth ->
             oauth.successHandler(this.oAuth2AuthenticationSuccessHandler)
