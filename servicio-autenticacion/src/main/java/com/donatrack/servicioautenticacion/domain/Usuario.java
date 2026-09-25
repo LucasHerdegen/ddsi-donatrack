@@ -2,6 +2,7 @@ package com.donatrack.servicioautenticacion.domain;
 
 import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -9,9 +10,11 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.io.Serial;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+@NoArgsConstructor
 @Entity
 @Table(name = "usuario")
 @Getter
@@ -53,6 +56,18 @@ public class Usuario implements UserDetails
   @OneToMany(fetch = FetchType.LAZY)
   @JoinColumn(name = "id_usuario")
   private List<RegistroSesion> historialSesiones;
+
+  public Usuario(String username, String email, String password, Rol rol)
+  {
+    this.username = username;
+    this.email = email;
+    this.password = password;
+    this.rol = rol;
+    this.cuentaBloqueada = false;
+    this.intentosFallidos = 0;
+    this.fechaDesbloqueo = null;
+    this.historialSesiones = new ArrayList<>();
+  }
 
   @Override
   public Collection<? extends GrantedAuthority> getAuthorities()

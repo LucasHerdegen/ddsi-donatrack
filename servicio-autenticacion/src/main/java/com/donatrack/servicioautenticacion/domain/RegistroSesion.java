@@ -1,10 +1,13 @@
 package com.donatrack.servicioautenticacion.domain;
 
 import jakarta.persistence.*;
+import lombok.NoArgsConstructor;
+
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
+@NoArgsConstructor
 @Entity
 @Table(name = "registro_sesion")
 public class RegistroSesion implements Serializable
