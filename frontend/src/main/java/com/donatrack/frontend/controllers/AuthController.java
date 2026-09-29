@@ -1,0 +1,220 @@
+package com.donatrack.frontend.controllers;
+
+import com.donatrack.frontend.dto.vistas.SesionUsuario;
+import com.donatrack.frontend.exceptions.CredencialesInvalidasException;
+import com.donatrack.frontend.exceptions.UsuarioDuplicadoException;
+import com.donatrack.frontend.forms.LoginForm;
+import com.donatrack.frontend.forms.RegistroCuentaForm;
+import com.donatrack.frontend.forms.RegistroDonanteJuridicoForm;
+import com.donatrack.frontend.forms.RegistroEntidadForm;
+import com.donatrack.frontend.forms.RegistroPersonaDonanteForm;
+import com.donatrack.frontend.forms.TipoCuenta;
+import com.donatrack.frontend.forms.TipoOrganizacion;
+import com.donatrack.frontend.services.AutenticacionService;
+import com.donatrack.frontend.services.DonacionesService;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+public class AuthController {
+
+  public static final String ATRIBUTO_SESION = "sesion";
+  public static final String ATRIBUTO_REGISTRO = "registroTipoCuenta";
+
+  private final AutenticacionService autenticacionService;
+  private final DonacionesService donacionesService;
+
+  public AuthController(AutenticacionService autenticacionService,
+                        DonacionesService donacionesService) {
+    this.autenticacionService = autenticacionService;
+    this.donacionesService = donacionesService;
+  }
+
+  @GetMapping("/login")
+  public String mostrarLogin(Model model) {
+    model.addAttribute("titulo", "Iniciar sesión");
+    model.addAttribute("loginForm", new LoginForm());
+
+    return "auth/login";
+  }
+
+  @PostMapping("/login")
+  public String iniciarSesion(@Valid @ModelAttribute("loginForm") LoginForm loginForm,
+                              BindingResult bindingResult,
+                              HttpSession session,
+                              Model model) {
+    model.addAttribute("titulo", "Iniciar sesión");
+
+    if (bindingResult.hasErrors()) {
+      return "auth/login";
+    }
+
+    try {
+      SesionUsuario sesion =
+          this.autenticacionService.login(loginForm.getUsername(), loginForm.getPassword());
+      session.setAttribute(ATRIBUTO_SESION, sesion);
+
+      return "redirect:/";
+    } catch (CredencialesInvalidasException e) {
+      model.addAttribute("error", "Usuario o contraseña incorrectos");
+
+      return "auth/login";
+    }
+  }
+
+  @GetMapping("/registro")
+  public String mostrarRegistroCuenta(Model model) {
+    model.addAttribute("titulo", "Crear cuenta");
+    model.addAttribute("registroCuentaForm", new RegistroCuentaForm());
+    model.addAttribute("tiposDeCuenta", TipoCuenta.values());
+
+    return "auth/registro-cuenta";
+  }
+
+  @PostMapping("/registro")
+  public String crearCuenta(@Valid @ModelAttribute("registroCuentaForm") RegistroCuentaForm form,
+                            BindingResult bindingResult,
+                            HttpSession session,
+                            Model model) {
+    model.addAttribute("titulo", "Crear cuenta");
+    model.addAttribute("tiposDeCuenta", TipoCuenta.values());
+
+    if (!form.passwordsCoinciden()) {
+      bindingResult.rejectValue("confirmacionPassword", "error.confirmacionPassword",
+          "Las contraseñas no coinciden");
+    }
+
+    if (bindingResult.hasErrors()) {
+      return "auth/registro-cuenta";
+    }
+
+    try {
+      this.autenticacionService.registrar(
+          form.getUsername(), form.getEmail(), form.getPassword(), form.getTipoCuenta().getRol());
+    } catch (UsuarioDuplicadoException e) {
+      bindingResult.rejectValue("username", "error.username", e.getMessage());
+
+      return "auth/registro-cuenta";
+    }
+
+    session.setAttribute(ATRIBUTO_REGISTRO, form.getTipoCuenta());
+
+    return "redirect:/registro/perfil";
+  }
+
+  @GetMapping("/registro/perfil")
+  public String mostrarRegistroPerfil(HttpSession session, Model model) {
+    TipoCuenta tipoCuenta = (TipoCuenta) session.getAttribute(ATRIBUTO_REGISTRO);
+
+    if (tipoCuenta == null) {
+      return "redirect:/registro";
+    }
+
+    model.addAttribute("titulo", "Completar perfil");
+
+    return switch (tipoCuenta) {
+      case PERSONA_DONANTE -> {
+        model.addAttribute("personaDonanteForm", new RegistroPersonaDonanteForm());
+        yield "auth/registro-persona-donante";
+      }
+      case DONANTE_JURIDICO -> {
+        model.addAttribute("donanteJuridicoForm", new RegistroDonanteJuridicoForm());
+        model.addAttribute("tiposDeOrganizacion", TipoOrganizacion.values());
+        yield "auth/registro-donante-juridico";
+      }
+      case ENTIDAD_BENEFICIARIA -> {
+        model.addAttribute("entidadForm", new RegistroEntidadForm());
+        yield "auth/registro-entidad";
+      }
+    };
+  }
+
+  @PostMapping("/registro/perfil/persona")
+  public String registrarPersonaDonante(
+      @Valid @ModelAttribute("personaDonanteForm") RegistroPersonaDonanteForm form,
+      BindingResult bindingResult,
+      HttpSession session,
+      Model model,
+      RedirectAttributes redirectAttributes) {
+    if (session.getAttribute(ATRIBUTO_REGISTRO) == null) {
+      return "redirect:/registro";
+    }
+
+    model.addAttribute("titulo", "Completar perfil");
+
+    if (bindingResult.hasErrors()) {
+      return "auth/registro-persona-donante";
+    }
+
+    this.donacionesService.registrarPersonaDonante(form);
+
+    return finalizarRegistro(session, redirectAttributes);
+  }
+
+  @PostMapping("/registro/perfil/juridico")
+  public String registrarDonanteJuridico(
+      @Valid @ModelAttribute("donanteJuridicoForm") RegistroDonanteJuridicoForm form,
+      BindingResult bindingResult,
+      HttpSession session,
+      Model model,
+      RedirectAttributes redirectAttributes) {
+    if (session.getAttribute(ATRIBUTO_REGISTRO) == null) {
+      return "redirect:/registro";
+    }
+
+    model.addAttribute("titulo", "Completar perfil");
+    model.addAttribute("tiposDeOrganizacion", TipoOrganizacion.values());
+
+    if (bindingResult.hasErrors()) {
+      return "auth/registro-donante-juridico";
+    }
+
+    this.donacionesService.registrarDonanteJuridico(form);
+
+    return finalizarRegistro(session, redirectAttributes);
+  }
+
+  @PostMapping("/registro/perfil/entidad")
+  public String registrarEntidad(
+      @Valid @ModelAttribute("entidadForm") RegistroEntidadForm form,
+      BindingResult bindingResult,
+      HttpSession session,
+      Model model,
+      RedirectAttributes redirectAttributes) {
+    if (session.getAttribute(ATRIBUTO_REGISTRO) == null) {
+      return "redirect:/registro";
+    }
+
+    model.addAttribute("titulo", "Completar perfil");
+
+    if (bindingResult.hasErrors()) {
+      return "auth/registro-entidad";
+    }
+
+    this.donacionesService.registrarEntidadBeneficiaria(form);
+
+    return finalizarRegistro(session, redirectAttributes);
+  }
+
+  @PostMapping("/logout")
+  public String cerrarSesion(HttpSession session) {
+    session.invalidate();
+
+    return "redirect:/";
+  }
+
+  private String finalizarRegistro(HttpSession session, RedirectAttributes redirectAttributes) {
+    session.removeAttribute(ATRIBUTO_REGISTRO);
+    redirectAttributes.addFlashAttribute("mensaje",
+        "Tu cuenta se creó correctamente. Ya podés iniciar sesión.");
+
+    return "redirect:/login";
+  }
+}

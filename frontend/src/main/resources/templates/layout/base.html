@@ -35,9 +35,21 @@
                     DonaTrack
                 </a>
             </div>
-            <div class="flex items-center space-x-4">
+            <div th:if="${session.sesion == null}" class="flex items-center space-x-4">
                 <a th:href="@{/login}" class="text-slate-600 hover:text-primary font-medium transition-colors">LOGIN</a>
                 <a th:href="@{/registro}" class="bg-primary text-white px-5 py-2 rounded-xl font-medium hover:bg-primary-hover shadow-sm transition-all hover-scale focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none">REGISTER</a>
+            </div>
+
+            <div th:if="${session.sesion != null}" class="flex items-center space-x-4">
+                <span class="text-sm text-slate-600">
+                    <span th:text="${session.sesion?.username}" class="font-medium text-slate-800">usuario</span>
+                    <span th:text="'(' + ${session.sesion?.rol} + ')'" class="text-slate-400">(ROL)</span>
+                </span>
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="text-slate-600 hover:text-accent font-medium transition-colors">
+                        Cerrar sesión
+                    </button>
+                </form>
             </div>
         </div>
     </div>

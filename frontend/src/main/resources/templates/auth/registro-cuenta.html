@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/auth :: html}">
+<div th:fragment="contenido">
+
+    <div class="flex justify-between items-center mb-2">
+        <h2 class="text-3xl font-bold text-slate-900">Crear cuenta</h2>
+        <div class="hidden sm:flex items-center text-slate-700 font-bold text-xl tracking-tighter">
+            <div class="w-10 h-10 border-4 border-slate-800 rounded-full flex items-center justify-center mr-2">
+                <span class="text-xl">❋</span>
+            </div>
+            UTN.BA
+        </div>
+    </div>
+    <p class="text-sm text-slate-500 mb-8">Paso 1 de 2 — datos de acceso</p>
+
+    <form th:action="@{/registro}" th:object="${registroCuentaForm}" method="post" class="space-y-5 max-w-lg w-full mx-auto md:mx-0">
+
+        <div>
+            <label for="username" class="block text-sm font-medium text-slate-700 mb-1">Nombre de usuario</label>
+            <input type="text" id="username" th:field="*{username}" placeholder="Ej: jperez"
+                   class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+            <p th:if="${#fields.hasErrors('username')}" th:errors="*{username}" class="mt-1 text-sm text-rose-600">Error</p>
+        </div>
+
+        <div>
+            <label for="email" class="block text-sm font-medium text-slate-700 mb-1">Correo electrónico</label>
+            <input type="email" id="email" th:field="*{email}" placeholder="Ej: jperez@ejemplo.com"
+                   class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+            <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="mt-1 text-sm text-rose-600">Error</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="password" class="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
+                <input type="password" id="password" th:field="*{password}" placeholder="••••••••"
+                       class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                <p th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="mt-1 text-sm text-rose-600">Error</p>
+            </div>
+            <div>
+                <label for="confirmacionPassword" class="block text-sm font-medium text-slate-700 mb-1">Repetir contraseña</label>
+                <input type="password" id="confirmacionPassword" th:field="*{confirmacionPassword}" placeholder="••••••••"
+                       class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                <p th:if="${#fields.hasErrors('confirmacionPassword')}" th:errors="*{confirmacionPassword}" class="mt-1 text-sm text-rose-600">Error</p>
+            </div>
+        </div>
+
+        <fieldset class="pt-2">
+            <legend class="block text-sm font-medium text-slate-700 mb-2">¿Qué tipo de cuenta querés crear?</legend>
+
+            <div class="space-y-2">
+                <label th:each="tipo : ${tiposDeCuenta}"
+                       class="flex items-start gap-3 rounded-xl border border-slate-300 px-4 py-3 cursor-pointer hover:border-primary hover:bg-slate-50 transition-colors has-[:checked]:border-primary has-[:checked]:bg-indigo-50">
+                    <input type="radio" th:field="*{tipoCuenta}" th:value="${tipo}" class="mt-1 accent-indigo-600">
+                    <span>
+                        <span class="block font-medium text-slate-800" th:text="${tipo.etiqueta}">Tipo</span>
+                        <span class="block text-sm text-slate-500" th:text="${tipo.descripcion}">Descripción</span>
+                    </span>
+                </label>
+            </div>
+
+            <p th:if="${#fields.hasErrors('tipoCuenta')}" th:errors="*{tipoCuenta}" class="mt-1 text-sm text-rose-600">Error</p>
+        </fieldset>
+
+        <div class="pt-4">
+            <button type="submit"
+                    class="w-full bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 hover-scale">
+                Continuar
+            </button>
+        </div>
+    </form>
+
+    <div class="mt-6 text-center text-sm text-slate-500">
+        ¿Ya tenés cuenta?
+        <a th:href="@{/login}" class="text-primary hover:text-primary-hover font-medium transition-colors">Iniciá sesión</a>
+    </div>
+
+</div>
+</html>
