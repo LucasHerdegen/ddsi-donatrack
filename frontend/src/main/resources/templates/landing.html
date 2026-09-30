@@ -22,8 +22,8 @@
         </span>
     </div>
 
-    <section th:if="${!#lists.isEmpty(destacadas)}" class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div th:each="donacion : ${destacadas}" th:if="${donacion.tieneFoto()}"
+    <section th:if="${!#lists.isEmpty(fotos)}" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div th:each="donacion : ${fotos}"
              class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover-scale cursor-pointer group">
             <div class="h-48 bg-slate-200 flex items-center justify-center overflow-hidden">
                 <img th:src="${donacion.foto}" th:alt="${donacion.descripcion}"
@@ -35,15 +35,19 @@
         </div>
     </section>
 
-    <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 h-96 flex flex-col">
-        <h2 class="text-xl font-bold mb-4 text-slate-800">Mapa interactivo</h2>
-        <div class="flex-grow bg-slate-100 rounded-xl flex items-center justify-center border border-slate-200 relative overflow-hidden">
-            <div class="absolute inset-0 bg-slate-200 opacity-50"></div>
-            <div class="z-10 flex flex-col items-center text-slate-500">
-                <svg class="w-12 h-12 mb-2 text-primary opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                <span class="font-medium">El mapa interactivo cargará aquí</span>
-            </div>
+    <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+        <div class="flex items-baseline justify-between mb-1 gap-4">
+            <h2 class="text-xl font-bold text-slate-800">Mapa interactivo</h2>
+            <a th:href="@{/donaciones/mapa}" class="text-sm text-primary hover:text-primary-hover font-medium whitespace-nowrap">
+                Ver en grande
+            </a>
         </div>
+        <p class="text-sm text-slate-500 mb-4">
+            Cada marcador es una entidad beneficiaria. Hacé clic para ver qué recibió.
+        </p>
+
+        <div th:replace="~{donaciones/fragments/mapa :: mapa('h-96')}"></div>
+        <div th:replace="~{donaciones/fragments/mapa :: vacio}"></div>
     </section>
 
     <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
@@ -63,6 +67,8 @@
             Todavía no hay donaciones destacadas para mostrar. Cuando se registren entregas, van a aparecer acá.
         </p>
     </section>
+
+    <div th:replace="~{donaciones/fragments/mapa :: scripts}"></div>
 
 </div>
 </html>

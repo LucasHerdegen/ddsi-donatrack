@@ -4,6 +4,7 @@ import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.exceptions.CredencialesInvalidasException;
 import com.donatrack.frontend.exceptions.UsuarioDuplicadoException;
 import com.donatrack.frontend.forms.LoginForm;
+import com.donatrack.frontend.forms.Provincia;
 import com.donatrack.frontend.forms.RegistroCuentaForm;
 import com.donatrack.frontend.forms.RegistroDonanteJuridicoForm;
 import com.donatrack.frontend.forms.RegistroEntidadForm;
@@ -35,6 +36,16 @@ public class AuthController {
                         DonacionesService donacionesService) {
     this.autenticacionService = autenticacionService;
     this.donacionesService = donacionesService;
+  }
+
+  @ModelAttribute("provincias")
+  public Provincia[] provincias() {
+    return Provincia.values();
+  }
+
+  @ModelAttribute("tiposDeOrganizacion")
+  public TipoOrganizacion[] tiposDeOrganizacion() {
+    return TipoOrganizacion.values();
   }
 
   @GetMapping("/login")
@@ -126,7 +137,6 @@ public class AuthController {
       }
       case DONANTE_JURIDICO -> {
         model.addAttribute("donanteJuridicoForm", new RegistroDonanteJuridicoForm());
-        model.addAttribute("tiposDeOrganizacion", TipoOrganizacion.values());
         yield "auth/registro-donante-juridico";
       }
       case ENTIDAD_BENEFICIARIA -> {
@@ -170,7 +180,6 @@ public class AuthController {
     }
 
     model.addAttribute("titulo", "Completar perfil");
-    model.addAttribute("tiposDeOrganizacion", TipoOrganizacion.values());
 
     if (bindingResult.hasErrors()) {
       return "auth/registro-donante-juridico";

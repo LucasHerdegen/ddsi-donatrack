@@ -17,7 +17,7 @@ public final class DatosDeEjemplo {
   private DatosDeEjemplo() {
   }
 
-  public static List<DonacionDestacadaDto> destacadas() {
+  public static List<DonacionDestacadaDto> entregadas() {
     LocalDate hoy = LocalDate.now();
 
     return List.of(
@@ -25,27 +25,38 @@ public final class DatosDeEjemplo {
             "100 paquetes de fideos",
             "Comedor Escobar Sonrisas",
             FOTO_ALIMENTOS,
-            hoy.minusDays(3)),
+            hoy.minusDays(3),
+            -34.35115, -58.78980),
         new DonacionDestacadaDto(
             "Lote de mobiliario (mesas y sillas)",
             "Escuela Rural N° 12",
             FOTO_MOBILIARIO,
-            hoy.minusDays(8)),
+            hoy.minusDays(8),
+            -34.57030, -59.10500),
         new DonacionDestacadaDto(
             "50 camperas de abrigo",
             "Hospital Gandulfo",
             FOTO_ABRIGO,
-            hoy.minusDays(15)),
+            hoy.minusDays(15),
+            -34.76030, -58.40640),
         new DonacionDestacadaDto(
             "50 tetra-packs de puré de tomate",
             "La isla de Jeff",
             null,
-            hoy.minusDays(21)),
+            hoy.minusDays(21),
+            -34.58750, -58.42000),
+        new DonacionDestacadaDto(
+            "30 cajas de leche en polvo",
+            "Comedor Escobar Sonrisas",
+            FOTO_ALIMENTOS,
+            hoy.minusDays(26),
+            -34.35115, -58.78980),
         new DonacionDestacadaDto(
             "Material didáctico",
             "Hogar de Niños San Martín",
             null,
-            hoy.minusDays(45))
+            hoy.minusDays(45),
+            -34.57070, -58.53700)
     );
   }
 }

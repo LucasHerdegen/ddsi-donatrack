@@ -5,7 +5,10 @@ import com.donatrack.frontend.dto.api.DonantePostDto;
 import com.donatrack.frontend.dto.api.EntidadBeneficiariaRequestDto;
 import com.donatrack.frontend.dto.api.UbicacionDto;
 import com.donatrack.frontend.dto.vistas.DonacionDestacadaDto;
+import com.donatrack.frontend.dto.vistas.MarcadorDto;
 import com.donatrack.frontend.dto.vistas.ResultadoDonaciones;
+import com.donatrack.frontend.dto.vistas.ResultadoLanding;
+import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.forms.RegistroDonanteJuridicoForm;
 import com.donatrack.frontend.forms.RegistroEntidadForm;
@@ -15,13 +18,17 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class DonacionesService {
 
   private static final int DIAS_DEL_ULTIMO_MES = 30;
   private static final int MAX_DESTACADAS = 5;
+  private static final int FOTOS_EN_LA_GRILLA = 3;
 
   private final DonacionesApiClient apiClient;
 
@@ -29,12 +36,22 @@ public class DonacionesService {
     this.apiClient = apiClient;
   }
 
-  public ResultadoDonaciones destacadasDelUltimoMes() {
-    try {
-      return new ResultadoDonaciones(destacar(apiClient.obtenerEntregadas()), false);
-    } catch (BackendNoDisponibleException e) {
-      return new ResultadoDonaciones(destacar(DatosDeEjemplo.destacadas()), true);
-    }
+  public ResultadoLanding landing() {
+    ResultadoDonaciones entregadas = entregadas();
+    List<DonacionDestacadaDto> destacadas = destacar(entregadas.donaciones());
+
+    return new ResultadoLanding(
+        destacadas,
+        fotos(destacadas),
+        agruparPorEntidad(entregadas.donaciones()),
+        entregadas.datosDeEjemplo());
+  }
+
+  public ResultadoMarcadores marcadores() {
+    ResultadoDonaciones entregadas = entregadas();
+
+    return new ResultadoMarcadores(agruparPorEntidad(entregadas.donaciones()),
+        entregadas.datosDeEjemplo());
   }
 
   public void registrarPersonaDonante(RegistroPersonaDonanteForm form) {
@@ -75,20 +92,23 @@ public class DonacionesService {
     try {
       this.apiClient.crearEntidadBeneficiaria(entidad);
     } catch (BackendNoDisponibleException e) {
-      // El registro queda simulado hasta que servicio-donaciones este disponible.
+      simular();
     }
   }
 
-  private void crear(DonantePostDto donante) {
+  private ResultadoDonaciones entregadas() {
     try {
-      this.apiClient.crearDonante(donante);
+      return new ResultadoDonaciones(this.apiClient.obtenerEntregadas(), false);
     } catch (BackendNoDisponibleException e) {
-      // El registro queda simulado hasta que servicio-donaciones este disponible.
+      return new ResultadoDonaciones(DatosDeEjemplo.entregadas(), true);
     }
   }
 
-  private UbicacionDto ubicacionDe(UbicacionForm form) {
-    return new UbicacionDto(form.getLatitud(), form.getLongitud(), form.getBarrio());
+  private List<DonacionDestacadaDto> fotos(List<DonacionDestacadaDto> destacadas) {
+    return destacadas.stream()
+        .filter(DonacionDestacadaDto::tieneFoto)
+        .limit(FOTOS_EN_LA_GRILLA)
+        .toList();
   }
 
   private List<DonacionDestacadaDto> destacar(List<DonacionDestacadaDto> entregadas) {
@@ -107,5 +127,42 @@ public class DonacionesService {
         .filter(donacion -> donacion.fechaEntrega() != null)
         .filter(donacion -> !donacion.fechaEntrega().isBefore(desde))
         .toList();
+  }
+
+  private List<MarcadorDto> agruparPorEntidad(List<DonacionDestacadaDto> entregadas) {
+    Map<String, List<DonacionDestacadaDto>> porEntidad = entregadas.stream()
+        .filter(DonacionDestacadaDto::tieneUbicacion)
+        .collect(Collectors.groupingBy(DonacionDestacadaDto::entidad, LinkedHashMap::new,
+            Collectors.toList()));
+
+    return porEntidad.entrySet().stream()
+        .map(entrada -> {
+          List<DonacionDestacadaDto> donaciones = entrada.getValue().stream()
+              .sorted(Comparator.comparing(DonacionDestacadaDto::fechaEntrega).reversed())
+              .toList();
+
+          return new MarcadorDto(
+              entrada.getKey(),
+              donaciones.get(0).latitud(),
+              donaciones.get(0).longitud(),
+              donaciones);
+        })
+        .toList();
+  }
+
+  private void crear(DonantePostDto donante) {
+    try {
+      this.apiClient.crearDonante(donante);
+    } catch (BackendNoDisponibleException e) {
+      simular();
+    }
+  }
+
+  private void simular() {
+    // El alta queda simulada hasta que servicio-donaciones este disponible.
+  }
+
+  private UbicacionDto ubicacionDe(UbicacionForm form) {
+    return new UbicacionDto(form.getLatitud(), form.getLongitud(), form.getBarrio());
   }
 }
