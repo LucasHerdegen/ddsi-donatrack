@@ -1,6 +1,11 @@
 package com.donatrack.frontend.services;
 
+import com.donatrack.frontend.dto.vistas.CamionDto;
+import com.donatrack.frontend.dto.vistas.CategoriaDto;
 import com.donatrack.frontend.dto.vistas.DonacionDestacadaDto;
+import com.donatrack.frontend.dto.vistas.DonacionFiltroDto;
+import com.donatrack.frontend.dto.vistas.EstadoDto;
+import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -57,6 +62,95 @@ public final class DatosDeEjemplo {
             null,
             hoy.minusDays(45),
             -34.57070, -58.53700)
+    );
+  }
+
+  public static List<EstadoDto> estados() {
+    return List.of(
+        new EstadoDto(1L, "En camino"),
+        new EstadoDto(2L, "Entregada"),
+        new EstadoDto(3L, "En depósito"),
+        new EstadoDto(4L, "Asignada")
+    );
+  }
+
+  public static List<CategoriaDto> categorias() {
+    return List.of(
+        new CategoriaDto(1L, "Alimentos"),
+        new CategoriaDto(2L, "Indumentaria"),
+        new CategoriaDto(3L, "Mobiliario")
+    );
+  }
+
+  public static List<SubcategoriaDto> subcategorias() {
+    return List.of(
+        new SubcategoriaDto(10L, "No perecederos", 1L),
+        new SubcategoriaDto(11L, "Frescos", 1L),
+        new SubcategoriaDto(20L, "Ropa de invierno", 2L),
+        new SubcategoriaDto(21L, "Calzado", 2L),
+        new SubcategoriaDto(30L, "Escolar", 3L)
+    );
+  }
+
+  public static List<DonacionFiltroDto> donacionesEnCurso() {
+    EstadoDto enCamino = new EstadoDto(1L, "En camino");
+    EstadoDto asignada = new EstadoDto(4L, "Asignada");
+
+    CamionDto camion1 = new CamionDto("AB 123 CD", -34.6037, -58.3816);
+    CamionDto camion2 = new CamionDto("EF 456 GH", -34.7037, -58.2816);
+
+    return List.of(
+        new DonacionFiltroDto(12345L, enCamino, camion1),
+        new DonacionFiltroDto(12346L, asignada, null),
+        new DonacionFiltroDto(12347L, enCamino, camion2)
+    );
+  }
+
+  public static List<com.donatrack.frontend.dto.vistas.EntidadBeneficiariaVistaDto> entidadesBeneficiarias() {
+    return List.of(
+        new com.donatrack.frontend.dto.vistas.EntidadBeneficiariaVistaDto(
+            1L,
+            "Comedor Escobar Sonrisas",
+            "Brindamos alimentos y apoyo escolar a más de 150 niños de la zona de Escobar.",
+            "Asistencia Alimentaria",
+            FOTO_ALIMENTOS),
+        new com.donatrack.frontend.dto.vistas.EntidadBeneficiariaVistaDto(
+            2L,
+            "Escuela Rural N° 12",
+            "Escuela pública en zona rural que necesita constante mantenimiento y materiales.",
+            "Educación",
+            FOTO_MOBILIARIO),
+        new com.donatrack.frontend.dto.vistas.EntidadBeneficiariaVistaDto(
+            3L,
+            "Hospital Gandulfo",
+            "Hospital público de Lomas de Zamora. Recibimos ropa y abrigo para pacientes.",
+            "Salud",
+            FOTO_ABRIGO)
+    );
+  }
+
+  public static List<com.donatrack.frontend.dto.vistas.MisionDto> misiones() {
+    return List.of(
+        new com.donatrack.frontend.dto.vistas.MisionDto("Súper Donante", "Realiza 5 donaciones en un mes.", 3, 5, false),
+        new com.donatrack.frontend.dto.vistas.MisionDto("Amigo del Invierno", "Dona 20 prendas de abrigo.", 20, 20, true),
+        new com.donatrack.frontend.dto.vistas.MisionDto("Nutrición Constante", "Dona alimentos 3 veces este año.", 1, 3, false)
+    );
+  }
+
+  public static List<com.donatrack.frontend.dto.vistas.InsigniaDto> insignias() {
+    return List.of(
+        new com.donatrack.frontend.dto.vistas.InsigniaDto("Primera Donación", "https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b", true),
+        new com.donatrack.frontend.dto.vistas.InsigniaDto("Donante Frecuente", "https://api.dicebear.com/7.x/icons/svg?icon=heart&backgroundColor=ef4444", true),
+        new com.donatrack.frontend.dto.vistas.InsigniaDto("Héroe del Invierno", "https://api.dicebear.com/7.x/icons/svg?icon=snowflake&backgroundColor=3b82f6", false),
+        new com.donatrack.frontend.dto.vistas.InsigniaDto("Solidaridad Extrema", "https://api.dicebear.com/7.x/icons/svg?icon=shield&backgroundColor=8b5cf6", false)
+    );
+  }
+
+  public static List<com.donatrack.frontend.dto.vistas.CategoriaDonanteDto> categoriasDonante() {
+    return List.of(
+        new com.donatrack.frontend.dto.vistas.CategoriaDonanteDto("Colaborador", "Nivel inicial para quienes recién comienzan a ayudar."),
+        new com.donatrack.frontend.dto.vistas.CategoriaDonanteDto("Sostenedor", "Para aquellos que realizan donaciones de forma constante."),
+        new com.donatrack.frontend.dto.vistas.CategoriaDonanteDto("Transformador", "El nivel más alto para donantes de gran impacto.")
     );
   }
 }

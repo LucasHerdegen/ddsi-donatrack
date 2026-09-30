@@ -1,0 +1,98 @@
+<div th:fragment="contenido">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-[600px]">
+        
+        <!-- Tab Headers -->
+        <div class="grid grid-cols-3 border-b border-slate-200 bg-slate-50">
+            <button onclick="showTab('categorias')" id="tab-btn-categorias" class="py-4 text-center text-lg font-medium outline-none transition-colors tab-btn text-primary bg-white border-b-2 border-primary focus:bg-slate-50">
+                Categorías
+            </button>
+            <button onclick="showTab('misiones')" id="tab-btn-misiones" class="py-4 text-center text-lg font-medium outline-none transition-colors border-l border-slate-200 tab-btn text-slate-500 hover:text-slate-700 hover:bg-slate-100 border-b-2 border-transparent">
+                Misiones
+            </button>
+            <button onclick="showTab('insignias')" id="tab-btn-insignias" class="py-4 text-center text-lg font-medium outline-none transition-colors border-l border-slate-200 tab-btn text-slate-500 hover:text-slate-700 hover:bg-slate-100 border-b-2 border-transparent">
+                Insignias
+            </button>
+        </div>
+
+        <!-- Tab Content: Categorias -->
+        <div id="tab-content-categorias" class="tab-content flex-grow p-8 bg-slate-50 block">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                <div th:each="categoria : ${categorias}" class="bg-white border border-slate-200 rounded-xl p-6 flex flex-col items-center justify-center shadow-sm hover:shadow-md transition-shadow text-center">
+                    <div class="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4 text-primary">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2" th:text="${categoria.nombre()}"></h3>
+                    <p class="text-sm text-slate-500" th:text="${categoria.descripcion()}"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Content: Misiones -->
+        <div id="tab-content-misiones" class="tab-content flex-grow p-8 bg-slate-50 hidden">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div th:each="mision : ${misiones}" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-start justify-between mb-2">
+                        <h3 class="font-bold text-slate-800" th:text="${mision.titulo()}"></h3>
+                        <svg th:if="${mision.completada()}" class="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <p class="text-sm text-slate-500 mb-4 h-10" th:text="${mision.descripcion()}"></p>
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-500 mb-1">
+                            <span>Progreso</span>
+                            <span th:text="${mision.progresoActual()} + ' / ' + ${mision.meta()}"></span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                            <div class="bg-primary h-2.5 rounded-full transition-all duration-500" th:style="'width: ' + (${mision.progresoActual()} * 100 / ${mision.meta()}) + '%'"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Content: Insignias -->
+        <div id="tab-content-insignias" class="tab-content flex-grow p-8 bg-slate-50 hidden">
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                <div th:each="insignia : ${insignias}" 
+                     class="flex flex-col items-center p-5 border rounded-xl text-center transition-all bg-white shadow-sm"
+                     th:classappend="${insignia.desbloqueada()} ? 'border-primary/20 bg-primary/5 shadow-md scale-105' : 'border-slate-200 opacity-60 grayscale'">
+                    <img th:src="${insignia.urlIcono()}" alt="Insignia" class="w-16 h-16 mb-4 drop-shadow-sm">
+                    <span class="font-medium text-sm text-slate-800" th:text="${insignia.nombre()}"></span>
+                    <span th:if="${insignia.desbloqueada()}" class="mt-2 text-xs font-bold text-green-600 bg-green-100 px-2 py-1 rounded-full">Desbloqueada</span>
+                    <span th:unless="${insignia.desbloqueada()}" class="mt-2 text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded-full">Bloqueada</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabId) {
+            // Hide all tab contents
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(el => {
+                el.classList.remove('block');
+                el.classList.remove('flex');
+                el.classList.add('hidden');
+            });
+            
+            // Reset all tab buttons styling
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(el => {
+                el.className = 'py-4 text-center text-lg font-medium outline-none transition-colors border-l border-slate-200 tab-btn text-slate-500 hover:text-slate-700 hover:bg-slate-100 border-b-2 border-transparent';
+            });
+
+            // Show selected content
+            const targetContent = document.getElementById('tab-content-' + tabId);
+            targetContent.classList.remove('hidden');
+            targetContent.classList.add('block');
+            
+            // Highlight selected button
+            const targetBtn = document.getElementById('tab-btn-' + tabId);
+            targetBtn.className = 'py-4 text-center text-lg font-medium outline-none transition-colors tab-btn text-primary bg-white border-b-2 border-primary focus:bg-slate-50';
+            
+            // Remove left border if it's the first button just to match exactly the layout
+            if(tabId === 'categorias') {
+                targetBtn.classList.remove('border-l', 'border-slate-200');
+            }
+        }
+    </script>
+</div>
