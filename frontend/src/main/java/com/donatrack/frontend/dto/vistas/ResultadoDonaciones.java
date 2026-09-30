@@ -6,4 +6,7 @@ public record ResultadoDonaciones(
     List<DonacionDestacadaDto> donaciones,
     boolean datosDeEjemplo
 ) {
+  public ResultadoDonaciones {
+    donaciones = List.copyOf(donaciones);
+  }
 }
