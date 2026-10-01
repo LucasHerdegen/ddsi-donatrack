@@ -153,4 +153,13 @@ public final class DatosDeEjemplo {
         new com.donatrack.frontend.dto.vistas.CategoriaDonanteDto("Transformador", "El nivel más alto para donantes de gran impacto.")
     );
   }
+
+  public static List<com.donatrack.frontend.dto.vistas.NotificacionDto> notificaciones() {
+    return List.of(
+        new com.donatrack.frontend.dto.vistas.NotificacionDto(1L, "¡Misión Cumplida!", "Has completado la misión 'Amigo del Invierno'. ¡Felicidades!", "Hace 2 horas", false, "MISION"),
+        new com.donatrack.frontend.dto.vistas.NotificacionDto(2L, "Camión asignado", "Un camión ha sido asignado a tu donación #12345.", "Hace 5 horas", false, "DONACION"),
+        new com.donatrack.frontend.dto.vistas.NotificacionDto(3L, "Donación entregada", "Tu donación de 50 camperas de abrigo ha llegado a destino.", "Ayer", true, "DONACION"),
+        new com.donatrack.frontend.dto.vistas.NotificacionDto(4L, "Nueva campaña", "El Hospital Gandulfo necesita más abrigos, ¿te sumas?", "Hace 3 días", true, "INFO")
+    );
+  }
 }

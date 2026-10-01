@@ -68,26 +68,51 @@
 
         <div class="w-full lg:w-2/3">
             <div class="bg-white border border-slate-200 rounded-2xl shadow-sm h-full min-h-[500px] flex flex-col relative overflow-hidden">
-                <div class="absolute inset-0 bg-slate-100 opacity-50"></div>
-                
-                <div class="absolute inset-0 z-10 flex flex-col items-center justify-center text-slate-500"
-                     th:if="${donaciones == null or donaciones.isEmpty()}">
-                    <svg class="w-16 h-16 mb-4 text-primary opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
-                    <span class="text-2xl font-medium tracking-wide">mapa interactivo</span>
-                </div>
-
-                <div th:if="${donaciones != null and !donaciones.isEmpty()}" class="z-20 p-4 h-full">
-                    <div th:each="donacion : ${donaciones}" th:if="${donacion.camion() != null}" class="bg-white p-3 rounded-lg shadow-sm border border-slate-200 mb-2 flex items-center space-x-3">
-                        <div class="bg-primary/10 p-2 rounded-full text-primary">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
-                        </div>
-                        <div>
-                            <p class="text-sm font-semibold text-slate-800" th:text="'Donación #' + ${donacion.id}"></p>
-                            <p class="text-xs text-slate-500" th:text="'Camión: ' + ${donacion.camion.patente} + ' | Lat: ' + ${donacion.camion.latitud} + ', Lng: ' + ${donacion.camion.longitud}"></p>
-                        </div>
-                    </div>
-                </div>
+                <!-- Contenedor del mapa de Leaflet -->
+                <div id="mapa-donaciones" class="absolute inset-0 z-0"></div>
             </div>
+
+            <!-- CSS y JS de Leaflet (OpenStreetMap) -->
+            <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+            <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+            <script th:inline="javascript">
+                document.addEventListener('DOMContentLoaded', function () {
+                    // Inicializar el mapa centrado en Buenos Aires por defecto
+                    var map = L.map('mapa-donaciones').setView([-34.6037, -58.3816], 10);
+
+                    // Agregar capa de OpenStreetMap (Gratuita y sin API Key)
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '&copy; OpenStreetMap contributors'
+                    }).addTo(map);
+
+                    // Traer el JSON generado por el backend
+                    /*<![CDATA[*/
+                    var donacionesStr = /*[[${donacionesJson}]]*/ '[]';
+                    /*]]>*/
+                    
+                    try {
+                        var donaciones = JSON.parse(donacionesStr);
+                        
+                        // Recorrer las donaciones y agregar un marcador si tienen camión asignado
+                        donaciones.forEach(function(donacion) {
+                            if (donacion.camion && donacion.camion.latitud && donacion.camion.longitud) {
+                                var marker = L.marker([donacion.camion.latitud, donacion.camion.longitud]).addTo(map);
+                                marker.bindPopup(
+                                    "<div style='font-family: Inter, sans-serif;'>" +
+                                    "<b>Donación #" + donacion.id + "</b><br>" +
+                                    "<span style='color: #64748b;'>Estado: " + donacion.estado.nombre + "</span><br>" +
+                                    "<span style='color: #64748b;'>Camión: " + donacion.camion.patente + "</span>" +
+                                    "</div>"
+                                );
+                            }
+                        });
+                    } catch(e) {
+                        console.error("Error parseando donaciones JSON:", e);
+                    }
+                });
+            </script>
         </div>
     </div>
 </div>

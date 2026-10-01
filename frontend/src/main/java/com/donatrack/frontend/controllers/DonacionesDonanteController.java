@@ -1,5 +1,6 @@
 package com.donatrack.frontend.controllers;
 
+import com.donatrack.frontend.config.JsonDeVista;
 import com.donatrack.frontend.services.DonacionesDonanteService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -14,9 +15,11 @@ import java.util.List;
 public class DonacionesDonanteController {
 
   private final DonacionesDonanteService donacionesDonanteService;
+  private final JsonDeVista jsonDeVista;
 
-  public DonacionesDonanteController(DonacionesDonanteService donacionesDonanteService) {
+  public DonacionesDonanteController(DonacionesDonanteService donacionesDonanteService, JsonDeVista jsonDeVista) {
     this.donacionesDonanteService = donacionesDonanteService;
+    this.jsonDeVista = jsonDeVista;
   }
 
   @GetMapping("/donaciones")
@@ -35,7 +38,9 @@ public class DonacionesDonanteController {
       model.addAttribute("subcategorias", donacionesDonanteService.obtenerSubcategorias(categoriaId));
     }
 
-    model.addAttribute("donaciones", donacionesDonanteService.obtenerDonacionesFiltradas(estadoId, categoriaId, subcategoriaIds));
+    var donaciones = donacionesDonanteService.obtenerDonacionesFiltradas(estadoId, categoriaId, subcategoriaIds);
+    model.addAttribute("donaciones", donaciones);
+    model.addAttribute("donacionesJson", jsonDeVista.de(donaciones));
 
     model.addAttribute("titulo", "Mis Donaciones");
     model.addAttribute("contenido", "donante/donaciones");
