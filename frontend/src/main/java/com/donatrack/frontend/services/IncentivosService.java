@@ -6,9 +6,10 @@ import com.donatrack.frontend.dto.vistas.MisionDto;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import com.donatrack.frontend.mocks.DatosDeEjemplo;
 
 @Service
-public class IncentivosDonanteService {
+public class IncentivosService {
 
   public List<CategoriaDonanteDto> obtenerCategorias() {
     return DatosDeEjemplo.categoriasDonante();

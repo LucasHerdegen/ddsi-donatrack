@@ -4,11 +4,15 @@ import com.donatrack.frontend.clients.DonacionesApiClient;
 import com.donatrack.frontend.dto.api.DonantePostDto;
 import com.donatrack.frontend.dto.api.EntidadBeneficiariaRequestDto;
 import com.donatrack.frontend.dto.api.UbicacionDto;
+import com.donatrack.frontend.dto.vistas.CategoriaDto;
 import com.donatrack.frontend.dto.vistas.DonacionDestacadaDto;
+import com.donatrack.frontend.dto.vistas.DonacionFiltroDto;
+import com.donatrack.frontend.dto.vistas.EstadoDto;
 import com.donatrack.frontend.dto.vistas.MarcadorDto;
 import com.donatrack.frontend.dto.vistas.ResultadoDonaciones;
 import com.donatrack.frontend.dto.vistas.ResultadoLanding;
 import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
+import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.forms.RegistroDonanteJuridicoForm;
 import com.donatrack.frontend.forms.RegistroEntidadForm;
@@ -20,6 +24,7 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import com.donatrack.frontend.mocks.DatosDeEjemplo;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -34,6 +39,26 @@ public class DonacionesService {
 
   public DonacionesService(DonacionesApiClient apiClient) {
     this.apiClient = apiClient;
+  }
+
+  public List<EstadoDto> obtenerEstados() {
+    return DatosDeEjemplo.estados();
+  }
+
+  public List<CategoriaDto> obtenerCategorias() {
+    return DatosDeEjemplo.categorias();
+  }
+
+  public List<SubcategoriaDto> obtenerSubcategorias(Long categoriaId) {
+    return DatosDeEjemplo.subcategorias().stream()
+        .filter(sub -> sub.categoriaId().equals(categoriaId))
+        .toList();
+  }
+
+  public List<DonacionFiltroDto> obtenerDonacionesFiltradas(Long estadoId, Long categoriaId, List<Long> subcategoriaIds) {
+    return DatosDeEjemplo.donacionesEnCurso().stream()
+        .filter(d -> estadoId == null || d.estado().id().equals(estadoId))
+        .toList();
   }
 
   public ResultadoLanding landing() {

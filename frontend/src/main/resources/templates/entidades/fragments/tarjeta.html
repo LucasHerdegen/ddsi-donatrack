@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="tarjeta(entidad)" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col hover:shadow-md transition-shadow">
+    <div class="h-48 w-full bg-slate-200">
+        <img th:if="${entidad.fotoUrl() != null}" th:src="${entidad.fotoUrl()}" alt="Foto de la entidad" class="w-full h-full object-cover" />
+        <div th:unless="${entidad.fotoUrl() != null}" class="w-full h-full flex items-center justify-center text-slate-400">
+            <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+        </div>
+    </div>
+    <div class="p-5 flex-grow flex flex-col">
+        <div class="flex justify-between items-start mb-2">
+            <h3 class="text-lg font-bold text-slate-800" th:text="${entidad.razonSocial()}"></h3>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary" th:text="${entidad.rubro()}"></span>
+        </div>
+        <p class="text-slate-500 text-sm flex-grow mb-4" th:text="${entidad.descripcion()}"></p>
+        <a th:href="@{/busqueda-entidades/{id}(id=${entidad.id()})}" class="w-full inline-flex justify-center items-center px-4 py-2 border border-slate-300 shadow-sm text-sm font-medium rounded-lg text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors">
+            Ver Detalles
+        </a>
+    </div>
+</div>
+</body>
+</html>

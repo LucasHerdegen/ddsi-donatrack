@@ -1,0 +1,14 @@
+<div th:fragment="contenido">
+    <div class="max-w-3xl mx-auto">
+        <div class="flex items-center justify-between mb-8">
+            <h1 class="text-3xl font-bold text-slate-800">Notificaciones</h1>
+            <button class="text-sm font-medium text-primary hover:text-primary-hover transition-colors focus:outline-none">
+                Marcar todas como leídas
+            </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div th:replace="~{notificaciones/fragments/lista :: lista(${notificaciones})}"></div>
+        </div>
+    </div>
+</div>

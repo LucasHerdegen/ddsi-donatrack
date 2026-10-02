@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="lista(donaciones)">
+    <div th:if="${donaciones == null or donaciones.isEmpty()}" class="text-slate-500 text-sm text-center py-4">
+        No se encontraron donaciones.
+    </div>
+
+    <ul class="space-y-3" th:if="${donaciones != null and !donaciones.isEmpty()}">
+        <li th:each="donacion : ${donaciones}" class="flex items-center text-slate-700 pb-2 border-b border-slate-100 last:border-0">
+            <div class="w-2 h-2 rounded-full mr-3"
+                 th:classappend="${donacion.estado.nombre == 'Entregada' ? 'bg-green-500' : 'bg-slate-300'}"></div>
+            <span th:text="'Donación #' + ${donacion.id} + ' - ' + ${donacion.estado.nombre}"></span>
+        </li>
+    </ul>
+</div>
+</body>
+</html>
