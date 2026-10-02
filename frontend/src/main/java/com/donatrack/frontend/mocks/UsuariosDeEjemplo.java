@@ -1,4 +1,4 @@
-package com.donatrack.frontend.services;
+package com.donatrack.frontend.mocks;
 
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.exceptions.CredencialesInvalidasException;
