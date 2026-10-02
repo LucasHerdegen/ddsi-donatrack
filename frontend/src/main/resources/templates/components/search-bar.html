@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!-- 
+  Componente Search Bar
+  Uso: <div th:replace="~{components/search-bar :: search(actionUrl='/ruta', placeholderText='Buscar...', paramName='query', inputValue=${query}, showButton=true)}"></div>
+-->
+<div th:fragment="search" class="w-full max-w-2xl mx-auto">
+    <form th:action="${actionUrl}" method="get" class="flex items-center space-x-3">
+        
+        <div class="relative flex-grow">
+            <!-- Icono de lupa -->
+            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </div>
+            
+            <!-- Input -->
+            <input type="text"
+                   th:name="${paramName ?: 'q'}"
+                   th:value="${inputValue ?: ''}"
+                   th:placeholder="${placeholderText ?: 'Buscar...'}"
+                   class="w-full rounded-xl border border-slate-300 pl-11 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+        </div>
+
+        <!-- Botón (Opcional) -->
+        <button th:if="${showButton == true}" type="submit"
+                class="bg-primary text-white font-semibold rounded-xl px-6 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 hover-scale whitespace-nowrap">
+            Buscar
+        </button>
+        
+    </form>
+</div>
+
+</html>

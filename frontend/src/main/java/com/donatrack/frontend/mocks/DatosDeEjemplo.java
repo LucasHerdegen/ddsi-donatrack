@@ -1,6 +1,6 @@
 package com.donatrack.frontend.mocks;
 
-import com.donatrack.frontend.dto.vistas.CamionDto;
+import com.donatrack.frontend.dto.vistas.UbicacionCamionDto;
 import com.donatrack.frontend.dto.vistas.CategoriaDto;
 import com.donatrack.frontend.dto.vistas.DonacionDestacadaDto;
 import com.donatrack.frontend.dto.vistas.DonacionFiltroDto;
@@ -96,8 +96,8 @@ public final class DatosDeEjemplo {
     EstadoDto enCamino = new EstadoDto(1L, "En camino");
     EstadoDto asignada = new EstadoDto(4L, "Asignada");
 
-    CamionDto camion1 = new CamionDto("AB 123 CD", -34.6037, -58.3816);
-    CamionDto camion2 = new CamionDto("EF 456 GH", -34.7037, -58.2816);
+    UbicacionCamionDto camion1 = new UbicacionCamionDto("AB 123 CD", -34.6037, -58.3816);
+    UbicacionCamionDto camion2 = new UbicacionCamionDto("EF 456 GH", -34.7037, -58.2816);
 
     return List.of(
         new DonacionFiltroDto(12345L, enCamino, camion1),

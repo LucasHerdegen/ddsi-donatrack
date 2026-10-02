@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!-- 
+  Componente Button
+  
+  Uso como botón de formulario: 
+  <th:block th:replace="~{components/button :: primary(text='Iniciar sesión', type='submit')}"></th:block>
+  
+  Uso como enlace:
+  <th:block th:replace="~{components/button :: primary(text='Registrate acá', url='/registro')}"></th:block>
+  
+  Uso con clases adicionales (ej. full width):
+  <th:block th:replace="~{components/button :: primary(text='Enviar', extraClass='w-full')}"></th:block>
+-->
+
+<th:block th:fragment="primary">
+    
+    <!-- Se renderiza como botón si no se pasa una 'url' -->
+    <button th:if="${url == null}" 
+            th:type="${type ?: 'button'}"
+            th:text="${text}"
+            th:class="'bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 hover-scale ' + (${extraClass ?: ''})">
+    </button>
+
+    <!-- Se renderiza como un enlace si se pasa una 'url' -->
+    <a th:unless="${url == null}" 
+       th:href="${url}"
+       th:text="${text}"
+       th:class="'inline-block text-center bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 hover-scale ' + (${extraClass ?: ''})">
+    </a>
+
+</th:block>
+
+</html>
