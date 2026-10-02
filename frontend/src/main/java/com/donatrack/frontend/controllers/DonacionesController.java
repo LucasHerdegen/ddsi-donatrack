@@ -2,23 +2,31 @@ package com.donatrack.frontend.controllers;
 
 import com.donatrack.frontend.config.JsonDeVista;
 import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
+import com.donatrack.frontend.services.DonacionService;
 import com.donatrack.frontend.services.DonacionesService;
+import com.donatrack.frontend.services.DonanteService;
+import com.donatrack.frontend.forms.DonacionForm;
+import com.donatrack.frontend.forms.BienForm;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @Controller
 public class DonacionesController {
 
+  private final DonacionService donacionService;
   private final DonacionesService donacionesService;
   private final JsonDeVista jsonDeVista;
 
-  public DonacionesController(DonacionesService donacionesService, JsonDeVista jsonDeVista) {
+  private final DonanteService donanteService;
+
+  public DonacionesController(DonacionesService donacionesService, JsonDeVista jsonDeVista, DonacionService donacionService, DonanteService donanteService) {
     this.donacionesService = donacionesService;
     this.jsonDeVista = jsonDeVista;
+    this.donacionService = donacionService;
+    this.donanteService = donanteService;
   }
 
   @GetMapping("/donaciones/mapa")
@@ -58,4 +66,27 @@ public class DonacionesController {
 
     return "layout/base";
   }
+
+  @GetMapping("/donaciones/nuevo/{donanteId}")
+  public String obtenerFormularioCreacionDonacion(@PathVariable Long donanteId, Model model)
+  {
+    DonacionForm form = new DonacionForm();
+    form.setDonanteId(donanteId);
+    form.getBienes().add(new BienForm());
+
+    model.addAttribute("donacion", form);
+    model.addAttribute("todasSubcategorias", donacionesService.obtenerTodasSubcategorias());
+    model.addAttribute("donante", donanteService.obtenerDonantePorId(donanteId));
+
+    return "donaciones/donacion";
+  }
+
+  @PostMapping("/donaciones")
+  public String crearDonacion(@ModelAttribute DonacionForm donacionForm)
+  {
+    donacionService.crearDonacion(donacionForm);
+
+    return "redirect:";
+  }
+
 }

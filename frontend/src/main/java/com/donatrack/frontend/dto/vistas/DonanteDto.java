@@ -1,0 +1,20 @@
+package com.donatrack.frontend.dto.vistas;
+
+import com.donatrack.frontend.dto.api.UbicacionDto;
+import com.fasterxml.jackson.annotation.JsonFormat;
+
+import java.time.LocalDateTime;
+
+public record DonanteDto(
+        Long id,
+        String nombre,
+        String apellido,
+        LocalDateTime fechaNacimiento,
+        Long documento,
+        String genero,
+        UbicacionDto ubicacion,
+        String razonSocial,
+        String rubro,
+        TipoDonante tipoDonante
+) {
+}

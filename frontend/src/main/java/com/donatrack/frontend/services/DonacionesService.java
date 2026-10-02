@@ -55,6 +55,10 @@ public class DonacionesService {
         .toList();
   }
 
+  public List<SubcategoriaDto> obtenerTodasSubcategorias() {
+    return DatosDeEjemplo.subcategorias();
+  }
+
   public List<DonacionFiltroDto> obtenerDonacionesFiltradas(Long estadoId, Long categoriaId, List<Long> subcategoriaIds) {
     return DatosDeEjemplo.donacionesEnCurso().stream()
         .filter(d -> estadoId == null || d.estado().id().equals(estadoId))

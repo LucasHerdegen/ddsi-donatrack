@@ -26,8 +26,8 @@
   </div>
 -->
 
-<div th:fragment="vertical(title, description, icon, buttons)" 
-     class="flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg transition-all duration-300 p-8 w-full max-w-sm mx-auto h-full min-h-[400px]">
+<div th:fragment="vertical" 
+     th:class="'flex flex-col rounded-2xl border shadow-sm hover:shadow-lg transition-all duration-300 p-8 w-full max-w-sm mx-auto h-full min-h-[400px] ' + (${extraClass} ?: 'bg-white border-slate-200')">
     
     <div class="flex flex-col items-center text-center flex-grow">
         
@@ -45,6 +45,11 @@
         <!-- Descripción -->
         <p th:if="${description != null}" th:text="${description}" class="text-slate-500 leading-relaxed text-sm flex-grow mb-8"></p>
         
+    </div>
+    
+    <!-- Contenido Adicional (body) -->
+    <div th:if="${body != null}" class="w-full text-sm text-slate-700 space-y-2 mb-6">
+        <th:block th:replace="${body}"></th:block>
     </div>
     
     <!-- Botones dinámicos -->

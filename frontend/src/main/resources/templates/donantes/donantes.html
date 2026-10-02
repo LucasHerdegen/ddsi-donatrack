@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/base :: html(titulo='Donantes')}">
+<div th:fragment="contenido">
+    
+    <!-- Llamamos al fragmento de listado con el botón por defecto para la vista independiente -->
+    <div th:replace="~{donantes/donantes :: listado(
+        actionUrl=@{/donantes},
+        botonesTarjeta=~{:: #btnPredeterminado}
+    )}">
+        <!-- Botón que se inyectará en la parte inferior de las tarjetas -->
+        <th:block id="btnPredeterminado">
+            <div th:replace="~{components/button :: primary(text='Registrar Donación', extraClass='w-full', url=@{/donaciones/nuevo/{id}(id=${donante.id()})})}"></div>
+        </th:block>
+    </div>
+
+</div>
+
+<!-- FRAGMENTO REUTILIZABLE: Para ser llamado por otras pantallas -->
+<div th:fragment="listado(actionUrl, botonesTarjeta)" th:remove="tag">
+    <div class="max-w-7xl mx-auto space-y-8">
+        
+        <!-- Encabezado y Buscador -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+            <div class="flex flex-col md:flex-row items-center justify-between mb-6 gap-4 border-b border-slate-100 pb-6">
+                <div class="text-center md:text-left">
+                    <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Directorio de Donantes</h1>
+                    <p class="text-slate-500 mt-2">Busca y filtra entre todos nuestros donantes registrados.</p>
+                </div>
+                
+                <!-- Formulario de Importación CSV (Un solo botón) -->
+                <form th:action="@{/donantes/importar}" method="post" enctype="multipart/form-data">
+                    <input type="file" id="csvFileInput" name="file" accept=".csv" class="hidden" onchange="if(this.value) this.form.submit();" />
+                    <button type="button" onclick="document.getElementById('csvFileInput').click()" class="flex items-center px-5 py-2.5 bg-white text-slate-700 text-sm font-semibold rounded-xl border border-slate-300 shadow-sm hover:bg-slate-50 hover:text-primary transition-all">
+                        <svg class="w-5 h-5 mr-2 text-slate-400 group-hover:text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        Importar CSV
+                    </button>
+                </form>
+            </div>
+            
+            <!-- Reutilizando el Search-Bar modificado para soportar filtros -->
+            <div th:replace="~{components/search-bar :: search(
+                actionUrl=${actionUrl}, 
+                placeholderText='Buscar por nombre, apellido o razón social...', 
+                paramName='query', 
+                inputValue=${query}, 
+                showButton=true,
+                filters=~{:: #filtroTipo}
+            )}">
+                
+                <!-- Filtro Tipo de Donante -->
+                <th:block id="filtroTipo">
+                    <select name="tipo" class="w-full md:w-48 rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white shadow-sm text-slate-700">
+                        <option value="">Todos los tipos</option>
+                        <option value="PERSONA" th:selected="${tipo == 'PERSONA'}">Persona Física</option>
+                        <option value="ONG" th:selected="${tipo == 'ONG'}">ONG</option>
+                        <option value="EMPRESA" th:selected="${tipo == 'EMPRESA'}">Empresa</option>
+                        <option value="GUBERNAMENTAL" th:selected="${tipo == 'GUBERNAMENTAL'}">Gubernamental</option>
+                        <option value="INSTITUCION" th:selected="${tipo == 'INSTITUCION'}">Institución</option>
+                    </select>
+                </th:block>
+                
+            </div>
+        </div>
+
+        <!-- Grilla de Tarjetas -->
+        <div th:if="${donantes != null and !donantes.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div th:each="donante : ${donantes}">
+                <!-- Inyectamos nuestra Tarjeta Donante -->
+                <div th:replace="~{donantes/fragments/tarjeta-donante :: tarjeta(
+                    donante=${donante},
+                    botones=${botonesTarjeta}
+                )}"></div>
+            </div>
+        </div>
+        
+        <!-- Estado Vacío -->
+        <div th:if="${donantes == null or donantes.isEmpty()}" class="text-center py-12 bg-slate-50 rounded-2xl border border-slate-200">
+            <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <h3 class="mt-2 text-sm font-semibold text-slate-900">No se encontraron donantes</h3>
+            <p class="mt-1 text-sm text-slate-500">Prueba ajustando los filtros de búsqueda.</p>
+        </div>
+
+        <!-- Paginación Manual -->
+        <div th:if="${totalPages != null and totalPages > 1}" class="flex items-center justify-between border-t border-slate-200 bg-white px-4 py-3 sm:px-6 rounded-2xl shadow-sm">
+            <div class="flex flex-1 justify-between sm:hidden">
+                <a th:if="${currentPage > 1}" th:href="@{${actionUrl}(query=${query}, tipo=${tipo}, page=${currentPage - 1})}" class="relative inline-flex items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Anterior</a>
+                <a th:if="${currentPage < totalPages}" th:href="@{${actionUrl}(query=${query}, tipo=${tipo}, page=${currentPage + 1})}" class="relative ml-3 inline-flex items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Siguiente</a>
+            </div>
+            <div class="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+                <div>
+                    <p class="text-sm text-slate-700">
+                        Mostrando página <span class="font-medium" th:text="${currentPage}">1</span> de <span class="font-medium" th:text="${totalPages}">10</span>
+                    </p>
+                </div>
+                <div>
+                    <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+                        <!-- Botón Anterior -->
+                        <a th:if="${currentPage > 1}" th:href="@{${actionUrl}(query=${query}, tipo=${tipo}, page=${currentPage - 1})}" class="relative inline-flex items-center rounded-l-md px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-offset-0">
+                            <span class="sr-only">Anterior</span>
+                            <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd" /></svg>
+                        </a>
+                        
+                        <!-- Números de Página -->
+                        <th:block th:each="i : ${#numbers.sequence(1, totalPages)}">
+                            <a th:href="@{${actionUrl}(query=${query}, tipo=${tipo}, page=${i})}"
+                               th:text="${i}"
+                               th:class="${i == currentPage ? 'relative z-10 inline-flex items-center bg-primary px-4 py-2 text-sm font-semibold text-white focus:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' : 'relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-offset-0'}">
+                            </a>
+                        </th:block>
+
+                        <!-- Botón Siguiente -->
+                        <a th:if="${currentPage < totalPages}" th:href="@{${actionUrl}(query=${query}, tipo=${tipo}, page=${currentPage + 1})}" class="relative inline-flex items-center rounded-r-md px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-offset-0">
+                            <span class="sr-only">Siguiente</span>
+                            <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd" /></svg>
+                        </a>
+                    </nav>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+</html>
