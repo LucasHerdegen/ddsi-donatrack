@@ -20,7 +20,7 @@ public class CamionesServiceImplem implements CamionesService {
 
     @Override
     public List<CamionDto> obtenerCamiones() {
-        return camiones;
+        return new ArrayList<>(camiones);
     }
 
     @Override
