@@ -1,6 +1,7 @@
 package com.donatrack.frontend.services.implems;
 
 import com.donatrack.frontend.dto.vistas.DonanteDto;
+import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
 import com.donatrack.frontend.services.DonanteService;
 import org.springframework.stereotype.Service;
 
@@ -42,6 +43,11 @@ public class DonanteServiceImplem implements DonanteService {
             .filter(d -> d.id().equals(id))
             .findFirst()
             .orElse(null);
+    }
+
+    @Override
+    public MetricasDonanteDto obtenerMetricasDeDonante(Long donanteId) {
+        return DatosDeEjemplo.metricasDonante(donanteId);
     }
 
     private List<DonanteDto> getFilteredData(String query, TipoDonante tipoDonante) {

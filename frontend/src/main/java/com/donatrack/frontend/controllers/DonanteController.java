@@ -43,9 +43,20 @@ public class DonanteController {
 
     @PostMapping("/donantes")
     public String importarDonantes(@RequestParam("file") MultipartFile file) {
-
-
+        // TODO: Completar con el tema de la subida del archivo
         return "redirect:/donantes";
     }
+
+
+    @GetMapping("/donantes/{donanteId}")
+    public String obtenerVistaDonante(@PathVariable Long donanteId, Model model)
+    {
+        model.addAttribute("titulo", "Perfil Donante");
+        model.addAttribute("datos_usuario", donanteService.obtenerDonantePorId(donanteId));
+        model.addAttribute("datos_incentivos", donanteService.obtenerMetricasDeDonante(donanteId));
+
+        return "donantes/perfil";
+    }
+
 
 }

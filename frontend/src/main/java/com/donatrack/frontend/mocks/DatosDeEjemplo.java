@@ -14,6 +14,8 @@ import com.donatrack.frontend.dto.api.UbicacionDto;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
 
 public final class DatosDeEjemplo {
 
@@ -208,6 +210,27 @@ public final class DatosDeEjemplo {
         new DonanteRankingDto(8L, 12L, "Facundo Díaz", 3L),
         new DonanteRankingDto(9L, 14L, "Florencia Ruiz", 2L),
         new DonanteRankingDto(10L, 3L, "Fundación Solidaria", 1L)
+    );
+  }
+  public static MetricasDonanteDto metricasDonante(Long donanteId) {
+    return new MetricasDonanteDto(
+        42L,
+        15L,
+        7,
+        Map.ofEntries(
+            Map.entry("2023-11", 3L),
+            Map.entry("2023-12", 5L),
+            Map.entry("2024-01", 2L),
+            Map.entry("2024-02", 7L),
+            Map.entry("2024-03", 4L),
+            Map.entry("2024-04", 6L),
+            Map.entry("2024-05", 8L),
+            Map.entry("2024-06", 5L),
+            Map.entry("2024-07", 3L),
+            Map.entry("2024-08", 9L),
+            Map.entry("2024-09", 12L),
+            Map.entry("2024-10", 15L)
+        )
     );
   }
 }

@@ -1,0 +1,13 @@
+<div th:fragment="tabla" class="mt-12 bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+    <h3 class="text-xl font-bold text-slate-900 mb-6">Cantidad de donaciones de los últimos 12 meses</h3>
+    <div class="w-full h-80">
+        <canvas id="donacionesChart"></canvas>
+    </div>
+
+    <!-- Chart.js from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script th:inline="javascript">
+        window.donacionesMapData = /*[[${datos_incentivos.donacionesPorPeriodo()}]]*/ {};
+    </script>
+    <script th:src="@{/js/donantes/tabla-actividad.js}"></script>
+</div>

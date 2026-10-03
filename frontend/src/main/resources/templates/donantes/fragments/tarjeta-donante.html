@@ -14,7 +14,7 @@
         extraClass=${donante.tipoDonante?.name() == 'PERSONA' ? 'bg-sky-50 border-sky-200' : 'bg-emerald-50 border-emerald-200'},
         icon=~{:: #iconDonante},
         body=~{:: #bodyDonante},
-        buttons=${botones}
+        buttons=~{:: #botonesCompletos}
     )}">
         
         <!-- Iconos Dinámicos (Usuario o Edificio) -->
@@ -64,6 +64,14 @@
                 </div>
             </div>
             
+        </th:block>
+
+        <!-- Botones (Combinamos el que inyecta la lista y nuestro Ver Perfil) -->
+        <th:block id="botonesCompletos">
+            <th:block th:if="${botones != null}">
+                <th:block th:replace="${botones}"></th:block>
+            </th:block>
+            <div th:replace="~{fragments/button :: primary(text='Ver perfil', extraClass='w-full bg-white !text-primary border border-primary hover:bg-slate-50 shadow-sm mt-2', url=@{/donantes/{id}(id=${donante.id()})})}"></div>
         </th:block>
 
     </div>
