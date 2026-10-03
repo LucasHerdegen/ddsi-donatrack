@@ -8,7 +8,7 @@
 -->
 <div th:fragment="tarjeta(donante, botones)" th:remove="tag">
 
-    <div th:replace="~{components/card :: vertical(
+    <div th:replace="~{fragments/card :: vertical(
         title=${donante.tipoDonante?.name() == 'PERSONA' ? donante.nombre() + ' ' + donante.apellido() : donante.razonSocial()},
         description=${donante.tipoDonante?.name() == 'PERSONA' ? 'Persona Física' : 'Persona Jurídica (' + donante.tipoDonante?.name() + ')'},
         extraClass=${donante.tipoDonante?.name() == 'PERSONA' ? 'bg-sky-50 border-sky-200' : 'bg-emerald-50 border-emerald-200'},

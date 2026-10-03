@@ -9,7 +9,7 @@
     )}">
         <!-- Botón que se inyectará en la parte inferior de las tarjetas -->
         <th:block id="btnPredeterminado">
-            <div th:replace="~{components/button :: primary(text='Registrar Donación', extraClass='w-full', url=@{/donaciones/nuevo/{id}(id=${donante.id()})})}"></div>
+            <div th:replace="~{fragments/button :: primary(text='Registrar Donación', extraClass='w-full', url=@{/donaciones/nuevo/{id}(id=${donante.id()})})}"></div>
         </th:block>
     </div>
 
@@ -40,7 +40,7 @@
             </div>
             
             <!-- Reutilizando el Search-Bar modificado para soportar filtros -->
-            <div th:replace="~{components/search-bar :: search(
+            <div th:replace="~{fragments/search-bar :: search(
                 actionUrl=${actionUrl}, 
                 placeholderText='Buscar por nombre, apellido o razón social...', 
                 paramName='query', 

@@ -47,13 +47,13 @@
                 <!-- Botón Cancelar (Cierra el modal) -->
                 <div class="mt-3 sm:mt-0 w-full sm:w-1/2" th:attr="onclick=|document.getElementById('${modalId}').classList.add('hidden')|">
                     <!-- Usamos ! para forzar a Tailwind a sobreescribir las clases por defecto del botón (bg-primary, text-white, etc) -->
-                    <th:block th:replace="~{components/button :: primary(text='Cancelar', type='button', extraClass='w-full !bg-white !text-slate-700 !border !border-slate-300 hover:!bg-slate-50 !shadow-sm focus:!ring-slate-300')}"></th:block>
+                    <th:block th:replace="~{fragments/button :: primary(text='Cancelar', type='button', extraClass='w-full !bg-white !text-slate-700 !border !border-slate-300 hover:!bg-slate-50 !shadow-sm focus:!ring-slate-300')}"></th:block>
                 </div>
                 
                 <!-- Botón Eliminar (Envía el formulario) -->
                 <div class="w-full sm:w-1/2">
                     <!-- Usamos ! para forzar a Tailwind a pintarlo de rojo para la acción destructiva -->
-                    <th:block th:replace="~{components/button :: primary(text='Eliminar', type='submit', extraClass='w-full !bg-rose-600 hover:!bg-rose-700 focus:!ring-rose-600')}"></th:block>
+                    <th:block th:replace="~{fragments/button :: primary(text='Eliminar', type='submit', extraClass='w-full !bg-rose-600 hover:!bg-rose-700 focus:!ring-rose-600')}"></th:block>
                 </div>
                 
             </div>
