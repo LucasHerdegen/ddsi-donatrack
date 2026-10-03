@@ -38,16 +38,20 @@ class SecurityConfiguration
         )
         .authorizeHttpRequests(a ->
             a.requestMatchers(
-                    "/api/register",
-                    "/api/login",
+                    "/api/auth/register",
+                    "/api/auth/login",
                     "/oauth2/**",
-                    "/login/oauth2/**"
+                    "/login/oauth2/**",
+                    "/v3/api-docs/**",
+                    "/swagger-ui/**",
+                    "/swagger-ui.html",
+                    "/api/health"
                 ).permitAll()
                 .anyRequest().authenticated()
         )
-        .oauth2Login(oauth ->
-            oauth.successHandler(this.oAuth2AuthenticationSuccessHandler)
-        )
+        // .oauth2Login(oauth ->
+        //     oauth.successHandler(this.oAuth2AuthenticationSuccessHandler)
+        // )
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
         .build();
   }

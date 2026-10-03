@@ -28,7 +28,7 @@ public class LoginExitosoListener
     var ip = this.requestUtils.extraerIp(request);
 
     var usuario = this.usuariosRepository.findByUsername(username)
-        .orElse(this.usuariosRepository.findByEmail(username).orElseThrow(
+        .orElseGet(() -> this.usuariosRepository.findByEmail(username).orElseThrow(
             () -> new IllegalStateException("Ha ocurrido un error al momento de recuperar al usuario...")
             )
         );

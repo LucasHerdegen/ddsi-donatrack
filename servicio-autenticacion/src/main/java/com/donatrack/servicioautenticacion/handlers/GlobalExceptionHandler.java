@@ -50,6 +50,6 @@ public class GlobalExceptionHandler
   public ProblemDetail handleAllOtherExceptions(Exception ex)
   {
     return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
-        "Ocurrio un error inesperado. Por favor, intente nuevamente mas tarde.");
+        "Error: " + ex.getClass().getName() + " - " + ex.getMessage());
   }
 }
