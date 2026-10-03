@@ -4,6 +4,7 @@ import com.donatrack.frontend.dto.vistas.UbicacionCamionDto;
 import com.donatrack.frontend.dto.vistas.CamionDto;
 import com.donatrack.frontend.dto.vistas.CategoriaDto;
 import com.donatrack.frontend.dto.vistas.DonacionDestacadaDto;
+import com.donatrack.frontend.dto.vistas.DonanteRankingDto;
 import com.donatrack.frontend.dto.vistas.DonacionFiltroDto;
 import com.donatrack.frontend.dto.vistas.EstadoDto;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
@@ -192,6 +193,21 @@ public final class DatosDeEjemplo {
         new DonanteDto(12L, "Facundo", "Díaz", null, 29444555L, "Masculino", null, null, null, TipoDonante.PERSONA),
         new DonanteDto(13L, null, null, null, null, null, null, "Supermercados El Ahorro", "Retail", TipoDonante.EMPRESA),
         new DonanteDto(14L, "Florencia", "Ruiz", null, 38555666L, "Femenino", null, null, null, TipoDonante.PERSONA)
+    );
+  }
+
+  public static List<DonanteRankingDto> ranking() {
+    return List.of(
+        new DonanteRankingDto(1L, 1L, "Laura Gómez", 15L),
+        new DonanteRankingDto(2L, 4L, "Sofía López", 12L),
+        new DonanteRankingDto(3L, 2L, "Martín Rodríguez", 10L),
+        new DonanteRankingDto(4L, 6L, "Lucas Fernández", 8L),
+        new DonanteRankingDto(5L, 7L, "Valentina García", 7L),
+        new DonanteRankingDto(6L, 9L, "Diego Ramírez", 5L),
+        new DonanteRankingDto(7L, 11L, "Camila Torres", 4L),
+        new DonanteRankingDto(8L, 12L, "Facundo Díaz", 3L),
+        new DonanteRankingDto(9L, 14L, "Florencia Ruiz", 2L),
+        new DonanteRankingDto(10L, 3L, "Fundación Solidaria", 1L)
     );
   }
 }
