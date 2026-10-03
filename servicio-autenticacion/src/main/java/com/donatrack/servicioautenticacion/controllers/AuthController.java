@@ -1,16 +1,16 @@
 package com.donatrack.servicioautenticacion.controllers;
 
+import com.donatrack.servicioautenticacion.domain.Usuario;
 import com.donatrack.servicioautenticacion.dtos.AuthDto;
+import com.donatrack.servicioautenticacion.dtos.UsuarioDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioLoginDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioPostDto;
 import com.donatrack.servicioautenticacion.services.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
 @RestController
@@ -29,5 +29,13 @@ class AuthController
   public ResponseEntity<AuthDto> login(@Valid @RequestBody UsuarioLoginDto usuarioLoginDto) throws Exception
   {
     return ResponseEntity.ok(this.authService.login(usuarioLoginDto));
+  }
+
+  @GetMapping("/me")
+  public ResponseEntity<UsuarioDto> getUser(@AuthenticationPrincipal Usuario usuario)
+  {
+    return ResponseEntity.ok(
+        new UsuarioDto(usuario.getId(), usuario.getUsername(), usuario.getEmail(), usuario.getRol().toString())
+    );
   }
 }
