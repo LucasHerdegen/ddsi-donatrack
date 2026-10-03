@@ -15,7 +15,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import com.donatrack.servicioautenticacion.authentication.OAuth2AuthenticationSuccessHandler;
+// import com.donatrack.servicioautenticacion.authentication.OAuth2AuthenticationSuccessHandler;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -25,7 +25,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @RequiredArgsConstructor
 class SecurityConfiguration
 {
-  private final OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
+  // private final OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
   private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
   @Bean
