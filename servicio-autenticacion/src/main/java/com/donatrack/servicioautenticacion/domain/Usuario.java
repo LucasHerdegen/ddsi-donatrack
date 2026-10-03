@@ -84,6 +84,9 @@ public class Usuario implements UserDetails
   @Override
   public boolean isAccountNonLocked()
   {
-    return !this.cuentaBloqueada;
+    if (!this.cuentaBloqueada)
+      return true;
+
+    return this.fechaDesbloqueo != null && LocalDateTime.now().isAfter(this.fechaDesbloqueo);
   }
 }

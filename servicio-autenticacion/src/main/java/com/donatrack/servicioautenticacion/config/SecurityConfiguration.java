@@ -1,5 +1,6 @@
 package com.donatrack.servicioautenticacion.config;
 
+import com.donatrack.servicioautenticacion.filters.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -17,6 +18,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import com.donatrack.servicioautenticacion.authentication.OAuth2AuthenticationSuccessHandler;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -24,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 class SecurityConfiguration
 {
   private final OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
+  private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception
@@ -45,6 +48,7 @@ class SecurityConfiguration
         .oauth2Login(oauth ->
             oauth.successHandler(this.oAuth2AuthenticationSuccessHandler)
         )
+        .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
         .build();
   }
 
