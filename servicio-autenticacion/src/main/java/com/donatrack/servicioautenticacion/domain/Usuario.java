@@ -51,12 +51,6 @@ public class Usuario implements UserDetails
   @Column(name = "fecha_desbloqueo")
   private LocalDateTime fechaDesbloqueo;
 
-  @Getter(lombok.AccessLevel.NONE)
-  @Setter(lombok.AccessLevel.NONE)
-  @OneToMany(fetch = FetchType.LAZY)
-  @JoinColumn(name = "id_usuario")
-  private List<RegistroSesion> historialSesiones;
-
   public Usuario(String username, String email, String password, Rol rol)
   {
     this.username = username;
@@ -66,7 +60,6 @@ public class Usuario implements UserDetails
     this.cuentaBloqueada = false;
     this.intentosFallidos = 0;
     this.fechaDesbloqueo = null;
-    this.historialSesiones = new ArrayList<>();
   }
 
   @Override
@@ -93,5 +86,4 @@ public class Usuario implements UserDetails
   {
     return !this.cuentaBloqueada;
   }
-
 }

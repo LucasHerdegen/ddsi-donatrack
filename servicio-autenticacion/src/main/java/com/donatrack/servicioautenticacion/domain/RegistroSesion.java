@@ -1,5 +1,6 @@
 package com.donatrack.servicioautenticacion.domain;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import jakarta.persistence.*;
 import lombok.NoArgsConstructor;
 
@@ -30,4 +31,18 @@ public class RegistroSesion implements Serializable
 
   @Column(name = "exitoso", nullable = false)
   private Boolean exitoso;
+
+  @SuppressFBWarnings("EI_EXPOSE_REP2")
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "id_usuario", nullable = false)
+  private Usuario usuario;
+
+  public RegistroSesion(String ipAddress, String userAgent, Boolean exitoso, Usuario usuario)
+  {
+    this.fechaIngreso = LocalDateTime.now();
+    this.ipAddress = ipAddress;
+    this.userAgent = userAgent;
+    this.exitoso = exitoso;
+    this.usuario = usuario;
+  }
 }
