@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/base :: html}">
+<div th:fragment="contenido">
+
+    <section class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
+        <h1 class="text-3xl font-bold text-slate-900 mb-2">Información legal y de privacidad</h1>
+        <p class="text-sm text-slate-500 italic">
+            Contenido de ejemplo, elaborado con fines académicos para el Trabajo Práctico de
+            Diseño de Sistemas de Información (UTN BA). No constituye asesoramiento legal.
+        </p>
+
+        <nav class="mt-6 flex flex-wrap gap-3">
+            <a href="#legal" class="text-sm text-primary hover:text-primary-hover font-medium">Cuestiones legales</a>
+            <span class="text-slate-300">·</span>
+            <a href="#privacidad" class="text-sm text-primary hover:text-primary-hover font-medium">Política de privacidad</a>
+        </nav>
+    </section>
+
+    <section id="legal" class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 space-y-5">
+        <h2 class="text-2xl font-bold text-slate-900">Cuestiones legales</h2>
+
+        <div>
+            <h3 class="font-semibold text-slate-800 mb-1">Titularidad y objeto</h3>
+            <p class="text-slate-600 leading-relaxed">
+                DonaTrack es una plataforma destinada a registrar y monitorear donaciones de bienes
+                desde su recepción hasta su entrega a entidades beneficiarias, con el fin de promover
+                la transparencia y la eficiencia en su distribución. El servicio se ofrece sin costo
+                para personas donantes y entidades beneficiarias.
+            </p>
+        </div>
+
+        <div>
+            <h3 class="font-semibold text-slate-800 mb-1">Condiciones de uso</h3>
+            <p class="text-slate-600 leading-relaxed">
+                Quien utilice la plataforma se compromete a proporcionar información veraz sobre su
+                identidad y sobre los bienes que dona, y a no utilizar el servicio con fines distintos
+                de los previstos. Las entidades beneficiarias se comprometen a destinar los bienes
+                recibidos a su finalidad social declarada.
+            </p>
+        </div>
+
+        <div>
+            <h3 class="font-semibold text-slate-800 mb-1">Responsabilidad sobre los bienes</h3>
+            <p class="text-slate-600 leading-relaxed">
+                DonaTrack actúa como intermediario en la trazabilidad de las donaciones. La
+                responsabilidad sobre el estado, la calidad y la aptitud de los bienes donados
+                corresponde a quien los dona. En el caso de bienes perecederos, la persona donante
+                declara su fecha de vencimiento y su condición al momento del registro.
+            </p>
+        </div>
+
+        <div>
+            <h3 class="font-semibold text-slate-800 mb-1">Modificaciones</h3>
+            <p class="text-slate-600 leading-relaxed">
+                Estas condiciones pueden actualizarse. Los cambios se publican en esta misma página y
+                rigen desde su publicación.
+            </p>
+        </div>
+    </section>
+
+    <section id="privacidad" class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 space-y-5">
+        <h2 class="text-2xl font-bold text-slate-900">Política de privacidad</h2>
+
+        <div>
+            <h3 class="font-semibold text-slate-800 mb-1">Qué datos recolectamos</h3>
+            <ul class="text-slate-600 leading-relaxed list-disc list-inside space-y-1">
+                <li><strong>De personas donantes:</strong> nombre, apellido, documento, fecha de nacimiento, género y ubicación.</li>
+                <li><strong>De personas jurídicas:</strong> razón social, rubro y datos de su representante.</li>
+                <li><strong>De entidades beneficiarias:</strong> razón social y ubicación.</li>
+                <li><strong>De todas las cuentas:</strong> nombre de usuario, correo electrónico y contraseña.</li>
+                <li><strong>De las donaciones:</strong> descripción de los bienes, fotografías y su recorrido hasta la entrega.</li>
+            </ul>
+        </div>
+
+        <div>
+            <h3 class="font-semibold text-slate-800 mb-1">Con qué finalidad</h3>
+            <p class="text-slate-600 leading-relaxed">
+                Los datos se utilizan para gestionar la trazabilidad de cada donación, asignar los
+                bienes a las entidades cuyas necesidades se correspondan con ellos, coordinar la
+                logística de entrega y notificar a las partes sobre el avance del proceso. La
+                contraseña se almacena cifrada y no es accesible por el equipo de la plataforma.
+            </p>
+        </div>
+
+        <div>
+            <h3 class="font-semibold text-slate-800 mb-1">Información de acceso público</h3>
+            <p class="text-slate-600 leading-relaxed">
+                Las <strong>fotografías de las donaciones ya entregadas</strong>, junto con la
+                descripción de los bienes y la entidad beneficiaria que los recibió, son de
+                <strong>visualización pública</strong> y pueden consultarse sin iniciar sesión. Esta
+                publicidad es parte del objetivo de transparencia de la plataforma. Los datos
+                personales de quien dona <strong>no</strong> se muestran públicamente.
+            </p>
+        </div>
+
+        <div>
+            <h3 class="font-semibold text-slate-800 mb-1">Con quién se comparten</h3>
+            <p class="text-slate-600 leading-relaxed">
+                Los datos no se ceden ni se comercializan con terceros. Se comparten únicamente entre
+                los servicios internos necesarios para operar la plataforma, y con las entidades
+                beneficiarias y el personal de transporte en la medida indispensable para concretar
+                cada entrega.
+            </p>
+        </div>
+
+        <div>
+            <h3 class="font-semibold text-slate-800 mb-1">Tus derechos</h3>
+            <p class="text-slate-600 leading-relaxed">
+                Podés solicitar el acceso, la rectificación o la supresión de tus datos personales, de
+                acuerdo con la Ley 25.326 de Protección de Datos Personales de la República Argentina.
+                La supresión de una cuenta no elimina el registro histórico de las donaciones ya
+                entregadas, que se conserva de forma anonimizada por razones de trazabilidad.
+            </p>
+        </div>
+    </section>
+
+</div>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/base :: html}">
+<div th:fragment="contenido">
+
+    <!-- Encabezado de la página -->
+    <div class="mb-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6 text-center md:text-left">
+        <div>
+            <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 mb-3 tracking-tight">Gestión de Camiones</h1>
+            <p class="text-slate-500 max-w-2xl text-lg">
+                Listado completo de la flota de camiones.
+            </p>
+        </div>
+        <div class="flex-shrink-0">
+            <div th:replace="~{fragments/button :: primary(
+                text='Agregar Camión', 
+                url='/camiones/nuevo', 
+                extraClass='w-full md:w-auto px-8 py-3.5 text-base shadow-md hover:-translate-y-0.5 transform transition-all'
+            )}"></div>
+        </div>
+    </div>
+        
+    <!-- Barra de Búsqueda -->
+    <div class="mb-10">
+        <div th:replace="~{fragments/search-bar :: search(
+            actionUrl='/camiones', 
+            placeholderText='Buscar camión por patente...', 
+            paramName='patente', 
+            inputValue=${patenteBuscada},
+            showButton=false
+        )}"></div>
+    </div>
+
+    <!-- Grilla de Tarjetas -->
+    <div id="gridCamiones" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        
+        <!-- Iteración sobre cada CamionDto provisto por el modelo -->
+        <div th:each="camion : ${camiones}" class="camion-item" th:data-patente="${camion.patente}">
+            
+            <!-- Componente Card -->
+            <div th:replace="~{fragments/card :: vertical(
+                title=${camion.patente},
+                description=|Vol. ${camion.volumen} m³ • Altura ${camion.altura} m • Cap. ${camion.capacidadDeCarga} kg|,
+                icon=~{:: #iconCamion},
+                buttons=~{:: #botonesCamion}
+            )}">
+                
+                <!-- Ícono para inyectar en la tarjeta -->
+                <svg id="iconCamion" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h10M8 7v10m10-10l3 4v6h-3M8 17H5a2 2 0 01-2-2V9a2 2 0 012-2h3" />
+                    <circle cx="8" cy="17" r="2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                    <circle cx="18" cy="17" r="2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                </svg>
+
+                <!-- Bloque de botones para inyectar en la tarjeta -->
+                <th:block id="botonesCamion">
+                    
+                    <!-- Botón Amarillo: Editar -->
+                    <!-- Le pasamos la url, por lo que el componente button renderizará un enlace (<a>) -->
+                    <div th:replace="~{fragments/button :: primary(
+                        text='Editar', 
+                        url='/camiones/' + ${camion.id}, 
+                        extraClass='w-full !bg-amber-50 !text-amber-700 hover:!bg-amber-100 !border !border-amber-200 !shadow-none focus:!ring-amber-200'
+                    )}"></div>
+                    
+                    <!-- Botón Rojo: Borrar -->
+                    <!-- Lo envolvemos en un span con el evento onclick para que active su modal correspondiente -->
+                    <span class="block" th:attr="onclick=|document.getElementById('modal-eliminar-${camion.id}').classList.remove('hidden')|">
+                        <div th:replace="~{fragments/button :: primary(
+                            text='Borrar', 
+                            type='button',
+                            extraClass='w-full !bg-rose-50 !text-rose-700 hover:!bg-rose-100 !border !border-rose-200 !shadow-none focus:!ring-rose-200'
+                        )}"></div>
+                    </span>
+                    
+                </th:block>
+                
+            </div>
+            
+            <!-- Modal de Eliminación exclusivo para este camión -->
+            <div th:replace="~{fragments/modal-eliminar :: modal(
+                modalId='modal-eliminar-' + ${camion.id},
+                tituloElemento=${camion.patente},
+                rutaEliminar='/camiones/' + ${camion.id}
+            )}"></div>
+
+        </div>
+    </div>
+    
+    <!-- Mensaje cuando la lista está vacía -->
+    <div th:if="${camiones == null or #lists.isEmpty(camiones)}" class="text-center py-20 bg-white rounded-3xl border border-slate-200 shadow-sm mt-6">
+        <div class="mx-auto h-20 w-20 bg-slate-50 rounded-full flex items-center justify-center mb-6">
+            <svg class="h-10 w-10 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+        <h3 class="text-xl font-bold text-slate-900 mb-2">No hay camiones</h3>
+        <p class="text-slate-500 max-w-sm mx-auto">Actualmente no existen camiones registrados con esos criterios en el sistema.</p>
+    </div>
+
+    <!-- Script de filtrado en el frontend -->
+    <script src="/js/camiones/filtrado.js" defer></script>
+
+</div>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${titulo} + ' - DonaTrack'">DonaTrack</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4f46e5',
+                        'primary-hover': '#4338ca',
+                        accent: '#f43f5e',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex items-center justify-center p-4 antialiased">
+
+<div class="max-w-6xl w-full bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row border border-slate-100 min-h-[600px]">
+
+    <div class="w-full md:w-1/2 bg-slate-50 border-b md:border-b-0 md:border-r border-slate-200 p-8 flex flex-col items-center justify-center space-y-8 relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-full overflow-hidden opacity-30 pointer-events-none">
+            <div class="absolute -top-24 -left-24 w-64 h-64 bg-indigo-100 rounded-full mix-blend-multiply filter blur-3xl"></div>
+            <div class="absolute bottom-0 right-0 w-80 h-80 bg-rose-100 rounded-full mix-blend-multiply filter blur-3xl"></div>
+        </div>
+
+        <div class="z-10 text-center w-full max-w-md">
+            <a th:href="@{/}" class="bg-white px-8 py-6 rounded-2xl shadow-sm border border-slate-100 mb-8 w-full flex items-center justify-center space-x-3 hover:shadow-md transition-shadow">
+                <svg class="w-10 h-10 text-accent" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                <h1 class="text-4xl font-bold text-slate-900 tracking-tight">DonaTrack</h1>
+            </a>
+
+            <div class="rounded-2xl overflow-hidden shadow-md border border-slate-200 bg-white hover-scale">
+                <img src="https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?q=80&w=1470&auto=format&fit=crop"
+                     alt="Manos formando corazones, solidaridad" class="w-full h-auto object-cover">
+            </div>
+        </div>
+    </div>
+
+    <div class="w-full md:w-1/2 p-8 sm:p-12 flex flex-col justify-center overflow-y-auto">
+        <div th:replace="${contenido} :: contenido"></div>
+    </div>
+
+</div>
+
+</body>
+</html>

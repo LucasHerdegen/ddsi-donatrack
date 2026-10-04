@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/auth :: html}">
+<div th:fragment="contenido">
+
+    <h2 class="text-3xl font-bold text-slate-900 mb-2">Datos de la organización</h2>
+    <p class="text-sm text-slate-500 mb-8">Paso 2 de 2 — perfil de donante jurídico</p>
+
+    <form th:action="@{/registro/perfil/juridico}" th:object="${donanteJuridicoForm}" method="post" class="space-y-5 max-w-lg w-full mx-auto md:mx-0">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="razonSocial" class="block text-sm font-medium text-slate-700 mb-1">Razón social</label>
+                <input type="text" id="razonSocial" th:field="*{razonSocial}"
+                       class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                <p th:if="${#fields.hasErrors('razonSocial')}" th:errors="*{razonSocial}" class="mt-1 text-sm text-rose-600">Error</p>
+            </div>
+            <div>
+                <label for="tipoOrganizacion" class="block text-sm font-medium text-slate-700 mb-1">Tipo de organización</label>
+                <select id="tipoOrganizacion" th:field="*{tipoOrganizacion}"
+                        class="w-full rounded-xl border border-slate-300 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                    <option value="">Seleccioná una opción</option>
+                    <option th:each="tipo : ${tiposDeOrganizacion}" th:value="${tipo}" th:text="${tipo.etiqueta}">Tipo</option>
+                </select>
+                <p th:if="${#fields.hasErrors('tipoOrganizacion')}" th:errors="*{tipoOrganizacion}" class="mt-1 text-sm text-rose-600">Error</p>
+            </div>
+        </div>
+
+        <div>
+            <label for="rubro" class="block text-sm font-medium text-slate-700 mb-1">Rubro</label>
+            <input type="text" id="rubro" th:field="*{rubro}" placeholder="Ej: Alimentación, Textil, Educación"
+                   class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+            <p th:if="${#fields.hasErrors('rubro')}" th:errors="*{rubro}" class="mt-1 text-sm text-rose-600">Error</p>
+        </div>
+
+        <fieldset class="border-t border-slate-200 pt-4">
+            <legend class="text-sm font-semibold text-slate-700 mb-1">Persona representante</legend>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="nombreRepresentante" class="block text-sm font-medium text-slate-700 mb-1">Nombre</label>
+                    <input type="text" id="nombreRepresentante" th:field="*{nombreRepresentante}"
+                           class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                    <p th:if="${#fields.hasErrors('nombreRepresentante')}" th:errors="*{nombreRepresentante}" class="mt-1 text-sm text-rose-600">Error</p>
+                </div>
+                <div>
+                    <label for="apellidoRepresentante" class="block text-sm font-medium text-slate-700 mb-1">Apellido</label>
+                    <input type="text" id="apellidoRepresentante" th:field="*{apellidoRepresentante}"
+                           class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                    <p th:if="${#fields.hasErrors('apellidoRepresentante')}" th:errors="*{apellidoRepresentante}" class="mt-1 text-sm text-rose-600">Error</p>
+                </div>
+            </div>
+        </fieldset>
+
+        <div th:replace="~{auth/fragments/ubicacion :: selector}"></div>
+
+        <div class="pt-4">
+            <button type="submit"
+                    class="w-full bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 hover-scale">
+                Finalizar registro
+            </button>
+        </div>
+    </form>
+
+    <div th:replace="~{auth/fragments/ubicacion :: scripts}"></div>
+
+</div>
+</html>

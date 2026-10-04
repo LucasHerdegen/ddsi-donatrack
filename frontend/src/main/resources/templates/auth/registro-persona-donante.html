@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/auth :: html}">
+<div th:fragment="contenido">
+
+    <h2 class="text-3xl font-bold text-slate-900 mb-2">Tus datos</h2>
+    <p class="text-sm text-slate-500 mb-8">Paso 2 de 2 — perfil de persona donante</p>
+
+    <form th:action="@{/registro/perfil/persona}" th:object="${personaDonanteForm}" method="post" class="space-y-5 max-w-lg w-full mx-auto md:mx-0">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="nombre" class="block text-sm font-medium text-slate-700 mb-1">Nombre</label>
+                <input type="text" id="nombre" th:field="*{nombre}"
+                       class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                <p th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}" class="mt-1 text-sm text-rose-600">Error</p>
+            </div>
+            <div>
+                <label for="apellido" class="block text-sm font-medium text-slate-700 mb-1">Apellido</label>
+                <input type="text" id="apellido" th:field="*{apellido}"
+                       class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                <p th:if="${#fields.hasErrors('apellido')}" th:errors="*{apellido}" class="mt-1 text-sm text-rose-600">Error</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="fechaNacimiento" class="block text-sm font-medium text-slate-700 mb-1">Fecha de nacimiento</label>
+                <input type="date" id="fechaNacimiento" th:field="*{fechaNacimiento}"
+                       class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                <p th:if="${#fields.hasErrors('fechaNacimiento')}" th:errors="*{fechaNacimiento}" class="mt-1 text-sm text-rose-600">Error</p>
+            </div>
+            <div>
+                <label for="documento" class="block text-sm font-medium text-slate-700 mb-1">Documento</label>
+                <input type="number" id="documento" th:field="*{documento}" placeholder="Sin puntos"
+                       class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                <p th:if="${#fields.hasErrors('documento')}" th:errors="*{documento}" class="mt-1 text-sm text-rose-600">Error</p>
+            </div>
+        </div>
+
+        <div>
+            <label for="genero" class="block text-sm font-medium text-slate-700 mb-1">Género</label>
+            <select id="genero" th:field="*{genero}"
+                    class="w-full rounded-xl border border-slate-300 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                <option value="">Seleccioná una opción</option>
+                <option value="FEMENINO">Femenino</option>
+                <option value="MASCULINO">Masculino</option>
+                <option value="OTRO">Otro</option>
+                <option value="PREFIERO_NO_DECIRLO">Prefiero no decirlo</option>
+            </select>
+            <p th:if="${#fields.hasErrors('genero')}" th:errors="*{genero}" class="mt-1 text-sm text-rose-600">Error</p>
+        </div>
+
+        <div th:replace="~{auth/fragments/ubicacion :: selector}"></div>
+
+        <div class="pt-4">
+            <button type="submit"
+                    class="w-full bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 hover-scale">
+                Finalizar registro
+            </button>
+        </div>
+    </form>
+
+    <div th:replace="~{auth/fragments/ubicacion :: scripts}"></div>
+
+</div>
+</html>

@@ -1,0 +1,8 @@
+package com.donatrack.frontend.services;
+
+import com.donatrack.frontend.dto.vistas.NotificacionDto;
+import java.util.List;
+
+public interface NotificacionesService {
+  List<NotificacionDto> obtenerNotificaciones();
+}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="mapa(donacionesJson)">
+    <div id="mapa-camiones" class="absolute inset-0 z-0"></div>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <script th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            var contenedor = document.getElementById('mapa-camiones');
+            if (!contenedor) return;
+
+            var map = L.map('mapa-camiones').setView([-34.6037, -58.3816], 10);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            /*<![CDATA[*/
+            var jsonStr = /*[[${donacionesJson}]]*/ '[]';
+            /*]]>*/
+            
+            try {
+                var donaciones = JSON.parse(jsonStr);
+                donaciones.forEach(function(donacion) {
+                    if (donacion.camion && donacion.camion.latitud && donacion.camion.longitud) {
+                        var marker = L.marker([donacion.camion.latitud, donacion.camion.longitud]).addTo(map);
+                        marker.bindPopup(
+                            "<div style='font-family: Inter, sans-serif;'>" +
+                            "<b>Donación #" + donacion.id + "</b><br>" +
+                            "<span style='color: #64748b;'>Estado: " + donacion.estado.nombre + "</span><br>" +
+                            "<span style='color: #64748b;'>Camión: " + donacion.camion.patente + "</span>" +
+                            "</div>"
+                        );
+                    }
+                });
+            } catch(e) {
+                console.error("Error parseando JSON de camiones:", e);
+            }
+        });
+    </script>
+</div>
+
+</body>
+</html>
