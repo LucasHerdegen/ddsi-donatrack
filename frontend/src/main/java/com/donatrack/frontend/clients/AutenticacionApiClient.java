@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 public class AutenticacionApiClient {
 
 
-  public SesionUsuario login(String username, String password) {
+  public SesionUsuario login(String identificador, String password) {
     throw new BackendNoDisponibleException(
         "La integracion con servicio-autenticacion todavia no esta implementada");
   }

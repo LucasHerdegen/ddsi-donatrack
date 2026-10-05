@@ -3,6 +3,12 @@ package com.donatrack.frontend.services;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 
 public interface AutenticacionService {
-  SesionUsuario login(String username, String password);
+  /**
+   * El identificador es el nombre de usuario o el correo: cuál de los dos es,
+   * lo resuelve el servicio de autenticación, que es el único que tiene los
+   * usuarios. El frontend solo transporta lo que la persona escribió.
+   */
+  SesionUsuario login(String identificador, String password);
+
   void registrar(String username, String email, String password, String rol);
 }

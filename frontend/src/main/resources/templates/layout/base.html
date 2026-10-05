@@ -28,6 +28,7 @@
     <!-- defer: termina de ejecutarse antes del DOMContentLoaded que espera
          mapa.js, sin bloquear el primer dibujado. -->
     <script src="/js/carga.js" defer></script>
+    <script src="/js/modales.js" defer></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
 
@@ -62,11 +63,13 @@
                         <span th:text="${session.sesion?.username}" class="font-medium text-slate-800">usuario</span>
                         <span th:text="'(' + ${session.sesion?.rol} + ')'" class="text-slate-400">(ROL)</span>
                     </span>
-                    <form th:action="@{/logout}" method="post">
-                        <button type="submit" class="text-slate-600 hover:text-accent font-medium transition-colors">
-                            Cerrar sesión
-                        </button>
-                    </form>
+                    <!-- No envía: abre el modal, que es el que tiene el form.
+                         El modal vive al final del body y no acá adentro, para
+                         que el header sticky no le imponga su apilamiento. -->
+                    <button type="button" data-abre-modal="modal-cerrar-sesion"
+                            class="text-slate-600 hover:text-accent font-medium transition-colors">
+                        Cerrar sesión
+                    </button>
                 </div>
             </div>
         </div>
@@ -87,5 +90,20 @@
         </div>
     </div>
 </footer>
+
+<!-- Sólo tiene sentido con sesión abierta, igual que el botón que lo abre.
+     El th:if va en un th:block que envuelve y no en el mismo tag que el
+     th:replace: la inclusión de fragmentos se procesa antes que las
+     condiciones, así que ahí el th:if quedaría ignorado. -->
+<th:block th:if="${session.sesion != null}">
+    <div th:replace="~{fragments/modal-confirmacion :: modal(
+             modalId='modal-cerrar-sesion',
+             titulo='¿Cerrás sesión?',
+             mensaje='Vas a tener que iniciar sesión de nuevo para volver a entrar. Si estabas completando un formulario, se pierde lo que no hayas enviado.',
+             textoConfirmar='Cerrar sesión',
+             accion=@{/logout}
+         )}"></div>
+</th:block>
+
 </body>
 </html>
