@@ -51,7 +51,10 @@
     <div>
         <button type="button" id="buscar-direccion"
                 class="w-full flex items-center justify-center gap-2 rounded-xl border border-primary text-primary font-medium px-4 py-2.5 hover:bg-indigo-50 transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            <svg data-icono class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            <span data-spinner class="hidden">
+                <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+            </span>
             Ubicar en el mapa
         </button>
 
@@ -59,7 +62,13 @@
     </div>
 
     <div>
-        <div id="mapa-ubicacion" class="h-64 w-full rounded-xl border border-slate-300 overflow-hidden z-0"></div>
+        <!-- Mismo mecanismo que el mapa público: el skeleton lo saca
+             mapa-ubicacion.js cuando los tiles cargaron. -->
+        <div id="mapa-ubicacion"
+             aria-busy="true"
+             class="h-64 w-full relative rounded-xl border border-slate-300 overflow-hidden z-0">
+            <div th:replace="~{fragments/skeleton :: relleno('z-[900]')}"></div>
+        </div>
 
         <input type="hidden" id="latitud" th:field="*{ubicacion.latitud}">
         <input type="hidden" id="longitud" th:field="*{ubicacion.longitud}">

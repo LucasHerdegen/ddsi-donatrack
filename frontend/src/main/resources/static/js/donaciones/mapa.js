@@ -18,10 +18,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
   const mapa = L.map(contenedor).setView(CENTRO_ARGENTINA, ZOOM_PAIS);
 
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const capaDeTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap'
   }).addTo(mapa);
+
+  // Saca el skeleton recién cuando los tiles cargaron. Va antes del return
+  // de abajo para que también se vaya cuando no hay marcadores.
+  if (window.carga) {
+    window.carga.alCargarElMapa(capaDeTiles, contenedor);
+  }
 
   if (marcadores.length === 0) {
     return;
