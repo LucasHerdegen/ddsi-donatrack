@@ -10,5 +10,5 @@ public interface AutenticacionService {
    */
   SesionUsuario login(String identificador, String password);
 
-  void registrar(String username, String email, String password, String rol);
+  SesionUsuario registrar(String username, String email, String password, String rol);
 }

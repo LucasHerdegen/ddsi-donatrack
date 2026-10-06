@@ -19,6 +19,11 @@ public class LandingController {
   }
 
   @GetMapping("/")
+  public String raiz() {
+    return "redirect:/home";
+  }
+
+  @GetMapping("/home")
   public String landing(Model model) {
     ResultadoLanding landing = this.donacionesService.landing();
 

@@ -1,6 +1,7 @@
 package com.donatrack.frontend.controllers;
 
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
+import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.exceptions.CredencialesInvalidasException;
 import com.donatrack.frontend.exceptions.UsuarioDuplicadoException;
 import com.donatrack.frontend.forms.LoginForm;
@@ -28,6 +29,10 @@ public class AuthController {
 
   public static final String ATRIBUTO_SESION = "sesion";
   public static final String ATRIBUTO_REGISTRO = "registroTipoCuenta";
+
+  private static final String SERVICIO_CAIDO =
+      "El servicio de autenticación no está disponible en este momento. "
+          + "Probá de nuevo en unos minutos.";
 
   private final AutenticacionService autenticacionService;
   private final DonacionesService donacionesService;
@@ -72,9 +77,13 @@ public class AuthController {
           this.autenticacionService.login(loginForm.getIdentificador(), loginForm.getPassword());
       session.setAttribute(ATRIBUTO_SESION, sesion);
 
-      return "redirect:/";
+      return "redirect:/home";
     } catch (CredencialesInvalidasException e) {
       model.addAttribute("error", "Usuario o contraseña incorrectos");
+
+      return "auth/login";
+    } catch (BackendNoDisponibleException e) {
+      model.addAttribute("error", SERVICIO_CAIDO);
 
       return "auth/login";
     }
@@ -106,15 +115,22 @@ public class AuthController {
       return "auth/registro-cuenta";
     }
 
+    SesionUsuario sesion;
+
     try {
-      this.autenticacionService.registrar(
+      sesion = this.autenticacionService.registrar(
           form.getUsername(), form.getEmail(), form.getPassword(), form.getTipoCuenta().getRol());
     } catch (UsuarioDuplicadoException e) {
       bindingResult.rejectValue("username", "error.username", e.getMessage());
 
       return "auth/registro-cuenta";
+    } catch (BackendNoDisponibleException e) {
+      model.addAttribute("error", SERVICIO_CAIDO);
+
+      return "auth/registro-cuenta";
     }
 
+    session.setAttribute(ATRIBUTO_SESION, sesion);
     session.setAttribute(ATRIBUTO_REGISTRO, form.getTipoCuenta());
 
     return "redirect:/registro/perfil";
@@ -216,14 +232,14 @@ public class AuthController {
   public String cerrarSesion(HttpSession session) {
     session.invalidate();
 
-    return "redirect:/";
+    return "redirect:/home";
   }
 
   private String finalizarRegistro(HttpSession session, RedirectAttributes redirectAttributes) {
     session.removeAttribute(ATRIBUTO_REGISTRO);
     redirectAttributes.addFlashAttribute("mensaje",
-        "Tu cuenta se creó correctamente. Ya podés iniciar sesión.");
+        "Tu cuenta se creó correctamente. Ya estás dentro.");
 
-    return "redirect:/login";
+    return "redirect:/home";
   }
 }

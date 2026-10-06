@@ -276,7 +276,6 @@ public class DonacionesServiceImplem implements DonacionesService {
   }
 
   private void simular() {
-    // El alta queda simulada hasta que servicio-donaciones este disponible.
   }
 
   private UbicacionDto ubicacionDe(UbicacionForm form) {
