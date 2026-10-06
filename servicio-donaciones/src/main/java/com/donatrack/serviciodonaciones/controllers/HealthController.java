@@ -6,7 +6,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/hello")
-class BasicController {
+class HealthController
+{
   @GetMapping
   public String saludar() {
     return "Hola desde el servicio de Donaciones";
