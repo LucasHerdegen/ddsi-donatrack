@@ -5,6 +5,7 @@ import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
 import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
 import com.donatrack.serviciodonaciones.mappers.DonanteMapper;
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
+import com.donatrack.serviciodonaciones.security.JwtUserDto;
 import com.donatrack.serviciodonaciones.services.DonanteService;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +25,14 @@ public class DonanteServiceImplem implements DonanteService
   }
 
   @Override
+  public List<DonanteDto> getDonantes()
+  {
+    return this.donanteRepository.findAll().stream()
+        .map(this.donanteMapper::donanteToDonanteDto)
+        .collect(Collectors.toList());
+  }
+
+  @Override
   public DonanteDto getDonante(Long id)
   {
     var donante = this.donanteRepository.findById(id).orElse(null);
@@ -35,17 +44,9 @@ public class DonanteServiceImplem implements DonanteService
   }
 
   @Override
-  public List<DonanteDto> getDonantes()
+  public DonanteDto createDonante(JwtUserDto user, DonantePostDto donantePostDto)
   {
-    return this.donanteRepository.findAll().stream()
-        .map(this.donanteMapper::donanteToDonanteDto)
-        .collect(Collectors.toList());
-  }
-
-  @Override
-  public DonanteDto createDonante(DonantePostDto donantePostDto)
-  {
-    var donante = this.donanteMapper.donantePostDtoToDonante(donantePostDto);
+    var donante = this.donanteMapper.donantePostDtoToDonante(user.getId(), donantePostDto);
     var savedDonante = this.donanteRepository.save(donante);
 
     return this.donanteMapper.donanteToDonanteDto(savedDonante);
@@ -59,8 +60,7 @@ public class DonanteServiceImplem implements DonanteService
     if (existingDonante == null)
       throw new DonanteNullException("The donante was not found");
 
-    var donante = this.donanteMapper.donantePostDtoToDonante(donantePostDto);
-    donante.setId(id);
+    var donante = this.donanteMapper.donantePostDtoToDonante(id, donantePostDto);
     var updatedDonante = this.donanteRepository.save(donante);
     return this.donanteMapper.donanteToDonanteDto(updatedDonante);
   }

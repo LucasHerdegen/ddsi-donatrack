@@ -1,31 +1,13 @@
 package com.donatrack.serviciodonaciones.dtos.donantes;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
 
-@Getter
-@Setter
-@AllArgsConstructor
-@NoArgsConstructor
-public class DonantePostDto
+public record DonantePostDto(@NotNull TipoDonante tipoDonante, @NotNull String razonSocial, @NotNull String rubro,
+                             @NotNull String nombre, @NotNull String apellido, @NotNull Long documento,
+                             @NotNull String genero, @NotNull UbicacionDto ubicacion,
+                             @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime fechaNacimiento)
 {
-  private TipoDonante tipoDonante;
-
-  private String razonSocial;
-  private String rubro;
-
-  private String nombre;
-  private String apellido;
-
-  @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-  private LocalDateTime fechaNacimiento;
-
-  private Long documento;
-  private String genero;
-  private UbicacionDto ubicacion;
 }

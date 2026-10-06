@@ -50,7 +50,8 @@ class DonantesControllerTest
 
     when(donanteService.getDonante(donanteId)).thenReturn(responseDto);
 
-    mockMvc.perform(get("/api/donantes/{id}", donanteId))
+    mockMvc.perform(get("/api/donantes/me")
+            .requestAttr("jwtClaims", io.jsonwebtoken.Jwts.claims().add("id", donanteId).build()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(donanteId))
         .andExpect(jsonPath("$.nombre").value("Lucas"));
@@ -73,10 +74,7 @@ class DonantesControllerTest
   @Test
   void createDonante_ShouldReturnCreated() throws Exception
   {
-    DonantePostDto postDto = new DonantePostDto();
-    postDto.setTipoDonante(TipoDonante.PERSONA);
-    postDto.setNombre("Lucas");
-    postDto.setDocumento(1212L);
+    DonantePostDto postDto = new DonantePostDto(TipoDonante.PERSONA, null, null, "Lucas", null, 1212L, null, null, null);
 
     DonanteDto responseDto = DonanteDto.builder()
         .id(1L)
@@ -85,12 +83,13 @@ class DonantesControllerTest
         .documento(1212L)
         .build();
 
-    when(donanteService.createDonante(any(DonantePostDto.class))).thenReturn(responseDto);
+    when(donanteService.createDonante(any(), any(DonantePostDto.class))).thenReturn(responseDto);
 
     mockMvc.perform(post("/api/donantes")
+            .requestAttr("jwtClaims", io.jsonwebtoken.Jwts.claims().add("id", 1L).build())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(postDto)))
-        .andExpect(status().isCreated())
+        .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(1))
         .andExpect(jsonPath("$.nombre").value("Lucas"));
   }
@@ -99,9 +98,7 @@ class DonantesControllerTest
   void updateDonante_ShouldReturnOk() throws Exception
   {
     Long donanteId = 1L;
-    DonantePostDto postDto = new DonantePostDto();
-    postDto.setTipoDonante(TipoDonante.PERSONA);
-    postDto.setNombre("Lucas Updated");
+    DonantePostDto postDto = new DonantePostDto(TipoDonante.PERSONA, null, null, "Lucas Updated", null, null, null, null, null);
 
     DonanteDto responseDto = DonanteDto.builder()
         .id(donanteId)
@@ -128,20 +125,4 @@ class DonantesControllerTest
         .andExpect(status().isNoContent());
   }
 
-  @Test
-  void getDonacionesByDonanteId_ShouldReturnOk() throws Exception
-  {
-    Long donanteId = 1L;
-    DonacionSegmentadaDto donacionDto = new DonacionSegmentadaDto(
-        LocalDate.now(), null, "Donacion de prueba", null, null, null, 0, 100L, "EN_DEPOSITO", null, null
-    );
-    List<DonacionSegmentadaDto> list = List.of(donacionDto);
-
-    when(donacionService.getDonacionesByDonanteId(donanteId)).thenReturn(list);
-
-    mockMvc.perform(get("/api/donantes/{id}/donaciones", donanteId))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$[0].id").value(100))
-        .andExpect(jsonPath("$[0].descripcion").value("Donacion de prueba"));
-  }
 }

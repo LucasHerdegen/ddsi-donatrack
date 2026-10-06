@@ -17,7 +17,6 @@ import java.time.LocalDate;
 public class Donante
 {
   @Id
-  @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
   @Column(name = "nombre", columnDefinition = "VARCHAR(50)")

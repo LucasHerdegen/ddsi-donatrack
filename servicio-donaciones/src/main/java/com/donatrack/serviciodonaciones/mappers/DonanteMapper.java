@@ -30,19 +30,21 @@ public class DonanteMapper
         .build();
   }
 
-  public Donante donantePostDtoToDonante(DonantePostDto dto)
+  public Donante donantePostDtoToDonante(Long id, DonantePostDto dto)
   {
     if (dto == null) return null;
     return Donante.builder()
-        .nombre(dto.getNombre())
-        .apellido(dto.getApellido())
-        .fechaNacimiento(dto.getFechaNacimiento() != null ? dto.getFechaNacimiento().toLocalDate() : null)
-        .documento(dto.getDocumento() != null ? dto.getDocumento() : 0L)
-        .genero(dto.getGenero())
-        .ubicacion(ubicacionMapper.ubicacionDtoToUbicacion(dto.getUbicacion()))
-        .razonSocial(dto.getRazonSocial())
-        .rubro(dto.getRubro())
-        .tipoDonante(dto.getTipoDonante() != null ? com.donatrack.serviciodonaciones.domain.donantes.TipoDonante.valueOf(dto.getTipoDonante().name()) : null)
+        .nombre(dto.nombre())
+        .apellido(dto.apellido())
+        .fechaNacimiento(dto.fechaNacimiento() != null ? dto.fechaNacimiento().toLocalDate() : null)
+        .documento(dto.documento() != null ? dto.documento() : 0L)
+        .genero(dto.genero())
+        .ubicacion(ubicacionMapper.ubicacionDtoToUbicacion(dto.ubicacion()))
+        .razonSocial(dto.razonSocial())
+        .rubro(dto.rubro())
+        .tipoDonante(dto.tipoDonante() != null ? com.donatrack.serviciodonaciones.domain.donantes.TipoDonante.valueOf(
+            dto.tipoDonante().name()) : null)
+        .id(id)
         .build();
   }
 }
