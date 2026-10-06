@@ -7,6 +7,9 @@ import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaQuery;
+
 public interface DonacionService
 {
   DonacionEntranteDto createDonacion(DonacionEntrantePostDto dto);
@@ -15,7 +18,7 @@ public interface DonacionService
 
   DonacionSegmentadaDto changeDonacionState(Long id, ComandoTransicionDto comandoTransicion);
 
-  List<DonacionSegmentadaDto> getDonacionesSegmentadas();
+  Page<DonacionSegmentadaDto> getDonacionesSegmentadas(DonacionSegmentadaQuery query);
 
   List<DonacionSegmentadaDto> getDonacionesByDonanteId(Long donanteId);
 

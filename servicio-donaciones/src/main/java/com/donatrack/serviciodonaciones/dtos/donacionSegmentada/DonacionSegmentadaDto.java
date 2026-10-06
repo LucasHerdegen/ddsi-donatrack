@@ -32,8 +32,9 @@ public class DonacionSegmentadaDto
   private final List<RegistroEstadoDto> historialEstados;
 
   public DonacionSegmentadaDto(LocalDate fechaIngreso, DonanteDto donante, String descripcion,
-                            List<BienDto> bienes, SubcategoriaDto subcategoria,
-                               EntidadBeneficiariaDto entidadBeneficiaria, int cantidadItems, Long id, String estado, String justificacion,
+                               List<BienDto> bienes, SubcategoriaDto subcategoria,
+                               EntidadBeneficiariaDto entidadBeneficiaria, int cantidadItems, Long id, String estado,
+                               String justificacion,
                                List<RegistroEstadoDto> historialEstados)
   {
     this.fechaIngreso = fechaIngreso;

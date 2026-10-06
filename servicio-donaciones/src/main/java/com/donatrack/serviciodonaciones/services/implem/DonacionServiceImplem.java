@@ -3,7 +3,13 @@ package com.donatrack.serviciodonaciones.services.implem;
 import com.donatrack.serviciodonaciones.domain.donaciones.Bien;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
 import com.donatrack.serviciodonaciones.domain.donaciones.SegmentadorDonaciones;
+import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
+import com.donatrack.serviciodonaciones.domain.donantes.Donante;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
+import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaQuery;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
@@ -96,8 +102,7 @@ public class DonacionServiceImplem implements DonacionService
     var donacionesSegmentadas = this.factoryDonacion.crearDonacionesSegmentadas(
         bienes, donante, dto.getDescripcion()
     );
-    
-    // Save segmentadas first if they don't have cascade
+
     donacionSegmentadaRepository.saveAll(donacionesSegmentadas);
 
     var donacionEntrante = new DonacionEntrante(donante, dto.getDescripcion(), donacionesSegmentadas);
@@ -144,18 +149,29 @@ public class DonacionServiceImplem implements DonacionService
     DonanteDto donanteDto = entrante != null ? donanteMapper.donanteToDonanteDto(entrante.getDonante()) : null;
     String descripcion = entrante != null ? entrante.getDescripcion() : null;
 
-    return this.donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(donacionSegmentada, donanteDto, descripcion);
+    return this.donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(
+        donacionSegmentada,
+        donanteDto,
+        descripcion
+    );
   }
 
   @Override
-  public List<DonacionSegmentadaDto> getDonacionesSegmentadas()
+  public Page<DonacionSegmentadaDto> getDonacionesSegmentadas(DonacionSegmentadaQuery query)
   {
-    return this.donacionEntranteRepository.findAll().stream()
-        .flatMap(de -> {
-          DonanteDto donanteDto = donanteMapper.donanteToDonanteDto(de.getDonante());
-          return de.getDonacionesSegmentadas().stream()
-              .map(ds -> donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(ds, donanteDto, de.getDescripcion()));
-        }).toList();
+    int pageNumber = query.getPage() != null && query.getPage() > 0 ? query.getPage() - 1 : 0;
+    int pageSize = query.getSize() != null && query.getSize() > 0 ? query.getSize() : 10;
+    Pageable pageable = PageRequest.of(pageNumber, pageSize);
+
+    return this.donacionEntranteRepository.findSegmentadasConFiltros(query, pageable)
+        .map(row -> {
+          DonacionSegmentada ds = (DonacionSegmentada) row[0];
+          Donante donante = (Donante) row[1];
+          String descripcion = (String) row[2];
+
+          DonanteDto donanteDto = donanteMapper.donanteToDonanteDto(donante);
+          return donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(ds, donanteDto, descripcion);
+        });
   }
 
   @Override
@@ -166,7 +182,8 @@ public class DonacionServiceImplem implements DonacionService
         .flatMap(de -> {
           DonanteDto donanteDto = donanteMapper.donanteToDonanteDto(de.getDonante());
           return de.getDonacionesSegmentadas().stream()
-              .map(ds -> donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(ds, donanteDto, de.getDescripcion()));
+              .map(ds -> donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(ds, donanteDto,
+                  de.getDescripcion()));
         }).toList();
   }
 

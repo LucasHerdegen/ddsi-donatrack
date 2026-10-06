@@ -16,7 +16,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/donantes")
-public class DonanteController
+public class DonantesController
 {
   private final DonanteService donanteService;
   private final DonacionService donacionService;

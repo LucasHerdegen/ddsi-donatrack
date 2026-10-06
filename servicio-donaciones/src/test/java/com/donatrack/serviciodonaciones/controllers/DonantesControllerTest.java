@@ -23,8 +23,8 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(DonanteController.class)
-class DonanteControllerTest
+@WebMvcTest(DonantesController.class)
+class DonantesControllerTest
 {
   @Autowired
   private MockMvc mockMvc;

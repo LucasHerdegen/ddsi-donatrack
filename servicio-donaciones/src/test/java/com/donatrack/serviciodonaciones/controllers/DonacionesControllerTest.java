@@ -11,6 +11,7 @@ import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
@@ -25,8 +26,8 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(DonacionController.class)
-class DonacionControllerTest
+@WebMvcTest(DonacionesController.class)
+class DonacionesControllerTest
 {
   @Autowired
   private MockMvc mockMvc;
@@ -111,12 +112,19 @@ class DonacionControllerTest
         "EN_DEPOSITO", null, List.of());
     List<DonacionSegmentadaDto> list = List.of(donacion1);
 
-    when(donacionService.getDonacionesSegmentadas()).thenReturn(list);
+    when(donacionService.getDonacionesSegmentadas(any())).thenReturn(new PageImpl<>(list));
 
     mockMvc.perform(get("/api/donaciones/segmentadas"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[0].id").value(1))
-        .andExpect(jsonPath("$.length()").value(1));
+        .andExpect(jsonPath("$.content[0].id").value(1))
+        .andExpect(jsonPath("$.content.length()").value(1));
+  }
+
+  @Test
+  void getDonacionesSegmentada_ShouldReturnBadRequest_WhenInvalidEstado() throws Exception
+  {
+    mockMvc.perform(get("/api/donaciones/segmentadas?estado=ESTADO_INVALIDO"))
+        .andExpect(status().isBadRequest());
   }
 
   // deleteDonacionEntrante
