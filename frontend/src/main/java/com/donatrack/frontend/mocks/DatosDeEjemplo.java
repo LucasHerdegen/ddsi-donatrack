@@ -10,7 +10,7 @@ import com.donatrack.frontend.dto.vistas.EstadoDto;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.TipoDonante;
-import com.donatrack.frontend.dto.api.UbicacionDto;
+import com.donatrack.frontend.dto.api.donaciones.UbicacionDto;
 
 import java.time.LocalDate;
 import java.util.List;

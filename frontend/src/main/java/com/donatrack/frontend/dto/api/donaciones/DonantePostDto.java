@@ -1,4 +1,4 @@
-package com.donatrack.frontend.dto.api;
+package com.donatrack.frontend.dto.api.donaciones;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 

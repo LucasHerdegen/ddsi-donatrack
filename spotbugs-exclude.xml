@@ -34,4 +34,14 @@
         <Bug pattern="EI_EXPOSE_REP2" />
         <Class name="~com\.donatrack\.frontend\.forms\..*" />
     </Match>
+
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2" />
+        <Class name="~com\.donatrack\.frontend\.services\.implems\..*" />
+    </Match>
+
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP" />
+        <Class name="~com\.donatrack\.frontend\.dto\.api\..*" />
+    </Match>
 </FindBugsFilter>

@@ -1,6 +1,6 @@
 package com.donatrack.frontend.dto.vistas;
 
-import com.donatrack.frontend.dto.api.UbicacionDto;
+import com.donatrack.frontend.dto.api.donaciones.UbicacionDto;
 import com.fasterxml.jackson.annotation.JsonFormat;
 
 import java.time.LocalDateTime;

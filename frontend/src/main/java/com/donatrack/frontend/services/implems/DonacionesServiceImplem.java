@@ -1,9 +1,13 @@
 package com.donatrack.frontend.services.implems;
 
-import com.donatrack.frontend.clients.DonacionesApiClient;
-import com.donatrack.frontend.dto.api.DonantePostDto;
-import com.donatrack.frontend.dto.api.EntidadBeneficiariaRequestDto;
-import com.donatrack.frontend.dto.api.UbicacionDto;
+import com.donatrack.frontend.dto.api.donaciones.BienDto;
+import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
+import com.donatrack.frontend.dto.api.donaciones.DonantePostDto;
+import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
+import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaRequestDto;
+import com.donatrack.frontend.dto.api.donaciones.PaginaDeDonaciones;
+import com.donatrack.frontend.dto.api.donaciones.RegistroEstadoDto;
+import com.donatrack.frontend.dto.api.donaciones.UbicacionDto;
 import com.donatrack.frontend.dto.vistas.CategoriaDto;
 import com.donatrack.frontend.dto.vistas.DonacionDestacadaDto;
 import com.donatrack.frontend.dto.vistas.DonacionFiltroDto;
@@ -19,27 +23,38 @@ import com.donatrack.frontend.forms.RegistroEntidadForm;
 import com.donatrack.frontend.forms.RegistroPersonaDonanteForm;
 import com.donatrack.frontend.forms.UbicacionForm;
 import com.donatrack.frontend.services.DonacionesService;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import com.donatrack.frontend.mocks.DatosDeEjemplo;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
 public class DonacionesServiceImplem implements DonacionesService {
 
-  private static final int DIAS_DEL_ULTIMO_MES = 30;
+  private static final String RUTA_SEGMENTADAS = "/api/donaciones/segmentadas";
+  private static final String RUTA_DONANTES = "/api/donantes";
+  private static final String RUTA_ENTIDADES = "/api/entidades-beneficiarias";
+  private static final String ESTADO_ENTREGADA = "ENTREGADA";
+  private static final int PRIMERA_PAGINA = 1;
+  private static final int TOPE_POR_PAGINA = 200;
   private static final int MAX_DESTACADAS = 5;
   private static final int FOTOS_EN_LA_GRILLA = 3;
 
-  private final DonacionesApiClient apiClient;
+  private final RestClient restClient;
 
-  public DonacionesServiceImplem(DonacionesApiClient apiClient) {
-    this.apiClient = apiClient;
+  public DonacionesServiceImplem(@Qualifier("restClientDonaciones") RestClient restClient) {
+    this.restClient = restClient;
   }
 
   public List<EstadoDto> obtenerEstados() {
@@ -120,18 +135,94 @@ public class DonacionesServiceImplem implements DonacionesService {
         ubicacionDe(form.getUbicacion()));
 
     try {
-      this.apiClient.crearEntidadBeneficiaria(entidad);
-    } catch (BackendNoDisponibleException e) {
+      this.restClient.post()
+          .uri(RUTA_ENTIDADES)
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(entidad)
+          .retrieve()
+          .toBodilessEntity();
+    } catch (RestClientException e) {
       simular();
     }
   }
 
   private ResultadoDonaciones entregadas() {
+    LocalDate hoy = LocalDate.now();
+
     try {
-      return new ResultadoDonaciones(this.apiClient.obtenerEntregadas(), false);
+      return new ResultadoDonaciones(
+          pedirEntregadas(hoy.getYear(), hoy.getMonthValue()), false);
     } catch (BackendNoDisponibleException e) {
       return new ResultadoDonaciones(DatosDeEjemplo.entregadas(), true);
     }
+  }
+
+  private List<DonacionDestacadaDto> pedirEntregadas(int anio, int mes) {
+    PaginaDeDonaciones pagina;
+
+    try {
+      pagina = this.restClient.get()
+          .uri(builder -> builder.path(RUTA_SEGMENTADAS)
+              .queryParam("estado", ESTADO_ENTREGADA)
+              .queryParam("anio", anio)
+              .queryParam("mes", mes)
+              .queryParam("page", PRIMERA_PAGINA)
+              .queryParam("size", TOPE_POR_PAGINA)
+              .build())
+          .retrieve()
+          .body(PaginaDeDonaciones.class);
+    } catch (RestClientException e) {
+      throw new BackendNoDisponibleException("No se pudo consultar servicio-donaciones");
+    }
+
+    if (pagina == null) {
+      throw new BackendNoDisponibleException("servicio-donaciones devolvio una respuesta vacia");
+    }
+
+    return pagina.content().stream().map(this::aDestacada).toList();
+  }
+
+  private DonacionDestacadaDto aDestacada(DonacionSegmentadaDto donacion) {
+    EntidadBeneficiariaDto entidad = donacion.entidadBeneficiaria();
+    UbicacionDto ubicacion = entidad == null ? null : entidad.ubicacion();
+    boolean ubicada = estaUbicada(ubicacion);
+
+    return new DonacionDestacadaDto(
+        donacion.descripcion(),
+        entidad == null ? "Entidad sin identificar" : entidad.razonSocial(),
+        primeraFoto(donacion),
+        fechaDeEntrega(donacion),
+        ubicada ? ubicacion.latitud() : null,
+        ubicada ? ubicacion.longitud() : null);
+  }
+
+  private boolean estaUbicada(UbicacionDto ubicacion) {
+    return ubicacion != null && (ubicacion.latitud() != 0 || ubicacion.longitud() != 0);
+  }
+
+  private String primeraFoto(DonacionSegmentadaDto donacion) {
+    return donacion.fotos().stream()
+        .filter(this::tieneContenido)
+        .findFirst()
+        .orElseGet(() -> donacion.bienes().stream()
+            .map(BienDto::foto)
+            .filter(this::tieneContenido)
+            .findFirst()
+            .orElse(null));
+  }
+
+  private boolean tieneContenido(String texto) {
+    return texto != null && !texto.isBlank();
+  }
+
+  private LocalDate fechaDeEntrega(DonacionSegmentadaDto donacion) {
+    return donacion.historialEstados().stream()
+        .filter(registro -> ESTADO_ENTREGADA.equals(registro.nombre()))
+        .map(RegistroEstadoDto::fecha)
+        .filter(Objects::nonNull)
+        .max(Comparator.naturalOrder())
+        .map(LocalDateTime::toLocalDate)
+        .orElse(null);
   }
 
   private List<DonacionDestacadaDto> fotos(List<DonacionDestacadaDto> destacadas) {
@@ -142,20 +233,10 @@ public class DonacionesServiceImplem implements DonacionesService {
   }
 
   private List<DonacionDestacadaDto> destacar(List<DonacionDestacadaDto> entregadas) {
-    return delUltimoMes(entregadas).stream()
-        .sorted(Comparator.comparing(DonacionDestacadaDto::fechaEntrega).reversed())
-        .limit(MAX_DESTACADAS)
-        .toList();
-  }
-
-  // Provisorio: este filtro es dominio y le corresponde a servicio-donaciones.
-  // Se borra cuando GET /api/donaciones/segmentadas acepte ?entregadasDesde=
-  private List<DonacionDestacadaDto> delUltimoMes(List<DonacionDestacadaDto> entregadas) {
-    LocalDate desde = LocalDate.now().minusDays(DIAS_DEL_ULTIMO_MES);
-
     return entregadas.stream()
         .filter(donacion -> donacion.fechaEntrega() != null)
-        .filter(donacion -> !donacion.fechaEntrega().isBefore(desde))
+        .sorted(Comparator.comparing(DonacionDestacadaDto::fechaEntrega).reversed())
+        .limit(MAX_DESTACADAS)
         .toList();
   }
 
@@ -168,7 +249,8 @@ public class DonacionesServiceImplem implements DonacionesService {
     return porEntidad.entrySet().stream()
         .map(entrada -> {
           List<DonacionDestacadaDto> donaciones = entrada.getValue().stream()
-              .sorted(Comparator.comparing(DonacionDestacadaDto::fechaEntrega).reversed())
+              .sorted(Comparator.comparing(DonacionDestacadaDto::fechaEntrega,
+                  Comparator.nullsLast(Comparator.reverseOrder())))
               .toList();
 
           return new MarcadorDto(
@@ -182,8 +264,13 @@ public class DonacionesServiceImplem implements DonacionesService {
 
   private void crear(DonantePostDto donante) {
     try {
-      this.apiClient.crearDonante(donante);
-    } catch (BackendNoDisponibleException e) {
+      this.restClient.post()
+          .uri(RUTA_DONANTES)
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(donante)
+          .retrieve()
+          .toBodilessEntity();
+    } catch (RestClientException e) {
       simular();
     }
   }
