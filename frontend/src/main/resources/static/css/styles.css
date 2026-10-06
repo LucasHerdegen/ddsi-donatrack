@@ -38,3 +38,31 @@ body {
    So let's leave these out of the CSS and just use them directly in the HTML, or configure Tailwind plugin.
    Since it's CDN, @apply won't work in external CSS unless processed.
    Let's just use raw CSS for the things we can't easily do in Tailwind. */
+
+/* Skeletons de carga (ver templates/fragments/skeleton.html).
+
+   Es la misma animación que el animate-pulse de Tailwind, pero con clase
+   propia: Tailwind por CDN inyecta su <style> en runtime, así que no hay
+   garantía de que el prefers-reduced-motion de abajo le gane en la cascada
+   si pisáramos .animate-pulse directamente. */
+@keyframes skeleton-pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+.skeleton-pulse {
+    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Quien pidió menos movimiento se queda con el placeholder gris y quieto:
+   sigue reservando el espacio y marcando que falta algo, sin parpadear.
+   WCAG 2.1 AA, que es el nivel que pide el enunciado. */
+@media (prefers-reduced-motion: reduce) {
+    .skeleton-pulse {
+        animation: none;
+    }
+}

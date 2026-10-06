@@ -69,7 +69,7 @@ public class AuthController {
 
     try {
       SesionUsuario sesion =
-          this.autenticacionService.login(loginForm.getUsername(), loginForm.getPassword());
+          this.autenticacionService.login(loginForm.getIdentificador(), loginForm.getPassword());
       session.setAttribute(ATRIBUTO_SESION, sesion);
 
       return "redirect:/";

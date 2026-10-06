@@ -3,7 +3,9 @@
 <div th:fragment="contenido">
 
     <section class="flex flex-col items-center text-center space-y-6">
-        <div class="w-full max-w-2xl overflow-hidden rounded-2xl shadow-md border border-slate-200 bg-white">
+        <div data-skeleton-imagen aria-busy="true"
+             class="w-full max-w-2xl relative overflow-hidden rounded-2xl shadow-md border border-slate-200 bg-white">
+            <div th:replace="~{fragments/skeleton :: relleno('')}"></div>
             <img src="https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?q=80&w=1470&auto=format&fit=crop" alt="Manos formando corazones, solidaridad" class="w-full h-64 object-cover object-center">
         </div>
 
@@ -25,7 +27,11 @@
     <section th:if="${!#lists.isEmpty(fotos)}" class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div th:each="donacion : ${fotos}"
              class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover-scale cursor-pointer group">
-            <div class="h-48 bg-slate-200 flex items-center justify-center overflow-hidden">
+            <!-- El bg-slate-200 se queda como respaldo: si la foto falla,
+                 el skeleton se va y abajo no queda un hueco blanco. -->
+            <div data-skeleton-imagen aria-busy="true"
+                 class="h-48 relative bg-slate-200 flex items-center justify-center overflow-hidden">
+                <div th:replace="~{fragments/skeleton :: relleno('')}"></div>
                 <img th:src="${donacion.foto}" th:alt="${donacion.descripcion}"
                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
             </div>
