@@ -1,22 +1,33 @@
 package com.donatrack.servicioautenticacion.services.implem;
 
+import com.donatrack.servicioautenticacion.domain.Rol;
 import com.donatrack.servicioautenticacion.domain.Usuario;
 import com.donatrack.servicioautenticacion.dtos.AuthDto;
+import com.donatrack.servicioautenticacion.dtos.GithubUserDto;
+import com.donatrack.servicioautenticacion.dtos.SocialLoginDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioLoginDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioPostDto;
+import com.donatrack.servicioautenticacion.events.UsuarioRegistradoEvent;
 import com.donatrack.servicioautenticacion.exceptions.UsuarioAlreadyExistsException;
 import com.donatrack.servicioautenticacion.repositories.UsuariosRepository;
 import com.donatrack.servicioautenticacion.services.AuthService;
 import com.donatrack.servicioautenticacion.services.JwtService;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.transaction.annotation.Transactional;
-import com.donatrack.servicioautenticacion.events.UsuarioRegistradoEvent;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
 
+import java.util.Collections;
+import java.util.Locale;
 import java.util.Map;
 
 @RequiredArgsConstructor
@@ -28,6 +39,9 @@ public class AuthServiceImplem implements AuthService
   private final JwtService jwtService;
   private final AuthenticationManager authenticationManager;
   private final ApplicationEventPublisher applicationEventPublisher;
+
+  @Value("${app.oauth2.google.client-id:}")
+  private String googleClientId;
 
   @Override
   @Transactional
@@ -81,4 +95,103 @@ public class AuthServiceImplem implements AuthService
         this.jwtService.getJwtExpiration()
     );
   }
+ 
+  @Override
+  @Transactional
+  public AuthDto socialLogin(SocialLoginDto dto)
+  {
+    SocialUserInfo info = switch (dto.provider().toUpperCase(Locale.forLanguageTag("es"))) {
+      case "GOOGLE" -> resolverGoogle(dto.token());
+      case "GITHUB" -> resolverGithub(dto.token());
+      default -> throw new IllegalArgumentException("Proveedor OAuth2 no soportado: " + dto.provider());
+    };
+
+    Usuario usuario = this.usuariosRepository.findByEmail(info.email()).orElseGet(() -> {
+      Usuario nuevo = new Usuario();
+
+      String candidateUsername = info.username();
+      if (this.usuariosRepository.findByUsername(candidateUsername).isPresent()) {
+        candidateUsername = candidateUsername + "_" + (System.currentTimeMillis() % 10000);
+      }
+
+      nuevo.setUsername(candidateUsername);
+      nuevo.setEmail(info.email());
+      nuevo.setRol(Rol.DONANTE);
+      nuevo.setCuentaBloqueada(false);
+      nuevo.setIntentosFallidos(0);
+
+      return this.usuariosRepository.save(nuevo);
+    });
+
+    Map<String, Object> claims = Map.of(
+        "id", usuario.getId(),
+        "username", usuario.getUsername(),
+        "email", usuario.getEmail(),
+        "rol", usuario.getRol()
+    );
+
+    return new AuthDto(
+        this.jwtService.generateToken(claims, usuario),
+        "Bearer",
+        this.jwtService.getJwtExpiration()
+    );
+  }
+
+  private SocialUserInfo resolverGoogle(String idTokenString)
+  {
+    try {
+      GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
+          GoogleNetHttpTransport.newTrustedTransport(),
+          GsonFactory.getDefaultInstance())
+          .setAudience(Collections.singletonList(this.googleClientId))
+          .build();
+
+      GoogleIdToken idToken = verifier.verify(idTokenString);
+      if (idToken == null) {
+        throw new IllegalArgumentException("El id_token de Google es inválido o está expirado");
+      }
+
+      GoogleIdToken.Payload payload = idToken.getPayload();
+      String email = payload.getEmail();
+      String name = (String) payload.get("name");
+      if (name == null || name.isBlank()) {
+        name = email.split("@")[0];
+      }
+
+      return new SocialUserInfo(email, name);
+    } catch (IllegalArgumentException e) {
+      throw e;
+    } catch (Exception e) {
+      throw new RuntimeException("Error al verificar el token de Google: " + e.getMessage(), e);
+    }
+  }
+
+  private SocialUserInfo resolverGithub(String accessToken)
+  {
+    GithubUserDto user = RestClient.create()
+        .get()
+        .uri("https://api.github.com/user")
+        .header("Authorization", "Bearer " + accessToken)
+        .header("Accept", "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28")
+        .retrieve()
+        .body(GithubUserDto.class);
+
+    if (user == null) {
+      throw new RuntimeException("No se pudo obtener información del usuario de GitHub");
+    }
+
+    String email = user.email();
+    if (email == null || email.isBlank()) {
+      email = user.login() + "@github.com";
+    }
+
+    String username = (user.name() != null && !user.name().isBlank())
+        ? user.name()
+        : user.login();
+
+    return new SocialUserInfo(email, username);
+  }
+
+  private record SocialUserInfo(String email, String username) {}
 }

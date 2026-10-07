@@ -3,6 +3,7 @@ package com.donatrack.frontend.services.implems;
 import com.donatrack.frontend.config.LectorDeToken;
 import com.donatrack.frontend.dto.api.auth.AuthDto;
 import com.donatrack.frontend.dto.api.auth.ClaimsDeToken;
+import com.donatrack.frontend.dto.api.auth.SocialLoginRequestDto;
 import com.donatrack.frontend.dto.api.auth.UsuarioLoginDto;
 import com.donatrack.frontend.dto.api.auth.UsuarioPostDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
@@ -22,6 +23,7 @@ public class AutenticacionServiceImplem implements AutenticacionService {
 
   private static final String RUTA_REGISTRO = "/api/auth/register";
   private static final String RUTA_LOGIN = "/api/auth/login";
+  private static final String RUTA_SOCIAL_LOGIN = "/api/auth/social-login";
 
   private final RestClient restClient;
   private final LectorDeToken lectorDeToken;
@@ -39,6 +41,23 @@ public class AutenticacionServiceImplem implements AutenticacionService {
 
   public SesionUsuario registrar(String username, String email, String password, String rol) {
     return sesionDe(pedirRegistro(username, email, password, rol));
+  }
+
+  @Override
+  public SesionUsuario socialLogin(String token, String provider) {
+    try {
+      AuthDto auth = exigirToken(this.restClient.post()
+          .uri(RUTA_SOCIAL_LOGIN)
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(new SocialLoginRequestDto(token, provider))
+          .retrieve()
+          .body(AuthDto.class));
+      return sesionDe(auth);
+    } catch (HttpClientErrorException.Unauthorized e) {
+      throw new CredencialesInvalidasException("El token de " + provider + " es inválido o fue rechazado");
+    } catch (RestClientException e) {
+      throw new BackendNoDisponibleException("No se pudo completar el login con " + provider);
+    }
   }
 
   private SesionUsuario sesionDe(AuthDto auth) {

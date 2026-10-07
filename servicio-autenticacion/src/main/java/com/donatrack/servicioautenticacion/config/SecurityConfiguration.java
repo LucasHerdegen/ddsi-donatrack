@@ -34,14 +34,13 @@ class SecurityConfiguration
     return httpSecurity
         .csrf(AbstractHttpConfigurer::disable)
         .sessionManagement(s ->
-            s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+            s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
         )
         .authorizeHttpRequests(a ->
             a.requestMatchers(
                     "/api/auth/register",
                     "/api/auth/login",
-                    "/oauth2/**",
-                    "/login/oauth2/**",
+                    "/api/auth/social-login",
                     "/v3/api-docs/**",
                     "/swagger-ui/**",
                     "/swagger-ui.html",

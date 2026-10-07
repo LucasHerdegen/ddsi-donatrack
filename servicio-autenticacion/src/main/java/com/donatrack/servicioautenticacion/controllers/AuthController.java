@@ -2,6 +2,7 @@ package com.donatrack.servicioautenticacion.controllers;
 
 import com.donatrack.servicioautenticacion.domain.Usuario;
 import com.donatrack.servicioautenticacion.dtos.AuthDto;
+import com.donatrack.servicioautenticacion.dtos.SocialLoginDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioLoginDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioPostDto;
@@ -29,6 +30,12 @@ class AuthController
   public ResponseEntity<AuthDto> login(@Valid @RequestBody UsuarioLoginDto usuarioLoginDto) throws Exception
   {
     return ResponseEntity.ok(this.authService.login(usuarioLoginDto));
+  }
+
+  @PostMapping("/social-login")
+  public ResponseEntity<AuthDto> socialLogin(@Valid @RequestBody SocialLoginDto socialLoginDto)
+  {
+    return ResponseEntity.ok(this.authService.socialLogin(socialLoginDto));
   }
 
   @GetMapping("/me")
