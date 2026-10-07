@@ -9,6 +9,8 @@ import com.donatrack.serviciologistica.services.CamionService;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 class CamionServiceImpl implements CamionService {
   private final CamionRepository camionRepository;
@@ -58,5 +60,12 @@ class CamionServiceImpl implements CamionService {
     }
 
     this.camionRepository.eliminarCamion(camion);
+  }
+
+  @Override
+  public List<CamionDto> obtenerCamiones() {
+    List<Camion> camiones = this.camionRepository.getCamiones();
+
+    return camiones.stream().map(C -> new CamionDto(C.getId(), C.getVolumen(), C.getCapacidadCarga(), C.getAltura(), C.getPatente())).toList();
   }
 }

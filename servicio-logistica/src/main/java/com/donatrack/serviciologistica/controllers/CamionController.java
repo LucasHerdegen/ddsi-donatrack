@@ -4,6 +4,7 @@ import com.donatrack.serviciologistica.dtos.camiones.CamionDto;
 import com.donatrack.serviciologistica.dtos.camiones.RequestCreacionCamion;
 import com.donatrack.serviciologistica.services.CamionService;
 import java.net.URI;
+import java.util.List;
 
 import org.bson.types.ObjectId;
 import org.springframework.http.ResponseEntity;
@@ -18,12 +19,19 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @RestController
-@RequestMapping("/api/camion")
+@RequestMapping("/api/camiones")
 class CamionController {
   private final CamionService camionService;
 
   public CamionController(CamionService camionService) {
     this.camionService = camionService;
+  }
+
+  @GetMapping
+  public ResponseEntity<List<CamionDto>> getCamiones()
+  {
+    List<CamionDto> camiones = this.camionService.obtenerCamiones();
+    return ResponseEntity.ok(camiones);
   }
 
   @GetMapping("/{id}")
