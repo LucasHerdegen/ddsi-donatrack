@@ -22,6 +22,7 @@ public class RabbitMQConfig
   public static final String QUEUE_ENTREGADA = "sd.donacion.entregada.queue";
   public static final String QUEUE_FALLIDA = "sd.donacion.fallida.queue";
   public static final String QUEUE_DEVUELTA = "sd.donacion.devuelta.queue";
+  public static final String QUEUE_USUARIO_REGISTRADO = "sd.usuario.registrado.queue";
 
   public static final String ROUTING_KEY_PLANIFICADA = "donacion.planificada";
   public static final String ROUTING_KEY_EN_TRASLADO = "donacion.en_traslado";
@@ -32,11 +33,33 @@ public class RabbitMQConfig
   public static final String ROUTING_KEY_CREADA = "donacion.creada";
   public static final String ROUTING_KEY_ASIGNADA = "donacion.asignada";
   public static final String ROUTING_KEY_INACTIVO = "donante.inactivo";
+  
+  public static final String EXCHANGE_AUTH_NAME = "auth.topic";
+  public static final String ROUTING_KEY_USUARIO_REGISTRADO = "usuario.registrado";
+  public static final String ROUTING_KEY_CREAR_USUARIO = "usuario.crear";
 
   @Bean
   public TopicExchange donacionesExchange()
   {
     return new TopicExchange(EXCHANGE_NAME);
+  }
+
+  @Bean
+  public TopicExchange authExchange()
+  {
+    return new TopicExchange(EXCHANGE_AUTH_NAME);
+  }
+
+  @Bean
+  public Queue usuarioRegistradoQueue()
+  {
+    return new Queue(QUEUE_USUARIO_REGISTRADO, true);
+  }
+
+  @Bean
+  public Binding bindingUsuarioRegistrado(Queue usuarioRegistradoQueue, TopicExchange authExchange)
+  {
+    return BindingBuilder.bind(usuarioRegistradoQueue).to(authExchange).with(ROUTING_KEY_USUARIO_REGISTRADO);
   }
 
   @Bean

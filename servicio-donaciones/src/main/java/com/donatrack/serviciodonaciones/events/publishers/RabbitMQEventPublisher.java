@@ -1,6 +1,7 @@
 package com.donatrack.serviciodonaciones.events.publishers;
 
 import com.donatrack.serviciodonaciones.config.RabbitMQConfig;
+import com.donatrack.serviciodonaciones.events.CrearUsuarioEvent;
 import com.donatrack.serviciodonaciones.events.DonacionCreadaEvent;
 import com.donatrack.serviciodonaciones.events.DonacionAsignadaEvent;
 import com.donatrack.serviciodonaciones.events.DonanteInactivoEvent;
@@ -42,5 +43,13 @@ public class RabbitMQEventPublisher
   {
     log.info("Publicando evento de donante inactivo en RabbitMQ: {}", event);
     rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_NAME, RabbitMQConfig.ROUTING_KEY_INACTIVO, event);
+  }
+
+  @Async
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+  public void onCrearUsuario(CrearUsuarioEvent event)
+  {
+    log.info("Publicando comando de crear usuario en RabbitMQ: {}", event);
+    rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_AUTH_NAME, RabbitMQConfig.ROUTING_KEY_CREAR_USUARIO, event);
   }
 }

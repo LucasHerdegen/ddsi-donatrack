@@ -34,9 +34,10 @@ public class DonantesController
   }
 
   @PostMapping
-  public ResponseEntity<DonanteDto> createDonante(@JwtUser JwtUserDto userDto, @RequestBody DonantePostDto donantePostDto)
+  public ResponseEntity<DonanteDto> createDonante(@JwtUser JwtUserDto userDto,
+                                                  @RequestBody DonantePostDto donantePostDto)
   {
-    var donante = this.donanteService.createDonante(userDto, donantePostDto);
+    var donante = this.donanteService.createDonante(userDto.getId(), donantePostDto);
     return ResponseEntity.ok(donante);
   }
 

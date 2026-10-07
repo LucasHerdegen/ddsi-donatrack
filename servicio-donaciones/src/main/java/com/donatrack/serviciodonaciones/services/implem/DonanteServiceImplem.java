@@ -44,9 +44,9 @@ public class DonanteServiceImplem implements DonanteService
   }
 
   @Override
-  public DonanteDto createDonante(JwtUserDto user, DonantePostDto donantePostDto)
+  public DonanteDto createDonante(Long id, DonantePostDto donantePostDto)
   {
-    var donante = this.donanteMapper.donantePostDtoToDonante(user.getId(), donantePostDto);
+    var donante = this.donanteMapper.donantePostDtoToDonante(id, donantePostDto);
     var savedDonante = this.donanteRepository.save(donante);
 
     return this.donanteMapper.donanteToDonanteDto(savedDonante);

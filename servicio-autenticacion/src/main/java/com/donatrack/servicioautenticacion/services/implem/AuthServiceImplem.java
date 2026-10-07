@@ -9,6 +9,8 @@ import com.donatrack.servicioautenticacion.repositories.UsuariosRepository;
 import com.donatrack.servicioautenticacion.services.AuthService;
 import com.donatrack.servicioautenticacion.services.JwtService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import com.donatrack.servicioautenticacion.events.UsuarioRegistradoEvent;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,6 +26,7 @@ public class AuthServiceImplem implements AuthService
   private final PasswordEncoder passwordEncoder;
   private final JwtService jwtService;
   private final AuthenticationManager authenticationManager;
+  private final ApplicationEventPublisher applicationEventPublisher;
 
   @Override
   public AuthDto register(UsuarioPostDto usuarioPostDto)
@@ -37,6 +40,11 @@ public class AuthServiceImplem implements AuthService
     var usuario = new Usuario(usuarioPostDto.username(), usuarioPostDto.email(), password, usuarioPostDto.rol());
 
     this.usuariosRepository.save(usuario);
+
+    UsuarioRegistradoEvent event = new UsuarioRegistradoEvent(
+        usuario.getId(), usuario.getEmail(), usuario.getRol().name()
+    );
+    applicationEventPublisher.publishEvent(event);
 
     Map<String, Object> claims = Map.of(
         "id", usuario.getId(),

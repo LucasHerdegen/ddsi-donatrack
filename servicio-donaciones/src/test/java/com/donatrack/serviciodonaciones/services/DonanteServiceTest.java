@@ -33,7 +33,7 @@ class DonanteServiceTest
   {
     DonantePostDto postDto = new DonantePostDto(TipoDonante.PERSONA, null, null, "Messi", "Lionel", 1010L, null, null, null);
 
-    DonanteDto created = donanteService.createDonante(jwtUserDto, postDto);
+    DonanteDto created = donanteService.createDonante(jwtUserDto.getId(), postDto);
     assertNotNull(created.getId());
     assertEquals(TipoDonante.PERSONA, created.getTipoDonante());
     assertEquals("Messi", created.getNombre());
@@ -48,7 +48,7 @@ class DonanteServiceTest
   {
     DonantePostDto postDto = new DonantePostDto(TipoDonante.EMPRESA, "AFA", "Futbol", null, null, null, null, null, null);
 
-    DonanteDto created = donanteService.createDonante(jwtUserDto, postDto);
+    DonanteDto created = donanteService.createDonante(jwtUserDto.getId(), postDto);
     assertNotNull(created.getId());
     assertEquals(TipoDonante.EMPRESA, created.getTipoDonante());
     assertEquals("AFA", created.getRazonSocial());
@@ -68,7 +68,7 @@ class DonanteServiceTest
   void updateDonante()
   {
     DonantePostDto postDto = new DonantePostDto(TipoDonante.PERSONA, null, null, "Original", null, 1L, null, null, null);
-    DonanteDto created = donanteService.createDonante(jwtUserDto, postDto);
+    DonanteDto created = donanteService.createDonante(jwtUserDto.getId(), postDto);
 
     DonantePostDto updateDto = new DonantePostDto(TipoDonante.PERSONA, null, null, "Updated", null, 1L, null, null, null);
     DonanteDto updated = donanteService.updateDonante(created.getId(), updateDto);
@@ -82,7 +82,7 @@ class DonanteServiceTest
   void deleteDonante()
   {
     DonantePostDto postDto = new DonantePostDto(TipoDonante.PERSONA, null, null, "To be deleted", null, 2L, null, null, null);
-    DonanteDto created = donanteService.createDonante(jwtUserDto, postDto);
+    DonanteDto created = donanteService.createDonante(jwtUserDto.getId(), postDto);
     
     donanteService.deleteDonante(created.getId());
     
