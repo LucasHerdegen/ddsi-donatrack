@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import com.donatrack.serviciodonaciones.security.JwtUser;
+import com.donatrack.serviciodonaciones.security.JwtUserDto;
 import org.springframework.data.domain.Page;
 
 import java.net.URI;
@@ -30,9 +32,9 @@ class DonacionesController
   private final DonacionService donacionService;
 
   @PostMapping
-  public ResponseEntity<DonacionEntranteDto> registrarDonacion(@Valid @RequestBody DonacionEntrantePostDto dto)
+  public ResponseEntity<DonacionEntranteDto> registrarDonacion(@JwtUser JwtUserDto user, @Valid @RequestBody DonacionEntrantePostDto dto)
   {
-    var donacion = donacionService.createDonacion(dto);
+    var donacion = donacionService.createDonacion(user.getId(), dto);
 
     URI location = ServletUriComponentsBuilder
         .fromCurrentRequest()

@@ -82,9 +82,9 @@ public class DonacionServiceImplem implements DonacionService
   }
 
   @Override
-  public DonacionEntranteDto createDonacion(DonacionEntrantePostDto dto)
+  public DonacionEntranteDto createDonacion(Long donanteId, DonacionEntrantePostDto dto)
   {
-    var donante = donanteRepository.findById(dto.getDonanteId()).orElse(null);
+    var donante = donanteRepository.findById(donanteId).orElse(null);
 
     if (donante == null)
       throw new DonanteNullException("The Donante was not found");

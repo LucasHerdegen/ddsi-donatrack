@@ -101,12 +101,12 @@ class DonacionServiceTest
     List<BienPostDto> bienes = List.of(
         new BienPostDto("a", "a", "a", 12, "Fideos", true, true, LocalDate.now())
     );
-    var dto = new DonacionEntrantePostDto(donanteId, "Descripcion donacion", bienes);
+    var dto = new DonacionEntrantePostDto("Descripcion donacion", bienes);
 
     when(donanteRepository.findById(donanteId)).thenReturn(Optional.empty());
 
     // Act & Assert
-    assertThatThrownBy(() -> donacionService.createDonacion(dto))
+    assertThatThrownBy(() -> donacionService.createDonacion(donanteId, dto))
         .isInstanceOf(DonanteNullException.class)
         .hasMessageContaining("The Donante was not found");
 
@@ -123,7 +123,7 @@ class DonacionServiceTest
     List<BienPostDto> bienes = List.of(
         new BienPostDto("a", "a", "a", 12, subcategoriaNombre, true, true, LocalDate.now())
     );
-    var dto = new DonacionEntrantePostDto(donanteId, "Descripcion donacion", bienes);
+    var dto = new DonacionEntrantePostDto("Descripcion donacion", bienes);
 
     Donante persona = Donante.builder().nombre("Juan").documento(12345678L).id(donanteId).tipoDonante(TipoDonante.PERSONA).build();
 
@@ -131,7 +131,7 @@ class DonacionServiceTest
     when(subcategoriaRepository.findByNombre(subcategoriaNombre)).thenReturn(null);
 
     // Act & Assert
-    assertThatThrownBy(() -> donacionService.createDonacion(dto))
+    assertThatThrownBy(() -> donacionService.createDonacion(donanteId, dto))
         .isInstanceOf(SubcategoriaNullException.class)
         .hasMessageContaining("The subcategory cannot be null");
 
@@ -146,7 +146,7 @@ class DonacionServiceTest
     String subcategoriaNombre = "Fideos";
 
     BienPostDto bienPostDto = new BienPostDto("a", "a", "a", 12, subcategoriaNombre, true, true, LocalDate.now());
-    var dto = new DonacionEntrantePostDto(donanteId, "Test Donacion Persona", List.of(bienPostDto));
+    var dto = new DonacionEntrantePostDto("Test Donacion Persona", List.of(bienPostDto));
 
     Donante persona = Donante.builder().nombre("Ana").documento(87654321L).id(donanteId).tipoDonante(TipoDonante.PERSONA).build();
 
@@ -177,7 +177,7 @@ class DonacionServiceTest
         .thenReturn(expectedDto);
 
     // Act
-    DonacionEntranteDto result = donacionService.createDonacion(dto);
+    DonacionEntranteDto result = donacionService.createDonacion(donanteId, dto);
 
     // Assert
     assertThat(result).isNotNull();

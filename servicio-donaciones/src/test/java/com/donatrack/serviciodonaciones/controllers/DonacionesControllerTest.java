@@ -44,7 +44,7 @@ class DonacionesControllerTest
   {
     BienPostDto bienPost = new BienPostDto("Arroz", "url", "kg", 10, "Alimentos", true, true,
         LocalDate.now().plusMonths(1));
-    DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(1L, "Donacion de prueba", List.of(bienPost));
+    DonacionEntrantePostDto postDto = new DonacionEntrantePostDto("Donacion de prueba", List.of(bienPost));
 
     DonanteDto donanteDto = DonanteDto.builder()
         .id(1L)
@@ -56,9 +56,10 @@ class DonacionesControllerTest
     DonacionEntranteDto responseDto = new DonacionEntranteDto(1L, LocalDate.now(), donanteDto, "Donacion de prueba",
         List.of());
 
-    when(donacionService.createDonacion(any(DonacionEntrantePostDto.class))).thenReturn(responseDto);
+    when(donacionService.createDonacion(eq(1L), any(DonacionEntrantePostDto.class))).thenReturn(responseDto);
 
     mockMvc.perform(post("/api/donaciones")
+            .requestAttr("jwtClaims", io.jsonwebtoken.Jwts.claims().add("id", 1L).build())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(postDto)))
         .andExpect(status().isCreated())
