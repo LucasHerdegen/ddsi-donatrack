@@ -46,9 +46,17 @@ public class DonacionesController {
       @RequestParam(required = false) Long estadoId,
       @RequestParam(required = false) Long categoriaId,
       @RequestParam(required = false) List<Long> subcategoriaIds,
+      jakarta.servlet.http.HttpSession session,
       Model model) {
 
-    model.addAttribute("usuarioNombre", "Messi");
+    com.donatrack.frontend.dto.vistas.SesionUsuario sesion = 
+        (com.donatrack.frontend.dto.vistas.SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
+
+    if (sesion == null) {
+      return "redirect:/login";
+    }
+
+    model.addAttribute("usuarioNombre", sesion.username());
 
     model.addAttribute("estados", donacionesService.obtenerEstados());
     model.addAttribute("categorias", donacionesService.obtenerCategorias());
@@ -57,7 +65,7 @@ public class DonacionesController {
       model.addAttribute("subcategorias", donacionesService.obtenerSubcategorias(categoriaId));
     }
 
-    var donaciones = donacionesService.obtenerDonacionesFiltradas(estadoId, categoriaId, subcategoriaIds);
+    var donaciones = donacionesService.obtenerDonacionesFiltradas(estadoId, categoriaId, subcategoriaIds, sesion);
     model.addAttribute("donaciones", donaciones);
     model.addAttribute("donacionesJson", jsonDeVista.de(donaciones));
 

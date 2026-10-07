@@ -72,7 +72,15 @@ public class DonacionesServiceImplem implements DonacionesService {
   }
 
   public List<EstadoDto> obtenerEstados() {
-    return DatosDeEjemplo.estados();
+    return List.of(
+        new EstadoDto(1L, "En depósito"),
+        new EstadoDto(2L, "Asignación realizada"),
+        new EstadoDto(3L, "Lista para entregar"),
+        new EstadoDto(4L, "En traslado"),
+        new EstadoDto(5L, "Entregada"),
+        new EstadoDto(6L, "Vencida"),
+        new EstadoDto(7L, "Entrega fallida")
+    );
   }
 
   public List<CategoriaDto> obtenerCategorias() {
@@ -89,10 +97,86 @@ public class DonacionesServiceImplem implements DonacionesService {
     return DatosDeEjemplo.subcategorias();
   }
 
-  public List<DonacionFiltroDto> obtenerDonacionesFiltradas(Long estadoId, Long categoriaId, List<Long> subcategoriaIds) {
-    return DatosDeEjemplo.donacionesEnCurso().stream()
-        .filter(d -> estadoId == null || d.estado().id().equals(estadoId))
-        .toList();
+  public List<DonacionFiltroDto> obtenerDonacionesFiltradas(Long estadoId, Long categoriaId, List<Long> subcategoriaIds, SesionUsuario sesion) {
+    if (sesion == null) {
+      return List.of();
+    }
+
+    String backendEstado = null;
+    if (estadoId != null) {
+      backendEstado = switch (estadoId.intValue()) {
+          case 1 -> "EN_DEPOSITO";
+          case 2 -> "ASIGNACION_REALIZADA";
+          case 3 -> "LISTA_PARA_ENTREGAR";
+          case 4 -> "EN_TRASLADO";
+          case 5 -> "ENTREGADA";
+          case 6 -> "VENCIDA";
+          case 7 -> "ENTREGA_FALLIDA";
+          default -> null;
+      };
+    }
+
+    String finalEstadoNombre = backendEstado;
+
+    try {
+      PaginaDeDonaciones pagina = this.restClient.get()
+          .uri(builder -> {
+            var uriBuilder = builder.path(RUTA_SEGMENTADAS)
+                .queryParam("donanteId", sesion.id())
+                .queryParam("page", PRIMERA_PAGINA)
+                .queryParam("size", TOPE_POR_PAGINA);
+            if (finalEstadoNombre != null) {
+                uriBuilder.queryParam("estado", finalEstadoNombre);
+            }
+            return uriBuilder.build();
+          })
+          .header(HttpHeaders.AUTHORIZATION, autorizacion(sesion))
+          .retrieve()
+          .body(PaginaDeDonaciones.class);
+
+      if (pagina == null || pagina.content() == null) {
+        return List.of();
+      }
+
+      return pagina.content().stream()
+          .map(donacion -> new DonacionFiltroDto(
+              donacion.id(),
+              new EstadoDto(obtenerIdEstado(donacion.estado()), nombreEstadoMostrable(donacion.estado())),
+              null
+          ))
+          .toList();
+
+    } catch (RestClientException e) {
+      throw new BackendNoDisponibleException("No se pudo consultar servicio-donaciones para mis-donaciones");
+    }
+  }
+
+  private Long obtenerIdEstado(String estadoNombre) {
+      if (estadoNombre == null) return 1L;
+      return switch (estadoNombre.toUpperCase(java.util.Locale.ROOT)) {
+          case "EN_DEPOSITO" -> 1L;
+          case "ASIGNACION_REALIZADA" -> 2L;
+          case "LISTA_PARA_ENTREGAR" -> 3L;
+          case "EN_TRASLADO" -> 4L;
+          case "ENTREGADA" -> 5L;
+          case "VENCIDA" -> 6L;
+          case "ENTREGA_FALLIDA" -> 7L;
+          default -> 1L;
+      };
+  }
+
+  private String nombreEstadoMostrable(String estadoNombre) {
+      if (estadoNombre == null) return "Desconocido";
+      return switch (estadoNombre.toUpperCase(java.util.Locale.ROOT)) {
+          case "EN_DEPOSITO" -> "En depósito";
+          case "ASIGNACION_REALIZADA" -> "Asignación realizada";
+          case "LISTA_PARA_ENTREGAR" -> "Lista para entregar";
+          case "EN_TRASLADO" -> "En traslado";
+          case "ENTREGADA" -> "Entregada";
+          case "VENCIDA" -> "Vencida";
+          case "ENTREGA_FALLIDA" -> "Entrega fallida";
+          default -> estadoNombre;
+      };
   }
 
   public ResultadoLanding landing() {

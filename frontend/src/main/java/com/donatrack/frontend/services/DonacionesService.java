@@ -18,7 +18,7 @@ public interface DonacionesService {
   List<CategoriaDto> obtenerCategorias();
   List<SubcategoriaDto> obtenerSubcategorias(Long categoriaId);
   List<SubcategoriaDto> obtenerTodasSubcategorias();
-  List<DonacionFiltroDto> obtenerDonacionesFiltradas(Long estadoId, Long categoriaId, List<Long> subcategoriaIds);
+  List<DonacionFiltroDto> obtenerDonacionesFiltradas(Long estadoId, Long categoriaId, List<Long> subcategoriaIds, SesionUsuario sesion);
   ResultadoLanding landing();
   ResultadoMarcadores marcadores();
   void registrarPersonaDonante(RegistroPersonaDonanteForm form, SesionUsuario sesion);

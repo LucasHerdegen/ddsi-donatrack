@@ -36,8 +36,10 @@ public class EntidadBeneficiariaController {
     }
 
     @GetMapping
-    public ResponseEntity<List<EntidadBeneficiariaDto>> getAll() {
-        return ResponseEntity.ok(service.getAll());
+    public ResponseEntity<List<EntidadBeneficiariaDto>> getAll(
+            @RequestParam(required = false) String razonSocial) {
+        List<EntidadBeneficiariaDto> entidades = service.getAll(razonSocial);
+        return ResponseEntity.ok(entidades);
     }
 
     @PutMapping("/{id}")

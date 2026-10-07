@@ -36,10 +36,18 @@ public class EntidadBeneficiariaService {
         return mapper.entidadToEntidadDto(entidad);
     }
 
-    public List<EntidadBeneficiariaDto> getAll() {
-        return repository.findAll().stream()
-                .map(mapper::entidadToEntidadDto)
-                .toList();
+    public List<EntidadBeneficiariaDto> getAll(String razonSocial) {
+        List<EntidadBeneficiaria> entidades;
+
+        if (razonSocial != null && !razonSocial.trim().isEmpty()) {
+            entidades = repository.buscarPorFiltros(razonSocial);
+        } else {
+            entidades = repository.findAll();
+        }
+
+        return entidades.stream()
+            .map(mapper::entidadToEntidadDto)
+            .toList();
     }
 
     public EntidadBeneficiariaDto update(Long id, EntidadBeneficiariaRequestDto dto) {

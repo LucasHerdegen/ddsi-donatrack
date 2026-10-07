@@ -16,9 +16,11 @@ public class EntidadesController {
   }
 
   @GetMapping("/busqueda-entidades")
-  public String verEntidades(Model model) {
+  public String verEntidades(
+          @org.springframework.web.bind.annotation.RequestParam(required = false) String razonSocial,
+          Model model) {
     model.addAttribute("usuarioNombre", "Messi");
-    model.addAttribute("entidades", entidadesService.obtenerEntidades());
+    model.addAttribute("entidades", entidadesService.obtenerEntidades(razonSocial));
     model.addAttribute("titulo", "Entidades Beneficiarias");
     model.addAttribute("contenido", "entidades/busqueda");
 
