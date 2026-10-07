@@ -49,4 +49,9 @@ public class CamionRepositoryImplem implements CamionRepository {
     public void eliminarCamion(Camion camion) {
         datastore.delete(camion);
     }
+
+    @Override
+    public List<Camion> getCamiones() {
+        return datastore.find(Camion.class).stream().toList();
+    }
 }

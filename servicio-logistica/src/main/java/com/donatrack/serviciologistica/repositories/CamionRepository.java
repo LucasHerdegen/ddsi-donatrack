@@ -11,4 +11,6 @@ public interface CamionRepository {
   Camion getCamionPorId(ObjectId id);
   void guardarCamion(Camion camion);
   void eliminarCamion(Camion camion);
+
+    List<Camion> getCamiones();
 }
