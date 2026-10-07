@@ -53,8 +53,10 @@ services:
       - "8080:8080"
     environment:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
+      - SPRING_RABBITMQ_HOST=rabbitmq
     depends_on:
       - mysql-db
+      - rabbitmq
     restart: unless-stopped
 
   servicio-donaciones:
@@ -132,6 +134,9 @@ services:
     container_name: donatrack-frontend
     ports:
       - "8085:8085"
+    environment:
+      - DONACIONES_API_BASE_URL=http://servicio-donaciones:8081
+      - AUTENTICACION_API_BASE_URL=http://servicio-autenticacion:8080
     depends_on:
       - servicio-autenticacion
       - servicio-donaciones

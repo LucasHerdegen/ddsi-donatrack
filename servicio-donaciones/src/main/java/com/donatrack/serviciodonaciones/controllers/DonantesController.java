@@ -33,19 +33,10 @@ public class DonantesController
     return ResponseEntity.ok(donante);
   }
 
-  @PostMapping
-  public ResponseEntity<DonanteDto> createDonante(@JwtUser JwtUserDto userDto,
-                                                  @RequestBody DonantePostDto donantePostDto)
+  @PutMapping("/me")
+  public ResponseEntity<DonanteDto> updateDonante(@JwtUser JwtUserDto user, @RequestBody DonantePostDto donantePostDto)
   {
-    var donante = this.donanteService.createDonante(userDto.getId(), donantePostDto);
-    return ResponseEntity.ok(donante);
-  }
-
-  @PutMapping("/{id}")
-  public ResponseEntity<DonanteDto> updateDonante(@PathVariable Long id, @RequestBody DonantePostDto donantePostDto)
-  {
-    var donante = this.donanteService.updateDonante(id, donantePostDto);
-
+    var donante = this.donanteService.updateDonante(user.getId(), donantePostDto);
     return ResponseEntity.ok(donante);
   }
 

@@ -71,28 +71,7 @@ class DonantesControllerTest
         .andExpect(jsonPath("$.length()").value(1));
   }
 
-  @Test
-  void createDonante_ShouldReturnCreated() throws Exception
-  {
-    DonantePostDto postDto = new DonantePostDto(TipoDonante.PERSONA, null, null, "Lucas", null, 1212L, null, null, null);
 
-    DonanteDto responseDto = DonanteDto.builder()
-        .id(1L)
-        .tipoDonante(TipoDonante.PERSONA)
-        .nombre("Lucas")
-        .documento(1212L)
-        .build();
-
-    when(donanteService.createDonante(any(), any(DonantePostDto.class))).thenReturn(responseDto);
-
-    mockMvc.perform(post("/api/donantes")
-            .requestAttr("jwtClaims", io.jsonwebtoken.Jwts.claims().add("id", 1L).build())
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(postDto)))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.id").value(1))
-        .andExpect(jsonPath("$.nombre").value("Lucas"));
-  }
 
   @Test
   void updateDonante_ShouldReturnOk() throws Exception
@@ -108,7 +87,8 @@ class DonantesControllerTest
 
     when(donanteService.updateDonante(eq(donanteId), any(DonantePostDto.class))).thenReturn(responseDto);
 
-    mockMvc.perform(put("/api/donantes/{id}", donanteId)
+    mockMvc.perform(put("/api/donantes/me")
+            .requestAttr("jwtClaims", io.jsonwebtoken.Jwts.claims().add("id", donanteId).build())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(postDto)))
         .andExpect(status().isOk())

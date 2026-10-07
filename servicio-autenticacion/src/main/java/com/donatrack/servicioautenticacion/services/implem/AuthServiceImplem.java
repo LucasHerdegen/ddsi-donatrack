@@ -10,6 +10,7 @@ import com.donatrack.servicioautenticacion.services.AuthService;
 import com.donatrack.servicioautenticacion.services.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.transaction.annotation.Transactional;
 import com.donatrack.servicioautenticacion.events.UsuarioRegistradoEvent;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -29,6 +30,7 @@ public class AuthServiceImplem implements AuthService
   private final ApplicationEventPublisher applicationEventPublisher;
 
   @Override
+  @Transactional
   public AuthDto register(UsuarioPostDto usuarioPostDto)
   {
     if (usuariosRepository.existsUsuarioByEmail(usuarioPostDto.email()) ||

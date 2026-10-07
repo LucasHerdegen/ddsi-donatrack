@@ -32,11 +32,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter
   protected boolean shouldNotFilter(HttpServletRequest request)
   {
     String path = request.getRequestURI();
-    return excludedPaths.stream().anyMatch(path::startsWith);
+    if (excludedPaths.stream().anyMatch(path::startsWith))
+      return true;
+
+    if ("GET".equalsIgnoreCase(request.getMethod()))
+      return path.startsWith("/api/donaciones/segmentadas") || path.startsWith("/api/entidades-beneficiarias");
+
+    return false;
   }
 
   @Override
-  protected void doFilterInternal(HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain)
+  protected void doFilterInternal(HttpServletRequest request, @NonNull HttpServletResponse response,
+                                  @NonNull FilterChain filterChain)
       throws ServletException, IOException
   {
 

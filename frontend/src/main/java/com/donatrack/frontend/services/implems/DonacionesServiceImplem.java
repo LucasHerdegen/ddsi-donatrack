@@ -291,7 +291,7 @@ public class DonacionesServiceImplem implements DonacionesService {
   private void completarPerfil(DonantePostDto donante, SesionUsuario sesion) {
     try {
       this.restClient.put()
-          .uri(RUTA_DONANTES + "/{id}", sesion.id())
+          .uri(RUTA_DONANTES + "/me")
           .header(HttpHeaders.AUTHORIZATION, autorizacion(sesion))
           .contentType(MediaType.APPLICATION_JSON)
           .body(donante)
