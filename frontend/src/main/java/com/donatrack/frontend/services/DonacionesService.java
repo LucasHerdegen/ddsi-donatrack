@@ -5,6 +5,7 @@ import com.donatrack.frontend.dto.vistas.DonacionFiltroDto;
 import com.donatrack.frontend.dto.vistas.EstadoDto;
 import com.donatrack.frontend.dto.vistas.ResultadoLanding;
 import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
+import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 import com.donatrack.frontend.forms.RegistroDonanteJuridicoForm;
 import com.donatrack.frontend.forms.RegistroEntidadForm;
@@ -20,7 +21,7 @@ public interface DonacionesService {
   List<DonacionFiltroDto> obtenerDonacionesFiltradas(Long estadoId, Long categoriaId, List<Long> subcategoriaIds);
   ResultadoLanding landing();
   ResultadoMarcadores marcadores();
-  void registrarPersonaDonante(RegistroPersonaDonanteForm form);
-  void registrarDonanteJuridico(RegistroDonanteJuridicoForm form);
-  void registrarEntidadBeneficiaria(RegistroEntidadForm form);
+  void registrarPersonaDonante(RegistroPersonaDonanteForm form, SesionUsuario sesion);
+  void registrarDonanteJuridico(RegistroDonanteJuridicoForm form, SesionUsuario sesion);
+  void registrarEntidadBeneficiaria(RegistroEntidadForm form, SesionUsuario sesion);
 }

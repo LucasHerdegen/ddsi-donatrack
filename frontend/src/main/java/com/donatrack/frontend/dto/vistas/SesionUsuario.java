@@ -4,6 +4,7 @@ import java.io.Serial;
 import java.io.Serializable;
 
 public record SesionUsuario(
+    Long id,
     String username,
     String rol,
     String token

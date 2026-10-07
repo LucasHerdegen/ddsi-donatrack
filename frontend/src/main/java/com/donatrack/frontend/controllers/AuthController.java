@@ -3,6 +3,7 @@ package com.donatrack.frontend.controllers;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.exceptions.CredencialesInvalidasException;
+import com.donatrack.frontend.exceptions.PerfilNoCompletadoException;
 import com.donatrack.frontend.exceptions.UsuarioDuplicadoException;
 import com.donatrack.frontend.forms.LoginForm;
 import com.donatrack.frontend.forms.Provincia;
@@ -169,7 +170,7 @@ public class AuthController {
       HttpSession session,
       Model model,
       RedirectAttributes redirectAttributes) {
-    if (session.getAttribute(ATRIBUTO_REGISTRO) == null) {
+    if (registroInterrumpido(session)) {
       return "redirect:/registro";
     }
 
@@ -179,7 +180,13 @@ public class AuthController {
       return "auth/registro-persona-donante";
     }
 
-    this.donacionesService.registrarPersonaDonante(form);
+    try {
+      this.donacionesService.registrarPersonaDonante(form, sesionDe(session));
+    } catch (PerfilNoCompletadoException e) {
+      model.addAttribute("error", e.getMessage());
+
+      return "auth/registro-persona-donante";
+    }
 
     return finalizarRegistro(session, redirectAttributes);
   }
@@ -191,7 +198,7 @@ public class AuthController {
       HttpSession session,
       Model model,
       RedirectAttributes redirectAttributes) {
-    if (session.getAttribute(ATRIBUTO_REGISTRO) == null) {
+    if (registroInterrumpido(session)) {
       return "redirect:/registro";
     }
 
@@ -201,7 +208,13 @@ public class AuthController {
       return "auth/registro-donante-juridico";
     }
 
-    this.donacionesService.registrarDonanteJuridico(form);
+    try {
+      this.donacionesService.registrarDonanteJuridico(form, sesionDe(session));
+    } catch (PerfilNoCompletadoException e) {
+      model.addAttribute("error", e.getMessage());
+
+      return "auth/registro-donante-juridico";
+    }
 
     return finalizarRegistro(session, redirectAttributes);
   }
@@ -213,7 +226,7 @@ public class AuthController {
       HttpSession session,
       Model model,
       RedirectAttributes redirectAttributes) {
-    if (session.getAttribute(ATRIBUTO_REGISTRO) == null) {
+    if (registroInterrumpido(session)) {
       return "redirect:/registro";
     }
 
@@ -223,7 +236,13 @@ public class AuthController {
       return "auth/registro-entidad";
     }
 
-    this.donacionesService.registrarEntidadBeneficiaria(form);
+    try {
+      this.donacionesService.registrarEntidadBeneficiaria(form, sesionDe(session));
+    } catch (PerfilNoCompletadoException e) {
+      model.addAttribute("error", e.getMessage());
+
+      return "auth/registro-entidad";
+    }
 
     return finalizarRegistro(session, redirectAttributes);
   }
@@ -233,6 +252,15 @@ public class AuthController {
     session.invalidate();
 
     return "redirect:/home";
+  }
+
+  private boolean registroInterrumpido(HttpSession session) {
+    return session.getAttribute(ATRIBUTO_REGISTRO) == null
+        || session.getAttribute(ATRIBUTO_SESION) == null;
+  }
+
+  private SesionUsuario sesionDe(HttpSession session) {
+    return (SesionUsuario) session.getAttribute(ATRIBUTO_SESION);
   }
 
   private String finalizarRegistro(HttpSession session, RedirectAttributes redirectAttributes) {

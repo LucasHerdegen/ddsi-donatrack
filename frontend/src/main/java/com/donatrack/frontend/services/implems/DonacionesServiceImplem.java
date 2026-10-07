@@ -16,16 +16,20 @@ import com.donatrack.frontend.dto.vistas.MarcadorDto;
 import com.donatrack.frontend.dto.vistas.ResultadoDonaciones;
 import com.donatrack.frontend.dto.vistas.ResultadoLanding;
 import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
+import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
+import com.donatrack.frontend.exceptions.PerfilNoCompletadoException;
 import com.donatrack.frontend.forms.RegistroDonanteJuridicoForm;
 import com.donatrack.frontend.forms.RegistroEntidadForm;
 import com.donatrack.frontend.forms.RegistroPersonaDonanteForm;
 import com.donatrack.frontend.forms.UbicacionForm;
 import com.donatrack.frontend.services.DonacionesService;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -50,6 +54,16 @@ public class DonacionesServiceImplem implements DonacionesService {
   private static final int TOPE_POR_PAGINA = 200;
   private static final int MAX_DESTACADAS = 5;
   private static final int FOTOS_EN_LA_GRILLA = 3;
+
+  private static final String SESION_RECHAZADA =
+      "Tu sesión no fue aceptada por el servicio de donaciones. "
+          + "Volvé a iniciar sesión y completá tu perfil desde ahí.";
+  private static final String PERFIL_TODAVIA_NO_EXISTE =
+      "Tu cuenta se creó, pero todavía no pudimos guardar tus datos. "
+          + "Esperá unos segundos y probá de nuevo.";
+  private static final String NO_SE_PUDO_COMPLETAR =
+      "No pudimos guardar tus datos en este momento. Tu cuenta ya existe: "
+          + "probá de nuevo en unos minutos.";
 
   private final RestClient restClient;
 
@@ -99,7 +113,7 @@ public class DonacionesServiceImplem implements DonacionesService {
         entregadas.datosDeEjemplo());
   }
 
-  public void registrarPersonaDonante(RegistroPersonaDonanteForm form) {
+  public void registrarPersonaDonante(RegistroPersonaDonanteForm form, SesionUsuario sesion) {
     DonantePostDto donante = new DonantePostDto(
         "PERSONA",
         null,
@@ -111,10 +125,10 @@ public class DonacionesServiceImplem implements DonacionesService {
         form.getGenero(),
         ubicacionDe(form.getUbicacion()));
 
-    crear(donante);
+    completarPerfil(donante, sesion);
   }
 
-  public void registrarDonanteJuridico(RegistroDonanteJuridicoForm form) {
+  public void registrarDonanteJuridico(RegistroDonanteJuridicoForm form, SesionUsuario sesion) {
     DonantePostDto donante = new DonantePostDto(
         form.getTipoOrganizacion().name(),
         form.getRazonSocial(),
@@ -126,10 +140,10 @@ public class DonacionesServiceImplem implements DonacionesService {
         null,
         ubicacionDe(form.getUbicacion()));
 
-    crear(donante);
+    completarPerfil(donante, sesion);
   }
 
-  public void registrarEntidadBeneficiaria(RegistroEntidadForm form) {
+  public void registrarEntidadBeneficiaria(RegistroEntidadForm form, SesionUsuario sesion) {
     EntidadBeneficiariaRequestDto entidad = new EntidadBeneficiariaRequestDto(
         form.getRazonSocial(),
         ubicacionDe(form.getUbicacion()));
@@ -137,12 +151,15 @@ public class DonacionesServiceImplem implements DonacionesService {
     try {
       this.restClient.post()
           .uri(RUTA_ENTIDADES)
+          .header(HttpHeaders.AUTHORIZATION, autorizacion(sesion))
           .contentType(MediaType.APPLICATION_JSON)
           .body(entidad)
           .retrieve()
           .toBodilessEntity();
+    } catch (HttpClientErrorException.Unauthorized e) {
+      throw new PerfilNoCompletadoException(SESION_RECHAZADA);
     } catch (RestClientException e) {
-      simular();
+      throw new PerfilNoCompletadoException(NO_SE_PUDO_COMPLETAR);
     }
   }
 
@@ -188,7 +205,7 @@ public class DonacionesServiceImplem implements DonacionesService {
     boolean ubicada = estaUbicada(ubicacion);
 
     return new DonacionDestacadaDto(
-        donacion.descripcion(),
+        queSeDono(donacion),
         entidad == null ? "Entidad sin identificar" : entidad.razonSocial(),
         primeraFoto(donacion),
         fechaDeEntrega(donacion),
@@ -198,6 +215,15 @@ public class DonacionesServiceImplem implements DonacionesService {
 
   private boolean estaUbicada(UbicacionDto ubicacion) {
     return ubicacion != null && (ubicacion.latitud() != 0 || ubicacion.longitud() != 0);
+  }
+
+  private String queSeDono(DonacionSegmentadaDto donacion) {
+    String bienes = donacion.bienes().stream()
+        .map(BienDto::descripcion)
+        .filter(this::tieneContenido)
+        .collect(Collectors.joining(", "));
+
+    return tieneContenido(bienes) ? bienes : donacion.descripcion();
   }
 
   private String primeraFoto(DonacionSegmentadaDto donacion) {
@@ -262,20 +288,26 @@ public class DonacionesServiceImplem implements DonacionesService {
         .toList();
   }
 
-  private void crear(DonantePostDto donante) {
+  private void completarPerfil(DonantePostDto donante, SesionUsuario sesion) {
     try {
-      this.restClient.post()
-          .uri(RUTA_DONANTES)
+      this.restClient.put()
+          .uri(RUTA_DONANTES + "/{id}", sesion.id())
+          .header(HttpHeaders.AUTHORIZATION, autorizacion(sesion))
           .contentType(MediaType.APPLICATION_JSON)
           .body(donante)
           .retrieve()
           .toBodilessEntity();
+    } catch (HttpClientErrorException.Unauthorized e) {
+      throw new PerfilNoCompletadoException(SESION_RECHAZADA);
+    } catch (HttpClientErrorException.BadRequest | HttpClientErrorException.NotFound e) {
+      throw new PerfilNoCompletadoException(PERFIL_TODAVIA_NO_EXISTE);
     } catch (RestClientException e) {
-      simular();
+      throw new PerfilNoCompletadoException(NO_SE_PUDO_COMPLETAR);
     }
   }
 
-  private void simular() {
+  private String autorizacion(SesionUsuario sesion) {
+    return "Bearer " + sesion.token();
   }
 
   private UbicacionDto ubicacionDe(UbicacionForm form) {

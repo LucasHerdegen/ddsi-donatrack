@@ -5,6 +5,10 @@
     <h2 class="text-3xl font-bold text-slate-900 mb-2">Datos de la organización</h2>
     <p class="text-sm text-slate-500 mb-8">Paso 2 de 2 — perfil de donante jurídico</p>
 
+    <div th:if="${error}" class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <span th:text="${error}">No pudimos guardar tus datos.</span>
+    </div>
+
     <form th:action="@{/registro/perfil/juridico}" th:object="${donanteJuridicoForm}" method="post" class="space-y-5 max-w-lg w-full mx-auto md:mx-0">
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

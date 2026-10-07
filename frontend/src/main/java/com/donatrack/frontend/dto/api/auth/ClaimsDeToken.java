@@ -1,6 +1,6 @@
 package com.donatrack.frontend.dto.api.auth;
 
-public record UsuarioDto(
+public record ClaimsDeToken(
     Long id,
     String username,
     String email,
