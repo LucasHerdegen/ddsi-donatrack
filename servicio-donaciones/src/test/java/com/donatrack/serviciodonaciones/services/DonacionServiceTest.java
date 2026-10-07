@@ -108,7 +108,7 @@ class DonacionServiceTest
     // Act & Assert
     assertThatThrownBy(() -> donacionService.createDonacion(donanteId, dto))
         .isInstanceOf(DonanteNullException.class)
-        .hasMessageContaining("The Donante was not found");
+        .hasMessageContaining("El donante no fue encontrado");
 
     verify(donacionEntranteRepository, never()).save(any());
   }
@@ -199,7 +199,7 @@ class DonacionServiceTest
     // Act & Assert
     assertThatThrownBy(() -> donacionService.getDonacion(donacionId))
         .isInstanceOf(DonacionNullException.class)
-        .hasMessageContaining("The Donacion was not found");
+        .hasMessageContaining("La donacion no fue encontrada");
   }
 
   @Test
@@ -240,7 +240,7 @@ class DonacionServiceTest
     // Act & Assert
     assertThatThrownBy(() -> donacionService.changeDonacionState(donacionId, comando))
         .isInstanceOf(DonacionNullException.class)
-        .hasMessageContaining("The Donacion was not found");
+        .hasMessageContaining("La donacion no fue encontrada");
   }
 
   @Test

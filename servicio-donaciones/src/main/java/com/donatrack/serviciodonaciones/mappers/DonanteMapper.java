@@ -47,4 +47,19 @@ public class DonanteMapper
         .id(id)
         .build();
   }
+
+  public void updateDonanteFromDto(DonantePostDto dto, Donante donante)
+  {
+    if (dto == null || donante == null) return;
+    
+    if (dto.nombre() != null) donante.setNombre(dto.nombre());
+    if (dto.apellido() != null) donante.setApellido(dto.apellido());
+    if (dto.fechaNacimiento() != null) donante.setFechaNacimiento(dto.fechaNacimiento().toLocalDate());
+    if (dto.documento() != null) donante.setDocumento(dto.documento());
+    if (dto.genero() != null) donante.setGenero(dto.genero());
+    if (dto.ubicacion() != null) donante.setUbicacion(ubicacionMapper.ubicacionDtoToUbicacion(dto.ubicacion()));
+    if (dto.razonSocial() != null) donante.setRazonSocial(dto.razonSocial());
+    if (dto.rubro() != null) donante.setRubro(dto.rubro());
+    if (dto.tipoDonante() != null) donante.setTipoDonante(com.donatrack.serviciodonaciones.domain.donantes.TipoDonante.valueOf(dto.tipoDonante().name()));
+  }
 }

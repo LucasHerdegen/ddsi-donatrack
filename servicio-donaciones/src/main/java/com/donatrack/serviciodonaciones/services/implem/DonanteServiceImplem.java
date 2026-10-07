@@ -5,7 +5,6 @@ import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
 import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
 import com.donatrack.serviciodonaciones.mappers.DonanteMapper;
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
-import com.donatrack.serviciodonaciones.security.JwtUserDto;
 import com.donatrack.serviciodonaciones.services.DonanteService;
 import org.springframework.stereotype.Service;
 
@@ -35,10 +34,8 @@ public class DonanteServiceImplem implements DonanteService
   @Override
   public DonanteDto getDonante(Long id)
   {
-    var donante = this.donanteRepository.findById(id).orElse(null);
-
-    if (donante == null)
-      throw new DonanteNullException("The donante was not found");
+    var donante = this.donanteRepository.findById(id)
+        .orElseThrow(() -> new DonanteNullException("El donante no fue encontrado"));
 
     return this.donanteMapper.donanteToDonanteDto(donante);
   }
@@ -55,14 +52,13 @@ public class DonanteServiceImplem implements DonanteService
   @Override
   public DonanteDto updateDonante(Long id, DonantePostDto donantePostDto)
   {
-    var existingDonante = this.donanteRepository.findById(id).orElse(null);
+    var donante = this.donanteRepository.findById(id)
+        .orElseThrow(() -> new DonanteNullException("El donante no fue encontrado"));
 
-    if (existingDonante == null)
-      throw new DonanteNullException("The donante was not found");
+    this.donanteMapper.updateDonanteFromDto(donantePostDto, donante);
+    this.donanteRepository.save(donante);
 
-    var donante = this.donanteMapper.donantePostDtoToDonante(id, donantePostDto);
-    var updatedDonante = this.donanteRepository.save(donante);
-    return this.donanteMapper.donanteToDonanteDto(updatedDonante);
+    return this.donanteMapper.donanteToDonanteDto(donante);
   }
 
   @Override

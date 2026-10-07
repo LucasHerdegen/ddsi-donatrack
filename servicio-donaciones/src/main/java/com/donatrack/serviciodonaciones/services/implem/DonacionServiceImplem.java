@@ -47,7 +47,7 @@ public class DonacionServiceImplem implements DonacionService
   private final DonacionEntranteRepository donacionEntranteRepository;
   private final DonacionSegmentadaRepository donacionSegmentadaRepository;
   private final DonanteRepository donanteRepository;
-  private final SegmentadorDonaciones factoryDonacion;
+  private final SegmentadorDonaciones segmentadorDonaciones;
   private final SubcategoriaRepository subcategoriaRepository;
   private final BienMapper bienMapper;
   private final DonacionEntranteMapper donacionEntranteMapper;
@@ -60,7 +60,7 @@ public class DonacionServiceImplem implements DonacionService
   public DonacionServiceImplem(DonacionEntranteRepository donacionEntranteRepository,
                                DonacionSegmentadaRepository donacionSegmentadaRepository,
                                DonanteRepository donanteRepository,
-                               SubcategoriaRepository subcategoriaRepository, SegmentadorDonaciones factoryDonacion,
+                               SubcategoriaRepository subcategoriaRepository, SegmentadorDonaciones segmentadorDonaciones,
                                BienMapper bienMapper, DonacionEntranteMapper donacionEntranteMapper,
                                List<TransicionStrategy> strategies, DonacionSegmentadaMapper donacionSegmentadaMapper,
                                DonanteMapper donanteMapper, ApplicationEventPublisher eventPublisher)
@@ -69,7 +69,7 @@ public class DonacionServiceImplem implements DonacionService
     this.donacionSegmentadaRepository = donacionSegmentadaRepository;
     this.donanteRepository = donanteRepository;
     this.subcategoriaRepository = subcategoriaRepository;
-    this.factoryDonacion = factoryDonacion;
+    this.segmentadorDonaciones = segmentadorDonaciones;
     this.bienMapper = bienMapper;
     this.donacionEntranteMapper = donacionEntranteMapper;
     this.transicionStrategyMap = strategies.stream().collect(Collectors.toMap(
@@ -84,10 +84,8 @@ public class DonacionServiceImplem implements DonacionService
   @Override
   public DonacionEntranteDto createDonacion(Long donanteId, DonacionEntrantePostDto dto)
   {
-    var donante = donanteRepository.findById(donanteId).orElse(null);
-
-    if (donante == null)
-      throw new DonanteNullException("The Donante was not found");
+    var donante = donanteRepository.findById(donanteId)
+        .orElseThrow(() -> new DonanteNullException("El donante no fue encontrado"));
 
     List<Bien> bienes = dto.getBienes().stream().map(
             b -> {
@@ -99,7 +97,7 @@ public class DonacionServiceImplem implements DonacionService
             })
         .collect(Collectors.toList());
 
-    var donacionesSegmentadas = this.factoryDonacion.crearDonacionesSegmentadas(
+    var donacionesSegmentadas = this.segmentadorDonaciones.crearDonacionesSegmentadas(
         bienes, donante, dto.getDescripcion()
     );
 
@@ -120,10 +118,8 @@ public class DonacionServiceImplem implements DonacionService
   @Override
   public DonacionEntranteDto getDonacion(Long id)
   {
-    var donacion = this.donacionEntranteRepository.findById(id).orElse(null);
-
-    if (donacion == null)
-      throw new DonacionNullException("The Donacion was not found");
+    var donacion = this.donacionEntranteRepository.findById(id)
+        .orElseThrow(() -> new DonacionNullException("La donacion no fue encontrada"));
 
     return this.donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(donacion);
   }
@@ -131,10 +127,8 @@ public class DonacionServiceImplem implements DonacionService
   @Override
   public DonacionSegmentadaDto changeDonacionState(Long id, ComandoTransicionDto comandoTransicion)
   {
-    var donacionSegmentada = this.donacionSegmentadaRepository.findById(id).orElse(null);
-
-    if (donacionSegmentada == null)
-      throw new DonacionNullException("The Donacion was not found");
+    var donacionSegmentada = this.donacionSegmentadaRepository.findById(id)
+        .orElseThrow(() -> new DonacionNullException("La donacion no fue encontrada"));
 
     var strategy = this.transicionStrategyMap.get(comandoTransicion.getAccion());
 
@@ -190,10 +184,8 @@ public class DonacionServiceImplem implements DonacionService
   @Override
   public DonacionEntranteDto deleteDonacionEntrante(Long id)
   {
-    var donacion = this.donacionEntranteRepository.findById(id).orElse(null);
-
-    if (donacion == null)
-      throw new DonacionNullException("The Donacion cannot be eliminated if it does not exist");
+    var donacion = this.donacionEntranteRepository.findById(id)
+        .orElseThrow(() -> new DonacionNullException("La donacion no fue encontrada"));
 
     this.donacionEntranteRepository.deleteById(id);
 
