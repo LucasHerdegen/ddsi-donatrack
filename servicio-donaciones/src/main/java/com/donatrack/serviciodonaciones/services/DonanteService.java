@@ -2,6 +2,8 @@ package com.donatrack.serviciodonaciones.services;
 
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
+import com.donatrack.serviciodonaciones.events.UsuarioRegistradoEvent;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -16,4 +18,8 @@ public interface DonanteService
   DonanteDto updateDonante(Long id, DonantePostDto donantePostDto);
 
   void deleteDonante(Long id);
+
+  void importarDonantesCsv(MultipartFile file);
+
+  void finalizarCreacionDonante(UsuarioRegistradoEvent event);
 }

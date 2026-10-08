@@ -38,6 +38,9 @@ public class RabbitMQConfig
   public static final String ROUTING_KEY_USUARIO_REGISTRADO = "usuario.registrado";
   public static final String ROUTING_KEY_CREAR_USUARIO = "usuario.crear";
 
+  public static final String EXCHANGE_EVENTS_NAME = "donatrack.events";
+  public static final String ROUTING_KEY_NUEVA_NOTIFICACION = "donatrack.events.queues.nueva-notificacion";
+
   @Bean
   public TopicExchange donacionesExchange()
   {

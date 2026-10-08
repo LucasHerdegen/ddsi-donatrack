@@ -25,7 +25,7 @@ public class RabbitMQEventListener
   {
     log.info("Comando crear usuario recibido: {}", command);
 
-    String generatedPassword = UUID.randomUUID().toString().substring(0, 8);
+    String generatedPassword = command.password() != null ? command.password() : UUID.randomUUID().toString().substring(0, 8);
 
     Rol rol = Rol.DONANTE;
     if (command.rol() != null)

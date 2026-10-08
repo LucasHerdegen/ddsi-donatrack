@@ -15,40 +15,27 @@ public class RabbitMQConfig {
   @Value("${donatrack.events.exchange}")
   private String eventosExchangeName;
 
-  /*@Value("${donatrack.events.routing-keys.nueva-notificacion}")
+  @Value("${donatrack.events.routing-keys.nueva-notificacion}")
   private String nuevaNotificacionRoutingKey;
 
   @Value("${donatrack.events.queues.nueva-notificacion}")
   private String nuevaNotificacionQueueName;
 
   @Bean
-  public DirectExchange eventosExchange() {
-    return new DirectExchange(eventosExchangeName,true, false);
-
-  }*/
-  @Bean
   public TopicExchange eventosExchange()
   {
     return  new TopicExchange(eventosExchangeName,true,false);
   }
-    /*
+    
   @Bean
   public Queue nuevaNotificacionQueue() {
     return QueueBuilder.durable(nuevaNotificacionQueueName).build();
   }
 
- /* @Bean
-  public Binding nuevaNotificacionBinding(Queue nuevaNotificacionQueue, DirectExchange eventosExchange) {
+  @Bean
+  public Binding nuevaNotificacionBinding(Queue nuevaNotificacionQueue, TopicExchange eventosExchange) {
     return BindingBuilder.bind(nuevaNotificacionQueue).to(eventosExchange).with(nuevaNotificacionRoutingKey);
   }
-
-
-
-    @Bean
-    public MessageConverter jsonMessageConverter() {
-      return new Jackson2JsonMessageConverter();
-    }
-    */
 
   //donacion.asignacion
 

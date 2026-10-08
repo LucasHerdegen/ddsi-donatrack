@@ -5,6 +5,7 @@ import com.donatrack.serviciodonaciones.events.CrearUsuarioEvent;
 import com.donatrack.serviciodonaciones.events.DonacionCreadaEvent;
 import com.donatrack.serviciodonaciones.events.DonacionAsignadaEvent;
 import com.donatrack.serviciodonaciones.events.DonanteInactivoEvent;
+import com.donatrack.serviciodonaciones.events.NotificacionBienvenidaEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -13,12 +14,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class RabbitMQEventPublisher
 {
-
   private final RabbitTemplate rabbitTemplate;
 
   @Async
@@ -51,5 +54,19 @@ public class RabbitMQEventPublisher
   {
     log.info("Publicando comando de crear usuario en RabbitMQ: {}", event);
     rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_AUTH_NAME, RabbitMQConfig.ROUTING_KEY_CREAR_USUARIO, event);
+  }
+
+  @Async
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+  public void onNotificacionBienvenida(NotificacionBienvenidaEvent event)
+  {
+    log.info("Publicando evento de bienvenida en RabbitMQ: {}", event);
+
+    Map<String, Object> req = new HashMap<>();
+    req.put("idUsuario", event.idUsuario());
+    req.put("tipo", "DONANTE");
+    req.put("mensaje", event.mensaje());
+
+    rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_EVENTS_NAME, RabbitMQConfig.ROUTING_KEY_NUEVA_NOTIFICACION, req);
   }
 }

@@ -6,7 +6,6 @@ import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.donatrack.serviciodonaciones.services.DonanteService;
 import com.donatrack.serviciodonaciones.events.UsuarioRegistradoEvent;
-import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -19,7 +18,6 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class RabbitMQEventListener
 {
-
   private final DonacionService donacionService;
   private final DonanteService donanteService;
 
@@ -29,10 +27,9 @@ public class RabbitMQEventListener
     log.info("Evento usuario registrado recibido: {}", event);
     if ("DONANTE".equalsIgnoreCase(event.rol()))
     {
-      DonantePostDto emptyDto = new DonantePostDto(null, null, null, null, null, null, null, null, null);
       try
       {
-        donanteService.createDonante(event.id(), emptyDto);
+        donanteService.finalizarCreacionDonante(event);
       } catch (Exception e)
       {
         log.warn("No se pudo crear el donante para el usuario {}: {}", event.id(), e.getMessage());

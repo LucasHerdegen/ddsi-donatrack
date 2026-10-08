@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 public class ImportadorCsv {
-  public static List<Donante> importarCsv(String path) {
+  public static List<DonanteInput> importarCsv(String path) {
     if (!path.matches(".*\\.csv$")) {
       throw new RuntimeException("El archivo no tiene extensión .csv");
     }
@@ -21,7 +21,6 @@ public class ImportadorCsv {
           .map(columna -> new DonanteInput(
               columna[0], columna[1], columna[2], columna[3], columna[4], columna[5]
           ))
-          .map(FactoryDonante::crearDonante)
           .toList();
 
     } catch (IOException err) {

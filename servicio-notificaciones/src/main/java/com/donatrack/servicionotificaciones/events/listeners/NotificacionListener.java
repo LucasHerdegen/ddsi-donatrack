@@ -1,7 +1,5 @@
 package com.donatrack.servicionotificaciones.events.listeners;
 
-
-import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificationRequest;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.service.impl.UsuariosServiceImpl;
@@ -21,7 +19,7 @@ public class NotificacionListener {
     this.usuariosService = usuariosServiceImpl;
   }
 
-  //@RabbitListener(queues = "${donatrack.events.queues.nueva-notificacion}")
+  @RabbitListener(queues = "${donatrack.events.queues.nueva-notificacion}")
   public void onNuevaNotificacion(NotificationRequest notificacionAsignacionRequest) {
     try {
       usuariosService.notificar(notificacionAsignacionRequest);

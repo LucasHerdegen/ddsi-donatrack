@@ -5,7 +5,6 @@ import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.TipoDonante;
 import com.donatrack.serviciodonaciones.services.DonanteService;
 import com.donatrack.serviciodonaciones.services.DonacionService;
-import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,8 +12,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockMultipartFile;
 
-import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -72,12 +71,12 @@ class DonantesControllerTest
   }
 
 
-
   @Test
   void updateDonante_ShouldReturnOk() throws Exception
   {
     Long donanteId = 1L;
-    DonantePostDto postDto = new DonantePostDto(TipoDonante.PERSONA, null, null, "Lucas Updated", null, null, null, null, null);
+    DonantePostDto postDto = new DonantePostDto(TipoDonante.PERSONA, null, null, "Lucas Updated", null, null, null,
+        null, null);
 
     DonanteDto responseDto = DonanteDto.builder()
         .id(donanteId)
@@ -103,6 +102,29 @@ class DonantesControllerTest
 
     mockMvc.perform(delete("/api/donantes/{id}", donanteId))
         .andExpect(status().isNoContent());
+  }
+
+  @Test
+  void importarCsv_ShouldReturnAccepted_WhenCsvIsValid() throws Exception
+  {
+    MockMultipartFile file = new MockMultipartFile(
+        "file", "donantes.csv", MediaType.TEXT_PLAIN_VALUE,
+        "TipoPersona,TipoDoc,Documento,Nombre/Razón Social,Email,Teléfono\nHUMANA,DNI,12345678,Ana Pérez,ana@mail.com,+54 11 5555-5555".getBytes());
+
+    mockMvc.perform(multipart("/api/donantes/csv")
+            .file(file))
+        .andExpect(status().isAccepted());
+  }
+
+  @Test
+  void importarCsv_ShouldReturnBadRequest_WhenNotCsv() throws Exception
+  {
+    MockMultipartFile file = new MockMultipartFile(
+        "file", "donantes.txt", MediaType.TEXT_PLAIN_VALUE, "some text".getBytes());
+
+    mockMvc.perform(multipart("/api/donantes/csv")
+            .file(file))
+        .andExpect(status().isBadRequest());
   }
 
 }

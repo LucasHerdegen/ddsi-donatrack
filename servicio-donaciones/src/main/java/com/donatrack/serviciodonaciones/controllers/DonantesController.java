@@ -11,9 +11,15 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import com.donatrack.serviciodonaciones.validations.ValidCsvFile;
+import org.springframework.web.multipart.MultipartFile;
+
+import org.springframework.validation.annotation.Validated;
+
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/donantes")
+@Validated
 public class DonantesController
 {
   private final DonanteService donanteService;
@@ -46,5 +52,12 @@ public class DonantesController
     this.donanteService.deleteDonante(id);
 
     return ResponseEntity.noContent().build();
+  }
+
+  @PostMapping("/csv")
+  public ResponseEntity<Void> importarCsv(@ValidCsvFile @RequestParam("file") MultipartFile file)
+  {
+    this.donanteService.importarDonantesCsv(file);
+    return ResponseEntity.accepted().build();
   }
 }
