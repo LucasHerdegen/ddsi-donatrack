@@ -19,6 +19,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import com.donatrack.serviciologistica.services.implem.PublicadorService;
 
 import java.util.List;
 
@@ -39,6 +40,9 @@ class EntregasServiceTest
 
   @Mock
   private ApplicationEventPublisher eventPublisher;
+
+  @Mock
+  private PublicadorService publicadorService;
 
   @InjectMocks
   private EntregasServiceImplem entregasService;
@@ -62,8 +66,8 @@ class EntregasServiceTest
     Entrega entregaMock1 = mock(Entrega.class);
     Entrega entregaMock2 = mock(Entrega.class);
 
-    when(entregaMock1.getId()).thenReturn(new ObjectId());
-    when(entregaMock2.getId()).thenReturn(new ObjectId());
+    when(entregaMock1.getId()).thenReturn(0L);
+    when(entregaMock2.getId()).thenReturn(0L);
     when(entregaDiariaMock.getEntregas()).thenReturn(List.of(entregaMock1, entregaMock2));
 
     when(entregasRepository.getEntregaDiaria(entregaDiariaId)).thenReturn(entregaDiariaMock);
@@ -73,12 +77,13 @@ class EntregasServiceTest
     verify(entregaMock1, times(1)).pasarSiguienteEstado(TipoEstado.EN_TRASLADO);
     verify(entregaMock2, times(1)).pasarSiguienteEstado(TipoEstado.EN_TRASLADO);
     verify(eventPublisher, times(2)).publishEvent(any(EntregaIniciadaEvent.class));
+    verify(publicadorService, times(2)).publicarDonacionEnTraslado(0L);
   }
 
   @Test
   void cargarFotos_ShouldThrowEntregaNullException_IfEntregaWasNotFound()
   {
-    ObjectId entregaId = new ObjectId();
+    Long entregaId = 1L;
     EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("foto1.jpg"));
     when(entregasRepository.getEntrega(entregaId)).thenReturn(null);
 
@@ -90,7 +95,7 @@ class EntregasServiceTest
   @Test
   void cargarFotos_ShouldUpdateStateAddFotosAndPublishEvent_WhenEntregaExists()
   {
-    ObjectId entregaId = new ObjectId();
+    Long entregaId = 1L;
     Entrega entregaMock = mock(Entrega.class);
     List<String> fotos = List.of("foto1.jpg", "foto2.jpg");
     EntregaConfirmadaDto dto = new EntregaConfirmadaDto(fotos);
@@ -106,6 +111,7 @@ class EntregasServiceTest
     verify(entregaMock, times(1)).pasarSiguienteEstado(TipoEstado.ENTREGADA);
     verify(entregaMock, times(1)).agregarFotos(fotos);
     verify(eventPublisher, times(1)).publishEvent(any(EntregaConfirmadaEvent.class));
+    verify(publicadorService, times(1)).publicarDonacionEntregada(entregaId);
   }
 
   @Test
@@ -133,7 +139,7 @@ class EntregasServiceTest
   @Test
   void registrarFalla_ShouldThrowEntregaNullException_IfEntregaWasNotFound()
   {
-    ObjectId entregaId = new ObjectId();
+    Long entregaId = 1L;
     when(entregasRepository.getEntrega(entregaId)).thenReturn(null);
 
     assertThatThrownBy(() -> entregasService.registrarFalla(entregaId))
@@ -144,7 +150,7 @@ class EntregasServiceTest
   @Test
   void registrarFalla_ShouldUpdateStateAndPublishEvent_WhenEntregaExists()
   {
-    ObjectId entregaId = new ObjectId();
+    Long entregaId = 1L;
     Entrega entregaMock = mock(Entrega.class);
     when(entregasRepository.getEntrega(entregaId)).thenReturn(entregaMock);
 
@@ -156,12 +162,13 @@ class EntregasServiceTest
     assertThat(result).isEqualTo(expectedDto);
     verify(entregaMock, times(1)).pasarSiguienteEstado(TipoEstado.NO_RECIBIDA);
     verify(eventPublisher, times(1)).publishEvent(any(EntregaFallidaEvent.class));
+    verify(publicadorService, times(1)).publicarDonacionFallida(entregaId);
   }
 
   @Test
   void regresarDeposito_ShouldThrowEntregaNullException_IfEntregaWasNotFound()
   {
-    ObjectId entregaId = new ObjectId();
+    Long entregaId = 1L;
     when(entregasRepository.getEntrega(entregaId)).thenReturn(null);
 
     assertThatThrownBy(() -> entregasService.regresarDeposito(entregaId))
@@ -172,7 +179,7 @@ class EntregasServiceTest
   @Test
   void regresarDeposito_ShouldUpdateState_WhenEntregaExists()
   {
-    ObjectId entregaId = new ObjectId();
+    Long entregaId = 1L;
     Entrega entregaMock = mock(Entrega.class);
     when(entregasRepository.getEntrega(entregaId)).thenReturn(entregaMock);
 
@@ -184,5 +191,6 @@ class EntregasServiceTest
     assertThat(result).isEqualTo(expectedDto);
     verify(entregaMock, times(1)).pasarSiguienteEstado(TipoEstado.PENDIENTE);
     verify(eventPublisher, never()).publishEvent(any());
+    verify(publicadorService, times(1)).publicarDonacionEnDeposito(entregaId);
   }
 }

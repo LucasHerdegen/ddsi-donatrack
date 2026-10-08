@@ -23,11 +23,13 @@ public class RutasServiceImpl implements RutasService {
   private final EntregasRepository entregasRepository;
   private final CamionRepository camionRepository;
   private final EstadoRutasService estadoRutasService;
+  private final PublicadorService publicadorService;
 
-  RutasServiceImpl(EntregasRepository entregasRepository, CamionRepository camionRepository, EstadoRutasService estadoRutasService) {
+  RutasServiceImpl(EntregasRepository entregasRepository, CamionRepository camionRepository, EstadoRutasService estadoRutasService, PublicadorService publicadorService) {
     this.entregasRepository = entregasRepository;
     this.camionRepository = camionRepository;
     this.estadoRutasService = estadoRutasService;
+    this.publicadorService = publicadorService;
   }
 
   @Override
@@ -47,7 +49,12 @@ public class RutasServiceImpl implements RutasService {
     for (RutaDto ruta : rutas) {
       if (ObjectId.isValid(ruta.truckId())) {
         Camion camion = this.camionRepository.getCamionPorId(new ObjectId(ruta.truckId()));
-        List<Parada> paradas = ruta.stops().stream().map(parada -> new Parada(parada.stopNumber(), this.entregasRepository.getEntrega(new ObjectId(parada.deliveryCode())), parada.estimatedArrivalTime())).toList();
+
+        List<Parada> paradas = ruta.stops().stream().map(
+                        parada -> new Parada(parada.stopNumber(), this.entregasRepository.getEntrega(Long.valueOf(parada.deliveryCode())), parada.estimatedArrivalTime()))
+                .toList();
+
+        paradas.forEach(p -> this.publicadorService.publicarDonacionPlanificada(p.getEntrega().getId()));
 
         EntregaDiaria entregaDiaria = new EntregaDiaria(LocalDate.now(), camion, paradas, ruta.estimatedStartTime(), ruta.estimatedEndTime(), ruta.totalDurationMins(), ruta.totalDistanceKm());
 

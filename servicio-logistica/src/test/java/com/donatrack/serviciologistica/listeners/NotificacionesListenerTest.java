@@ -26,7 +26,7 @@ class NotificacionesListenerTest
   @Test
   void notificarTraslado_ShouldCallClient()
   {
-    ObjectId id = new ObjectId();
+    Long id = 1L;
     EntregaIniciadaEvent event = new EntregaIniciadaEvent(id);
     notificacionesListener.notificarTraslado(event);
     verify(notificacionesClient).notificarInicioTraslado(id);
@@ -35,7 +35,7 @@ class NotificacionesListenerTest
   @Test
   void notificarFalla_ShouldCallClient()
   {
-    ObjectId id = new ObjectId();
+    Long id = 1L;
     EntregaFallidaEvent event = new EntregaFallidaEvent(id);
     notificacionesListener.notificarFalla(event);
     verify(notificacionesClient).notificarFallaEntrega(id);
@@ -44,7 +44,7 @@ class NotificacionesListenerTest
   @Test
   void notificarConfirmacion_ShouldCallClient()
   {
-    ObjectId id = new ObjectId();
+    Long id = 1L;
     EntregaConfirmadaEvent event = new EntregaConfirmadaEvent(id, null);
     notificacionesListener.notificarConfirmacion(event);
     verify(notificacionesClient).notificarConfirmacionEntrega(id);

@@ -27,7 +27,7 @@ public class EntregasController
   }
 
   @PostMapping("/{id}/fotos")
-  public ResponseEntity<EntregaDto> cargarFotos(@PathVariable ObjectId id,
+  public ResponseEntity<EntregaDto> cargarFotos(@PathVariable Long id,
                                                 @Valid @RequestBody EntregaConfirmadaDto entregaConfirmadaDto)
   {
     var entregaDto = this.entregasService.cargarFotos(id, entregaConfirmadaDto);
@@ -43,7 +43,7 @@ public class EntregasController
   }
 
   @PostMapping("/{id}/falla")
-  public ResponseEntity<?> registrarFalla(@PathVariable ObjectId id)
+  public ResponseEntity<?> registrarFalla(@PathVariable Long id)
   {
     var entrega = this.entregasService.registrarFalla(id);
 
@@ -51,7 +51,7 @@ public class EntregasController
   }
 
   @PostMapping("/{id}/deposito")
-  public ResponseEntity<?> regresarDeposito(@PathVariable ObjectId id)
+  public ResponseEntity<?> regresarDeposito(@PathVariable Long id)
   {
     var entrega = this.entregasService.regresarDeposito(id);
 

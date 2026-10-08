@@ -24,7 +24,7 @@ entity Camion
 
 entity Entrega
 {
-    id : ObjectId
+    id : Long
     fechaEntregada: Date
     destino: String
     latitud : Double

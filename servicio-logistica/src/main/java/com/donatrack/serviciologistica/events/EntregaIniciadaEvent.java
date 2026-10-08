@@ -9,5 +9,5 @@ import org.bson.types.ObjectId;
 @edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
 public class EntregaIniciadaEvent
 {
-  private final ObjectId entregaId;
+  private final Long entregaId;
 }

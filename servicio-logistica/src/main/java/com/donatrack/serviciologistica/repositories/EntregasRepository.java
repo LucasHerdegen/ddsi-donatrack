@@ -11,9 +11,9 @@ public interface EntregasRepository
 {
   EntregaDiaria getEntregaDiaria(ObjectId id);
 
-  EntregaDiaria getEntregaDiariaByEntregaId(ObjectId entregaId);
+  EntregaDiaria getEntregaDiariaByEntregaId(Long entregaId);
 
-  Entrega getEntrega(ObjectId Id);
+  Entrega getEntrega(Long Id);
 
   void guardarEntregaDiaria(EntregaDiaria entregaDiaria);
 

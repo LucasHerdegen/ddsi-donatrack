@@ -31,7 +31,7 @@ public class TelemetriaService
         .toList();
   }
 
-  public SeguimientoDto getSeguimiento(ObjectId entregaId)
+  public SeguimientoDto getSeguimiento(Long entregaId)
   {
     EntregaDiaria entregaDiaria = entregasRepository.getEntregaDiariaByEntregaId(entregaId);
     if (entregaDiaria == null) {

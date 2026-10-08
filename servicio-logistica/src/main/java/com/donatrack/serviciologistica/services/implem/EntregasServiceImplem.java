@@ -1,6 +1,9 @@
 package com.donatrack.serviciologistica.services.implem;
 
+import com.donatrack.serviciologistica.domain.entregas.Bien;
+import com.donatrack.serviciologistica.domain.entregas.Entrega;
 import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
+import com.donatrack.serviciologistica.dtos.donaciones.DonacionAsignadaRequest;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
 import com.donatrack.serviciologistica.events.EntregaConfirmadaEvent;
@@ -24,6 +27,26 @@ public class EntregasServiceImplem implements EntregasService
   private final EntregasRepository entregasRepository;
   private final EntregasMapper entregasMapper;
   private final ApplicationEventPublisher eventPublisher;
+  private final PublicadorService publicadorService;
+
+  @Override
+  public void crearEntregaConDonacion(DonacionAsignadaRequest donacion) {
+    List<Bien> bienes = donacion.bienes().stream().map(b -> new Bien(b.getDescripcion(), "", b.getMagnitud(), b.getCantidad())).toList();
+
+    Entrega entrega = new Entrega(
+            donacion.donacionId(),
+            donacion.donacionId(),
+            bienes,
+            donacion.destino(),
+            donacion.latitud(),
+            donacion.longitud(),
+            donacion.pesoKg(),
+            donacion.volumenM3(),
+            donacion.entidadBeneficiriaId()
+            );
+
+    this.entregasRepository.guardarEntrega(entrega);
+  }
 
   @Override
   public void empezarTraslado(ObjectId entregaDiariaId)
@@ -36,11 +59,13 @@ public class EntregasServiceImplem implements EntregasService
     entregaDiaria.getEntregas().forEach(e -> {
       e.pasarSiguienteEstado(TipoEstado.EN_TRASLADO);
       this.eventPublisher.publishEvent(new EntregaIniciadaEvent(e.getId()));
+      publicadorService.publicarDonacionEnTraslado(e.getId());
     });
+
   }
 
   @Override
-  public EntregaDto cargarFotos(ObjectId entregaId, EntregaConfirmadaDto entregaConfirmadaDto)
+  public EntregaDto cargarFotos(Long entregaId, EntregaConfirmadaDto entregaConfirmadaDto)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
@@ -51,6 +76,7 @@ public class EntregasServiceImplem implements EntregasService
     entrega.agregarFotos(entregaConfirmadaDto.getFotos());
 
     this.eventPublisher.publishEvent(new EntregaConfirmadaEvent(entregaId, entregaConfirmadaDto.getFotos()));
+    this.publicadorService.publicarDonacionEntregada(entregaId);
 
     return this.entregasMapper.entregaToEntregaDto(entrega);
   }
@@ -65,7 +91,7 @@ public class EntregasServiceImplem implements EntregasService
   }
 
   @Override
-  public EntregaDto registrarFalla(ObjectId entregaId)
+  public EntregaDto registrarFalla(Long entregaId)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
@@ -75,12 +101,13 @@ public class EntregasServiceImplem implements EntregasService
     entrega.pasarSiguienteEstado(TipoEstado.NO_RECIBIDA);
 
     this.eventPublisher.publishEvent(new EntregaFallidaEvent(entregaId));
+    this.publicadorService.publicarDonacionFallida(entregaId);
 
     return this.entregasMapper.entregaToEntregaDto(entrega);
   }
 
   @Override
-  public EntregaDto regresarDeposito(ObjectId entregaId)
+  public EntregaDto regresarDeposito(Long entregaId)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
@@ -88,6 +115,8 @@ public class EntregasServiceImplem implements EntregasService
       throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
 
     entrega.pasarSiguienteEstado(TipoEstado.PENDIENTE);
+
+    this.publicadorService.publicarDonacionEnDeposito(entregaId);
 
     return this.entregasMapper.entregaToEntregaDto(entrega);
   }

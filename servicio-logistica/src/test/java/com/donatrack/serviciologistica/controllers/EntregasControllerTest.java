@@ -60,7 +60,7 @@ class EntregasControllerTest
   @Test
   void cargarFotos_ShouldReturnOk_WhenValidRequest() throws Exception
   {
-    ObjectId entregaId = new ObjectId();
+    Long entregaId = 1L;
     EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("foto1.jpg", "foto2.jpg"));
     EntregaDto responseDto = new EntregaDto();
 
@@ -75,7 +75,7 @@ class EntregasControllerTest
   @Test
   void registrarFalla_ShouldReturnOk_WhenValidRequest() throws Exception
   {
-    ObjectId entregaId = new ObjectId();
+    Long entregaId = 1L;
     EntregaDto responseDto = new EntregaDto();
 
     when(entregasService.registrarFalla(entregaId)).thenReturn(responseDto);
@@ -87,7 +87,7 @@ class EntregasControllerTest
   @Test
   void regresarDeposito_ShouldReturnOk_WhenValidRequest() throws Exception
   {
-    ObjectId entregaId = new ObjectId();
+    Long entregaId = 1L;
     EntregaDto responseDto = new EntregaDto();
 
     when(entregasService.regresarDeposito(entregaId)).thenReturn(responseDto);
