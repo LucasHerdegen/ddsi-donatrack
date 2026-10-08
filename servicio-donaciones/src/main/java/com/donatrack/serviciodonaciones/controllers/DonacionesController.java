@@ -21,6 +21,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import com.donatrack.serviciodonaciones.security.JwtUser;
 import com.donatrack.serviciodonaciones.security.JwtUserDto;
 import org.springframework.data.domain.Page;
+import com.donatrack.serviciodonaciones.exceptions.UnauthorizedAccessException;
 
 import java.net.URI;
 
@@ -32,7 +33,8 @@ class DonacionesController
   private final DonacionService donacionService;
 
   @PostMapping
-  public ResponseEntity<DonacionEntranteDto> registrarDonacion(@JwtUser JwtUserDto user, @Valid @RequestBody DonacionEntrantePostDto dto)
+  public ResponseEntity<DonacionEntranteDto> registrarDonacion(@JwtUser JwtUserDto user,
+                                                               @Valid @RequestBody DonacionEntrantePostDto dto)
   {
     var donacion = donacionService.createDonacion(user.getId(), dto);
 
@@ -53,9 +55,13 @@ class DonacionesController
   }
 
   @PostMapping("/segmentadas/{id}/transiciones")
-  public ResponseEntity<DonacionSegmentadaDto> changeDonacionState(@PathVariable Long id, @Valid @RequestBody
-  ComandoTransicionDto comandoTransicionDto)
+  public ResponseEntity<DonacionSegmentadaDto> changeDonacionState(@JwtUser JwtUserDto user, @PathVariable Long id,
+                                                                   @Valid @RequestBody
+                                                                   ComandoTransicionDto comandoTransicionDto)
   {
+    if (!"ADMIN".equals(user.getRol()))
+      throw new UnauthorizedAccessException("User is not an administrator");
+
     var donacion = this.donacionService.changeDonacionState(id, comandoTransicionDto);
     return ResponseEntity.ok(donacion);
   }

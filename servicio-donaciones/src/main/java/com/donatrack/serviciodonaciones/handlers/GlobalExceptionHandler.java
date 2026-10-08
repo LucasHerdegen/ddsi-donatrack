@@ -24,7 +24,8 @@ public class GlobalExceptionHandler
   }
 
   @ExceptionHandler(ConstraintViolationException.class)
-  public ResponseEntity<Map<String, String>> handleConstraintViolationExceptions(jakarta.validation.ConstraintViolationException ex)
+  public ResponseEntity<Map<String, String>> handleConstraintViolationExceptions(
+      ConstraintViolationException ex)
   {
     Map<String, String> errors = new HashMap<>();
     ex.getConstraintViolations().forEach(violation ->
@@ -60,5 +61,11 @@ public class GlobalExceptionHandler
   public ResponseEntity<String> handleEntidadBeneficiariaException(EntidadBeneficiariaNullException ex)
   {
     return ResponseEntity.badRequest().body(ex.getMessage());
+  }
+
+  @ExceptionHandler(UnauthorizedAccessException.class)
+  public ResponseEntity<String> handleUnauthorizedAccessException(UnauthorizedAccessException ex)
+  {
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ex.getMessage());
   }
 }

@@ -9,6 +9,7 @@ import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageImpl;
@@ -98,11 +99,25 @@ class DonacionesControllerTest
         responseDto);
 
     mockMvc.perform(post("/api/donaciones/segmentadas/{id}/transiciones", segmentadaId)
+            .requestAttr("jwtClaims", io.jsonwebtoken.Jwts.claims().add("id", 1L).add("rol", "ADMIN").build())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(comandoDto)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(segmentadaId))
         .andExpect(jsonPath("$.estado").value("ENTREGADA"));
+  }
+
+  @Test
+  void changeDonacionState_ShouldReturnForbidden_WhenNotAdmin() throws Exception
+  {
+    Long segmentadaId = 1L;
+    ComandoTransicionDto comandoDto = new ComandoTransicionDto(ComandoTransicion.ENTREGAR, "Entrega exitosa", 2L);
+
+    mockMvc.perform(post("/api/donaciones/segmentadas/{id}/transiciones", segmentadaId)
+            .requestAttr("jwtClaims", Jwts.claims().add("id", 1L).add("rol", "DONANTE").build())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(comandoDto)))
+        .andExpect(status().isForbidden());
   }
 
   // getDonacionesSegmentada
