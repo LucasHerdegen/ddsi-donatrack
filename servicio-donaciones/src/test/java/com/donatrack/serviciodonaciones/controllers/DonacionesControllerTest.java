@@ -91,9 +91,9 @@ class DonacionesControllerTest
   void changeDonacionState_ShouldReturnOk_WhenValidTransition() throws Exception
   {
     Long segmentadaId = 1L;
-    ComandoTransicionDto comandoDto = new ComandoTransicionDto(ComandoTransicion.ENTREGAR, "Entrega exitosa", 2L);
+    ComandoTransicionDto comandoDto = new ComandoTransicionDto(ComandoTransicion.ENTREGAR, "Entrega exitosa", 2L, null);
     DonacionSegmentadaDto responseDto = new DonacionSegmentadaDto(LocalDate.now(), null, "Arroz", null, null, null, 0,
-        segmentadaId, "ENTREGADA", null, List.of());
+        segmentadaId, "ENTREGADA", null, List.of(), null);
 
     when(donacionService.changeDonacionState(eq(segmentadaId), any(ComandoTransicionDto.class))).thenReturn(
         responseDto);
@@ -111,7 +111,7 @@ class DonacionesControllerTest
   void changeDonacionState_ShouldReturnForbidden_WhenNotAdmin() throws Exception
   {
     Long segmentadaId = 1L;
-    ComandoTransicionDto comandoDto = new ComandoTransicionDto(ComandoTransicion.ENTREGAR, "Entrega exitosa", 2L);
+    ComandoTransicionDto comandoDto = new ComandoTransicionDto(ComandoTransicion.ENTREGAR, "Entrega exitosa", 2L, null);
 
     mockMvc.perform(post("/api/donaciones/segmentadas/{id}/transiciones", segmentadaId)
             .requestAttr("jwtClaims", Jwts.claims().add("id", 1L).add("rol", "DONANTE").build())
@@ -125,7 +125,7 @@ class DonacionesControllerTest
   void getDonacionesSegmentada_ShouldReturnList() throws Exception
   {
     DonacionSegmentadaDto donacion1 = new DonacionSegmentadaDto(LocalDate.now(), null, "Arroz", null, null, null, 0, 1L,
-        "EN_DEPOSITO", null, List.of());
+        "EN_DEPOSITO", null, List.of(), null);
     List<DonacionSegmentadaDto> list = List.of(donacion1);
 
     when(donacionService.getDonacionesSegmentadas(any())).thenReturn(new PageImpl<>(list));

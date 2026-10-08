@@ -23,6 +23,9 @@ public class EntregarStrategy implements TransicionStrategy
   {
     EstadosDonacion.getEstado(donacion.getTipoEstado()).pasarEstado(donacion, TipoEstadoDonacion.ENTREGADA);
 
+    if (comandoTransicion.getFotos() != null)
+      donacion.agregarFotos(comandoTransicion.getFotos());
+
     var entrante = donacionEntranteRepository.findByDonacionSegmentadaId(donacion.getId()).orElse(null);
 
     var donanteId = entrante != null ? entrante.getDonante().getId() : null;

@@ -1,26 +1,28 @@
 package com.donatrack.serviciologistica.listeners;
 
-import com.donatrack.serviciologistica.config.DonacionesRabbitMQConfig;
-import com.donatrack.serviciologistica.dtos.donaciones.DonacionAsignadaRequest;
-import com.donatrack.serviciologistica.services.EntregasService;
-import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.beans.factory.annotation.Value;
+import com.donatrack.serviciologistica.events.EntregaConfirmadaEvent;
+import lombok.RequiredArgsConstructor;
+import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @Component
-class DonacionesListener {
+@RequiredArgsConstructor
+public class DonacionesListener
+{
+  private final AmqpTemplate rabbitTemplate;
 
-    private final EntregasService entregasService;
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+  public void notificarConfirmacionADonaciones(EntregaConfirmadaEvent event)
+  {
+    Map<String, Object> payload = new HashMap<>();
+    payload.put("donacionId", event.getEntregaId());
+    payload.put("fotos", event.getFotos());
 
-    public DonacionesListener(EntregasService entregasService)
-    {
-        this.entregasService = entregasService;
-    }
-
-    @RabbitListener(queues = DonacionesRabbitMQConfig.ASIGNACION_QUEUE)
-    public void recibirDonacionAsignada(DonacionAsignadaRequest donacion)
-    {
-        entregasService.crearEntregaConDonacion(donacion);
-    }
-
+    this.rabbitTemplate.convertAndSend("donaciones.topic", "donacion.entregada", payload);
+  }
 }

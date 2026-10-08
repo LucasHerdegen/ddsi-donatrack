@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -45,7 +46,7 @@ public class RabbitMQEventListener
     if (donacionId != null)
     {
       ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.PREPARAR, "Planificada por logistica",
-          null);
+          null, null);
       donacionService.changeDonacionState(donacionId, cmd);
     }
   }
@@ -58,7 +59,7 @@ public class RabbitMQEventListener
     if (donacionId != null)
     {
       ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.DESPACHAR, "En traslado por logistica",
-          null);
+          null, null);
       donacionService.changeDonacionState(donacionId, cmd);
     }
   }
@@ -70,7 +71,13 @@ public class RabbitMQEventListener
     Long donacionId = getDonacionId(event);
     if (donacionId != null)
     {
-      ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.ENTREGAR, "Entregada por logistica", null);
+      List<String> fotos = null;
+      if (event.containsKey("fotos") && event.get("fotos") instanceof java.util.List)
+        fotos = (java.util.List<String>) event.get("fotos");
+
+      ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.ENTREGAR, "Entregada por logistica", null,
+          fotos);
+
       donacionService.changeDonacionState(donacionId, cmd);
     }
   }
@@ -83,7 +90,7 @@ public class RabbitMQEventListener
     String justificacion = event.containsKey("motivo") ? event.get("motivo").toString() : "Falla en logistica";
     if (donacionId != null)
     {
-      ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.FALLAR, justificacion, null);
+      ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.FALLAR, justificacion, null, null);
       donacionService.changeDonacionState(donacionId, cmd);
     }
   }
@@ -95,7 +102,9 @@ public class RabbitMQEventListener
     Long donacionId = getDonacionId(event);
     if (donacionId != null)
     {
-      ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.DEVOLVER, "Devuelta al deposito", null);
+      ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.DEVOLVER, "Devuelta al deposito", null,
+          null);
+
       donacionService.changeDonacionState(donacionId, cmd);
     }
   }

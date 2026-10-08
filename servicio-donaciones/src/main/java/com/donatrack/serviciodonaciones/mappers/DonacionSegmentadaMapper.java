@@ -47,7 +47,8 @@ public class DonacionSegmentadaMapper
         donacion.getJustificacion(),
         donacion.getHistorialEstados().stream()
             .map(r -> new RegistroEstadoDto(r.getNombre().name(), r.getFecha()))
-            .toList()
+            .toList(),
+        donacion.getFotos()
     );
   }
 }

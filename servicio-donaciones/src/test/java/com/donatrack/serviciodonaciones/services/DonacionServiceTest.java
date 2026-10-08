@@ -265,7 +265,7 @@ class DonacionServiceTest
   {
     // Arrange
     Long donacionId = 1L;
-    ComandoTransicionDto comandoDto = new ComandoTransicionDto(ComandoTransicion.ASIGNAR, "justificacion", 1L);
+    ComandoTransicionDto comandoDto = new ComandoTransicionDto(ComandoTransicion.ASIGNAR, "justificacion", 1L, null);
 
     DonacionSegmentada donacionMock = mock(DonacionSegmentada.class);
     TransicionStrategy strategyMock = mock(TransicionStrategy.class);

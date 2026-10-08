@@ -61,9 +61,28 @@ public class DonacionSegmentada
   @Getter(AccessLevel.NONE)
   private List<RegistroEstado> historialEstados = new ArrayList<>();
 
+  @ElementCollection
+  @CollectionTable(name = "donacion_segmentada_fotos", joinColumns = @JoinColumn(name = "id_donacion_segmentada"))
+  @Column(name = "foto_url")
+  @Getter(AccessLevel.NONE)
+  private List<String> fotos = new ArrayList<>();
+
   public List<RegistroEstado> getHistorialEstados()
   {
     return Collections.unmodifiableList(historialEstados);
+  }
+
+  public List<String> getFotos()
+  {
+    return Collections.unmodifiableList(fotos);
+  }
+
+  public void agregarFotos(List<String> nuevasFotos)
+  {
+    if (nuevasFotos != null)
+    {
+      this.fotos.addAll(nuevasFotos);
+    }
   }
 
   @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
