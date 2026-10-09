@@ -66,8 +66,10 @@ public class ControllersTest {
     @Test
     void testGetMision() throws Exception {
         // Arrange: Create the expected response object
-        InsigniaResponse insignia = new InsigniaResponse("Donador Constante", "Otorgada por donar 3 meses seguidos", "insignia.png");
-        MisionResponse expectedMision = new MisionResponse("Racha de 3 meses", "Dona durante 3 meses consecutivos", 1, 3, insignia);
+        InsigniaResponse insignia = new InsigniaResponse("Donador Constante", "Otorgada por donar 3 meses seguidos",
+                "insignia.png");
+        MisionResponse expectedMision = new MisionResponse("Racha de 3 meses", "Dona durante 3 meses consecutivos", 1,
+                3, insignia);
 
         // Mock the service layer to return the expected object
         when(donanteService.getMision(1L)).thenReturn(expectedMision);
@@ -92,8 +94,8 @@ public class ControllersTest {
     void testActualizarVisibilidadInsignias() throws Exception {
         InsigniaVisibilidadRequest request = new InsigniaVisibilidadRequest(true);
         mockMvc.perform(patch("/api/donantes/1/insignias/visibilidad")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(request)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
     }
 
@@ -108,8 +110,8 @@ public class ControllersTest {
     void testGuardarRanking() throws Exception {
         RankingResponse request = new RankingResponse(2024, 5, Collections.emptyList());
         mockMvc.perform(post("/api/ranking/2024/5")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(request)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
     }
 
@@ -117,8 +119,8 @@ public class ControllersTest {
     void testGuardarTop3() throws Exception {
         Top3Request request = new Top3Request(2024, 5, Collections.emptyList());
         mockMvc.perform(post("/api/ranking/top3")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(request)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
     }
 
@@ -133,8 +135,8 @@ public class ControllersTest {
     void testRecibirEventoDonacion() throws Exception {
         DonacionEventoRequest request = new DonacionEventoRequest(1L, 1L, "categoria", 1, LocalDate.now());
         mockMvc.perform(post("/api/donaciones")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(request)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
     }
 
@@ -142,8 +144,8 @@ public class ControllersTest {
     void testRecibirDonacionEntregada() throws Exception {
         DonacionEntregadaRequest request = new DonacionEntregadaRequest(1L, 1L, 1L, "categoria", 1, LocalDate.now());
         mockMvc.perform(patch("/api/donaciones/1/entregado")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(request)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
     }
 }

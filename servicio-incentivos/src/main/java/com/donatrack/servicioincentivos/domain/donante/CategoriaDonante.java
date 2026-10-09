@@ -21,6 +21,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @Entity
 @Getter
+@Setter
 @Table(name = "categoria_donante")
 public class CategoriaDonante {
   @Id
@@ -29,17 +30,34 @@ public class CategoriaDonante {
   private long idCat;
   @Column(name = "nombre", length = 50)
   private String nombre;
-
+  @Column(name = "orden")
+  private Integer orden;
+  @Column(name = "activa")
+  private boolean activa = true;
   @Transient
   private Mision misionActual;
   //misiona ctual la sabesmos por la ultima isignea del doante
 
-  //valor nulleable en caso de ser la ultima cat
   public CategoriaDonante(String nombre, Mision mision, long idCat) {
     this.nombre = nombre;
-    this.misionActual = new Mision(mision);
-    this.idCat=idCat;
+    this.misionActual = (mision != null) ? new Mision(mision) : null;
+    this.idCat = idCat;
+    this.orden = (int) idCat;
+    this.activa = true;
+  }
 
+  public CategoriaDonante(String nombre, Mision mision, long idCat, Integer orden) {
+    this.nombre = nombre;
+    this.misionActual = (mision != null) ? new Mision(mision) : null;
+    this.idCat = idCat;
+    this.orden = orden;
+    this.activa = true;
+  }
+
+  public CategoriaDonante(String nombre, Integer orden) {
+    this.nombre = nombre;
+    this.orden = orden;
+    this.activa = true;
   }
   public Mision getMisionActual() {
 
@@ -79,6 +97,8 @@ public class CategoriaDonante {
   public CategoriaDonante(CategoriaDonante otra) {
     this.idCat = otra.idCat;
     this.nombre = otra.nombre;
+    this.orden = otra.orden;
+    this.activa = otra.activa;
     this.misionActual = (otra.misionActual != null) ? new Mision(otra.misionActual) : null;
   }
 

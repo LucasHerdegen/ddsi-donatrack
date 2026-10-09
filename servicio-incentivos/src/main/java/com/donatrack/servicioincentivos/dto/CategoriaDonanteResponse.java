@@ -1,5 +1,6 @@
 package com.donatrack.servicioincentivos.dto;
 
 public record CategoriaDonanteResponse(
-    String nombre
+    String nombre,
+    boolean actual
 ) {}

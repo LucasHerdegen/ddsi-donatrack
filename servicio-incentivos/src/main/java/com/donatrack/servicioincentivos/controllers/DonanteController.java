@@ -14,8 +14,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.donatrack.servicioincentivos.domain.donante.CategoriaDonante;
+import com.donatrack.servicioincentivos.dto.CrearCategoriaRequest;
 import com.donatrack.servicioincentivos.services.DonanteService;
 
 @RequiredArgsConstructor
@@ -43,8 +47,15 @@ public class DonanteController {
   }
 
   @GetMapping("/{id}/categoria")
-  public ResponseEntity<CategoriaDonanteResponse> getCategoria(@PathVariable Long id) {
+  public ResponseEntity<List<CategoriaDonanteResponse>> getCategoria(@PathVariable Long id) {
     return ResponseEntity.ok(donanteService.getCategoria(id));
+  }
+
+  @PostMapping("/categoria")
+  public ResponseEntity<CategoriaDonante> crearCategoria(
+      @RequestBody CrearCategoriaRequest request,
+      @RequestParam(required = false) Integer orden) {
+    return ResponseEntity.ok(donanteService.agregarCategoria(request.nombre(), orden));
   }
 
   @GetMapping("/{id}/mision")

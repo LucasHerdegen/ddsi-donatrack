@@ -36,7 +36,7 @@ public class Donante {
   private String nombre;
   @Setter
   @Column(name = "comienzo_racha")
-  private LocalDate inicioRacha ;
+  private LocalDate inicioRacha;
 
   @ManyToOne
   @JoinColumn(name = "id_categoria")
@@ -66,12 +66,11 @@ public class Donante {
     this.historialDonaciones = new ArrayList<>();
     this.ultimoMesDonacion = null;
     this.donaciones = new ArrayList<>(donaciones);
-    this.inicioRacha= inicioRacha;
+    this.inicioRacha = inicioRacha;
 
   }
 
-
-  public List<Donacion> getDonaciones(){
+  public List<Donacion> getDonaciones() {
     return new ArrayList<>(this.donaciones);
   }
 
@@ -79,7 +78,7 @@ public class Donante {
     this.historialDonaciones.add(donacion);
 
     if (donacion.getEstado() == EstadoDonacion.EN_DEPOSITO) {
-      if ( this.inicioRacha == null) {
+      if (this.inicioRacha == null) {
         this.inicioRacha = donacion.getFecha();
       }
       this.ultimoMesDonacion = donacion.getFecha();
@@ -93,7 +92,9 @@ public class Donante {
         .findFirst()
         .orElse(null);
 
-    if (donacion == null) {return null;}
+    if (donacion == null) {
+      return null;
+    }
     donacion.setEstado(EstadoDonacion.ENTREGADA);
     donacion.setEntidadBeneficiariaId(entidadBeneficiariaId);
 
@@ -129,12 +130,15 @@ public class Donante {
   }
 
   public boolean donoMes(LocalDate fechaDonacion) {
-    if (ultimoMesDonacion == null) return false;
+    if (ultimoMesDonacion == null)
+      return false;
     return YearMonth.from(ultimoMesDonacion).equals(YearMonth.from(fechaDonacion));
   }
+
   public void setCategoria(CategoriaDonante categoria) {
     this.categoria = (categoria != null) ? new CategoriaDonante(categoria) : null;
   }
+
   public CategoriaDonante getCategoria() {
     return new CategoriaDonante(this.categoria);
   }
