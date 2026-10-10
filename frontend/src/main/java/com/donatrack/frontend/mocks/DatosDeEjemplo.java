@@ -11,11 +11,14 @@ import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.TipoDonante;
 import com.donatrack.frontend.dto.api.donaciones.UbicacionDto;
-
+import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
+import com.donatrack.frontend.dto.api.donaciones.BienDto;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
+import com.donatrack.frontend.dto.vistas.RankingAlgoritmoDto;
+import com.donatrack.frontend.dto.vistas.NecesidadMaterialDto;
 
 public final class DatosDeEjemplo {
 
@@ -231,6 +234,54 @@ public final class DatosDeEjemplo {
             Map.entry("2024-09", 12L),
             Map.entry("2024-10", 15L)
         )
+    );
+  }
+
+  public static List<DonacionSegmentadaDto> donacionesSegmentadasPendientes() {
+    return List.of(
+        new DonacionSegmentadaDto(1L, "Lote de alimentos perecederos", "PENDIENTE", null, null, null, null, 50, LocalDate.now().minusDays(2), new SubcategoriaDto(11L, "Frescos", 1L)),
+        new DonacionSegmentadaDto(2L, "Lote de indumentaria de invierno", "PENDIENTE", null, null, null, null, 100, LocalDate.now().minusDays(5), new SubcategoriaDto(20L, "Ropa de invierno", 2L)),
+        new DonacionSegmentadaDto(3L, "Kits escolares completos", "PENDIENTE", null, null, null, null, 200, LocalDate.now().minusDays(1), new SubcategoriaDto(30L, "Escolar", 3L)),
+        new DonacionSegmentadaDto(4L, "Cajas de leche en polvo", "PENDIENTE", null, null, null, null, 30, LocalDate.now().minusDays(10), new SubcategoriaDto(10L, "No perecederos", 1L)),
+        new DonacionSegmentadaDto(5L, "Pares de calzado deportivo", "PENDIENTE", null, null, null, null, 45, LocalDate.now().minusDays(4), new SubcategoriaDto(21L, "Calzado", 2L)),
+        new DonacionSegmentadaDto(6L, "Mobiliario para aulas", "PENDIENTE", null, null, null, null, 15, LocalDate.now().minusDays(8), new SubcategoriaDto(31L, "Pupitres", 3L)),
+        new DonacionSegmentadaDto(7L, "Paquetes de fideos", "PENDIENTE", null, null, null, null, 120, LocalDate.now().minusDays(3), new SubcategoriaDto(10L, "No perecederos", 1L))
+    );
+  }
+
+  private static final List<DonacionSegmentadaDto> donacionesEnDeposito = new java.util.ArrayList<>(List.of(
+        new DonacionSegmentadaDto(8L, "Lote de alimentos frescos", "EN_DEPOSITO", null, List.of(
+            new BienDto("Fideos", null, LocalDate.now().plusDays(10)),
+            new BienDto("Salsa", null, LocalDate.now().plusDays(5))
+        ), null, null, 10, LocalDate.now().minusDays(2), new SubcategoriaDto(11L, "Frescos", 1L)),
+        new DonacionSegmentadaDto(9L, "Cajas de alfajores", "EN_DEPOSITO", null, List.of(
+            new BienDto("Alfajores", null, LocalDate.now().plusDays(30))
+        ), null, null, 5, LocalDate.now().minusDays(1), new SubcategoriaDto(10L, "No perecederos", 1L))
+  ));
+
+  public static List<DonacionSegmentadaDto> donacionesSegmentadasEnDeposito() {
+    return new java.util.ArrayList<>(donacionesEnDeposito);
+  }
+
+  public static void removerDonacionEnDeposito(Long id) {
+    donacionesEnDeposito.removeIf(donacion -> donacion.id().equals(id));
+  }
+
+  public static List<RankingAlgoritmoDto> rankingAlgoritmos(Long donacionSegmentadaId) {
+    List<NecesidadMaterialDto> necesidades1 = List.of(
+            new NecesidadMaterialDto(1L, 101L, "Alimentos no perecederos para comedor", 50, true),
+            new NecesidadMaterialDto(2L, 102L, "Ropa de abrigo de invierno", 20, false),
+            new NecesidadMaterialDto(3L, 103L, "Kits de higiene personal", 15, true)
+    );
+
+    List<NecesidadMaterialDto> necesidades2 = List.of(
+            new NecesidadMaterialDto(4L, 104L, "Pupitres y sillas para escuela", 30, false),
+            new NecesidadMaterialDto(5L, 105L, "Útiles escolares (cuadernos, lápices)", 100, false)
+    );
+
+    return List.of(
+            new RankingAlgoritmoDto("Algoritmo de Proximidad Geográfica", necesidades1),
+            new RankingAlgoritmoDto("Algoritmo de Prioridad por Urgencia", necesidades2)
     );
   }
 }

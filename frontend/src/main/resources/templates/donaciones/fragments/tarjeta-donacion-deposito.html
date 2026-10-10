@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!-- 
+    Fragmento: tarjeta(donacion)
+    Muestra la información de una donación en depósito.
+-->
+<div th:fragment="tarjeta(donacion)" th:remove="tag">
+
+    <div th:replace="~{fragments/card :: vertical(
+        title=${donacion.descripcion},
+        description='En depósito',
+        extraClass='bg-white border-slate-200',
+        icon=~{:: #iconDonacion},
+        body=~{:: #bodyDonacion},
+        buttons=~{:: #botonesAccion}
+    )}">
+        
+        <!-- Icono de Caja / Donación -->
+        <svg id="iconDonacion" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+
+        <!-- Body con campos tabulados -->
+        <th:block id="bodyDonacion">
+            <div class="space-y-3 mt-2">
+                <div class="flex justify-between border-b border-slate-200/50 pb-2">
+                    <span class="font-semibold text-slate-900">Cantidad de ítems:</span>
+                    <span class="text-slate-800" th:text="${donacion.cantidadItems}"></span>
+                </div>
+                <div class="flex justify-between border-b border-slate-200/50 pb-2">
+                    <span class="font-semibold text-slate-900">Fecha de ingreso:</span>
+                    <span class="text-slate-800" th:text="${donacion.fechaIngreso != null ? #temporals.format(donacion.fechaIngreso, 'dd/MM/yyyy') : '-'}"></span>
+                </div>
+                <div class="flex justify-between pb-1">
+                    <span class="font-semibold text-slate-900">Vencimiento próximo:</span>
+                    <span class="text-slate-800" th:text="${donacion.fechaVencimientoProxima != null ? #temporals.format(donacion.fechaVencimientoProxima, 'dd/MM/yyyy') : '-'}"></span>
+                </div>
+            </div>
+        </th:block>
+
+        <!-- Botón de Acción -->
+        <th:block id="botonesAccion">
+            <button type="button" 
+                    th:data-abre-modal="'modal-vencido-' + ${donacion.id}"
+                    class="w-full bg-red-600 text-white font-semibold rounded-xl px-4 py-3 hover:bg-red-700 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 hover-scale mt-2 text-center inline-block">
+                Marcar como vencido
+            </button>
+            
+            <div th:replace="~{fragments/modal-confirmacion :: modal(
+                modalId='modal-vencido-' + ${donacion.id},
+                titulo='Marcar como vencido',
+                mensaje=|¿Estás seguro que queres marcar como vencido la donación '${donacion.descripcion}' con fecha de vencimiento en '${donacion.fechaVencimientoProxima != null ? #temporals.format(donacion.fechaVencimientoProxima, 'dd/MM/yyyy') : '-'}'?|,
+                textoConfirmar='Aceptar',
+                accion=@{/donaciones/{id}/vencer(id=${donacion.id})},
+                tipo='peligro',
+                icono=null,
+                httpMethod='post',
+                mensajeHtml=null
+            )}"></div>
+        </th:block>
+
+    </div>
+
+</div>
+
+</html>

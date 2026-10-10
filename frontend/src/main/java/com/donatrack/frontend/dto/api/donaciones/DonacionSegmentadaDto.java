@@ -1,6 +1,9 @@
 package com.donatrack.frontend.dto.api.donaciones;
 
 import java.util.List;
+import java.util.Objects;
+import java.time.LocalDate;
+import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 
 public record DonacionSegmentadaDto(
     Long id,
@@ -9,11 +12,22 @@ public record DonacionSegmentadaDto(
     List<String> fotos,
     List<BienDto> bienes,
     EntidadBeneficiariaDto entidadBeneficiaria,
-    List<RegistroEstadoDto> historialEstados
+    List<RegistroEstadoDto> historialEstados,
+    int cantidadItems,
+    LocalDate fechaIngreso,
+    SubcategoriaDto subcategoria
 ) {
   public DonacionSegmentadaDto {
     fotos = List.copyOf(fotos == null ? List.of() : fotos);
     bienes = List.copyOf(bienes == null ? List.of() : bienes);
     historialEstados = List.copyOf(historialEstados == null ? List.of() : historialEstados);
+  }
+
+  public LocalDate getFechaVencimientoProxima() {
+    return bienes().stream()
+        .map(BienDto::fechaVencimiento)
+        .filter(Objects::nonNull)
+        .min(LocalDate::compareTo)
+        .orElse(null);
   }
 }

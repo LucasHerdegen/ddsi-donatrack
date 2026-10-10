@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!-- 
+    Fragmento: tarjeta(necesidad)
+    Muestra la información de una necesidad material.
+-->
+<div th:fragment="tarjeta(necesidad)" th:remove="tag">
+    <div class="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-lg shadow-sm hover:border-slate-300 transition-colors w-full">
+        <div class="flex flex-col gap-1">
+            <span class="text-slate-800 font-semibold text-base leading-tight" th:text="${necesidad.descripcion}">Descripción de la necesidad</span>
+            <span class="text-slate-500 text-sm">Cantidad recibida: <span class="font-medium text-slate-700" th:text="${necesidad.cantidadRecibida}">0</span></span>
+        </div>
+        <div class="flex-shrink-0 ml-4">
+            <span th:if="${necesidad.esUrgente}" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-200">
+                Urgente
+            </span>
+            <span th:unless="${necesidad.esUrgente}" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700 border border-green-200">
+                Normal
+            </span>
+        </div>
+    </div>
+</div>
+
+</html>

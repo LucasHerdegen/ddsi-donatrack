@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!-- 
+    Fragmento: tarjeta(donacion)
+    Muestra la información de una donación segmentada pendiente de asignación.
+-->
+<div th:fragment="tarjeta(donacion)" th:remove="tag">
+
+    <div th:replace="~{fragments/card :: vertical(
+        title=${donacion.descripcion},
+        description='Pendiente de asignación',
+        extraClass='bg-amber-50 border-amber-200',
+        icon=~{:: #iconDonacion},
+        body=~{:: #bodyDonacion},
+        buttons=~{:: #botonesAsignacion}
+    )}">
+        
+        <!-- Icono de Caja / Donación -->
+        <svg id="iconDonacion" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+
+        <!-- Body con campos tabulados -->
+        <th:block id="bodyDonacion">
+            <div class="space-y-3 mt-2">
+                <div class="flex justify-between border-b border-amber-200/50 pb-2">
+                    <span class="font-semibold text-amber-900">Cantidad de ítems:</span>
+                    <span class="text-amber-800" th:text="${donacion.cantidadItems}"></span>
+                </div>
+                <div class="flex justify-between border-b border-amber-200/50 pb-2">
+                    <span class="font-semibold text-amber-900">Fecha de ingreso:</span>
+                    <span class="text-amber-800" th:text="${donacion.fechaIngreso != null ? #temporals.format(donacion.fechaIngreso, 'dd/MM/yyyy') : '-'}"></span>
+                </div>
+                <div class="flex justify-between pb-1">
+                    <span class="font-semibold text-amber-900">Subcategoría:</span>
+                    <span class="text-amber-800" th:text="${donacion.subcategoria != null ? (donacion.subcategoria.nombre != null ? donacion.subcategoria.nombre : donacion.subcategoria) : '-'}"></span>
+                </div>
+            </div>
+        </th:block>
+
+        <!-- Botón de Acción -->
+        <th:block id="botonesAsignacion">
+            <div th:replace="~{fragments/button :: primary(
+                text='Realizar Asignación', 
+                extraClass='w-full bg-amber-600 text-white hover:bg-amber-700 shadow-sm mt-2', 
+                url=@{/asignaciones/{id}(id=${donacion.id})}
+            )}"></div>
+        </th:block>
+
+    </div>
+
+</div>
+
+</html>

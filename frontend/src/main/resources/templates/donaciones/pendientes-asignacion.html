@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/base :: html(titulo='Donaciones Pendientes de Asignación')}">
+<div th:fragment="contenido">
+    
+    <div class="max-w-7xl mx-auto space-y-8">
+        
+        <!-- Encabezado de la página -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4 border-b border-slate-100 pb-6">
+                <div class="text-center md:text-left">
+                    <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Donaciones Pendientes de Asignación</h1>
+                    <p class="text-slate-500 mt-2">Listado de donaciones que se encuentran a la espera de ser asignadas a una entidad beneficiaria.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grilla de Tarjetas -->
+        <div th:if="${donaciones != null and !donaciones.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div th:each="donacion : ${donaciones}">
+                <!-- Inyectamos nuestra Tarjeta de Donación Segmentada Pendiente -->
+                <div th:replace="~{donaciones/fragments/tarjeta-pendiente-asignacion :: tarjeta(donacion=${donacion})}"></div>
+            </div>
+        </div>
+        
+        <!-- Estado Vacío -->
+        <div th:if="${donaciones == null or donaciones.isEmpty()}" class="text-center py-12 bg-slate-50 rounded-2xl border border-slate-200">
+            <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+            <h3 class="mt-2 text-sm font-semibold text-slate-900">No se encontraron donaciones</h3>
+            <p class="mt-1 text-sm text-slate-500">No hay donaciones pendientes de asignación en este momento.</p>
+        </div>
+
+        <!-- Paginación Manual -->
+        <div th:replace="~{fragments/page-selector :: pagination(
+            currentPage=${currentPage}, 
+            totalPages=${totalPages}, 
+            urlTemplate=@{/asignaciones(page='__PAGE__')}
+        )}"></div>
+
+    </div>
+
+</div>
+</html>

@@ -12,14 +12,16 @@ import com.donatrack.frontend.mocks.DatosDeEjemplo;
 @Service
 public class CamionesServiceImplem implements CamionesService {
 
+    private final List<CamionDto> camionesList = new ArrayList<>(DatosDeEjemplo.camiones());
+
     @Override
     public List<CamionDto> obtenerCamiones() {
-        return DatosDeEjemplo.camiones();
+        return new ArrayList<>(camionesList);
     }
 
     @Override
     public CamionDto obtenerCamion(String camionId) {
-        return DatosDeEjemplo.camiones().stream()
+        return camionesList.stream()
                 .filter(camion -> camion.id().equals(camionId))
                 .findFirst()
                 .orElse(null);
@@ -29,7 +31,7 @@ public class CamionesServiceImplem implements CamionesService {
     public void crearCamion(CamionForm camionForm) {
         // Asignamos un ID simulado basado en un timestamp o tamaño
         String nuevoId = String.valueOf(System.currentTimeMillis()).substring(8);
-        DatosDeEjemplo.camiones().add(new CamionDto(
+        camionesList.add(new CamionDto(
                 nuevoId,
                 camionForm.getVolumen(),
                 camionForm.getAltura(),
@@ -40,7 +42,6 @@ public class CamionesServiceImplem implements CamionesService {
 
     @Override
     public void modificarCamion(String id, CamionForm camionForm) {
-        List<CamionDto> camionesList = DatosDeEjemplo.camiones();
         for (int i = 0; i < camionesList.size(); i++) {
             if (camionesList.get(i).id().equals(id)) {
                 camionesList.set(i, new CamionDto(
@@ -57,6 +58,6 @@ public class CamionesServiceImplem implements CamionesService {
 
     @Override
     public void eliminarCamion(String camionId) {
-        DatosDeEjemplo.camiones().removeIf(camion -> camion.id().equals(camionId));
+        camionesList.removeIf(camion -> camion.id().equals(camionId));
     }
 }

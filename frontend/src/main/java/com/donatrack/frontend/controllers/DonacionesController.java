@@ -97,4 +97,48 @@ public class DonacionesController {
     return "redirect:";
   }
 
+  @GetMapping("/asignaciones")
+  public String obtenerVistaDonacionesPendientesDeAsignacion(
+          @RequestParam(defaultValue = "1", name = "page") Long pagina,
+          Model model)
+  {
+    model.addAttribute("titulo", "Donaciones Pendientes de Asignación");
+    
+    model.addAttribute("donaciones", donacionService.obtenerDonacionesPendientesAsignacion(pagina));
+    model.addAttribute("totalPages", donacionService.obtenerTotalPaginasDonacionesPendientesAsignacion());
+    model.addAttribute("currentPage", pagina);
+
+    return "donaciones/pendientes-asignacion";
+  }
+
+  @GetMapping("/asignaciones/{donacionSegmentadaId}")
+  public String obtenerVistaRankingAlgoritmos(
+          @PathVariable Long donacionSegmentadaId,
+          Model model)
+  {
+    model.addAttribute("titulo", "Ranking de Algoritmos");
+    model.addAttribute("donacionSegmentadaId", donacionSegmentadaId);
+    model.addAttribute("rankings", donacionService.obtenerRankingAlgoritmos(donacionSegmentadaId));
+
+    return "donaciones/fragments/ranking-algoritmos";
+  }
+
+  @GetMapping("/disponibles")
+  public String obtenerVistaDonacionesDisponibles(
+          @RequestParam(defaultValue = "1", name = "page") Long pagina,
+          Model model
+  ){
+    model.addAttribute("titulo", "Donaciones Disponibles en Depósito");
+    model.addAttribute("donaciones", donacionService.obtenerDonacionesEnDeposito(pagina));
+    model.addAttribute("totalPages", donacionService.obtenerTotalPaginasDonacionesEnDeposito());
+    model.addAttribute("currentPage", pagina);
+
+    return "donaciones/disponibles";
+  }
+
+  @PostMapping("/donaciones/{id}/vencer")
+  public String marcarDonacionVencida(@PathVariable Long id) {
+      donacionService.marcarDonacionComoVencida(id);
+      return "redirect:/disponibles";
+  }
 }

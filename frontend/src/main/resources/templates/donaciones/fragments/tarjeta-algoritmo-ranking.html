@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!-- 
+    Fragmento: tarjeta(ranking)
+    Muestra la tarjeta de un algoritmo de ranking con su lista desplegable de necesidades materiales.
+-->
+<div th:fragment="tarjeta(ranking)" th:remove="tag">
+    <details class="group border border-slate-200 rounded-xl bg-white shadow-sm overflow-hidden w-full mb-4 transition-all duration-300 open:ring-2 open:ring-primary/20">
+        <!-- Encabezado de la tarjeta (siempre visible) -->
+        <summary class="flex items-center justify-between p-5 cursor-pointer list-none hover:bg-slate-50 transition-colors">
+            
+            <!-- Izquierda: Toggle y Título -->
+            <div class="flex items-center gap-4">
+                <!-- Ícono de flecha que rota cuando el details está abierto -->
+                <svg class="w-6 h-6 text-slate-400 group-open:rotate-180 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+                
+                <div class="flex flex-col">
+                    <h2 class="text-xl font-bold text-slate-800 tracking-tight" th:text="${ranking.nombreAlgoritmo}">Nombre del Algoritmo</h2>
+                    <span class="text-sm text-slate-500">Algoritmo de recomendación</span>
+                </div>
+            </div>
+
+            <!-- Derecha: Botón Seleccionar -->
+            <div class="flex items-center">
+                <!-- Evitamos que el click en el botón expanda/colapse el details -->
+                <button onclick="event.preventDefault(); /* agregar logica de selección o redireccion */" class="bg-primary text-white px-6 py-2.5 rounded-lg font-medium hover:bg-primary-hover shadow-sm transition-all focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none">
+                    Seleccionar
+                </button>
+            </div>
+            
+        </summary>
+        
+        <!-- Contenido desplegable (Necesidades Materiales) -->
+        <div class="p-6 border-t border-slate-100 bg-slate-50/50">
+            <div class="mb-4 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-500 uppercase tracking-wider">Top 10 Necesidades Materiales</h3>
+                <span class="text-xs font-medium text-slate-400 bg-slate-200 px-2 py-1 rounded-full" th:text="${ranking.necesidades != null ? ranking.necesidades.size() : 0} + ' registradas'">0 registradas</span>
+            </div>
+            
+            <div class="grid grid-cols-1 gap-3">
+                <!-- Iteramos sobre las necesidades, limitando a 10 -->
+                <div th:each="necesidad, iterStat : ${ranking.necesidades}" th:if="${iterStat.index < 10}">
+                    <!-- Inyectamos la tarjeta de necesidad material -->
+                    <div th:replace="~{donaciones/fragments/tarjeta-necesidad-material :: tarjeta(necesidad=${necesidad})}"></div>
+                </div>
+                
+                <!-- Estado vacío -->
+                <div th:if="${ranking.necesidades == null or ranking.necesidades.isEmpty()}" class="text-center py-6 bg-white border border-dashed border-slate-300 rounded-lg">
+                    <span class="text-slate-500 text-sm">Este algoritmo no arrojó necesidades materiales.</span>
+                </div>
+            </div>
+        </div>
+    </details>
+</div>
+
+</html>

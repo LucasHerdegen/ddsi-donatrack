@@ -10,7 +10,11 @@
         titulo='¿Cerrar sesión?',
         mensaje='Vas a tener que iniciar sesión de nuevo para volver a entrar.',
         textoConfirmar='Cerrar sesión',
-        accion=@{/logout}
+        accion=@{/logout},
+        tipo='normal', /* Opcional: 'peligro' para estilo rojo */
+        icono=~{:: #customIcon}, /* Opcional */
+        httpMethod='post', /* Opcional, por defecto post */
+        mensajeHtml=~{:: #customMsg} /* Opcional: si requiere tags html */
     )}"></div>
 
   Y el botón que lo abre, en cualquier parte de la página:
@@ -23,7 +27,7 @@
   Abrir, cerrar, Escape y el manejo del foco los resuelve /js/modales.js.
 -->
 
-<div th:fragment="modal(modalId, titulo, mensaje, textoConfirmar, accion)"
+<div th:fragment="modal(modalId, titulo, mensaje, textoConfirmar, accion, tipo, icono, httpMethod, mensajeHtml)"
      th:id="${modalId}"
      class="fixed inset-0 z-[110] flex items-center justify-center hidden"
      role="dialog"
@@ -37,24 +41,38 @@
 
     <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6">
 
-        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-indigo-100 mb-5">
-            <svg class="h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24"
-                 stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                      d="M8.25 9V5.25A2.25 2.25 0 0110.5 3h6a2.25 2.25 0 012.25 2.25v13.5A2.25 2.25 0 0116.5 21h-6a2.25 2.25 0 01-2.25-2.25V15m-3 0l-3-3m0 0l3-3m-3 3H15" />
-            </svg>
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full mb-5"
+             th:classappend="${tipo == 'peligro'} ? 'bg-rose-100' : 'bg-indigo-100'">
+             
+            <th:block th:if="${icono != null}">
+                <th:block th:replace="${icono}"></th:block>
+            </th:block>
+            <th:block th:unless="${icono != null}">
+                <svg th:if="${tipo == 'peligro'}" class="h-8 w-8 text-rose-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.693 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <svg th:unless="${tipo == 'peligro'}" class="h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 9V5.25A2.25 2.25 0 0110.5 3h6a2.25 2.25 0 012.25 2.25v13.5A2.25 2.25 0 0116.5 21h-6a2.25 2.25 0 01-2.25-2.25V15m-3 0l-3-3m0 0l3-3m-3 3H15" />
+                </svg>
+            </th:block>
         </div>
 
         <div class="text-center">
             <h3 th:id="${modalId} + '-titulo'"
                 th:text="${titulo}"
                 class="text-xl font-bold text-slate-900 mb-2">¿Confirmás?</h3>
-            <p th:id="${modalId} + '-mensaje'"
+                
+            <p th:if="${mensaje != null}" th:id="${modalId} + '-mensaje'"
                th:text="${mensaje}"
                class="text-slate-500 mb-6 leading-relaxed">Detalle de la acción.</p>
+               
+            <div th:if="${mensajeHtml != null}" th:id="${modalId} + '-mensaje'"
+                 class="text-slate-500 mb-6 leading-relaxed text-center">
+                 <th:block th:replace="${mensajeHtml}"></th:block>
+            </div>
         </div>
 
-        <form th:action="${accion}" method="post">
+        <form th:action="${accion}" th:method="${httpMethod != null ? httpMethod : 'post'}">
             <div class="flex flex-col-reverse sm:flex-row sm:justify-center sm:gap-3">
 
                 <!-- Botones escritos a mano y no con fragments/button :: primary:
@@ -72,7 +90,7 @@
                 <div class="w-full sm:w-1/2">
                     <button type="submit" data-boton-carga
                             th:text="${textoConfirmar}"
-                            class="w-full bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+                            th:class="${tipo == 'peligro'} ? 'w-full bg-rose-600 text-white font-semibold rounded-xl px-4 py-3 hover:bg-rose-700 transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-rose-600 focus:ring-offset-2' : 'w-full bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2'">
                         Confirmar
                     </button>
                 </div>

@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 
 <!-- 
-  Componente Modal Eliminar
+  Componente Modal Eliminar (Refactorizado para usar modal-confirmacion)
   
   Uso de ejemplo:
   <div th:replace="~{components/modal-eliminar :: modal(
@@ -11,54 +11,25 @@
         rutaEliminar='/usuarios/delete/1'
     )}"></div>
     
-  Para mostrar el modal desde algún botón puedes usar algo simple con JS nativo:
-  <button onclick="document.getElementById('modalEliminarUsuario').classList.remove('hidden')">Eliminar</button>
+  Para mostrar el modal desde algún botón puedes usar el data-abre-modal nativo:
+  <button type="button" data-abre-modal="modalEliminarUsuario">Eliminar</button>
 -->
 
-<div th:fragment="modal(modalId, tituloElemento, rutaEliminar)" th:id="${modalId}" class="fixed inset-0 z-50 flex items-center justify-center hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-    
-    <!-- Fondo oscuro con blur -->
-    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity" 
-         th:attr="onclick=|document.getElementById('${modalId}').classList.add('hidden')|"></div>
-    
-    <!-- Panel del Modal -->
-    <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6 overflow-hidden transform transition-all">
-        
-        <!-- Ícono de Advertencia -->
-        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-100 mb-5">
-            <svg class="h-8 w-8 text-rose-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.693 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-        </div>
-        
-        <!-- Textos -->
-        <div class="text-center">
-            <h3 class="text-xl font-bold text-slate-900 mb-2" id="modal-title">Confirmar Eliminación</h3>
-            <p class="text-slate-500 mb-6 leading-relaxed">
-                ¿Quieres eliminar <strong class="text-slate-800 font-semibold" th:text="${tituloElemento}">este elemento</strong>? Esta acción no se puede deshacer y los datos se perderán permanentemente.
-            </p>
-        </div>
-        
-        <!-- Formulario y Botones -->
-        <form th:action="${rutaEliminar}" th:method="delete">
-            
-            <div class="flex flex-col-reverse sm:flex-row sm:justify-center sm:gap-3">
-                
-                <!-- Botón Cancelar (Cierra el modal) -->
-                <div class="mt-3 sm:mt-0 w-full sm:w-1/2" th:attr="onclick=|document.getElementById('${modalId}').classList.add('hidden')|">
-                    <!-- Usamos ! para forzar a Tailwind a sobreescribir las clases por defecto del botón (bg-primary, text-white, etc) -->
-                    <th:block th:replace="~{fragments/button :: primary(text='Cancelar', type='button', extraClass='w-full !bg-white !text-slate-700 !border !border-slate-300 hover:!bg-slate-50 !shadow-sm focus:!ring-slate-300')}"></th:block>
-                </div>
-                
-                <!-- Botón Eliminar (Envía el formulario) -->
-                <div class="w-full sm:w-1/2">
-                    <!-- Usamos ! para forzar a Tailwind a pintarlo de rojo para la acción destructiva -->
-                    <th:block th:replace="~{fragments/button :: primary(text='Eliminar', type='submit', extraClass='w-full !bg-rose-600 hover:!bg-rose-700 focus:!ring-rose-600')}"></th:block>
-                </div>
-                
-            </div>
-        </form>
-        
+<div th:fragment="modal(modalId, tituloElemento, rutaEliminar)" th:remove="tag">
+    <div th:replace="~{fragments/modal-confirmacion :: modal(
+        modalId=${modalId},
+        titulo='Confirmar Eliminación',
+        mensaje=null,
+        textoConfirmar='Eliminar',
+        accion=${rutaEliminar},
+        tipo='peligro',
+        icono=null,
+        httpMethod='delete',
+        mensajeHtml=~{:: #msgEliminar}
+    )}">
+        <th:block id="msgEliminar">
+            ¿Quieres eliminar <strong class="text-slate-800 font-semibold" th:text="${tituloElemento}">este elemento</strong>? Esta acción no se puede deshacer y los datos se perderán permanentemente.
+        </th:block>
     </div>
 </div>
 
