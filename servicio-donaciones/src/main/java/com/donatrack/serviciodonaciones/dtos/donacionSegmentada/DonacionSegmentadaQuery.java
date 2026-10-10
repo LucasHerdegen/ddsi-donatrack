@@ -3,6 +3,8 @@ package com.donatrack.serviciodonaciones.dtos.donacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class DonacionSegmentadaQuery
 {
@@ -12,4 +14,6 @@ public class DonacionSegmentadaQuery
   private Integer anio;
   private Integer mes;
   private Long donanteId;
+  private Long categoriaId;
+  private List<Long> subcategoriaIds;
 }

@@ -16,11 +16,18 @@ public class IncentivosController {
   }
 
   @GetMapping("/mis-incentivos")
-  public String verIncentivos(Model model) {
-    model.addAttribute("usuarioNombre", "Messi");
-    model.addAttribute("categorias", incentivosService.obtenerCategorias());
-    model.addAttribute("misiones", incentivosService.obtenerMisiones());
-    model.addAttribute("insignias", incentivosService.obtenerInsignias());
+  public String verIncentivos(jakarta.servlet.http.HttpSession session, Model model) {
+    com.donatrack.frontend.dto.vistas.SesionUsuario sesion = 
+        (com.donatrack.frontend.dto.vistas.SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
+
+    if (sesion == null) {
+      return "redirect:/login";
+    }
+
+    model.addAttribute("usuarioNombre", sesion.username());
+    model.addAttribute("categorias", incentivosService.obtenerCategorias(sesion));
+    model.addAttribute("misiones", incentivosService.obtenerMisiones(sesion));
+    model.addAttribute("insignias", incentivosService.obtenerInsignias(sesion));
     model.addAttribute("titulo", "Categorías y Misiones");
     model.addAttribute("contenido", "incentivos/mis-incentivos");
 
