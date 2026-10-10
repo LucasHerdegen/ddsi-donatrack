@@ -31,6 +31,14 @@ public class RestClientConfig {
         .build();
   }
 
+  @Bean
+  public RestClient restClientIncentivos(@Value("${incentivos.api.base-url}") String baseUrl) {
+    return RestClient.builder()
+        .baseUrl(baseUrl)
+        .requestFactory(conTimeouts())
+        .build();
+  }
+
   private ClientHttpRequestFactory conTimeouts() {
     SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
 

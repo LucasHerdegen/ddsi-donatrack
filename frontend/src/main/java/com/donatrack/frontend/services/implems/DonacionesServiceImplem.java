@@ -84,17 +84,35 @@ public class DonacionesServiceImplem implements DonacionesService {
   }
 
   public List<CategoriaDto> obtenerCategorias() {
-    return DatosDeEjemplo.categorias();
+    try {
+      CategoriaDto[] categorias = this.restClient.get()
+          .uri("/api/categorias")
+          .retrieve()
+          .body(CategoriaDto[].class);
+      return categorias != null ? List.of(categorias) : List.of();
+    } catch (RestClientException e) {
+      return List.of();
+    }
   }
 
   public List<SubcategoriaDto> obtenerSubcategorias(Long categoriaId) {
-    return DatosDeEjemplo.subcategorias().stream()
-        .filter(sub -> sub.categoriaId().equals(categoriaId))
-        .toList();
+    try {
+      com.donatrack.frontend.dto.api.categorias.SubcategoriaApiDto[] subcategorias = this.restClient.get()
+          .uri("/api/categorias/" + categoriaId + "/subcategorias")
+          .retrieve()
+          .body(com.donatrack.frontend.dto.api.categorias.SubcategoriaApiDto[].class);
+      return subcategorias != null ? java.util.Arrays.stream(subcategorias)
+          .map(s -> new SubcategoriaDto(s.id(), s.nombre(), s.categoria() != null ? s.categoria().id() : null))
+          .toList() : List.of();
+    } catch (RestClientException e) {
+      return List.of();
+    }
   }
 
   public List<SubcategoriaDto> obtenerTodasSubcategorias() {
-    return DatosDeEjemplo.subcategorias();
+    return obtenerCategorias().stream()
+        .flatMap(c -> obtenerSubcategorias(c.id()).stream())
+        .toList();
   }
 
   public List<DonacionFiltroDto> obtenerDonacionesFiltradas(Long estadoId, Long categoriaId, List<Long> subcategoriaIds, SesionUsuario sesion) {
@@ -127,6 +145,12 @@ public class DonacionesServiceImplem implements DonacionesService {
                 .queryParam("size", TOPE_POR_PAGINA);
             if (finalEstadoNombre != null) {
                 uriBuilder.queryParam("estado", finalEstadoNombre);
+            }
+            if (categoriaId != null) {
+                uriBuilder.queryParam("categoriaId", categoriaId);
+            }
+            if (subcategoriaIds != null && !subcategoriaIds.isEmpty()) {
+                uriBuilder.queryParam("subcategoriaIds", subcategoriaIds.toArray());
             }
             return uriBuilder.build();
           })

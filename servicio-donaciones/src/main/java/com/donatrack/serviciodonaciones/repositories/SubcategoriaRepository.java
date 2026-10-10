@@ -8,4 +8,5 @@ import org.springframework.stereotype.Repository;
 public interface SubcategoriaRepository extends JpaRepository<Subcategoria, Long>
 {
   Subcategoria findByNombre(String nombre);
+  java.util.List<Subcategoria> findByCategoriaId(Long categoriaId);
 }

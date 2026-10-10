@@ -22,6 +22,8 @@ public interface DonacionEntranteRepository extends JpaRepository<DonacionEntran
                    "JOIN e.donacionesSegmentadas ds " +
                    "WHERE (:#{#query.estado} IS NULL OR ds.tipoEstado = :#{#query.estado}) " +
                    "AND (:#{#query.donanteId} IS NULL OR e.donante.id = :#{#query.donanteId}) " +
+                   "AND (:#{#query.categoriaId} IS NULL OR ds.subcategoria.categoria.id = :#{#query.categoriaId}) " +
+                   "AND (:#{#query.subcategoriaIds} IS NULL OR ds.subcategoria.id IN :#{#query.subcategoriaIds}) " +
                    "AND (:#{#query.anio} IS NULL OR EXISTS (" +
                    "  SELECT 1 FROM ds.historialEstados h " +
                    "  WHERE h.nombre = 'ENTREGADA' " +
@@ -32,6 +34,8 @@ public interface DonacionEntranteRepository extends JpaRepository<DonacionEntran
                         "JOIN e.donacionesSegmentadas ds " +
                         "WHERE (:#{#query.estado} IS NULL OR ds.tipoEstado = :#{#query.estado}) " +
                         "AND (:#{#query.donanteId} IS NULL OR e.donante.id = :#{#query.donanteId}) " +
+                        "AND (:#{#query.categoriaId} IS NULL OR ds.subcategoria.categoria.id = :#{#query.categoriaId}) " +
+                        "AND (:#{#query.subcategoriaIds} IS NULL OR ds.subcategoria.id IN :#{#query.subcategoriaIds}) " +
                         "AND (:#{#query.anio} IS NULL OR EXISTS (" +
                         "  SELECT 1 FROM ds.historialEstados h " +
                         "  WHERE h.nombre = 'ENTREGADA' " +
