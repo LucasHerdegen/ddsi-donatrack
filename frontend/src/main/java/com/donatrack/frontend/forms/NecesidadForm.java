@@ -1,0 +1,16 @@
+package com.donatrack.frontend.forms;
+
+import jakarta.validation.constraints.NotBlank;
+import lombok.Data;
+
+@Data
+public class NecesidadForm {
+
+    @NotBlank(message = "Ingresá el nombre de la necesidad") private String nombre;
+    @NotBlank(message = "Ingresá una descripción")
+    private String descripcion;
+    private boolean esUrgente;
+    @NotBlank(message = "Ingresá la categoria")
+    private String nombreCat;
+    private boolean esRecurrente;
+}

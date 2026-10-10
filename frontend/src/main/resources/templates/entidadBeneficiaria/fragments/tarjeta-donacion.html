@@ -1,0 +1,124 @@
+<div th:fragment="tarjeta-donacion">
+
+    <div class="w-full lg:w-2/3">
+
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-8 h-full min-h-[500px] flex flex-col relative overflow-hidden space-y-6">
+
+
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-xl font-semibold text-slate-800">
+                        Donaciones
+                    </h1>
+                    <p class="text-sm text-slate-500 mt-1">
+                        Lista de donaciones asignadas a la entidad
+                    </p>
+                </div>
+            </div>
+
+
+            <div class="z-10 w-full relative">
+
+                <div class="mb-4">
+                    <label for="estado-donacion" class="sr-only">
+                        Buscar donación
+                    </label>
+
+                    <input type="text"
+                           id="estado-donacion"
+                           placeholder="Buscar por descripción..."
+                           class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700 bg-white">
+                </div>
+
+
+                <div class="space-y-4">
+
+                    <div th:each="donacion : ${donaciones}"
+                         th:data-descripcion="${donacion.descripcion}"
+                         th:data-estado="${donacion.estado}"
+                         th:data-numero-donacion="${donacion.id}"
+                         th:onclick="${donacion.estado == 'RECIBIDA'} ? |window.location.href='@{/entidad/donaciones/{id}/confirmar-recepcion(id=${donacion.id},idEntidad=${idEntidad})}'| : null"
+                         th:classappend="${donacion.estado == 'RECIBIDA'} ? 'cursor-pointer' : 'cursor-not-allowed'"
+                         class="donacion-card w-full bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-primary hover:shadow-md transition-all duration-200">
+
+
+                        <div class="flex items-center justify-between mb-5">
+
+                            <h2 class="text-lg font-semibold text-slate-800">
+                                Donación #
+                                <span th:text="${donacion.id}">1</span>
+                            </h2>
+
+                            <span class="px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-700"
+                                  th:text="${donacion.estado}">
+                                RECIBIDA
+                            </span>
+
+                        </div>
+
+
+                        <div class="space-y-2 mb-5">
+
+                            <p class="text-sm text-slate-600">
+                                <span class="font-medium text-slate-700">
+                                    Descripción:
+                                </span>
+                                <span th:text="${donacion.descripcion}">
+                                    Alimentos no perecederos
+                                </span>
+                            </p>
+
+                            <p class="text-sm text-slate-600">
+                                <span class="font-medium text-slate-700">
+                                    Fecha de ingreso:
+                                </span>
+                                <span th:text="${donacion.fechaIngreso}">
+                                    2026-10-01
+                                </span>
+                            </p>
+
+                            <p class="text-sm text-slate-600">
+                                <span class="font-medium text-slate-700">
+                                    Cantidad de ítems:
+                                </span>
+                                <span th:text="${donacion.cantidadItems}">
+                                    3
+                                </span>
+                            </p>
+
+                        </div>
+
+
+                        <div class="flex flex-wrap gap-3">
+
+                            <a th:if="${donacion.estado == 'RECIBIDA'}"
+                               th:href="@{/entidad/donaciones/{id}/confirmar-recepcion(id=${donacion.id},idEntidad=${idEntidad})}"
+                               onclick="event.stopPropagation()"
+                               class="px-4 py-2 rounded-lg text-sm font-medium bg-green-600 text-white hover:bg-green-700 transition">
+                                Confirmar recepción
+                            </a>
+
+                            <button th:unless="${donacion.estado == 'RECIBIDA'}"
+                                    type="button"
+                                    disabled
+                                    class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-200 text-slate-400 cursor-not-allowed">
+                                Confirmar recepción
+                            </button>
+
+                            <a
+                                    th:href="@{/entidad/mapaDonaciones/{id}(id=${idEntidad})}"
+                                    onclick="event.stopPropagation()"
+                                    class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-700 text-white hover:bg-slate-800 transition">
+                                Ver mapa
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>

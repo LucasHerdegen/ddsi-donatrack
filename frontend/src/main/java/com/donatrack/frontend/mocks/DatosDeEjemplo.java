@@ -13,6 +13,8 @@ import com.donatrack.frontend.dto.vistas.TipoDonante;
 import com.donatrack.frontend.dto.api.donaciones.UbicacionDto;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import com.donatrack.frontend.dto.api.donaciones.BienDto;
+import com.donatrack.frontend.dto.vistas.*;
+
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,7 @@ public final class DatosDeEjemplo {
       "https://images.unsplash.com/photo-1524758631624-e2822e304c36?q=80&w=1470&auto=format&fit=crop";
   private static final String FOTO_ABRIGO =
       "https://images.unsplash.com/photo-1544022613-e87ca75a784a?q=80&w=1470&auto=format&fit=crop";
+
 
   private DatosDeEjemplo() {
   }
@@ -236,6 +239,203 @@ public final class DatosDeEjemplo {
         )
     );
   }
+  public static List<com.donatrack.frontend.dto.vistas.NecesidadDto>obtenerNecesidades(Long id){
+
+   return List.of(
+           new NecesidadDto(
+                   21L,
+                   "Alimentos no perecederos",
+                   "Se necesitan arroz, fideos, legumbres y conservas para abastecer el comedor.",
+                   35,
+                   true,
+                   LocalDate.of(2026, 9, 15),
+                   new SubcategoriDto(1L, "Alimentos"),
+                   true
+           ),
+
+           new NecesidadDto(
+                   34L,
+                   "Ropa de abrigo",
+                   "Abrigos, camperas y frazadas para personas durante la temporada de invierno.",
+                   12,
+                   false,
+                   LocalDate.of(2026, 9, 20),
+                   new SubcategoriDto(2L, "Indumentaria"),
+                   false
+           ),
+
+           new NecesidadDto(
+                   25L,
+                   "Productos de higiene",
+                   "Jabón, shampoo, pasta dental, cepillos de dientes y otros productos de higiene personal.",
+                   48,
+                   true,
+                   LocalDate.of(2026, 9, 22),
+                   new SubcategoriDto(3L, "Higiene"),
+                   true
+           ),
+
+           new NecesidadDto(
+                   22L,
+                   "Útiles escolares",
+                   "Cuadernos, lápices, lapiceras, mochilas y materiales para los estudiantes.",
+                   27,
+                   false,
+                   LocalDate.of(2026, 9, 28),
+                   new SubcategoriDto(4L, "Educación"),
+                   false
+           ),
+
+           new NecesidadDto(
+                   36L,
+                   "Medicamentos básicos",
+                   "Medicamentos de uso frecuente y elementos básicos para el botiquín de la institución.",
+                   8,
+                   true,
+                   LocalDate.of(2026, 10, 1),
+                   new SubcategoriDto(5L, "Salud"),
+                   true
+           ));
+  }
+
+  public static void eliminarNecesidad(Long id,Long idEntidad)
+  {
+    //todo
+  }
+
+    public static void crearNecesidad(NecesidadDto necesidad) {
+    //todo
+    }
+
+    public static List<DonacionesAsignadasDto> obtenerDonacionesAsignadas(Long id) {
+       return List.of(
+                    new DonacionesAsignadasDto(
+                            1L,
+                            "125",
+                            "RECIBIDA",
+                            LocalDate.of(2026, 10, 1),
+                            3
+                    ),
+
+                    new DonacionesAsignadasDto(
+                            2L,
+                            "126",
+                            "EN_TRASLADO",
+                            LocalDate.of(2026, 10, 2),
+                            5
+                    ),
+
+                    new DonacionesAsignadasDto(
+                            3L,
+                            "127",
+                            "ASIGNADA",
+                            LocalDate.of(2026, 10, 3),
+                            2
+                    ),
+
+                    new DonacionesAsignadasDto(
+                            4L,
+                            "128",
+                            "ENTREGADA",
+                            LocalDate.of(2026, 10, 4),
+                            4
+                    ),
+
+                    new DonacionesAsignadasDto(
+                            5L,
+                            "129",
+                            "ENTREGA_FALLIDA",
+                            LocalDate.of(2026, 10, 5),
+                            1
+                    )
+    );
+    }
+
+    public static List<NotificacionDto> obtenerNotificaciones() {
+      return List.of(
+              new NotificacionDto(
+                      1L,
+                      "Donación recibida",
+                      "La donación #125 fue recibida correctamente por la entidad beneficiaria.",
+                      "Hace 10 minutos",
+                      false,
+                      "DONACION"
+              ),
+              new NotificacionDto(
+                      2L,
+                      "Nueva misión disponible",
+                      "Tenés una nueva misión de entrega asignada. Revisá los detalles para comenzar.",
+                      "Hace 1 hora",
+                      false,
+                      "MISION"
+              ),
+              new NotificacionDto(
+                      3L,
+                      "Donación entregada",
+                      "La donación #118 fue entregada exitosamente.",
+                      "Ayer",
+                      true,
+                      "DONACION"
+              ),
+              new NotificacionDto(
+                      4L,
+                      "Recordatorio",
+                      "Recordá mantener actualizadas las necesidades de tu entidad.",
+                      "Hace 2 días",
+                      true,
+                      "INFO"
+              ),
+              new NotificacionDto(
+                      5L,
+                      "Nueva donación asignada",
+                      "Se asignó una nueva donación a una necesidad de tu entidad.",
+                      "Hace 3 días",
+                      false,
+                      "DONACION"
+              )
+      );
+    }
+
+    public static List<CoordenadasDto> obtenerCoordenadas() {
+        return  List.of(
+                new CoordenadasDto(
+                        1L,
+                        -34.6037,
+                        -58.3816,
+                        "AA123BB",
+                        LocalDate.of(2026, 10, 7)
+                ),
+                new CoordenadasDto(
+                        2L,
+                        -34.6158,
+                        -58.4333,
+                        "AB456CD",
+                        LocalDate.of(2026, 10, 6)
+                ),
+                new CoordenadasDto(
+                        3L,
+                        -34.5895,
+                        -58.3974,
+                        "AC789EF",
+                        LocalDate.of(2026, 10, 5)
+                ),
+                new CoordenadasDto(
+                        4L,
+                        -34.6506,
+                        -58.6167,
+                        "AD321FG",
+                        LocalDate.of(2026, 10, 4)
+                ),
+                new CoordenadasDto(
+                        5L,
+                        -34.5708,
+                        -58.4233,
+                        "AE654HI",
+                        LocalDate.of(2026, 10, 3)
+                )
+
+        );
+    }
 
   public static List<DonacionSegmentadaDto> donacionesSegmentadasPendientes() {
     return List.of(

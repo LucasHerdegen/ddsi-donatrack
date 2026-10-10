@@ -1,0 +1,118 @@
+
+<div th:fragment="listaNecesidades">
+    <div class="space-y-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-xl font-semibold text-slate-800"> Necesidades </h1>
+                <p class="text-sm text-slate-500 mt-1"> Necesidades de la entidad beneficiaria </p>
+            </div>
+            <a th:href="@{/entidad/necesidades/{id}/nueva  (id=${idEntidad})}" class="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition"> + Agregar necesidad </a>
+        </div>
+
+<div th:each="necesidad : ${necesidades}"
+     class="w-full bg-white  rounded-xl border border-slate-200 p-5 shadow-sm cursor-pointer hover:border-primary hover:shadow-md transition-all duration-200">
+
+    <div class="flex items-start justify-between mb-4 gap-4">
+
+        <div>
+            <h2 th:text="${necesidad.nombre}"
+                class="text-lg font-semibold text-slate-800">
+                Alimentos no perecederos
+            </h2>
+
+            <p th:text="${necesidad.subCategoria.nombre}"
+               class="text-sm text-slate-500 mt-1">
+                Alimentos
+            </p>
+        </div>
+
+        <span th:if="${necesidad.esUrgente}"
+              class="shrink-0 px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-700">
+                URGENTE
+            </span>
+
+        <span th:unless="${necesidad.esUrgente}"
+              class="shrink-0 px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-700">
+                NORMAL
+            </span>
+
+    </div>
+
+
+    <p th:text="${necesidad.descripcion}"
+       class="text-sm text-slate-600 mb-5">
+        Se necesitan alimentos para abastecer el comedor.
+    </p>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5 ">
+
+        <div class="bg-slate-50 rounded-lg p-3">
+            <p class="text-xs text-slate-500">Recibidas</p>
+            <p th:text="${necesidad.cantidadRecibida}"
+               class="text-lg font-semibold text-slate-800">
+                35
+            </p>
+        </div>
+
+        <div class="bg-slate-50 rounded-lg p-3">
+            <p class="text-xs text-slate-500">Categoría</p>
+            <p th:text="${necesidad.subCategoria.nombre}"
+               class="text-sm font-semibold text-slate-800">
+                Alimentos
+            </p>
+        </div>
+
+        <div class="bg-slate-50 rounded-lg p-3">
+            <p class="text-xs text-slate-500">Creada</p>
+            <p th:text="${#temporals.format(necesidad.fechaCreacion, 'dd/MM/yyyy')}"
+               class="text-sm font-semibold text-slate-800">
+                15/09/2026
+            </p>
+        </div>
+
+        <div class="bg-slate-50 rounded-lg p-3">
+            <p class="text-xs text-slate-500">Tipo</p>
+
+            <p th:if="${necesidad.esRecurrente}"
+               class="text-sm font-semibold text-blue-600">
+                Recurrente
+            </p>
+
+            <p th:unless="${necesidad.esRecurrente}"
+               class="text-sm font-semibold text-slate-600">
+                Única
+            </p>
+        </div>
+
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+
+        <form th:action="@{/entidad/necesidades/{id}/eliminar/{idEntidad}
+                  (id=${necesidad.id}, idEntidad=${idEntidad})}"
+              method="post">
+
+            <button type="submit"
+                    class="px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 transition">
+                Eliminar
+            </button>
+
+
+        </form>
+
+
+
+        <a th:href="@{/entidad/necesidades/{id}/editar/{idEntidad}(id=${necesidad.id},idEntidad=${idEntidad})}"
+           class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-700 text-white hover:bg-slate-800 transition">
+            Modificar
+        </a>
+
+    </div>
+
+</div>
+</div>
+</div>
+
+
+
+

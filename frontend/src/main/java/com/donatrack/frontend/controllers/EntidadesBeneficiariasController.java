@@ -1,0 +1,234 @@
+package com.donatrack.frontend.controllers;
+
+import com.donatrack.frontend.dto.vistas.*;
+import com.donatrack.frontend.forms.NecesidadForm;
+import com.donatrack.frontend.services.EntidadesBeneficiariasService;
+import jakarta.validation.Valid;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@Controller
+public class EntidadesBeneficiariasController{
+    private final EntidadesBeneficiariasService entidadesService;
+
+    public EntidadesBeneficiariasController (EntidadesBeneficiariasService entidadesService) {this.entidadesService=entidadesService;}
+
+    private void cargarNotificaciones(Model model, Long idEntidad) {
+
+        List<NotificacionDto> notificaciones =
+                entidadesService.obtenerNotificaciones(idEntidad);
+
+        List<NotificacionDto> noLeidas = notificaciones.stream()
+                .filter(n -> !n.leida())
+                .toList();
+
+        model.addAttribute("notificacionesNoLeidas", noLeidas);
+        model.addAttribute(
+                "hayNotificacionesNoLeidas",
+                !noLeidas.isEmpty()
+        );
+    }
+
+    //donaciones
+    @GetMapping("/entidad/donacionesAsignadas/{id}/confirmar-recepcion/reclamo")
+    public String realizarReclamo(Model model,@PathVariable Long id,@RequestParam Long idEntidad)
+    {
+        DonacionesAsignadasDto donacion = entidadesService.obtenerDonaciones(idEntidad).stream().filter(a->a.id().equals(id)).findFirst().orElse(null);
+        model.addAttribute("id", id);
+        model.addAttribute("idEntidad", idEntidad);
+        model.addAttribute("vista", "formulario-reclamo");
+        model.addAttribute("donacion",donacion);
+        cargarNotificaciones(model, id);
+
+        return "entidadBeneficiaria/entidadBeneficiaria";
+    }
+
+    @PostMapping("/entidad/donacionesAsignadas/{id}/confirmar-recepcion/reclamo")
+    public String enviarReclamo(@PathVariable Long id, @RequestParam String mensaje, @RequestParam Long idEntidad)
+    {
+        //todo
+        return "redirect:/entidad/donacionesAsignadas/" + idEntidad;
+    }
+
+
+    @GetMapping("/entidad/donacionesAsignadas/{id}")
+    public String verDonaciones (Model model,@PathVariable Long id){
+        List<DonacionesAsignadasDto> donaciones=entidadesService.obtenerDonaciones(id);
+        model.addAttribute("idEntidad", id);
+        model.addAttribute("vista", "donaciones");
+        model.addAttribute("donaciones",donaciones);
+        cargarNotificaciones(model, id);
+
+        return "entidadBeneficiaria/entidadBeneficiaria";
+    }
+
+    @GetMapping("/entidad/donaciones/{id}/confirmar-recepcion")
+    public String mostrarFormularioRecepcion(@PathVariable Long id,@RequestParam Long idEntidad, Model model) {
+
+        model.addAttribute("vista", "imagenes");
+        DonacionesAsignadasDto donacion = entidadesService.obtenerDonaciones(idEntidad).stream().filter(a->a.id().equals(id)).findFirst().orElse(null);
+        model.addAttribute("donacion", donacion);
+        model.addAttribute("idEntidad", idEntidad);
+        cargarNotificaciones(model, idEntidad);
+        return "entidadBeneficiaria/entidadBeneficiaria";
+    }
+
+    @PostMapping("/entidad/donaciones/{id}/recepcion")
+    public String confirmarRecepcion(@PathVariable Long id,@RequestParam Long idEntidad, @RequestParam("fotos") MultipartFile[] fotos) {
+        entidadesService.confirmacionDeDonacion(id,fotos);
+
+        return "redirect:/entidad/donacionesAsignadas/"+idEntidad;
+    }
+
+    //necesidades
+    @GetMapping("/entidad/necesidades/{id}")
+    public String verNecesitdades (Model model,@PathVariable Long id){
+        List<NecesidadDto> necesidades=entidadesService.obtenerNecesidades(id);
+        model.addAttribute("necesidades",necesidades);
+        model.addAttribute("idEntidad", id);
+        model.addAttribute("titulo","Listado de Necesidades");
+        model.addAttribute("vista", "lista");
+        cargarNotificaciones(model, id);
+
+        return "entidadBeneficiaria/entidadBeneficiaria";
+    }
+
+    @PostMapping("/entidad/necesidades/{id}/eliminar/{idEntidad}")
+    public String eliminarNecesidad(@PathVariable Long id,@PathVariable Long idEntidad) {
+
+        entidadesService.eliminarNecesidad(id,idEntidad);
+
+        return "redirect:/entidad/necesidades/" + idEntidad;
+    }
+
+    @GetMapping("/entidad/necesidades/{id}/editar/{idEntidad}")
+    public String mostrarFormularioEdicion(@PathVariable Long id, Model model,@PathVariable Long idEntidad) {
+
+        NecesidadDto necesidad=entidadesService.obtenerNecesidades(idEntidad).stream().filter(a->a.id().equals(id)).findFirst().orElse(null);
+
+        NecesidadForm form = new NecesidadForm();
+        form.setNombre(necesidad.nombre());
+        form.setDescripcion(necesidad.descripcion());
+        form.setNombreCat(necesidad.subCategoria().nombre());
+        form.setEsUrgente(necesidad.esUrgente());
+        form.setEsRecurrente(necesidad.esRecurrente());
+
+        model.addAttribute("necesidad", form);
+        model.addAttribute("idEntidad", idEntidad);
+        model.addAttribute("idNecesidad", necesidad.id());
+        model.addAttribute("idCat", necesidad.subCategoria().id());
+        model.addAttribute("vista", "formulario");
+        model.addAttribute("modo", "editar");
+        cargarNotificaciones(model, id);
+
+        return "entidadBeneficiaria/entidadBeneficiaria";
+    }
+
+    @PostMapping("/entidad/necesidades/{id}/editar/{idEntidad}")
+    public String enviarNecesidadEdicion(@Valid @ModelAttribute("necesidad") NecesidadForm form,
+                                         @PathVariable Long id,
+                                         @RequestParam Long idCat,
+                                         @PathVariable Long idEntidad,BindingResult result,Model model) {
+
+
+        if (result.hasErrors()) {
+            model.addAttribute("idNecesidad", id);
+            model.addAttribute("idEntidad", idEntidad);
+            model.addAttribute("idCat", idCat);
+            model.addAttribute("vista", "formulario");
+            model.addAttribute("modo", "editar");
+
+            cargarNotificaciones(model, idEntidad);
+
+            return "entidadBeneficiaria/entidadBeneficiaria";
+        }
+        SubcategoriDto subCategoria = new SubcategoriDto(
+                idCat,
+                form.getNombreCat()
+        );
+
+        NecesidadDto necesidadDto = new NecesidadDto(
+                id,
+                form.getNombre(),
+                form.getDescripcion(),
+                0,
+                form.isEsUrgente(),
+                LocalDate.now(),
+                subCategoria,
+                form.isEsRecurrente()
+        );
+
+        entidadesService.editarNecesidad(necesidadDto,idEntidad);
+
+        return "redirect:/entidad/necesidades/"+idEntidad;
+    }
+
+    @GetMapping("/entidad/necesidades/{id}/nueva")
+    public String nuevaNecesidad(Model model,@PathVariable Long id) {
+        model.addAttribute("necesidad", new NecesidadForm());
+        model.addAttribute("idEntidad", id);
+        model.addAttribute("vista", "formulario");
+        model.addAttribute("modo", "crear");
+        cargarNotificaciones(model, id);
+
+        return "entidadBeneficiaria/entidadBeneficiaria";
+    }
+
+    @PostMapping("/entidad/necesidad/{id}/nueva")
+    public String crearNecesidad(@Valid @ModelAttribute("necesidad") NecesidadForm form, @PathVariable Long id,BindingResult result,Model model) {
+
+        if (result.hasErrors()) {
+            model.addAttribute("idEntidad", id);
+            model.addAttribute("vista", "formulario");
+            model.addAttribute("modo", "crear");
+
+            cargarNotificaciones(model, id);
+
+            return "entidadBeneficiaria/entidadBeneficiaria";
+        }
+
+        SubcategoriDto subCategoria = new SubcategoriDto(entidadesService.obtenerIdSubcategoria(form.getNombreCat()),form.getNombreCat());
+
+        NecesidadDto necesidadDto = new NecesidadDto(
+                null,
+                form.getNombre(),
+                form.getDescripcion(),
+                0,
+                form.isEsUrgente(),
+                LocalDate.now(),
+                subCategoria,
+                form.isEsRecurrente()
+        );
+
+        entidadesService.crearNecesidad(necesidadDto,id);
+
+        return "redirect:/entidad/necesidades/"+id;
+    }
+    //notificacion
+    @GetMapping("/entidad/notificaciones/{id}")
+    public String verNotificaciones(Model model,@PathVariable Long id)
+    {
+        List<NotificacionDto>notificaciones=entidadesService.obtenerNotificaciones(id);
+        model.addAttribute("notificaciones",notificaciones);
+        model.addAttribute("vista", "tarjeta-notificaciones");
+        cargarNotificaciones(model, id);
+
+        return "entidadBeneficiaria/entidadBeneficiaria";
+    }
+    //Mapa
+    @GetMapping("/entidad/mapaDonaciones/{id}")
+    public String verMapa(Model model,@PathVariable Long id)
+    {
+        List<CoordenadasDto>coordenadas=entidadesService.obternerCoordenadas(id);
+        model.addAttribute("donacionesMapa", coordenadas);
+        model.addAttribute("vista", "mapa-donaciones");
+        cargarNotificaciones(model, id);
+        return "entidadBeneficiaria/entidadBeneficiaria";
+    }
+}
