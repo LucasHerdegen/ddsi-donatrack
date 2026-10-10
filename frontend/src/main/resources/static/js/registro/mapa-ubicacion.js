@@ -24,10 +24,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
   const mapa = L.map(contenedor).setView(CENTRO_ARGENTINA, ZOOM_PAIS);
 
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const capaDeTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap'
   }).addTo(mapa);
+
+  if (window.carga) {
+    window.carga.alCargarElMapa(capaDeTiles, contenedor);
+  }
 
   let marcador = null;
 
@@ -150,7 +154,14 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
 
-    botonBuscar.disabled = true;
+    // El aviso de texto sigue siendo lo que anuncia el estado por
+    // aria-live; el spinner es la señal visual sobre el mismo botón.
+    if (window.carga) {
+      window.carga.ocupar(botonBuscar);
+    } else {
+      botonBuscar.disabled = true;
+    }
+
     avisar('Buscando la dirección…');
 
     try {
@@ -177,7 +188,11 @@ document.addEventListener('DOMContentLoaded', function () {
     } catch (error) {
       avisar('No pudimos buscar la dirección ahora. Marcá el punto en el mapa haciendo clic.', 'error');
     } finally {
-      botonBuscar.disabled = false;
+      if (window.carga) {
+        window.carga.liberar(botonBuscar);
+      } else {
+        botonBuscar.disabled = false;
+      }
     }
   }
 

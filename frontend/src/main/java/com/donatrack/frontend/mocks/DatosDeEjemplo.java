@@ -5,6 +5,8 @@ import com.donatrack.frontend.dto.api.UbicacionDto;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
 
 public final class DatosDeEjemplo {
 
@@ -157,6 +159,70 @@ public final class DatosDeEjemplo {
         new com.donatrack.frontend.dto.vistas.NotificacionDto(2L, "Camión asignado", "Un camión ha sido asignado a tu donación #12345.", "Hace 5 horas", false, "DONACION"),
         new com.donatrack.frontend.dto.vistas.NotificacionDto(3L, "Donación entregada", "Tu donación de 50 camperas de abrigo ha llegado a destino.", "Ayer", true, "DONACION"),
         new com.donatrack.frontend.dto.vistas.NotificacionDto(4L, "Nueva campaña", "El Hospital Gandulfo necesita más abrigos, ¿te sumas?", "Hace 3 días", true, "INFO")
+    );
+  }
+
+  public static List<CamionDto> camiones() {
+    return List.of(
+        new CamionDto("1", 20.5, 3.2, 5000.0, "AB 123 CD"),
+        new CamionDto("2", 15.0, 2.8, 3500.0, "EF 456 GH"),
+        new CamionDto("3", 30.0, 4.0, 8000.0, "IJ 789 KL"),
+        new CamionDto("4", 10.0, 2.5, 2000.0, "MN 012 OP")
+    );
+  }
+
+  public static List<DonanteDto> donantes() {
+    return List.of(
+        new DonanteDto(1L, "Laura", "Gómez", null, 30123456L, "Femenino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(2L, "Martín", "Rodríguez", null, 25987654L, "Masculino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(3L, null, null, null, null, null, null, "Fundación Solidaria", "Asistencia", TipoDonante.ONG),
+        new DonanteDto(4L, "Sofía", "López", null, 40111222L, "Femenino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(5L, null, null, null, null, null, null, "TechCorp S.A.", "Tecnología", TipoDonante.EMPRESA),
+        new DonanteDto(6L, "Lucas", "Fernández", null, 32333444L, "Masculino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(7L, "Valentina", "García", null, 28777888L, "Femenino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(8L, null, null, null, null, null, null, "Ministerio de Desarrollo", "Gobierno", TipoDonante.GUBERNAMENTAL),
+        new DonanteDto(9L, "Diego", "Ramírez", null, 35666777L, "Masculino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(10L, null, null, null, null, null, null, "Comedor Los Pibes", "Alimentación", TipoDonante.ONG),
+        new DonanteDto(11L, "Camila", "Torres", null, 41222333L, "Femenino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(12L, "Facundo", "Díaz", null, 29444555L, "Masculino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(13L, null, null, null, null, null, null, "Supermercados El Ahorro", "Retail", TipoDonante.EMPRESA),
+        new DonanteDto(14L, "Florencia", "Ruiz", null, 38555666L, "Femenino", null, null, null, TipoDonante.PERSONA)
+    );
+  }
+
+  public static List<DonanteRankingDto> ranking() {
+    return List.of(
+        new DonanteRankingDto(1L, 1L, "Laura Gómez", 15L),
+        new DonanteRankingDto(2L, 4L, "Sofía López", 12L),
+        new DonanteRankingDto(3L, 2L, "Martín Rodríguez", 10L),
+        new DonanteRankingDto(4L, 6L, "Lucas Fernández", 8L),
+        new DonanteRankingDto(5L, 7L, "Valentina García", 7L),
+        new DonanteRankingDto(6L, 9L, "Diego Ramírez", 5L),
+        new DonanteRankingDto(7L, 11L, "Camila Torres", 4L),
+        new DonanteRankingDto(8L, 12L, "Facundo Díaz", 3L),
+        new DonanteRankingDto(9L, 14L, "Florencia Ruiz", 2L),
+        new DonanteRankingDto(10L, 3L, "Fundación Solidaria", 1L)
+    );
+  }
+  public static MetricasDonanteDto metricasDonante(Long donanteId) {
+    return new MetricasDonanteDto(
+        42L,
+        15L,
+        7,
+        Map.ofEntries(
+            Map.entry("2023-11", 3L),
+            Map.entry("2023-12", 5L),
+            Map.entry("2024-01", 2L),
+            Map.entry("2024-02", 7L),
+            Map.entry("2024-03", 4L),
+            Map.entry("2024-04", 6L),
+            Map.entry("2024-05", 8L),
+            Map.entry("2024-06", 5L),
+            Map.entry("2024-07", 3L),
+            Map.entry("2024-08", 9L),
+            Map.entry("2024-09", 12L),
+            Map.entry("2024-10", 15L)
+        )
     );
   }
   public static List<com.donatrack.frontend.dto.vistas.NecesidadDto>obtenerNecesidades(Long id){

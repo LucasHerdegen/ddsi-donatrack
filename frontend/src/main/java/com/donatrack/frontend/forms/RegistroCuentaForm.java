@@ -1,8 +1,8 @@
 package com.donatrack.frontend.forms;
 
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -18,7 +18,8 @@ public class RegistroCuentaForm {
   private String username;
 
   @NotBlank(message = "Ingresá tu correo electrónico")
-  @Email(message = "Ingresá un correo electrónico válido")
+  @Pattern(regexp = "[^\\s@]+@[^\\s@]+\\.[A-Za-z]{2,}",
+      message = "Ingresá un correo electrónico válido, por ejemplo jperez@ejemplo.com")
   private String email;
 
   @NotBlank(message = "Elegí una contraseña")

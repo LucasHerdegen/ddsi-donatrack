@@ -24,7 +24,12 @@
 
         <div>
             <label for="email" class="block text-sm font-medium text-slate-700 mb-1">Correo electrónico</label>
-            <input type="email" id="email" th:field="*{email}" placeholder="Ej: jperez@ejemplo.com"
+            <!-- type="text" a propósito: con type="email" el navegador corta
+                 el envío con su propio cartel en inglés y nunca se llega a
+                 ver el mensaje del form. inputmode y autocomplete mantienen
+                 el teclado con arroba en celulares y el autocompletado. -->
+            <input type="text" inputmode="email" autocomplete="email"
+                   id="email" th:field="*{email}" placeholder="Ej: jperez@ejemplo.com"
                    class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
             <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="mt-1 text-sm text-rose-600">Error</p>
         </div>
@@ -62,8 +67,11 @@
         </fieldset>
 
         <div class="pt-4">
-            <button type="submit"
-                    class="w-full bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 hover-scale">
+            <button type="submit" data-boton-carga
+                    class="w-full flex items-center justify-center gap-2 bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 hover-scale disabled:opacity-60 disabled:cursor-not-allowed">
+                <span data-spinner class="hidden">
+                    <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+                </span>
                 Continuar
             </button>
         </div>

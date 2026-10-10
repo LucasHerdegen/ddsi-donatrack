@@ -16,11 +16,11 @@ public class AutenticacionServiceImplem implements AutenticacionService {
     this.apiClient = apiClient;
   }
 
-  public SesionUsuario login(String username, String password) {
+  public SesionUsuario login(String identificador, String password) {
     try {
-      return this.apiClient.login(username, password);
+      return this.apiClient.login(identificador, password);
     } catch (BackendNoDisponibleException e) {
-      return UsuariosDeEjemplo.login(username, password);
+      return UsuariosDeEjemplo.login(identificador, password);
     }
   }
 
@@ -28,7 +28,7 @@ public class AutenticacionServiceImplem implements AutenticacionService {
     try {
       this.apiClient.registrar(username, email, password, rol);
     } catch (BackendNoDisponibleException e) {
-      UsuariosDeEjemplo.registrar(username);
+      UsuariosDeEjemplo.registrar(username, email);
     }
   }
 }

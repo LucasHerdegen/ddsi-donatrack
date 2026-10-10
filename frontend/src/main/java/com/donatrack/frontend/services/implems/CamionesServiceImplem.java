@@ -7,25 +7,19 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.donatrack.frontend.mocks.DatosDeEjemplo;
 
 @Service
 public class CamionesServiceImplem implements CamionesService {
 
-    private final List<CamionDto> camiones = new ArrayList<>(List.of(
-            new CamionDto("1", 20.5, 3.2, 5000.0, "AB 123 CD"),
-            new CamionDto("2", 15.0, 2.8, 3500.0, "EF 456 GH"),
-            new CamionDto("3", 30.0, 4.0, 8000.0, "IJ 789 KL"),
-            new CamionDto("4", 10.0, 2.5, 2000.0, "MN 012 OP")
-    ));
-
     @Override
     public List<CamionDto> obtenerCamiones() {
-        return new ArrayList<>(camiones);
+        return DatosDeEjemplo.camiones();
     }
 
     @Override
     public CamionDto obtenerCamion(String camionId) {
-        return camiones.stream()
+        return DatosDeEjemplo.camiones().stream()
                 .filter(camion -> camion.id().equals(camionId))
                 .findFirst()
                 .orElse(null);
@@ -35,7 +29,7 @@ public class CamionesServiceImplem implements CamionesService {
     public void crearCamion(CamionForm camionForm) {
         // Asignamos un ID simulado basado en un timestamp o tamaño
         String nuevoId = String.valueOf(System.currentTimeMillis()).substring(8);
-        camiones.add(new CamionDto(
+        DatosDeEjemplo.camiones().add(new CamionDto(
                 nuevoId,
                 camionForm.getVolumen(),
                 camionForm.getAltura(),
@@ -46,9 +40,10 @@ public class CamionesServiceImplem implements CamionesService {
 
     @Override
     public void modificarCamion(String id, CamionForm camionForm) {
-        for (int i = 0; i < camiones.size(); i++) {
-            if (camiones.get(i).id().equals(id)) {
-                camiones.set(i, new CamionDto(
+        List<CamionDto> camionesList = DatosDeEjemplo.camiones();
+        for (int i = 0; i < camionesList.size(); i++) {
+            if (camionesList.get(i).id().equals(id)) {
+                camionesList.set(i, new CamionDto(
                         id,
                         camionForm.getVolumen(),
                         camionForm.getAltura(),
@@ -62,6 +57,6 @@ public class CamionesServiceImplem implements CamionesService {
 
     @Override
     public void eliminarCamion(String camionId) {
-        camiones.removeIf(camion -> camion.id().equals(camionId));
+        DatosDeEjemplo.camiones().removeIf(camion -> camion.id().equals(camionId));
     }
 }

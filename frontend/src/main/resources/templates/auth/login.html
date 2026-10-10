@@ -23,10 +23,14 @@
     <form th:action="@{/login}" th:object="${loginForm}" method="post" class="space-y-6 max-w-md w-full mx-auto md:mx-0">
 
         <div>
-            <label for="username" class="block text-sm font-medium text-slate-700 mb-1">Nombre de usuario</label>
-            <input type="text" id="username" th:field="*{username}" placeholder="Ingresá tu usuario"
+            <label for="identificador" class="block text-sm font-medium text-slate-700 mb-1">Usuario o correo electrónico</label>
+            <!-- type="text" y no "email": el campo acepta las dos cosas, así
+                 que el navegador no puede validarlo como correo. -->
+            <input type="text" id="identificador" th:field="*{identificador}"
+                   autocomplete="username"
+                   placeholder="Tu usuario o tu correo"
                    class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
-            <p th:if="${#fields.hasErrors('username')}" th:errors="*{username}" class="mt-1 text-sm text-rose-600">Error</p>
+            <p th:if="${#fields.hasErrors('identificador')}" th:errors="*{identificador}" class="mt-1 text-sm text-rose-600">Error</p>
         </div>
 
         <div>
@@ -37,8 +41,11 @@
         </div>
 
         <div class="pt-2">
-            <button type="submit"
-                    class="w-full bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 hover-scale">
+            <button type="submit" data-boton-carga
+                    class="w-full flex items-center justify-center gap-2 bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 hover-scale disabled:opacity-60 disabled:cursor-not-allowed">
+                <span data-spinner class="hidden">
+                    <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+                </span>
                 Iniciar sesión
             </button>
         </div>
@@ -51,11 +58,14 @@
 
     <div class="mt-8 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
         <p class="font-semibold mb-1">Autenticación simulada</p>
-        <p class="mb-2">El servicio de autenticación todavía no está disponible. Podés entrar con:</p>
+        <p class="mb-2">
+            El servicio de autenticación todavía no está disponible. Podés entrar
+            con el usuario <strong>o</strong> con el correo, indistintamente:
+        </p>
         <ul class="space-y-0.5 font-mono">
-            <li>donante / donante123</li>
-            <li>entidad / entidad123</li>
-            <li>admin / admin123</li>
+            <li>donante · donante@ejemplo.com · donante123</li>
+            <li>entidad · entidad@ejemplo.com · entidad123</li>
+            <li>admin · admin@ejemplo.com · admin123</li>
         </ul>
     </div>
 

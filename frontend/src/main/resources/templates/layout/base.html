@@ -24,8 +24,21 @@
     </script>
 
     <link rel="stylesheet" href="/css/styles.css">
+
+    <!-- defer: termina de ejecutarse antes del DOMContentLoaded que espera
+         mapa.js, sin bloquear el primer dibujado. -->
+    <script src="/js/carga.js" defer></script>
+    <script src="/js/modales.js" defer></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+
+<!-- Barra de progreso al navegar. Es el único indicador que tienen las
+     páginas sin nada asincrónico (legal, privacidad): ahí la espera no
+     está en la página, está en llegar a ella. El z-[100] la deja por
+     encima del header, que es sticky con z-50. -->
+<div data-barra-navegacion aria-hidden="true"
+     class="fixed top-0 left-0 h-0.5 w-0 bg-accent opacity-0 transition-all duration-1000 ease-out z-[100]"></div>
+
 <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between items-center h-16">
@@ -50,11 +63,13 @@
                         <span th:text="${session.sesion?.username}" class="font-medium text-slate-800">usuario</span>
                         <span th:text="'(' + ${session.sesion?.rol} + ')'" class="text-slate-400">(ROL)</span>
                     </span>
-                    <form th:action="@{/logout}" method="post">
-                        <button type="submit" class="text-slate-600 hover:text-accent font-medium transition-colors">
-                            Cerrar sesión
-                        </button>
-                    </form>
+                    <!-- No envía: abre el modal, que es el que tiene el form.
+                         El modal vive al final del body y no acá adentro, para
+                         que el header sticky no le imponga su apilamiento. -->
+                    <button type="button" data-abre-modal="modal-cerrar-sesion"
+                            class="text-slate-600 hover:text-accent font-medium transition-colors">
+                        Cerrar sesión
+                    </button>
                 </div>
             </div>
         </div>
@@ -75,5 +90,20 @@
         </div>
     </div>
 </footer>
+
+<!-- Sólo tiene sentido con sesión abierta, igual que el botón que lo abre.
+     El th:if va en un th:block que envuelve y no en el mismo tag que el
+     th:replace: la inclusión de fragmentos se procesa antes que las
+     condiciones, así que ahí el th:if quedaría ignorado. -->
+<th:block th:if="${session.sesion != null}">
+    <div th:replace="~{fragments/modal-confirmacion :: modal(
+             modalId='modal-cerrar-sesion',
+             titulo='¿Cerrás sesión?',
+             mensaje='Vas a tener que iniciar sesión de nuevo para volver a entrar. Si estabas completando un formulario, se pierde lo que no hayas enviado.',
+             textoConfirmar='Cerrar sesión',
+             accion=@{/logout}
+         )}"></div>
+</th:block>
+
 </body>
 </html>
