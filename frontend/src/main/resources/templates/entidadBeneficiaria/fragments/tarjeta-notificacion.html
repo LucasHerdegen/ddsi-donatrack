@@ -1,0 +1,120 @@
+<div th:fragment="tarjeta-notificaciones">
+
+    <div class="w-full lg:w-2/3">
+
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-8 h-full min-h-[500px] flex flex-col relative overflow-hidden space-y-6">
+
+            <div class="flex items-center justify-between">
+
+                <div>
+                    <h1 class="text-xl font-semibold text-slate-800">
+                        Notificaciones
+                    </h1>
+
+                    <p class="text-sm text-slate-500 mt-1">
+                        Mensajes y avisos recibidos
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="z-10 w-full relative">
+
+                <div class="space-y-4">
+
+                    <div th:each="notificacion : ${notificaciones}"
+                         class="w-full bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-primary hover:shadow-md transition-all duration-200">
+
+                        <!-- Título y estado -->
+
+                        <div class="flex items-start justify-between gap-4 mb-4">
+
+                            <div class="flex-1">
+
+                                <h2 class="text-lg font-semibold text-slate-800"
+                                    th:text="${notificacion.titulo}">
+                                    Donación recibida
+                                </h2>
+
+                                <p class="text-sm text-slate-600 mt-2"
+                                   th:text="${notificacion.mensaje}">
+                                    Su donación fue recibida correctamente.
+                                </p>
+
+                            </div>
+
+                            <span th:if="${!notificacion.leida}"
+                                  class="px-3 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700 whitespace-nowrap">
+                                Nueva
+                            </span>
+
+                            <span th:if="${notificacion.leida}"
+                                  class="px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-500 whitespace-nowrap">
+                                Leída
+                            </span>
+
+                        </div>
+
+
+                        <!-- Información -->
+
+                        <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-500 mb-5">
+
+                            <div>
+                                <span class="font-medium text-slate-700">
+                                    Tipo:
+                                </span>
+
+                                <span th:text="${notificacion.tipo}">
+                                    DONACION
+                                </span>
+                            </div>
+
+                            <div>
+                                <span class="font-medium text-slate-700">
+                                    Fecha:
+                                </span>
+
+                                <span th:text="${notificacion.tiempo}">
+                                    Hace 10 minutos
+                                </span>
+                            </div>
+
+                        </div>
+
+
+                        <!-- Acciones -->
+
+                        <div class="flex flex-wrap gap-3 pt-4 border-t border-slate-200">
+
+                            <button th:if="${!notificacion.leida}"
+                                    type="button"
+                                    class="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                                Marcar como leída
+                            </button>
+
+                            <button th:if="${notificacion.leida}"
+                                    type="button"
+                                    disabled
+                                    class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-200 text-slate-400 cursor-not-allowed">
+                                Notificación leída
+                            </button>
+
+                            <button type="button"
+                                    class="px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 transition">
+                                Eliminar
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

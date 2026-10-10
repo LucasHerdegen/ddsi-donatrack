@@ -1,0 +1,112 @@
+<div th:fragment="mapa-donaciones"
+     class="w-full h-full min-h-[600px]">
+
+    <div id="mapa-donaciones"
+         class="w-full h-[600px] rounded-xl overflow-hidden border border-slate-200 shadow-sm">
+    </div>
+
+    <div class="mt-6">
+
+        <div class="mb-4">
+            <h2 class="text-lg font-semibold text-slate-800">
+                Donaciones en traslado
+            </h2>
+
+            <p class="text-sm text-slate-500 mt-1">
+                Información de las donaciones mostradas en el mapa.
+            </p>
+        </div>
+
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <div th:each="donacion : ${donacionesMapa}"
+                 class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-primary hover:shadow-md transition-all duration-200">
+
+                <div class="flex items-center justify-between mb-4">
+
+                    <h3 class="text-lg font-semibold text-slate-800">
+                        Donación #
+                        <span th:text="${donacion.id}">
+                            1
+                        </span>
+                    </h3>
+
+                </div>
+
+
+                <div class="space-y-2 text-sm">
+
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">
+                            Patente
+                        </span>
+
+                        <span class="font-medium text-slate-700"
+                              th:text="${donacion.patente}">
+                            AA123BB
+                        </span>
+                    </div>
+
+
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">
+                            Latitud
+                        </span>
+
+                        <span class="font-medium text-slate-700"
+                              th:text="${donacion.latitud}">
+                            -34.6037
+                        </span>
+                    </div>
+
+
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">
+                            Longitud
+                        </span>
+
+                        <span class="font-medium text-slate-700"
+                              th:text="${donacion.longitud}">
+                            -58.3816
+                        </span>
+                    </div>
+
+
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">
+                            Última actualización
+                        </span>
+
+                        <span class="font-medium text-slate-700"
+                              th:text="${donacion.ultimaActualizacion}">
+                            07/10/2026
+                        </span>
+                    </div>
+
+                </div>
+
+
+
+                <div class="mt-5">
+
+                    <a th:href="@{/entidad/donacionesAsignadas/{id}(id=${donacion.id})}"
+                       class="inline-block px-4 py-2 rounded-lg text-sm font-medium bg-slate-700 text-white hover:bg-slate-800 transition">
+                        Ver donación
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script th:inline="javascript">
+
+        const donaciones = /*[[${donacionesMapa}]]*/ [];
+
+    </script>
+
+</div>
