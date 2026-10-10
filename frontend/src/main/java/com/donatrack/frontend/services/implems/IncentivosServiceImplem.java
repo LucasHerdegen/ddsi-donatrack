@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Arrays;
@@ -33,7 +34,7 @@ public class IncentivosServiceImplem implements IncentivosService {
       return response != null ? Arrays.stream(response)
           .map(r -> new CategoriaDonanteDto(r.nombre(), r.actual() ? "Categoría Actual" : "Para aquellos que realizan donaciones de forma constante."))
           .toList() : List.of();
-    } catch (Exception e) {
+    } catch (RestClientException e) {
       return List.of();
     }
   }
@@ -53,7 +54,7 @@ public class IncentivosServiceImplem implements IncentivosService {
           response.cantidadTotal(),
           response.cantisdadCompletada() >= response.cantidadTotal()
       )) : List.of();
-    } catch (Exception e) {
+    } catch (RestClientException e) {
       return List.of();
     }
   }
@@ -69,7 +70,7 @@ public class IncentivosServiceImplem implements IncentivosService {
       return response != null ? Arrays.stream(response)
           .map(r -> new InsigniaDto(r.nombre(), r.foto(), true))
           .toList() : List.of();
-    } catch (Exception e) {
+    } catch (RestClientException e) {
       return List.of();
     }
   }
