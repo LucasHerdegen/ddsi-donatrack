@@ -1,7 +1,5 @@
 package com.donatrack.frontend.dto.vistas;
 
-import lombok.Data;
-
 import java.time.LocalDate;
 
 public record NecesidadDto(
@@ -11,7 +9,7 @@ public record NecesidadDto(
         int cantidadRecibida,
         boolean esUrgente,
         LocalDate fechaCreacion,
-        subcategoriaDto subCategoria,
+        SubcategoriDto subCategoria,
         boolean esRecurrente
 ) {
 

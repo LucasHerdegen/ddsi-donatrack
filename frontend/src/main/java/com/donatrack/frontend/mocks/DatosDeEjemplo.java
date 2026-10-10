@@ -1,7 +1,6 @@
 package com.donatrack.frontend.mocks;
 
 import com.donatrack.frontend.dto.vistas.*;
-import com.donatrack.frontend.dto.api.UbicacionDto;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -235,7 +234,7 @@ public final class DatosDeEjemplo {
                    35,
                    true,
                    LocalDate.of(2026, 9, 15),
-                   new subcategoriaDto(1L, "Alimentos"),
+                   new SubcategoriDto(1L, "Alimentos"),
                    true
            ),
 
@@ -246,7 +245,7 @@ public final class DatosDeEjemplo {
                    12,
                    false,
                    LocalDate.of(2026, 9, 20),
-                   new subcategoriaDto(2L, "Indumentaria"),
+                   new SubcategoriDto(2L, "Indumentaria"),
                    false
            ),
 
@@ -257,7 +256,7 @@ public final class DatosDeEjemplo {
                    48,
                    true,
                    LocalDate.of(2026, 9, 22),
-                   new subcategoriaDto(3L, "Higiene"),
+                   new SubcategoriDto(3L, "Higiene"),
                    true
            ),
 
@@ -268,7 +267,7 @@ public final class DatosDeEjemplo {
                    27,
                    false,
                    LocalDate.of(2026, 9, 28),
-                   new subcategoriaDto(4L, "Educación"),
+                   new SubcategoriDto(4L, "Educación"),
                    false
            ),
 
@@ -279,7 +278,7 @@ public final class DatosDeEjemplo {
                    8,
                    true,
                    LocalDate.of(2026, 10, 1),
-                   new subcategoriaDto(5L, "Salud"),
+                   new SubcategoriDto(5L, "Salud"),
                    true
            ));
   }

@@ -4,19 +4,14 @@ import com.donatrack.frontend.dto.vistas.*;
 import com.donatrack.frontend.mocks.DatosDeEjemplo;
 import com.donatrack.frontend.services.EntidadesBeneficiariasService;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiariasService {
@@ -95,7 +90,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
                         .encodeToString(fotos[1].getBytes());
             }
 
-            fotosEntidadesDto dto = new fotosEntidadesDto(
+            FotosEntidadesDto dto = new FotosEntidadesDto(
                     idDonacion,
                     foto1,
                     foto2

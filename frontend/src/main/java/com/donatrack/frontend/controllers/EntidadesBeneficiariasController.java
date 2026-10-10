@@ -148,7 +148,7 @@ public class EntidadesBeneficiariasController{
 
             return "entidadBeneficiaria/entidadBeneficiaria";
         }
-        subcategoriaDto subCategoria = new subcategoriaDto(
+        SubcategoriDto subCategoria = new SubcategoriDto(
                 idCat,
                 form.getNombreCat()
         );
@@ -193,7 +193,7 @@ public class EntidadesBeneficiariasController{
             return "entidadBeneficiaria/entidadBeneficiaria";
         }
 
-        subcategoriaDto subCategoria = new subcategoriaDto(entidadesService.obtenerIdSubcategoria(form.getNombreCat()),form.getNombreCat());
+        SubcategoriDto subCategoria = new SubcategoriDto(entidadesService.obtenerIdSubcategoria(form.getNombreCat()),form.getNombreCat());
 
         NecesidadDto necesidadDto = new NecesidadDto(
                 null,

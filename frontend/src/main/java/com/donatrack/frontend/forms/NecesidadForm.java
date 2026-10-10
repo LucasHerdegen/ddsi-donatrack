@@ -1,8 +1,6 @@
 package com.donatrack.frontend.forms;
 
-import com.donatrack.frontend.dto.vistas.subcategoriaDto;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 @Data
