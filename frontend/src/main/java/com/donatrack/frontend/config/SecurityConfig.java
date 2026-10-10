@@ -27,6 +27,9 @@ public class SecurityConfig {
         .csrf(AbstractHttpConfigurer::disable)
         .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
         .oauth2Login(oauth -> oauth
+            // Usar nuestra página de login unificada (form + botones SSO)
+            // en lugar de la que Spring Security genera automáticamente.
+            .loginPage("/login")
             .defaultSuccessUrl("/oauth2/callback/success", true)
             .failureUrl("/login?error=oauth2")
         )
