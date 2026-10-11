@@ -60,7 +60,8 @@ public class DonacionServiceImplem implements DonacionService
   public DonacionServiceImplem(DonacionEntranteRepository donacionEntranteRepository,
                                DonacionSegmentadaRepository donacionSegmentadaRepository,
                                DonanteRepository donanteRepository,
-                               SubcategoriaRepository subcategoriaRepository, SegmentadorDonaciones segmentadorDonaciones,
+                               SubcategoriaRepository subcategoriaRepository,
+                               SegmentadorDonaciones segmentadorDonaciones,
                                BienMapper bienMapper, DonacionEntranteMapper donacionEntranteMapper,
                                List<TransicionStrategy> strategies, DonacionSegmentadaMapper donacionSegmentadaMapper,
                                DonanteMapper donanteMapper, ApplicationEventPublisher eventPublisher)
@@ -82,9 +83,9 @@ public class DonacionServiceImplem implements DonacionService
   }
 
   @Override
-  public DonacionEntranteDto createDonacion(Long donanteId, DonacionEntrantePostDto dto)
+  public DonacionEntranteDto createDonacion(DonacionEntrantePostDto dto)
   {
-    var donante = donanteRepository.findById(donanteId)
+    var donante = donanteRepository.findById(dto.getDonanteId())
         .orElseThrow(() -> new DonanteNullException("El donante no fue encontrado"));
 
     List<Bien> bienes = dto.getBienes().stream().map(

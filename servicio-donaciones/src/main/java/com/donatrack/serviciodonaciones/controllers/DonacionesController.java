@@ -33,10 +33,9 @@ class DonacionesController
   private final DonacionService donacionService;
 
   @PostMapping
-  public ResponseEntity<DonacionEntranteDto> registrarDonacion(@JwtUser JwtUserDto user,
-                                                               @Valid @RequestBody DonacionEntrantePostDto dto)
+  public ResponseEntity<DonacionEntranteDto> registrarDonacion(@Valid @RequestBody DonacionEntrantePostDto dto)
   {
-    var donacion = donacionService.createDonacion(user.getId(), dto);
+    var donacion = donacionService.createDonacion(dto);
 
     URI location = ServletUriComponentsBuilder
         .fromCurrentRequest()

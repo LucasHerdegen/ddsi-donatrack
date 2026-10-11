@@ -1,13 +1,14 @@
 package com.donatrack.serviciodonaciones.services;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.Bien;
+import com.donatrack.serviciodonaciones.domain.donaciones.Categoria;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.donaciones.SegmentadorDonaciones;
+import com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria;
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
 import com.donatrack.serviciodonaciones.domain.donantes.TipoDonante;
-import com.donatrack.serviciodonaciones.domain.donantes.Ubicacion;
-import com.donatrack.serviciodonaciones.dtos.bienes.BienDto;
+import com.donatrack.serviciodonaciones.events.DonacionCreadaEvent;
 import com.donatrack.serviciodonaciones.dtos.bienes.BienPostDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
@@ -101,12 +102,29 @@ class DonacionServiceTest
     List<BienPostDto> bienes = List.of(
         new BienPostDto("a", "a", "a", 12, "Fideos", true, true, LocalDate.now())
     );
-    var dto = new DonacionEntrantePostDto("Descripcion donacion", bienes);
+    var dto = new DonacionEntrantePostDto(donanteId, "Descripcion donacion", bienes);
 
     when(donanteRepository.findById(donanteId)).thenReturn(Optional.empty());
 
     // Act & Assert
-    assertThatThrownBy(() -> donacionService.createDonacion(donanteId, dto))
+    assertThatThrownBy(() -> donacionService.createDonacion(dto))
+        .isInstanceOf(DonanteNullException.class)
+        .hasMessageContaining("El donante no fue encontrado");
+
+    verify(donacionEntranteRepository, never()).save(any());
+  }
+
+  @Test
+  void createDonacion_ShouldThrowDonanteNullException_IfDonanteIdIsNull()
+  {
+    // Arrange
+    List<BienPostDto> bienes = List.of(
+        new BienPostDto("a", "a", "a", 12, "Fideos", true, true, LocalDate.now())
+    );
+    var dto = new DonacionEntrantePostDto(null, "Descripcion donacion", bienes);
+
+    // Act & Assert
+    assertThatThrownBy(() -> donacionService.createDonacion(dto))
         .isInstanceOf(DonanteNullException.class)
         .hasMessageContaining("El donante no fue encontrado");
 
@@ -123,15 +141,16 @@ class DonacionServiceTest
     List<BienPostDto> bienes = List.of(
         new BienPostDto("a", "a", "a", 12, subcategoriaNombre, true, true, LocalDate.now())
     );
-    var dto = new DonacionEntrantePostDto("Descripcion donacion", bienes);
+    var dto = new DonacionEntrantePostDto(donanteId, "Descripcion donacion", bienes);
 
-    Donante persona = Donante.builder().nombre("Juan").documento(12345678L).id(donanteId).tipoDonante(TipoDonante.PERSONA).build();
+    Donante persona = Donante.builder().nombre("Juan").documento(12345678L).id(donanteId)
+        .tipoDonante(TipoDonante.PERSONA).build();
 
     when(donanteRepository.findById(donanteId)).thenReturn(Optional.of(persona));
     when(subcategoriaRepository.findByNombre(subcategoriaNombre)).thenReturn(null);
 
     // Act & Assert
-    assertThatThrownBy(() -> donacionService.createDonacion(donanteId, dto))
+    assertThatThrownBy(() -> donacionService.createDonacion(dto))
         .isInstanceOf(SubcategoriaNullException.class)
         .hasMessageContaining("The subcategory cannot be null");
 
@@ -146,11 +165,12 @@ class DonacionServiceTest
     String subcategoriaNombre = "Fideos";
 
     BienPostDto bienPostDto = new BienPostDto("a", "a", "a", 12, subcategoriaNombre, true, true, LocalDate.now());
-    var dto = new DonacionEntrantePostDto("Test Donacion Persona", List.of(bienPostDto));
+    var dto = new DonacionEntrantePostDto(donanteId, "Test Donacion Persona", List.of(bienPostDto));
 
-    Donante persona = Donante.builder().nombre("Ana").documento(87654321L).id(donanteId).tipoDonante(TipoDonante.PERSONA).build();
+    Donante persona = Donante.builder().nombre("Ana").documento(87654321L).id(donanteId)
+        .tipoDonante(TipoDonante.PERSONA).build();
 
-    com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria subcategoriaMock = mock(com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria.class);
+    Subcategoria subcategoriaMock = mock(Subcategoria.class);
     Bien bienMock = mock(Bien.class);
     DonacionEntrante donacionEntranteMock = mock(DonacionEntrante.class);
     DonacionSegmentada donacionSegmentadaMock = mock(DonacionSegmentada.class);
@@ -159,7 +179,7 @@ class DonacionServiceTest
 
     when(donacionSegmentadaMock.getId()).thenReturn(1L);
     when(donacionSegmentadaMock.getSubcategoria()).thenReturn(subcategoriaMock);
-    when(subcategoriaMock.getCategoria()).thenReturn(mock(com.donatrack.serviciodonaciones.domain.donaciones.Categoria.class));
+    when(subcategoriaMock.getCategoria()).thenReturn(mock(Categoria.class));
     when(donacionSegmentadaMock.getSubcategoria().getCategoria().getNombre()).thenReturn("Comida");
     when(donacionSegmentadaMock.cantidad()).thenReturn(10);
     when(donacionSegmentadaMock.getFechaIngreso()).thenReturn(LocalDate.now());
@@ -177,14 +197,14 @@ class DonacionServiceTest
         .thenReturn(expectedDto);
 
     // Act
-    DonacionEntranteDto result = donacionService.createDonacion(donanteId, dto);
+    DonacionEntranteDto result = donacionService.createDonacion(dto);
 
     // Assert
     assertThat(result).isNotNull();
     assertThat(result).isEqualTo(expectedDto);
     verify(donacionEntranteRepository, times(1)).save(any());
     verify(donacionSegmentadaRepository, times(1)).saveAll(donacionesSegmentadasMock);
-    verify(eventPublisher, times(1)).publishEvent(any(com.donatrack.serviciodonaciones.events.DonacionCreadaEvent.class));
+    verify(eventPublisher, times(1)).publishEvent(any(DonacionCreadaEvent.class));
   }
 
   // Tests para getDonacion()
@@ -209,7 +229,8 @@ class DonacionServiceTest
     Long donacionId = 10L;
     Long donanteId = 2L;
 
-    Donante empresa = Donante.builder().razonSocial("TechCorp S.A.").id(donanteId).tipoDonante(TipoDonante.EMPRESA).build();
+    Donante empresa = Donante.builder().razonSocial("TechCorp S.A.").id(donanteId).tipoDonante(TipoDonante.EMPRESA)
+        .build();
 
     DonacionEntrante donacionMock = mock(DonacionEntrante.class);
     DonacionEntranteDto expectedDto = mock(DonacionEntranteDto.class);
@@ -273,7 +294,8 @@ class DonacionServiceTest
 
     // Necesito recrear el service con la estrategia ya que transicionStrategyMap se llena en el constructor
     DonacionServiceImplem manualService = new DonacionServiceImplem(
-        donacionEntranteRepository, donacionSegmentadaRepository, donanteRepository, subcategoriaRepository, factoryDonacion,
+        donacionEntranteRepository, donacionSegmentadaRepository, donanteRepository, subcategoriaRepository,
+        factoryDonacion,
         bienMapper, donacionEntranteMapper, List.of(strategyMock), donacionSegmentadaMapper,
         donanteMapper, eventPublisher
     );
@@ -283,13 +305,14 @@ class DonacionServiceTest
     DonanteDto donanteDto = mock(DonanteDto.class);
     when(donanteMapper.donanteToDonanteDto(any())).thenReturn(donanteDto);
     DonacionEntrante entranteMock = mock(DonacionEntrante.class);
-    
+
     when(donacionEntranteRepository.findByDonacionSegmentadaId(donacionId)).thenReturn(Optional.of(entranteMock));
-    
+
     when(entranteMock.getDonante()).thenReturn(mock(Donante.class));
     when(entranteMock.getDescripcion()).thenReturn("desc");
-    
-    when(donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(eq(donacionMock), any(), any())).thenReturn(expectedDto);
+
+    when(donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(eq(donacionMock), any(), any())).thenReturn(
+        expectedDto);
 
     // Act
     DonacionSegmentadaDto result = manualService.changeDonacionState(donacionId, comandoDto);
@@ -311,12 +334,13 @@ class DonacionServiceTest
 
     DonanteDto donanteDto = mock(DonanteDto.class);
     when(donanteMapper.donanteToDonanteDto(any())).thenReturn(donanteDto);
-    
+
     Object[] row = new Object[]{donacionMock, mock(Donante.class), "desc"};
     Page<Object[]> page = new PageImpl<Object[]>(List.<Object[]>of(row));
 
     when(donacionEntranteRepository.findSegmentadasConFiltros(any(), any())).thenReturn(page);
-    when(donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(eq(donacionMock), any(), any())).thenReturn(dtoMock);
+    when(donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(eq(donacionMock), any(), any())).thenReturn(
+        dtoMock);
 
     // Act
     var query = new DonacionSegmentadaQuery();

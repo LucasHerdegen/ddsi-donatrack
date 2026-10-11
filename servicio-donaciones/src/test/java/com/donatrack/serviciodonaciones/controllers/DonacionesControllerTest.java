@@ -45,7 +45,7 @@ class DonacionesControllerTest
   {
     BienPostDto bienPost = new BienPostDto("Arroz", "url", "kg", 10, "Alimentos", true, true,
         LocalDate.now().plusMonths(1));
-    DonacionEntrantePostDto postDto = new DonacionEntrantePostDto("Donacion de prueba", List.of(bienPost));
+    DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(1L, "Donacion de prueba", List.of(bienPost));
 
     DonanteDto donanteDto = DonanteDto.builder()
         .id(1L)
@@ -57,16 +57,28 @@ class DonacionesControllerTest
     DonacionEntranteDto responseDto = new DonacionEntranteDto(1L, LocalDate.now(), donanteDto, "Donacion de prueba",
         List.of());
 
-    when(donacionService.createDonacion(eq(1L), any(DonacionEntrantePostDto.class))).thenReturn(responseDto);
+    when(donacionService.createDonacion(any(DonacionEntrantePostDto.class))).thenReturn(responseDto);
 
     mockMvc.perform(post("/api/donaciones")
-            .requestAttr("jwtClaims", io.jsonwebtoken.Jwts.claims().add("id", 1L).build())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(postDto)))
         .andExpect(status().isCreated())
         .andExpect(header().exists("Location"))
         .andExpect(jsonPath("$.id").value(1))
         .andExpect(jsonPath("$.descripcion").value("Donacion de prueba"));
+  }
+
+  @Test
+  void registrarDonacion_ShouldReturnBadRequest_WhenDonanteIdIsNull() throws Exception
+  {
+    BienPostDto bienPost = new BienPostDto("Arroz", "url", "kg", 10, "Alimentos", true, true,
+        LocalDate.now().plusMonths(1));
+    DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(null, "Donacion de prueba", List.of(bienPost));
+
+    mockMvc.perform(post("/api/donaciones")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(postDto)))
+        .andExpect(status().isBadRequest());
   }
 
   // getDonacion
@@ -99,7 +111,7 @@ class DonacionesControllerTest
         responseDto);
 
     mockMvc.perform(post("/api/donaciones/segmentadas/{id}/transiciones", segmentadaId)
-            .requestAttr("jwtClaims", io.jsonwebtoken.Jwts.claims().add("id", 1L).add("rol", "ADMIN").build())
+            .requestAttr("jwtClaims", Jwts.claims().add("id", 1L).add("rol", "ADMIN").build())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(comandoDto)))
         .andExpect(status().isOk())

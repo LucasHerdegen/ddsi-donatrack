@@ -12,7 +12,7 @@ import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmenta
 
 public interface DonacionService
 {
-  DonacionEntranteDto createDonacion(Long donanteId, DonacionEntrantePostDto dto);
+  DonacionEntranteDto createDonacion(DonacionEntrantePostDto dto);
 
   DonacionEntranteDto getDonacion(Long id);
 
