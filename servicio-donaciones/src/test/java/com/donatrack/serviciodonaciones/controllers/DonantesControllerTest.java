@@ -3,9 +3,11 @@ package com.donatrack.serviciodonaciones.controllers;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.TipoDonante;
+import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
 import com.donatrack.serviciodonaciones.services.DonanteService;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -19,8 +21,13 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(DonantesController.class)
 class DonantesControllerTest
@@ -38,6 +45,39 @@ class DonantesControllerTest
   private ObjectMapper objectMapper;
 
   @Test
+  void getDonantePorId_ShouldReturnOk_WhenDonanteExists() throws Exception
+  {
+    Long donanteId = 1L;
+    DonanteDto responseDto = DonanteDto.builder()
+        .id(donanteId)
+        .tipoDonante(TipoDonante.PERSONA)
+        .nombre("Lucas")
+        .build();
+
+    when(donanteService.getDonante(donanteId)).thenReturn(responseDto);
+
+    mockMvc.perform(get("/api/donantes/{id}", donanteId)
+            .requestAttr("jwtClaims", Jwts.claims().add("id", 999L).build()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(donanteId))
+        .andExpect(jsonPath("$.nombre").value("Lucas"));
+  }
+
+  @Test
+  void getDonantePorId_ShouldReturnNotFound_WhenDonanteDoesNotExist() throws Exception
+  {
+    Long donanteId = 999L;
+
+    when(donanteService.getDonante(donanteId))
+        .thenThrow(new DonanteNullException("El donante no fue encontrado"));
+
+    mockMvc.perform(get("/api/donantes/{id}", donanteId)
+            .requestAttr("jwtClaims", Jwts.claims().add("id", 123L).build()))
+        .andExpect(status().isNotFound())
+        .andExpect(content().string("El donante no fue encontrado"));
+  }
+
+  @Test
   void getDonante_ShouldReturnOk_WhenDonanteExists() throws Exception
   {
     Long donanteId = 1L;
@@ -50,7 +90,7 @@ class DonantesControllerTest
     when(donanteService.getDonante(donanteId)).thenReturn(responseDto);
 
     mockMvc.perform(get("/api/donantes/me")
-            .requestAttr("jwtClaims", io.jsonwebtoken.Jwts.claims().add("id", donanteId).build()))
+            .requestAttr("jwtClaims", Jwts.claims().add("id", donanteId).build()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(donanteId))
         .andExpect(jsonPath("$.nombre").value("Lucas"));
@@ -87,7 +127,7 @@ class DonantesControllerTest
     when(donanteService.updateDonante(eq(donanteId), any(DonantePostDto.class))).thenReturn(responseDto);
 
     mockMvc.perform(put("/api/donantes/me")
-            .requestAttr("jwtClaims", io.jsonwebtoken.Jwts.claims().add("id", donanteId).build())
+            .requestAttr("jwtClaims", Jwts.claims().add("id", donanteId).build())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(postDto)))
         .andExpect(status().isOk())
