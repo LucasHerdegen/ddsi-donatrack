@@ -14,7 +14,14 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -108,8 +115,28 @@ public class ControllersTest {
 
     @Test
     void testGetRanking() throws Exception {
+        when(rankingService.getRanking(eq(2024), eq(5), any(RankingQuery.class)))
+                .thenReturn(new PageImpl<>(Collections.emptyList()));
+
         mockMvc.perform(get("/api/ranking/2024/5"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void testGetRankingPaginado() throws Exception {
+        DonanteRankingItemResponse item = new DonanteRankingItemResponse(1, 10L, "Juan", 3);
+        Page<DonanteRankingItemResponse> page = new PageImpl<>(List.of(item), PageRequest.of(0, 10), 1);
+        when(rankingService.getRanking(eq(2024), eq(5), any(RankingQuery.class)))
+                .thenReturn(page);
+
+        mockMvc.perform(get("/api/ranking/2024/5")
+                        .param("page", "1")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].donanteId").value(10))
+                .andExpect(jsonPath("$.content[0].nombre").value("Juan"))
+                .andExpect(jsonPath("$.content[0].posicion").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test

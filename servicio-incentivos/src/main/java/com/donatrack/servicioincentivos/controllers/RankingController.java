@@ -1,14 +1,18 @@
 package com.donatrack.servicioincentivos.controllers;
 
+import com.donatrack.servicioincentivos.dto.DonanteRankingItemResponse;
 import com.donatrack.servicioincentivos.dto.RankingExistentes;
+import com.donatrack.servicioincentivos.dto.RankingQuery;
 import com.donatrack.servicioincentivos.dto.RankingResponse;
 import com.donatrack.servicioincentivos.dto.Top3Request;
 import com.donatrack.servicioincentivos.dto.Top3Response;
 import com.donatrack.servicioincentivos.services.RankingService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,8 +32,11 @@ public class RankingController {
   }
 
   @GetMapping("/{anio}/{mes}")
-  public ResponseEntity<RankingResponse> getRanking(@PathVariable int anio, @PathVariable int mes) {
-    return ResponseEntity.ok(rankingService.getRanking(anio, mes));
+  public ResponseEntity<Page<DonanteRankingItemResponse>> getRanking(
+      @PathVariable int anio,
+      @PathVariable int mes,
+      @ModelAttribute RankingQuery query) {
+    return ResponseEntity.ok(rankingService.getRanking(anio, mes, query));
   }
 
   @PostMapping("/{anio}/{mes}")
