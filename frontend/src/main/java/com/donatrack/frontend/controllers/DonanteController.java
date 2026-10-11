@@ -1,10 +1,12 @@
 package com.donatrack.frontend.controllers;
 
-import com.donatrack.frontend.dto.vistas.TipoDonante;
+import com.donatrack.frontend.dto.api.donaciones.DonanteQuery;
+import com.donatrack.frontend.dto.api.donaciones.PaginaDeDonantes;
 import com.donatrack.frontend.services.DonanteService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -24,19 +26,22 @@ public class DonanteController {
 
 
     @GetMapping("/donantes")
-    public String obtenerVistaDonantes(@RequestParam(defaultValue = "1", name = "page") Long pagina,
-                                       @RequestParam(defaultValue = "", name = "query") String query,
-                                       @RequestParam(required = false, name = "tipo") TipoDonante tipoDonante,
+    public String obtenerVistaDonantes(@ModelAttribute("query") DonanteQuery query,
                                        Model model)
     {
         model.addAttribute("titulo", "Donantes");
-        
-        model.addAttribute("donantes", donanteService.obtenerDontantes(pagina, query, tipoDonante));
-        model.addAttribute("totalPages", donanteService.obtenerTotalPaginas(query, tipoDonante));
-        model.addAttribute("currentPage", pagina);
 
-        model.addAttribute("query", query);
-        model.addAttribute("tipo", tipoDonante != null ? tipoDonante.name() : "");
+        if (query.getPage() == null || query.getPage() < 1) {
+            query.setPage(1);
+        }
+        if (query.getSize() == null || query.getSize() < 1) {
+            query.setSize(6);
+        }
+
+        PaginaDeDonantes paginaDonantes = donanteService.obtenerDontantes(query);
+        model.addAttribute("donantes", paginaDonantes.content());
+        model.addAttribute("totalPages", paginaDonantes.totalPages());
+        model.addAttribute("currentPage", query.getPage());
 
         return "donantes/donantes";
     }
