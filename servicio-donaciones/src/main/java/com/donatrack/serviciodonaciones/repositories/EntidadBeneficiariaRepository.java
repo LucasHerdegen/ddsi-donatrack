@@ -14,4 +14,8 @@ public interface EntidadBeneficiariaRepository extends JpaRepository<EntidadBene
   @Query("SELECT e FROM EntidadBeneficiaria e WHERE " +
       "(:razonSocial IS NULL OR LOWER(e.razonSocial) LIKE LOWER(CONCAT('%', :razonSocial, '%')))")
   List<EntidadBeneficiaria> buscarPorFiltros(@Param("razonSocial") String razonSocial);
+
+  @Query("SELECT e FROM EntidadBeneficiaria e JOIN e.necesidades n WHERE n.id = :necesidadId")
+  java.util.Optional<EntidadBeneficiaria> findByNecesidadId(@Param("necesidadId") Long necesidadId);
 }
+

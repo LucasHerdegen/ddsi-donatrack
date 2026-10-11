@@ -49,6 +49,9 @@ public class NecesidadMaterial
 
   public void asignarDonacion(DonacionSegmentada donacionSegmentada)
   {
-    // TODO
+    if (donacionSegmentada != null)
+    {
+      this.cantidadRecibida += donacionSegmentada.cantidad();
+    }
   }
 }

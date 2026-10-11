@@ -2,29 +2,46 @@ package com.donatrack.serviciodonaciones.controllers;
 
 import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
 import com.donatrack.serviciodonaciones.batch.BatchJobResult;
+import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.AsignacionRankingRequestDto;
 import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.RankingNecesidadesDto;
+import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import com.donatrack.serviciodonaciones.services.RankingNecesidadesService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api/rankings")
+@RequestMapping({"/api/ranking", "/api/rankings"})
 public class RankingNecesidadesController {
 
   private final RankingNecesidadesService rankingService;
   private final AsignacionDonacionesJob asignacionJob;
 
   @GetMapping("/{id}")
-  public ResponseEntity<RankingNecesidadesDto> getRanking(@PathVariable Long id) {
-    RankingNecesidadesDto ranking = rankingService.getRanking(id);
-    return ResponseEntity.ok(ranking);
+  public ResponseEntity<List<RankingNecesidadesDto>> getRankingsPorDonacion(@PathVariable Long id) {
+    List<RankingNecesidadesDto> rankings = rankingService.getRankingsPorDonacion(id);
+    return ResponseEntity.ok(rankings);
   }
 
-  @PostMapping("/ejecutar")
+  @PostMapping("/asignacion")
+  public ResponseEntity<DonacionSegmentadaDto> asignarDonacion(
+      @Valid @RequestBody AsignacionRankingRequestDto requestDto
+  ) {
+    DonacionSegmentadaDto resultado = rankingService.asignarDonacionANecesidad(
+        requestDto.getDonacionId(),
+        requestDto.getNecesidadMaterialId()
+    );
+    return ResponseEntity.ok(resultado);
+  }
+
+  @PostMapping("/ejecucion")
   public ResponseEntity<BatchJobResult> ejecutarAsignacion() {
     BatchJobResult resultado = asignacionJob.ejecutar();
     return ResponseEntity.ok(resultado);
   }
+
 }

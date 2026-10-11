@@ -66,9 +66,12 @@ public class DonacionesServiceImplem implements DonacionesService {
           + "probá de nuevo en unos minutos.";
 
   private final RestClient restClient;
+  private final RestClient restClientLogistica;
 
-  public DonacionesServiceImplem(@Qualifier("restClientDonaciones") RestClient restClient) {
+  public DonacionesServiceImplem(@Qualifier("restClientDonaciones") RestClient restClient,
+                                 @Qualifier("restClientLogistica") RestClient restClientLogistica) {
     this.restClient = restClient;
+    this.restClientLogistica = restClientLogistica;
   }
 
   public List<EstadoDto> obtenerEstados() {
@@ -163,11 +166,29 @@ public class DonacionesServiceImplem implements DonacionesService {
       }
 
       return pagina.content().stream()
-          .map(donacion -> new DonacionFiltroDto(
-              donacion.id(),
-              new EstadoDto(obtenerIdEstado(donacion.estado()), nombreEstadoMostrable(donacion.estado())),
-              null
-          ))
+          .map(donacion -> {
+              com.donatrack.frontend.dto.vistas.UbicacionCamionDto camionDto = null;
+              if ("EN_TRASLADO".equalsIgnoreCase(donacion.estado()) || "LISTA_PARA_ENTREGAR".equalsIgnoreCase(donacion.estado())) {
+                  try {
+                      com.donatrack.frontend.dto.api.logistica.SeguimientoApiResponse seguimiento = restClientLogistica.get()
+                              .uri("/api/telemetria/seguimiento/" + donacion.id())
+                              .header(HttpHeaders.AUTHORIZATION, autorizacion(sesion))
+                              .retrieve()
+                              .body(com.donatrack.frontend.dto.api.logistica.SeguimientoApiResponse.class);
+                      
+                      if (seguimiento != null && seguimiento.latitud() != null && seguimiento.longitud() != null) {
+                          camionDto = new com.donatrack.frontend.dto.vistas.UbicacionCamionDto(seguimiento.patente(), seguimiento.latitud(), seguimiento.longitud());
+                      }
+                  } catch (RestClientException e) {
+                      // Silently ignore if no tracking info is available
+                  }
+              }
+              return new DonacionFiltroDto(
+                  donacion.id(),
+                  new EstadoDto(obtenerIdEstado(donacion.estado()), nombreEstadoMostrable(donacion.estado())),
+                  camionDto
+              );
+          })
           .toList();
 
     } catch (RestClientException e) {
