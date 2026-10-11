@@ -3,61 +3,67 @@ package com.donatrack.frontend.services.implems;
 import com.donatrack.frontend.dto.vistas.CamionDto;
 import com.donatrack.frontend.forms.CamionForm;
 import com.donatrack.frontend.services.CamionesService;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
-import java.util.ArrayList;
 import java.util.List;
-import com.donatrack.frontend.mocks.DatosDeEjemplo;
 
 @Service
 public class CamionesServiceImplem implements CamionesService {
 
-    private final List<CamionDto> camionesList = new ArrayList<>(DatosDeEjemplo.camiones());
+    private final RestClient restClientLogistica;
+
+    public CamionesServiceImplem(RestClient restClientLogistica) {
+        this.restClientLogistica = restClientLogistica;
+    }
 
     @Override
     public List<CamionDto> obtenerCamiones() {
-        return new ArrayList<>(camionesList);
+        return restClientLogistica.get()
+                .uri("/api/camiones")
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<CamionDto>>() {});
     }
 
     @Override
     public CamionDto obtenerCamion(String camionId) {
-        return camionesList.stream()
-                .filter(camion -> camion.id().equals(camionId))
-                .findFirst()
-                .orElse(null);
+        return restClientLogistica.get()
+                .uri("/api/camiones/{id}", camionId)
+                .retrieve()
+                .body(CamionDto.class);
     }
 
     @Override
     public void crearCamion(CamionForm camionForm) {
-        // Asignamos un ID simulado basado en un timestamp o tamaño
-        String nuevoId = String.valueOf(System.currentTimeMillis()).substring(8);
-        camionesList.add(new CamionDto(
-                nuevoId,
-                camionForm.getVolumen(),
-                camionForm.getAltura(),
-                camionForm.getCapacidadDeCarga(),
-                camionForm.getPatente()
-        ));
+        restClientLogistica.post()
+                .uri("/api/camiones")
+                .body(camionForm)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     @Override
     public void modificarCamion(String id, CamionForm camionForm) {
-        for (int i = 0; i < camionesList.size(); i++) {
-            if (camionesList.get(i).id().equals(id)) {
-                camionesList.set(i, new CamionDto(
-                        id,
-                        camionForm.getVolumen(),
-                        camionForm.getAltura(),
-                        camionForm.getCapacidadDeCarga(),
-                        camionForm.getPatente()
-                ));
-                return;
-            }
-        }
+        CamionDto dto = new CamionDto(
+                id,
+                camionForm.getVolumen(),
+                camionForm.getAltura(),
+                camionForm.getCapacidadCarga(),
+                camionForm.getPatente()
+        );
+        restClientLogistica.patch()
+                .uri("/api/camiones/{id}", id)
+                .body(dto)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     @Override
     public void eliminarCamion(String camionId) {
-        camionesList.removeIf(camion -> camion.id().equals(camionId));
+        restClientLogistica.delete()
+                .uri("/api/camiones/{id}", camionId)
+                .retrieve()
+                .toBodilessEntity();
     }
 }

@@ -39,7 +39,7 @@
             <!-- Componente Card -->
             <div th:replace="~{fragments/card :: vertical(
                 title=${camion.patente},
-                description=|Vol. ${camion.volumen} m³ • Altura ${camion.altura} m • Cap. ${camion.capacidadDeCarga} kg|,
+                description=|Vol. ${camion.volumen} m³ • Altura ${camion.altura} m • Cap. ${camion.capacidadCarga} kg|,
                 icon=~{:: #iconCamion},
                 buttons=~{:: #botonesCamion}
             )}">

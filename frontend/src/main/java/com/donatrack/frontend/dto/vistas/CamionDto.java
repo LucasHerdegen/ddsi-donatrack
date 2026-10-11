@@ -4,7 +4,7 @@ public record CamionDto(
         String id,
         Double volumen,
         Double altura,
-        Double capacidadDeCarga,
+        Double capacidadCarga,
         String patente
 ) {
 

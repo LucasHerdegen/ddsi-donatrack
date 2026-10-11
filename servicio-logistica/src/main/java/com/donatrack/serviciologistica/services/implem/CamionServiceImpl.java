@@ -27,7 +27,7 @@ class CamionServiceImpl implements CamionService {
       throw new CamionNullException("No se encontro el camion con ID " + id.toString());
     }
 
-    return new CamionDto(camion.getId(), camion.getVolumen(), camion.getCapacidadCarga(), camion.getAltura(), camion.getPatente());
+    return new CamionDto(camion.getId().toHexString(), camion.getVolumen(), camion.getCapacidadCarga(), camion.getAltura(), camion.getPatente());
   }
 
   @Override
@@ -66,6 +66,6 @@ class CamionServiceImpl implements CamionService {
   public List<CamionDto> obtenerCamiones() {
     List<Camion> camiones = this.camionRepository.getCamiones();
 
-    return camiones.stream().map(C -> new CamionDto(C.getId(), C.getVolumen(), C.getCapacidadCarga(), C.getAltura(), C.getPatente())).toList();
+    return camiones.stream().map(C -> new CamionDto(C.getId().toHexString(), C.getVolumen(), C.getCapacidadCarga(), C.getAltura(), C.getPatente())).toList();
   }
 }

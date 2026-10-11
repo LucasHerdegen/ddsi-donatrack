@@ -4,7 +4,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.ClientHttpRequestFactory;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import java.net.http.HttpClient;
 import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
@@ -32,6 +33,14 @@ public class RestClientConfig {
   }
 
   @Bean
+  public RestClient restClientLogistica(@Value("${logistica.api.base-url}") String baseUrl) {
+    return RestClient.builder()
+        .baseUrl(baseUrl)
+        .requestFactory(conTimeouts())
+        .build();
+  }
+
+  @Bean
   public RestClient restClientIncentivos(@Value("${incentivos.api.base-url}") String baseUrl) {
     return RestClient.builder()
         .baseUrl(baseUrl)
@@ -40,9 +49,11 @@ public class RestClientConfig {
   }
 
   private ClientHttpRequestFactory conTimeouts() {
-    SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+    HttpClient httpClient = HttpClient.newBuilder()
+        .connectTimeout(ESPERA_PARA_CONECTAR)
+        .build();
 
-    factory.setConnectTimeout(ESPERA_PARA_CONECTAR);
+    JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
     factory.setReadTimeout(ESPERA_PARA_RESPONDER);
 
     return factory;

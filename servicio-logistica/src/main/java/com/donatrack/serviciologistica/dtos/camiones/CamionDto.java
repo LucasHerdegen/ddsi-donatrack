@@ -8,7 +8,7 @@ import org.bson.types.ObjectId;
 @Getter
 @edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
 public class CamionDto {
-  private final ObjectId id;
+  private final String id;
   private final double volumen;
   private final double capacidadCarga;
   private final double altura;

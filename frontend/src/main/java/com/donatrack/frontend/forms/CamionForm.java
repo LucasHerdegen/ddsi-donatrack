@@ -22,7 +22,7 @@ public class CamionForm {
 
     @NotNull(message = "Ingresá la capacidad de carga del camión")
     @Positive(message = "La capacidad de carga debe ser mayor a 0")
-    private Double capacidadDeCarga;
+    private Double capacidadCarga;
 
     @NotBlank(message = "Ingresá la patente del camión")
     private String patente;
