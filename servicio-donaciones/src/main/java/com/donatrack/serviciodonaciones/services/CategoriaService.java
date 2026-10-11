@@ -7,4 +7,5 @@ import java.util.List;
 public interface CategoriaService {
     List<CategoriaDto> getCategorias();
     List<SubcategoriaDto> getSubcategoriasByCategoriaId(Long categoriaId);
+    List<SubcategoriaDto> getTodasLasSubcategorias();
 }

@@ -9,4 +9,7 @@ public interface SubcategoriaRepository extends JpaRepository<Subcategoria, Long
 {
   Subcategoria findByNombre(String nombre);
   java.util.List<Subcategoria> findByCategoriaId(Long categoriaId);
+
+  @org.springframework.data.jpa.repository.Query("SELECT s FROM Subcategoria s LEFT JOIN FETCH s.categoria")
+  java.util.List<Subcategoria> findAllWithCategoria();
 }

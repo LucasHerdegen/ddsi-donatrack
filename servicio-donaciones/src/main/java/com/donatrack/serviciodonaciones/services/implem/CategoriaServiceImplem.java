@@ -11,8 +11,11 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.transaction.annotation.Transactional;
+
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class CategoriaServiceImplem implements CategoriaService {
 
     private final CategoriaRepository categoriaRepository;
@@ -28,7 +31,14 @@ public class CategoriaServiceImplem implements CategoriaService {
     @Override
     public List<SubcategoriaDto> getSubcategoriasByCategoriaId(Long categoriaId) {
         return subcategoriaRepository.findByCategoriaId(categoriaId).stream()
-                .map(s -> new SubcategoriaDto(s.getId(), s.getNombre(), new CategoriaDto(s.getCategoria().getId(), s.getCategoria().getNombre())))
+                .map(s -> new SubcategoriaDto(s.getId(), s.getNombre(), s.getCategoria() != null ? new CategoriaDto(s.getCategoria().getId(), s.getCategoria().getNombre()) : null))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<SubcategoriaDto> getTodasLasSubcategorias() {
+        return subcategoriaRepository.findAllWithCategoria().stream()
+                .map(s -> new SubcategoriaDto(s.getId(), s.getNombre(), s.getCategoria() != null ? new CategoriaDto(s.getCategoria().getId(), s.getCategoria().getNombre()) : null))
                 .collect(Collectors.toList());
     }
 }

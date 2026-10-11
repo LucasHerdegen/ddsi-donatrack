@@ -28,4 +28,9 @@ public class CategoriasController {
     public ResponseEntity<List<SubcategoriaDto>> getSubcategorias(@PathVariable Long id) {
         return ResponseEntity.ok(categoriaService.getSubcategoriasByCategoriaId(id));
     }
+
+    @GetMapping("/subcategorias")
+    public ResponseEntity<List<SubcategoriaDto>> getTodasLasSubcategorias() {
+        return ResponseEntity.ok(categoriaService.getTodasLasSubcategorias());
+    }
 }

@@ -1,5 +1,6 @@
 package com.donatrack.serviciodonaciones.controllers;
 
+import com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias.DonacionesAsignadasDto;
 import com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias.EntidadBeneficiariaDto;
 import com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias.EntidadBeneficiariaRequestDto;
 import com.donatrack.serviciodonaciones.services.implem.EntidadBeneficiariaService;
@@ -51,5 +52,14 @@ public class EntidadBeneficiariaController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{idEntidad}/donaciones")
+    public ResponseEntity<List<DonacionesAsignadasDto>> getDonacionesAsignadas(
+            @PathVariable Long idEntidad,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size
+    ) {
+        return ResponseEntity.ok(service.getDonacionesAsignadas(idEntidad, page, size));
     }
 }

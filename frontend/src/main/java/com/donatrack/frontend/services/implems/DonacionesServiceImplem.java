@@ -113,9 +113,17 @@ public class DonacionesServiceImplem implements DonacionesService {
   }
 
   public List<SubcategoriaDto> obtenerTodasSubcategorias() {
-    return obtenerCategorias().stream()
-        .flatMap(c -> obtenerSubcategorias(c.id()).stream())
-        .toList();
+    try {
+      com.donatrack.frontend.dto.api.categorias.SubcategoriaApiDto[] subcategorias = this.restClient.get()
+          .uri("/api/categorias/subcategorias")
+          .retrieve()
+          .body(com.donatrack.frontend.dto.api.categorias.SubcategoriaApiDto[].class);
+      return subcategorias != null ? java.util.Arrays.stream(subcategorias)
+          .map(s -> new SubcategoriaDto(s.id(), s.nombre(), s.categoria() != null ? s.categoria().id() : null))
+          .toList() : List.of();
+    } catch (RestClientException e) {
+      return List.of();
+    }
   }
 
   public List<DonacionFiltroDto> obtenerDonacionesFiltradas(Long estadoId, Long categoriaId, List<Long> subcategoriaIds, SesionUsuario sesion) {

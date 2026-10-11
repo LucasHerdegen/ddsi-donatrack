@@ -47,6 +47,15 @@ public class EntidadBeneficiaria
     this.necesidades = necesidades != null ? new ArrayList<>(necesidades) : null;
   }
 
+  public void agregarNecesidad(NecesidadMaterial necesidad)
+  {
+    if (this.necesidades == null)
+    {
+      this.necesidades = new ArrayList<>();
+    }
+    this.necesidades.add(necesidad);
+  }
+
   public EntidadBeneficiaria(String razonSocial, Ubicacion ubicacion)
   {
     this.razonSocial = razonSocial;

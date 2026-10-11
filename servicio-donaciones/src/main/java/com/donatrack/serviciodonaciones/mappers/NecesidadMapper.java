@@ -13,12 +13,19 @@ public class NecesidadMapper {
 
   public NecesidadMaterialDto necesidadToNecesidadDto(NecesidadMaterial necesidad)
   {
+    if (necesidad == null) return null;
+
     NecesidadMaterialDto.NecesidadMaterialDtoBuilder builder = NecesidadMaterialDto.builder().id(necesidad.getId());
 
-    builder.descripcion(necesidad.getDescripcion())
+    String desc = necesidad.getDescripcion();
+    builder.descripcion(desc)
+        .nombre(desc)
         .subcategoria(mapSubcategoria(necesidad.getSubcategoria()))
+        .cantidadSolicitada(necesidad.getCantidadSolicitada())
+        .cantidadRecibida(necesidad.getCantidadRecibida())
         .esUrgente(necesidad.isEsUrgente())
-        .esRecurrente(necesidad.isEsRecurrente());
+        .esRecurrente(necesidad.isEsRecurrente())
+        .fecha(necesidad.getFecha());
 
     return builder.build();
   }
