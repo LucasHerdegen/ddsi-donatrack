@@ -2,6 +2,7 @@ package com.donatrack.servicioincentivos.repositories.implem;
 
 import com.donatrack.servicioincentivos.domain.ranking.Ranking;
 import com.donatrack.servicioincentivos.domain.ranking.RankingItem;
+import com.donatrack.servicioincentivos.dto.RankingExistentes;
 import com.donatrack.servicioincentivos.exceptions.RankingNotFoundException;
 import com.donatrack.servicioincentivos.repositories.RankingJpaRepository;
 import com.donatrack.servicioincentivos.repositories.RankingRepository;
@@ -49,5 +50,13 @@ public class RankingRepositoryImplem implements RankingRepository {
             .sorted(Comparator.comparingInt(RankingItem::getPosicion))
             .toList())
         .filter(items -> !items.isEmpty());
+  }
+
+  @Override
+  public List<RankingExistentes> getExistentes() {
+    return rankingJpaRepository.findDistinctFechas().stream()
+        .map(fecha -> new RankingExistentes(fecha.getYear(), fecha.getMonthValue()))
+        .distinct()
+        .toList();
   }
 }

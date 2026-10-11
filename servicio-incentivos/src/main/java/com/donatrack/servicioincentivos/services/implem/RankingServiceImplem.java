@@ -3,6 +3,7 @@ package com.donatrack.servicioincentivos.services.implem;
 import com.donatrack.servicioincentivos.domain.ranking.Ranking;
 import com.donatrack.servicioincentivos.domain.ranking.RankingItem;
 import com.donatrack.servicioincentivos.dto.DonanteRankingItemResponse;
+import com.donatrack.servicioincentivos.dto.RankingExistentes;
 import com.donatrack.servicioincentivos.dto.RankingResponse;
 import com.donatrack.servicioincentivos.dto.Top3Request;
 import com.donatrack.servicioincentivos.dto.Top3Response;
@@ -62,6 +63,11 @@ public class RankingServiceImplem implements RankingService {
         .toList();
 
     return new Top3Response(anio, mes, top3);
+  }
+
+  @Override
+  public List<RankingExistentes> getExistentes() {
+    return rankingRepository.getExistentes();
   }
 
   private RankingItem aRankingItem(DonanteRankingItemResponse d, boolean esTop3) {

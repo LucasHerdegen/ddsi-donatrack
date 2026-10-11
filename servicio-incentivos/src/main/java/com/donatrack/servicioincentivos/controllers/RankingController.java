@@ -1,9 +1,11 @@
 package com.donatrack.servicioincentivos.controllers;
 
+import com.donatrack.servicioincentivos.dto.RankingExistentes;
 import com.donatrack.servicioincentivos.dto.RankingResponse;
 import com.donatrack.servicioincentivos.dto.Top3Request;
 import com.donatrack.servicioincentivos.dto.Top3Response;
 import com.donatrack.servicioincentivos.services.RankingService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class RankingController {
 
   private final RankingService rankingService;
+
+  @GetMapping("/existentes")
+  public ResponseEntity<List<RankingExistentes>> getExistentes() {
+    return ResponseEntity.ok(rankingService.getExistentes());
+  }
 
   @GetMapping("/{anio}/{mes}")
   public ResponseEntity<RankingResponse> getRanking(@PathVariable int anio, @PathVariable int mes) {

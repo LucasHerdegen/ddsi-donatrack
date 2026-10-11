@@ -101,6 +101,12 @@ public class ControllersTest {
 
     // RankingController Tests
     @Test
+    void testGetExistentes() throws Exception {
+        mockMvc.perform(get("/api/ranking/existentes"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void testGetRanking() throws Exception {
         mockMvc.perform(get("/api/ranking/2024/5"))
                 .andExpect(status().isOk());
