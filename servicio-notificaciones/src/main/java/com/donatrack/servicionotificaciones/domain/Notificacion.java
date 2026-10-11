@@ -32,6 +32,7 @@ public class Notificacion {
   private boolean completada;
 
 
+  @Getter
   @ManyToOne
   @JoinColumn(name = "id_medio")
   private MedioDeContacto medioUtilizado;
@@ -40,10 +41,12 @@ public class Notificacion {
   @JoinColumn(name = "id_usuario",referencedColumnName = "id")
   private Usuario usuario;
 
+  @Getter
   @Setter
   @Column(name="fecha_creacion",columnDefinition = "DATETIME")
   private LocalDateTime fechaCreacion;
 
+  @Getter
   @Column(name="titulo_mensaje")
   private String titulo;
 

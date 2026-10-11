@@ -5,6 +5,7 @@ import com.donatrack.servicionotificaciones.repositories.NotificacionJpaReposito
 import com.donatrack.servicionotificaciones.repositories.NotificacionRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -22,6 +23,11 @@ public class ImplNotificacionJpaRepository implements NotificacionRepository {
     }
 
     @Override
+    public java.util.List<Notificacion> findByUsuarioId(Long id) {
+        return repository.findByUsuario_Id(id);
+    }
+
+    @Override
     public Notificacion save(Notificacion notificacion) {
         return repository.save(notificacion);
     }
@@ -30,4 +36,5 @@ public class ImplNotificacionJpaRepository implements NotificacionRepository {
     public void delete(Notificacion notificacion) {
         repository.delete(notificacion);
     }
+
 }
