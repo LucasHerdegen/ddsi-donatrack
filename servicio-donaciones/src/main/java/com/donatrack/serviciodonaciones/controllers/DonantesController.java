@@ -2,13 +2,16 @@ package com.donatrack.serviciodonaciones.controllers;
 
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
+import com.donatrack.serviciodonaciones.dtos.donantes.DonanteQuery;
 import com.donatrack.serviciodonaciones.security.JwtUser;
 import com.donatrack.serviciodonaciones.security.JwtUserDto;
 import com.donatrack.serviciodonaciones.services.DonanteService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -16,8 +19,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 import com.donatrack.serviciodonaciones.validations.ValidCsvFile;
 import org.springframework.web.multipart.MultipartFile;
@@ -33,10 +34,10 @@ public class DonantesController
   private final DonanteService donanteService;
 
   @GetMapping
-  public ResponseEntity<List<DonanteDto>> getDonantes()
+  public ResponseEntity<Page<DonanteDto>> getDonantes(@JwtUser JwtUserDto user,
+                                                      @ModelAttribute DonanteQuery query)
   {
-    var donantes = this.donanteService.getDonantes();
-
+    var donantes = this.donanteService.getDonantes(query);
     return ResponseEntity.ok(donantes);
   }
 

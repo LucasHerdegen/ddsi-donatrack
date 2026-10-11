@@ -2,6 +2,7 @@ package com.donatrack.serviciodonaciones.controllers;
 
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
+import com.donatrack.serviciodonaciones.dtos.donantes.DonanteQuery;
 import com.donatrack.serviciodonaciones.dtos.donantes.TipoDonante;
 import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
 import com.donatrack.serviciodonaciones.services.DonanteService;
@@ -11,6 +12,9 @@ import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -97,17 +101,48 @@ class DonantesControllerTest
   }
 
   @Test
-  void getDonantes_ShouldReturnList() throws Exception
+  void getDonantes_ShouldReturnPagedDonantes_WhenQueryProvided() throws Exception
   {
     DonanteDto donante1 = DonanteDto.builder().id(1L).tipoDonante(TipoDonante.PERSONA).nombre("Lucas").build();
-    List<DonanteDto> list = List.of(donante1);
+    Page<DonanteDto> page = new PageImpl<>(List.of(donante1), PageRequest.of(0, 10), 1);
 
-    when(donanteService.getDonantes()).thenReturn(list);
+    when(donanteService.getDonantes(any(DonanteQuery.class))).thenReturn(page);
 
-    mockMvc.perform(get("/api/donantes"))
+    mockMvc.perform(get("/api/donantes")
+            .param("nombre", "Luc")
+            .param("apellido", "Per")
+            .param("tipoDonante", "PERSONA")
+            .param("page", "1")
+            .param("size", "10")
+            .requestAttr("jwtClaims", Jwts.claims().add("id", 1L).build()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[0].id").value(1))
-        .andExpect(jsonPath("$.length()").value(1));
+        .andExpect(jsonPath("$.content[0].id").value(1))
+        .andExpect(jsonPath("$.content[0].nombre").value("Lucas"))
+        .andExpect(jsonPath("$.totalElements").value(1));
+  }
+
+  @Test
+  void getDonantes_ShouldReturnPagedDonantes_WhenNoQueryProvided() throws Exception
+  {
+    DonanteDto donante1 = DonanteDto.builder().id(1L).tipoDonante(TipoDonante.PERSONA).nombre("Lucas").build();
+    Page<DonanteDto> page = new PageImpl<>(List.of(donante1), PageRequest.of(0, 10), 1);
+
+    when(donanteService.getDonantes(any(DonanteQuery.class))).thenReturn(page);
+
+    mockMvc.perform(get("/api/donantes")
+            .requestAttr("jwtClaims", Jwts.claims().add("id", 1L).build()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[0].id").value(1))
+        .andExpect(jsonPath("$.totalElements").value(1));
+  }
+
+  @Test
+  void getDonantes_ShouldReturnBadRequest_WhenInvalidTipoDonante() throws Exception
+  {
+    mockMvc.perform(get("/api/donantes")
+            .param("tipoDonante", "INVALID_TIPO")
+            .requestAttr("jwtClaims", Jwts.claims().add("id", 1L).build()))
+        .andExpect(status().isBadRequest());
   }
 
 

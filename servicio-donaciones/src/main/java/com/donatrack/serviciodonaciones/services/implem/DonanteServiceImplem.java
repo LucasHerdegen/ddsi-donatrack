@@ -2,10 +2,14 @@ package com.donatrack.serviciodonaciones.services.implem;
 
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
+import com.donatrack.serviciodonaciones.dtos.donantes.DonanteQuery;
 import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
 import com.donatrack.serviciodonaciones.mappers.DonanteMapper;
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
 import com.donatrack.serviciodonaciones.services.DonanteService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -60,6 +64,20 @@ public class DonanteServiceImplem implements DonanteService
     return this.donanteRepository.findAll().stream()
         .map(this.donanteMapper::donanteToDonanteDto)
         .collect(Collectors.toList());
+  }
+
+  @Override
+  public Page<DonanteDto> getDonantes(DonanteQuery query)
+  {
+    if (query == null)
+      query = new DonanteQuery();
+
+    int pageNumber = query.getPage() != null && query.getPage() > 0 ? query.getPage() - 1 : 0;
+    int pageSize = query.getSize() != null && query.getSize() > 0 ? query.getSize() : 10;
+    Pageable pageable = PageRequest.of(pageNumber, pageSize);
+
+    return this.donanteRepository.findConFiltros(query, pageable)
+        .map(this.donanteMapper::donanteToDonanteDto);
   }
 
   @Override

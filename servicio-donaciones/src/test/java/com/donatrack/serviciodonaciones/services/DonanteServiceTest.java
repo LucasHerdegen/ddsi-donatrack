@@ -2,11 +2,13 @@ package com.donatrack.serviciodonaciones.services;
 
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
+import com.donatrack.serviciodonaciones.dtos.donantes.DonanteQuery;
 import com.donatrack.serviciodonaciones.dtos.donantes.TipoDonante;
 import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 
@@ -87,5 +89,39 @@ class DonanteServiceTest
     donanteService.deleteDonante(created.getId());
     
     assertThrows(DonanteNullException.class, () -> donanteService.getDonante(created.getId()));
+  }
+
+  @Test
+  void getDonantesConFiltros_ShouldFilterByPartialNameAndSurname()
+  {
+    DonantePostDto postDto = new DonantePostDto(TipoDonante.PERSONA, null, null, "Lucas", "Gonzalez", 2020L, null, null, null);
+    donanteService.createDonante(jwtUserDto.getId(), postDto);
+
+    DonanteQuery query = DonanteQuery.builder()
+        .nombre("Luc")
+        .apellido("Gonz")
+        .page(1)
+        .size(10)
+        .build();
+
+    Page<DonanteDto> result = donanteService.getDonantes(query);
+    assertNotNull(result);
+    assertFalse(result.isEmpty());
+    assertTrue(result.getContent().stream().anyMatch(d -> "Lucas".equals(d.getNombre()) && "Gonzalez".equals(d.getApellido())));
+  }
+
+  @Test
+  void getDonantesConFiltros_ShouldReturnEmpty_WhenNoMatchFound()
+  {
+    DonanteQuery query = DonanteQuery.builder()
+        .nombre("NombreInexistenteXYZ")
+        .page(1)
+        .size(10)
+        .build();
+
+    Page<DonanteDto> result = donanteService.getDonantes(query);
+    assertNotNull(result);
+    assertTrue(result.isEmpty());
+    assertEquals(0, result.getTotalElements());
   }
 }
