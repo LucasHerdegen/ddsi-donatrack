@@ -1,8 +1,11 @@
 package com.donatrack.frontend.dto.vistas;
 
+import java.util.List;
+
 public record FotosEntidadesDto(
-        Long id,
-        String foto,
-        String foto2
+        List<String> foto
 ) {
+    public FotosEntidadesDto {
+        foto = List.copyOf(foto);
+    }
 }

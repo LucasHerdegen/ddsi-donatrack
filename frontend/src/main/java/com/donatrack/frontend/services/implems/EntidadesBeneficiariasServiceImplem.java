@@ -10,6 +10,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 
@@ -75,25 +76,22 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     public void confirmacionDeDonacion(Long idDonacion, MultipartFile[] fotos)
     {
         try {
-            String foto1 = null;
-            String foto2 = null;
+            List<String> ListFotos=new ArrayList<>();
 
             if (fotos != null && fotos.length > 0
                     && !fotos[0].isEmpty()) {
-                foto1 = Base64.getEncoder()
-                        .encodeToString(fotos[0].getBytes());
+                ListFotos.add(Base64.getEncoder()
+                        .encodeToString(fotos[0].getBytes())) ;
             }
 
             if (fotos != null && fotos.length > 1
                     && !fotos[1].isEmpty()) {
-                foto2 = Base64.getEncoder()
-                        .encodeToString(fotos[1].getBytes());
+                ListFotos.add(Base64.getEncoder()
+                        .encodeToString(fotos[1].getBytes()) );
             }
 
             FotosEntidadesDto dto = new FotosEntidadesDto(
-                    idDonacion,
-                    foto1,
-                    foto2
+                    ListFotos
             );
 
 

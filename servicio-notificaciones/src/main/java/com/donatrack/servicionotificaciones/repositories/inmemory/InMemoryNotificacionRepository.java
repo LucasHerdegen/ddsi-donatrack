@@ -21,6 +21,13 @@ public class InMemoryNotificacionRepository implements NotificacionRepository {
   }
 
   @Override
+  public List<Notificacion> findByUsuarioId(Long idUsuario) {
+    return this.notificaciones.stream()
+        .filter(n -> n.getUsuario().getId().equals(idUsuario))
+        .toList();
+  }
+
+  @Override
   public Notificacion save(Notificacion notificacion) {
     if (notificacion.getId() == null) {
       notificacion.setId(this.generadorIds.siguiente());
