@@ -7,10 +7,11 @@ import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import com.donatrack.frontend.forms.AsignacionForm;
 import com.donatrack.frontend.dto.vistas.RankingAlgoritmoDto;
 
+import org.springframework.data.domain.Page;
+
 public interface DonacionService {
     void crearDonacion(DonacionForm donacionForm);
-    List<DonacionSegmentadaDto> obtenerDonacionesEnDeposito(Long numPag);
-    int obtenerTotalPaginasDonacionesEnDeposito();
+    Page<DonacionSegmentadaDto> obtenerDonacionesEnDeposito(Long numPag);
     List<RankingAlgoritmoDto> obtenerRankingAlgoritmos(Long donacionSegmentadaId);
     void marcarDonacionComoVencida(Long id);
     void asignarDonacion(AsignacionForm asignacionForm);

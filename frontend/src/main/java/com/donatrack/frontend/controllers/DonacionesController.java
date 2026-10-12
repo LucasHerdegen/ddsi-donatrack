@@ -12,6 +12,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Page;
+import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import java.util.List;
 
 @Controller
@@ -115,9 +117,13 @@ public class DonacionesController {
           @RequestParam(defaultValue = "1", name = "page") Long pagina,
           Model model
   ){
+    Page<DonacionSegmentadaDto> donacionesPage = donacionService.obtenerDonacionesEnDeposito(pagina);
+    List<DonacionSegmentadaDto> donaciones = donacionesPage != null ? donacionesPage.getContent() : List.of();
+    int totalPages = (donacionesPage != null && donacionesPage.getTotalPages() > 0) ? donacionesPage.getTotalPages() : 1;
+
     model.addAttribute("titulo", "Donaciones Disponibles en Depósito");
-    model.addAttribute("donaciones", donacionService.obtenerDonacionesEnDeposito(pagina));
-    model.addAttribute("totalPages", donacionService.obtenerTotalPaginasDonacionesEnDeposito());
+    model.addAttribute("donaciones", donaciones);
+    model.addAttribute("totalPages", totalPages);
     model.addAttribute("currentPage", pagina);
 
     return "donaciones/disponibles";

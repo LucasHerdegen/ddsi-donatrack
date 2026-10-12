@@ -11,10 +11,16 @@ import org.springframework.web.client.RestClient;
 
 import java.util.List;
 import java.util.Objects;
+import com.donatrack.frontend.dto.api.RestPage;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
+import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaQuery;
+import com.donatrack.frontend.dto.api.donaciones.TipoEstadoDonacion;
 import com.donatrack.frontend.forms.AsignacionForm;
 import com.donatrack.frontend.dto.vistas.RankingAlgoritmoDto;
 import com.donatrack.frontend.mocks.DatosDeEjemplo;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.data.domain.Page;
+import org.springframework.web.client.RestClientException;
 
 
 @Service
@@ -65,25 +71,30 @@ public class DonacionServiceImplem implements DonacionService {
     private static final int PAGE_SIZE = 6;
 
     @Override
-    public List<DonacionSegmentadaDto> obtenerDonacionesEnDeposito(Long numPag) {
+    public Page<DonacionSegmentadaDto> obtenerDonacionesEnDeposito(Long numPag) {
         if (numPag == null || numPag < 1) {
             numPag = 1L;
         }
-        
-        List<DonacionSegmentadaDto> data = DatosDeEjemplo.donacionesSegmentadasEnDeposito();
-        
-        int fromIndex = (int) ((numPag - 1) * PAGE_SIZE);
-        if (fromIndex >= data.size()) {
-            return List.of();
-        }
-        
-        int toIndex = Math.min(fromIndex + PAGE_SIZE, data.size());
-        return data.subList(fromIndex, toIndex);
-    }
 
-    @Override
-    public int obtenerTotalPaginasDonacionesEnDeposito() {
-        return (int) Math.ceil((double) DatosDeEjemplo.donacionesSegmentadasEnDeposito().size() / PAGE_SIZE);
+        DonacionSegmentadaQuery query = DonacionSegmentadaQuery.builder()
+            .page(numPag.intValue())
+            .size(PAGE_SIZE)
+            .estado(TipoEstadoDonacion.EN_DEPOSITO)
+            .build();
+
+        try {
+            Page<DonacionSegmentadaDto> response = this.restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                    .path("/api/donaciones/segmentadas")
+                    .queryParams(query.toQueryParams())
+                    .build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<RestPage<DonacionSegmentadaDto>>() {});
+
+            return response != null ? response : Page.empty();
+        } catch (RestClientException e) {
+            return Page.empty();
+        }
     }
 
     @Override

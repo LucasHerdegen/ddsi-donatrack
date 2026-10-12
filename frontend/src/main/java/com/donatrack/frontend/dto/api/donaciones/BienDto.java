@@ -1,7 +1,9 @@
 package com.donatrack.frontend.dto.api.donaciones;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.LocalDate;
 
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record BienDto(
     String descripcion,
     String foto,

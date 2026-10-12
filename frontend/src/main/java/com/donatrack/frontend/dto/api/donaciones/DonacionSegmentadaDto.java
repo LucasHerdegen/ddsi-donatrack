@@ -4,7 +4,9 @@ import java.util.List;
 import java.util.Objects;
 import java.time.LocalDate;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record DonacionSegmentadaDto(
     Long id,
     String descripcion,
