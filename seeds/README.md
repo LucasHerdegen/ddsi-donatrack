@@ -25,19 +25,15 @@ Este directorio contiene los scripts de inicialización de datos (**seeds**) par
 
 ### 1. Cargar Seed en MySQL
 
-- **Windows (PowerShell):**
-  ```powershell
-  Get-Content seeds/seed-mysql.sql | docker exec -i donatrack-mysql mysql -u root -prootpassword
-  ```
-
-- **Linux / macOS / Git Bash:**
+- **Recomendado (Multiplataforma y 100% seguro con UTF-8):**
   ```bash
-  docker exec -i donatrack-mysql mysql -u root -prootpassword < seeds/seed-mysql.sql
+  docker cp seeds/seed-mysql.sql donatrack-mysql:/tmp/seed-mysql.sql
+  docker exec -i donatrack-mysql mysql -u root -prootpassword --default-character-set=utf8mb4 -e "source /tmp/seed-mysql.sql"
   ```
 
-- **Windows (CMD):**
-  ```cmd
-  type seeds\seed-mysql.sql | docker exec -i donatrack-mysql mysql -u root -prootpassword
+- **Linux / macOS / Git Bash (Directo):**
+  ```bash
+  docker exec -i donatrack-mysql mysql -u root -prootpassword --default-character-set=utf8mb4 < seeds/seed-mysql.sql
   ```
 
 ---
