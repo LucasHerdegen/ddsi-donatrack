@@ -1,31 +1,63 @@
 package com.donatrack.frontend.services.implems;
 
+import com.donatrack.frontend.dto.vistas.BienDto;
 import com.donatrack.frontend.dto.vistas.DonacionDto;
 import com.donatrack.frontend.forms.DonacionForm;
 import com.donatrack.frontend.services.DonacionService;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
 import java.util.List;
+import java.util.Objects;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import com.donatrack.frontend.dto.vistas.RankingAlgoritmoDto;
 import com.donatrack.frontend.mocks.DatosDeEjemplo;
 
-/*
-Q: ¿Por que existe DonacionService y DonacionesService?
-A: Donacion Services es una clase encargada de la gestión de las donaciones (creación, obtencion, etc)
-Donaciones service es una clase que tiene multiples responsabilidades haciendo teniendo una baja cohesión.
-Lo recomendable es eliminar romper separar cada responsabilidad que tiene la clase donaciones service en una clase.
-Realizar esto va a tener un impacto directo en la mantenibilidad.
-                                                                        Saludos, LFC.
- */
+
 @Service
 public class DonacionServiceImplem implements DonacionService {
 
+    private final RestClient restClient;
 
+    public DonacionServiceImplem(@Qualifier("restClientDonaciones") RestClient restClient) {
+        this.restClient = restClient;
+    }
 
     @Override
     public void crearDonacion(DonacionForm donacionForm) {
+        if (donacionForm == null) {
+            throw new IllegalArgumentException("El formulario de donación no puede ser nulo");
+        }
 
+        List<BienDto> bienes = donacionForm.getBienes() == null ? List.of() :
+            donacionForm.getBienes().stream()
+                .filter(Objects::nonNull)
+                .map(b -> new BienDto(
+                    b.getDescripcion(),
+                    b.getFoto(),
+                    b.getMagnitud(),
+                    b.getCantidad(),
+                    b.getSubcategoria(),
+                    b.isPerecedero(),
+                    b.isEsNuevo(),
+                    b.getFechaVencimiento()
+                ))
+                .toList();
+
+        DonacionDto donacionDto = new DonacionDto(
+            donacionForm.getDonanteId(),
+            donacionForm.getDescripcion(),
+            bienes
+        );
+
+        this.restClient.post()
+            .uri("/api/donaciones")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(donacionDto)
+            .retrieve()
+            .toBodilessEntity();
     }
 
     @Override

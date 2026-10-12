@@ -22,9 +22,6 @@ public class DonanteController {
         this.donanteService = donanteService;
     }
 
-
-
-
     @GetMapping("/donantes")
     public String obtenerVistaDonantes(@ModelAttribute("query") DonanteQuery query,
                                        Model model)
