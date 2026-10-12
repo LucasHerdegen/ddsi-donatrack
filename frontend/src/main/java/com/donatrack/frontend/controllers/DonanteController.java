@@ -43,9 +43,10 @@ public class DonanteController {
         return "donantes/donantes";
     }
 
-    @PostMapping("/donantes")
+    @PostMapping( "/donantes/importar")
     public String importarDonantes(@RequestParam("file") MultipartFile file) {
-        // TODO: Completar con el tema de la subida del archivo
+        donanteService.importarDonantesPorCsv(file);
+
         return "redirect:/donantes";
     }
 

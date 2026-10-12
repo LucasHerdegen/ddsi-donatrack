@@ -8,9 +8,13 @@ import com.donatrack.frontend.mocks.DatosDeEjemplo;
 import com.donatrack.frontend.services.DonanteService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.http.MediaType;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -58,6 +62,23 @@ public class DonanteServiceImplem implements DonanteService {
     @Override
     public MetricasDonanteDto obtenerMetricasDeDonante(Long donanteId) {
         return DatosDeEjemplo.metricasDonante(donanteId);
+    }
+
+    @Override
+    public void importarDonantesPorCsv(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("El archivo CSV no puede ser nulo ni estar vacío");
+        }
+
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        body.add("file", file.getResource());
+
+        this.restClient.post()
+            .uri("/api/donantes/csv")
+            .contentType(MediaType.MULTIPART_FORM_DATA)
+            .body(body)
+            .retrieve()
+            .toBodilessEntity();
     }
 }
 

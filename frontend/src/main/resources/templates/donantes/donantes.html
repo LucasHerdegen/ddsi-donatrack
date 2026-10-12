@@ -42,20 +42,15 @@
             <!-- Reutilizando el Search-Bar modificado para soportar filtros -->
             <div th:replace="~{fragments/search-bar :: search(
                 actionUrl=${actionUrl}, 
-                placeholderText='Buscar por nombre...', 
-                paramName='nombre', 
-                inputValue=${query?.nombre}, 
+                placeholderText='Buscar donante por nombre o apellido...', 
+                paramName='q', 
+                inputValue=${query?.q}, 
                 showButton=true,
                 filters=~{:: #filtroTipo}
             )}">
                 
-                <!-- Filtro Tipo de Donante y Apellido -->
+                <!-- Filtro Tipo de Donante -->
                 <th:block id="filtroTipo">
-                    <input type="text"
-                           name="apellido"
-                           th:value="${query?.apellido}"
-                           placeholder="Apellido..."
-                           class="w-full md:w-36 rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white shadow-sm text-slate-700">
                     <select name="tipoDonante" class="w-full md:w-48 rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white shadow-sm text-slate-700">
                         <option value="">Todos los tipos</option>
                         <option value="PERSONA" th:selected="${query?.tipoDonante?.name() == 'PERSONA'}">Persona Física</option>
@@ -93,7 +88,7 @@
         <div th:replace="~{fragments/page-selector :: pagination(
             currentPage=${currentPage}, 
             totalPages=${totalPages}, 
-            urlTemplate=@{${actionUrl}(nombre=${query?.nombre}, apellido=${query?.apellido}, tipoDonante=${query?.tipoDonante}, page='__PAGE__')}
+            urlTemplate=@{${actionUrl}(q=${query?.q}, tipoDonante=${query?.tipoDonante}, page='__PAGE__')}
         )}"></div>
 
     </div>
