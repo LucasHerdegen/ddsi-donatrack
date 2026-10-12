@@ -7,32 +7,15 @@
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
             <h1 class="text-3xl font-bold text-slate-900 tracking-tight mb-6">Ranking de Donantes</h1>
             
-            <form id="rankingSearchForm" class="flex flex-col sm:flex-row items-end gap-4" onsubmit="event.preventDefault(); buscarRanking();">
+            <form id="rankingSearchForm" method="GET" th:action="@{/rankings}" class="flex flex-col sm:flex-row items-end gap-4" onsubmit="event.preventDefault(); buscarRanking();">
                 <div class="w-full sm:w-1/3">
                     <label for="mesSelect" class="block text-sm font-medium text-slate-700 mb-1">Mes</label>
-                    <select id="mesSelect" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700">
-                        <option value="1" th:selected="${mes == 1}">Enero</option>
-                        <option value="2" th:selected="${mes == 2}">Febrero</option>
-                        <option value="3" th:selected="${mes == 3}">Marzo</option>
-                        <option value="4" th:selected="${mes == 4}">Abril</option>
-                        <option value="5" th:selected="${mes == 5}">Mayo</option>
-                        <option value="6" th:selected="${mes == 6}">Junio</option>
-                        <option value="7" th:selected="${mes == 7}">Julio</option>
-                        <option value="8" th:selected="${mes == 8}">Agosto</option>
-                        <option value="9" th:selected="${mes == 9}">Septiembre</option>
-                        <option value="10" th:selected="${mes == 10}">Octubre</option>
-                        <option value="11" th:selected="${mes == 11}">Noviembre</option>
-                        <option value="12" th:selected="${mes == 12}">Diciembre</option>
+                    <select id="mesSelect" name="mes" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700">
                     </select>
                 </div>
                 <div class="w-full sm:w-1/3">
                     <label for="anioSelect" class="block text-sm font-medium text-slate-700 mb-1">Año</label>
-                    <select id="anioSelect" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700">
-                        <!-- Años disponibles -->
-                        <option value="2024" th:selected="${anio == 2024}">2024</option>
-                        <option value="2025" th:selected="${anio == 2025}">2025</option>
-                        <option value="2026" th:selected="${anio == 2026}">2026</option>
-                        <option value="2027" th:selected="${anio == 2027}">2027</option>
+                    <select id="anioSelect" name="anio" onchange="actualizarMeses()" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700">
                     </select>
                 </div>
                 <div class="w-full sm:w-1/3">
@@ -41,20 +24,25 @@
                     </button>
                 </div>
             </form>
-            <script>
-                function buscarRanking() {
-                    const mes = document.getElementById('mesSelect').value;
-                    const anio = document.getElementById('anioSelect').value;
-                    if (mes && anio) {
-                        // Redirige a /rankings/mes/anio
-                        window.location.href = `/rankings/${mes}/${anio}`;
-                    }
-                }
+            <script th:inline="javascript">
+                window.rankingsExistentes = /*[[${rankingsExistentes}]]*/ [];
+                window.mesActual = /*[[${mes}]]*/ null;
+                window.anioActual = /*[[${anio}]]*/ null;
             </script>
+            <script th:src="@{/js/rankings/anio-mes-dropdown.js}"></script>
+        </div>
+
+        <!-- Estado cuando no existe ningún ranking en el sistema -->
+        <div th:if="${rankingsExistentes == null or rankingsExistentes.isEmpty()}" class="text-center py-12 bg-slate-50 rounded-2xl border border-slate-200">
+            <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <h3 class="mt-2 text-sm font-semibold text-slate-900">Todavía no existe ningún ranking</h3>
+            <p class="mt-1 text-sm text-slate-500">Actualmente no hay rankings registrados en el sistema.</p>
         </div>
 
         <!-- Lista de Tarjetas de Ranking -->
-        <div th:if="${donante != null and !donante.isEmpty()}" class="space-y-0">
+        <div th:if="${rankingsExistentes != null and !rankingsExistentes.isEmpty() and donante != null and !donante.isEmpty()}" class="space-y-0">
             <!-- Iterar sobre los donantes. Funciona tanto si es List como si es Page (Spring Data) delegando a donante.content si es necesario,
                  pero Thymeleaf itera sobre Iterable que Page implementa directamente -->
             <div th:each="don : ${donante}">
@@ -62,8 +50,8 @@
             </div>
         </div>
 
-        <!-- Estado Vacío -->
-        <div th:if="${donante == null or donante.isEmpty()}" class="text-center py-12 bg-slate-50 rounded-2xl border border-slate-200">
+        <!-- Estado Vacío para período seleccionado -->
+        <div th:if="${rankingsExistentes != null and !rankingsExistentes.isEmpty() and (donante == null or donante.isEmpty())}" class="text-center py-12 bg-slate-50 rounded-2xl border border-slate-200">
             <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
@@ -72,10 +60,10 @@
         </div>
 
         <!-- Paginación Manual -->
-        <div th:replace="~{fragments/page-selector :: pagination(
+        <div th:if="${rankingsExistentes != null and !rankingsExistentes.isEmpty() and donante != null and !donante.isEmpty()}" th:replace="~{fragments/page-selector :: pagination(
             currentPage=${currentPage}, 
             totalPages=${totalPages}, 
-            urlTemplate=@{/rankings/{mes}/{anio}(mes=${mes}, anio=${anio}, page='__PAGE__')}
+            urlTemplate=@{/rankings(mes=${mes}, anio=${anio}, page='__PAGE__')}
         )}"></div>
     </div>
 </div>
