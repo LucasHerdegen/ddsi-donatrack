@@ -437,18 +437,6 @@ public final class DatosDeEjemplo {
         );
     }
 
-  public static List<DonacionSegmentadaDto> donacionesSegmentadasPendientes() {
-    return List.of(
-        new DonacionSegmentadaDto(1L, "Lote de alimentos perecederos", "PENDIENTE", null, null, null, null, 50, LocalDate.now().minusDays(2), new SubcategoriaDto(11L, "Frescos", 1L)),
-        new DonacionSegmentadaDto(2L, "Lote de indumentaria de invierno", "PENDIENTE", null, null, null, null, 100, LocalDate.now().minusDays(5), new SubcategoriaDto(20L, "Ropa de invierno", 2L)),
-        new DonacionSegmentadaDto(3L, "Kits escolares completos", "PENDIENTE", null, null, null, null, 200, LocalDate.now().minusDays(1), new SubcategoriaDto(30L, "Escolar", 3L)),
-        new DonacionSegmentadaDto(4L, "Cajas de leche en polvo", "PENDIENTE", null, null, null, null, 30, LocalDate.now().minusDays(10), new SubcategoriaDto(10L, "No perecederos", 1L)),
-        new DonacionSegmentadaDto(5L, "Pares de calzado deportivo", "PENDIENTE", null, null, null, null, 45, LocalDate.now().minusDays(4), new SubcategoriaDto(21L, "Calzado", 2L)),
-        new DonacionSegmentadaDto(6L, "Mobiliario para aulas", "PENDIENTE", null, null, null, null, 15, LocalDate.now().minusDays(8), new SubcategoriaDto(31L, "Pupitres", 3L)),
-        new DonacionSegmentadaDto(7L, "Paquetes de fideos", "PENDIENTE", null, null, null, null, 120, LocalDate.now().minusDays(3), new SubcategoriaDto(10L, "No perecederos", 1L))
-    );
-  }
-
   private static final List<DonacionSegmentadaDto> donacionesEnDeposito = new java.util.ArrayList<>(List.of(
         new DonacionSegmentadaDto(8L, "Lote de alimentos frescos", "EN_DEPOSITO", null, List.of(
             new BienDto("Fideos", null, LocalDate.now().plusDays(10)),

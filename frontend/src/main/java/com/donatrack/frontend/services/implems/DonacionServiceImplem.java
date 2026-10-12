@@ -12,6 +12,7 @@ import org.springframework.web.client.RestClient;
 import java.util.List;
 import java.util.Objects;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
+import com.donatrack.frontend.forms.AsignacionForm;
 import com.donatrack.frontend.dto.vistas.RankingAlgoritmoDto;
 import com.donatrack.frontend.mocks.DatosDeEjemplo;
 
@@ -60,34 +61,8 @@ public class DonacionServiceImplem implements DonacionService {
             .toBodilessEntity();
     }
 
-    @Override
-    public DonacionDto obtenerDonaciones() {
-        return null;
-    }
 
     private static final int PAGE_SIZE = 6;
-
-    @Override
-    public List<DonacionSegmentadaDto> obtenerDonacionesPendientesAsignacion(Long numPag) {
-        if (numPag == null || numPag < 1) {
-            numPag = 1L;
-        }
-        
-        List<DonacionSegmentadaDto> data = DatosDeEjemplo.donacionesSegmentadasPendientes();
-        
-        int fromIndex = (int) ((numPag - 1) * PAGE_SIZE);
-        if (fromIndex >= data.size()) {
-            return List.of();
-        }
-        
-        int toIndex = Math.min(fromIndex + PAGE_SIZE, data.size());
-        return data.subList(fromIndex, toIndex);
-    }
-
-    @Override
-    public int obtenerTotalPaginasDonacionesPendientesAsignacion() {
-        return (int) Math.ceil((double) DatosDeEjemplo.donacionesSegmentadasPendientes().size() / PAGE_SIZE);
-    }
 
     @Override
     public List<DonacionSegmentadaDto> obtenerDonacionesEnDeposito(Long numPag) {
@@ -119,5 +94,15 @@ public class DonacionServiceImplem implements DonacionService {
     @Override
     public void marcarDonacionComoVencida(Long id) {
         DatosDeEjemplo.removerDonacionEnDeposito(id);
+    }
+
+    @Override
+    public void asignarDonacion(AsignacionForm asignacionForm) {
+        // Por ahora este método no realiza ninguna acción
+    }
+
+    @Override
+    public void ejecutarAsignacion() {
+        // Por ahora no tiene que ser implementado
     }
 }

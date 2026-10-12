@@ -11,6 +11,15 @@
                     <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Donaciones en Depósito</h1>
                     <p class="text-slate-500 mt-2">Listado de donaciones que se encuentran disponibles en los depósitos de la fundación.</p>
                 </div>
+
+                <!-- Botón de Ejecutar Asignación -->
+                <form th:action="@{/asignaciones/ejecucion}" method="post">
+                    <div th:replace="~{fragments/button :: primary(
+                        text='Ejecutar asignación', 
+                        type='submit', 
+                        extraClass='w-full md:w-auto text-sm !px-5 !py-2.5 shadow-sm'
+                    )}"></div>
+                </form>
             </div>
         </div>
 

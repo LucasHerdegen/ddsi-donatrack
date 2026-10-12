@@ -7,6 +7,7 @@ import com.donatrack.frontend.services.DonacionesService;
 import com.donatrack.frontend.services.DonanteService;
 import com.donatrack.frontend.forms.DonacionForm;
 import com.donatrack.frontend.forms.BienForm;
+import com.donatrack.frontend.forms.AsignacionForm;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -97,20 +98,6 @@ public class DonacionesController {
     return "redirect:";
   }
 
-  @GetMapping("/asignaciones")
-  public String obtenerVistaDonacionesPendientesDeAsignacion(
-          @RequestParam(defaultValue = "1", name = "page") Long pagina,
-          Model model)
-  {
-    model.addAttribute("titulo", "Donaciones Pendientes de Asignación");
-    
-    model.addAttribute("donaciones", donacionService.obtenerDonacionesPendientesAsignacion(pagina));
-    model.addAttribute("totalPages", donacionService.obtenerTotalPaginasDonacionesPendientesAsignacion());
-    model.addAttribute("currentPage", pagina);
-
-    return "donaciones/pendientes-asignacion";
-  }
-
   @GetMapping("/asignaciones/{donacionSegmentadaId}")
   public String obtenerVistaRankingAlgoritmos(
           @PathVariable Long donacionSegmentadaId,
@@ -139,6 +126,18 @@ public class DonacionesController {
   @PostMapping("/donaciones/{id}/vencer")
   public String marcarDonacionVencida(@PathVariable Long id) {
       donacionService.marcarDonacionComoVencida(id);
+      return "redirect:/disponibles";
+  }
+
+  @PostMapping("/asignaciones")
+  public String asignarDonacion(@ModelAttribute AsignacionForm asignacionForm) {
+      donacionService.asignarDonacion(asignacionForm);
+      return "redirect:/disponibles";
+  }
+
+  @PostMapping("/asignaciones/ejecucion")
+  public String ejecutarAsignacion() {
+      donacionService.ejecutarAsignacion();
       return "redirect:/disponibles";
   }
 }
