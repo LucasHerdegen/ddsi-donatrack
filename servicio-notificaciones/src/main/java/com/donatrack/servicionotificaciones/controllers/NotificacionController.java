@@ -1,9 +1,13 @@
 package com.donatrack.servicionotificaciones.controllers;
 
+import com.donatrack.servicionotificaciones.dto.Security.JwtUser;
+import com.donatrack.servicionotificaciones.dto.Security.JwtUserDto;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionDto;
 import com.donatrack.servicionotificaciones.service.impl.NotificacionServicieImpl;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -17,9 +21,15 @@ public class NotificacionController {
         this.service = service;
     }
 
-    @PostMapping("/{id}")
-    public List<NotificacionDto> verNotificaciones(@PathVariable Long id)
+    @GetMapping ("/{id}")
+    public List<NotificacionDto> verNotificaciones(@PathVariable Long id, @JwtUser JwtUserDto user)
     {
+        if (!id.equals(user.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "No podés consultar las notificaciones"
+            );
+        }
         return service.enviarNotificaciones(id);
     }
 
