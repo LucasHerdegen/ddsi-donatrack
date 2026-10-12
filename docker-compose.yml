@@ -137,9 +137,11 @@ services:
     environment:
       - DONACIONES_API_BASE_URL=http://servicio-donaciones:8081
       - AUTENTICACION_API_BASE_URL=http://servicio-autenticacion:8080
+      - NOTIFICACIONES_API_BASE_URL=http://servicio-notificaciones:8084
     depends_on:
       - servicio-autenticacion
       - servicio-donaciones
+      - servicio-notificaciones
     restart: unless-stopped
 
 volumes:

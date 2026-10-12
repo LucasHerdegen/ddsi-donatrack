@@ -1,10 +1,21 @@
 <div th:fragment="contenido">
     <div class="max-w-3xl mx-auto">
-        <div class="flex items-center justify-between mb-8">
-            <h1 class="text-3xl font-bold text-slate-800">Notificaciones</h1>
-            <button class="text-sm font-medium text-primary hover:text-primary-hover transition-colors focus:outline-none">
-                Marcar todas como leídas
-            </button>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-slate-800">Notificaciones</h1>
+                <p th:if="${donanteId != null}" class="text-sm text-slate-500 mt-1">
+                    Notificaciones del donante #<span th:text="${donanteId}" class="font-semibold text-slate-700"></span>
+                </p>
+            </div>
+
+            <!-- Formulario para consultar notificaciones por ID de donante -->
+            <form th:action="@{/notificaciones}" method="get" class="flex items-center gap-2">
+                <input type="number" name="id" th:value="${donanteId}" placeholder="ID del Donante" required
+                       class="px-3 py-1.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent w-40 shadow-sm">
+                <button type="submit" class="bg-primary text-white px-4 py-1.5 rounded-xl text-sm font-medium hover:bg-primary-hover transition-colors shadow-sm">
+                    Consultar
+                </button>
+            </form>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">

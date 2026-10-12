@@ -23,6 +23,12 @@ public class NotificacionServicieImpl {
     public List<NotificacionDto> enviarNotificaciones(Long id)
     {
         return repository.findByUsuarioId(id).stream()
+                .sorted((a, b) -> {
+                    if (a.getFechaCreacion() == null && b.getFechaCreacion() == null) return 0;
+                    if (a.getFechaCreacion() == null) return 1;
+                    if (b.getFechaCreacion() == null) return -1;
+                    return b.getFechaCreacion().compareTo(a.getFechaCreacion());
+                })
                 .map(NotificacionDto::desde)
                 .toList();
     }

@@ -5,4 +5,5 @@ import java.util.List;
 
 public interface NotificacionesService {
   List<NotificacionDto> obtenerNotificaciones();
+  List<NotificacionDto> obtenerNotificaciones(Long idDonante);
 }
