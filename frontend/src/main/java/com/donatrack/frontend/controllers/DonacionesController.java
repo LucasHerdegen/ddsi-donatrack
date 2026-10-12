@@ -1,6 +1,7 @@
 package com.donatrack.frontend.controllers;
 
 import com.donatrack.frontend.config.JsonDeVista;
+import com.donatrack.frontend.dto.api.donaciones.ComandoTransicion;
 import com.donatrack.frontend.dto.api.donaciones.TipoEstadoDonacion;
 import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
 import com.donatrack.frontend.services.DonacionService;
@@ -132,14 +133,14 @@ public class DonacionesController {
 
   @PostMapping("/donaciones/{id}/vencer")
   public String marcarDonacionVencida(@PathVariable Long id) {
-      donacionService.marcarDonacionComoVencida(id);
+      donacionService.cambiarEstado(id, ComandoTransicion.VENCER);
       return "redirect:/disponibles";
   }
 
   @PostMapping("/asignaciones")
   public String asignarDonacion(@ModelAttribute AsignacionForm asignacionForm) {
       donacionService.asignarDonacion(asignacionForm);
-      donacionService.cambiarEstado(asignacionForm.getDonacionId(), TipoEstadoDonacion.ASIGNACION_REALIZADA);
+      donacionService.cambiarEstado(asignacionForm.getDonacionId(), ComandoTransicion.ASIGNAR);
       return "redirect:/disponibles";
   }
 

@@ -1,5 +1,6 @@
 package com.donatrack.frontend.services.implems;
 
+import com.donatrack.frontend.dto.api.donaciones.*;
 import com.donatrack.frontend.dto.vistas.BienDto;
 import com.donatrack.frontend.dto.vistas.DonacionDto;
 import com.donatrack.frontend.forms.DonacionForm;
@@ -12,9 +13,6 @@ import org.springframework.web.client.RestClient;
 import java.util.List;
 import java.util.Objects;
 import com.donatrack.frontend.dto.api.RestPage;
-import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
-import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaQuery;
-import com.donatrack.frontend.dto.api.donaciones.TipoEstadoDonacion;
 import com.donatrack.frontend.forms.AsignacionForm;
 import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
 import com.donatrack.frontend.mocks.DatosDeEjemplo;
@@ -115,23 +113,64 @@ public class DonacionServiceImplem implements DonacionService {
         }
     }
 
-    @Override
-    public void marcarDonacionComoVencida(Long id) {
-        DatosDeEjemplo.removerDonacionEnDeposito(id);
-    }
 
     @Override
     public void asignarDonacion(AsignacionForm asignacionForm) {
-        // Por ahora este método no realiza ninguna acción
+        if (asignacionForm == null) {
+            throw new IllegalArgumentException("El formulario de asignación no puede ser nulo");
+        }
+
+        AsignacionRankingRequestDto requestDto = new AsignacionRankingRequestDto(
+            asignacionForm.getDonacionId(),
+            asignacionForm.getNecesidadMaterialId()
+        );
+
+        try {
+            this.restClient.post()
+                .uri("/api/rankings/asignacion")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(requestDto)
+                .retrieve()
+                .toBodilessEntity();
+        } catch (RestClientException e) {
+            // Se captura para evitar romper el flujo si el servicio responde con error
+        }
     }
 
     @Override
     public void ejecutarAsignacion() {
-        // Por ahora no tiene que ser implementado
+        try {
+            this.restClient.post()
+                .uri("/api/rankings/ejecucion")
+                .retrieve()
+                .toBodilessEntity();
+        } catch (RestClientException e) {
+            // Se captura para evitar romper el flujo si el servicio responde con error
+        }
     }
 
     @Override
-    public void cambiarEstado(Long donacionId, TipoEstadoDonacion tipoEstadoDonacion) {
+    public void cambiarEstado(Long donacionId, ComandoTransicion tipoEstadoDonacion) {
+        if (donacionId == null || tipoEstadoDonacion == null) {
+            throw new IllegalArgumentException("El ID de la donación y el comando de transición no pueden ser nulos");
+        }
 
+        ComandoTransicionDto comandoTransicionDto = new ComandoTransicionDto(
+            tipoEstadoDonacion,
+            null,
+            null,
+            null
+        );
+
+        try {
+            this.restClient.post()
+                .uri("/api/donaciones/segmentadas/{id}/transiciones", donacionId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(comandoTransicionDto)
+                .retrieve()
+                .toBodilessEntity();
+        } catch (RestClientException e) {
+            // Se captura para evitar romper el flujo si el servicio responde con error
+        }
     }
 }
