@@ -2,10 +2,10 @@
 <html xmlns:th="http://www.thymeleaf.org">
 
 <!-- 
-    Fragmento: tarjeta(ranking)
-    Muestra la tarjeta de un algoritmo de ranking con su lista desplegable de necesidades materiales.
+    Fragmento: tarjeta(ranking, nro)
+    Muestra la tarjeta de un ranking de necesidades materiales.
 -->
-<div th:fragment="tarjeta(ranking)" th:remove="tag">
+<div th:fragment="tarjeta(ranking, nro)" th:remove="tag">
     <details class="group border border-slate-200 rounded-xl bg-white shadow-sm overflow-hidden w-full mb-4 transition-all duration-300 open:ring-2 open:ring-primary/20">
         <!-- Encabezado de la tarjeta (siempre visible) -->
         <summary class="flex items-center justify-between p-5 cursor-pointer list-none hover:bg-slate-50 transition-colors">
@@ -18,7 +18,7 @@
                 </svg>
                 
                 <div class="flex flex-col">
-                    <h2 class="text-xl font-bold text-slate-800 tracking-tight" th:text="${ranking.nombreAlgoritmo}">Nombre del Algoritmo</h2>
+                    <h2 class="text-xl font-bold text-slate-800 tracking-tight" th:text="${nro != null ? ('Ranking #' + nro) : (ranking.id != null ? ('Ranking #' + ranking.id) : 'Ranking')}">Ranking #1</h2>
                     <span class="text-sm text-slate-500">Algoritmo de recomendación</span>
                 </div>
             </div>

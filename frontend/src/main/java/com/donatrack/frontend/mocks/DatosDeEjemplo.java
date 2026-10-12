@@ -19,7 +19,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
-import com.donatrack.frontend.dto.vistas.RankingAlgoritmoDto;
+import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
 import com.donatrack.frontend.dto.vistas.NecesidadMaterialDto;
 
 public final class DatosDeEjemplo {
@@ -455,7 +455,7 @@ public final class DatosDeEjemplo {
     donacionesEnDeposito.removeIf(donacion -> donacion.id().equals(id));
   }
 
-  public static List<RankingAlgoritmoDto> rankingAlgoritmos(Long donacionSegmentadaId) {
+  public static List<RankingNecesidadesDto> rankingAlgoritmos(Long donacionSegmentadaId) {
     List<NecesidadMaterialDto> necesidades1 = List.of(
             new NecesidadMaterialDto(1L, 101L, "Alimentos no perecederos para comedor", 50, true),
             new NecesidadMaterialDto(2L, 102L, "Ropa de abrigo de invierno", 20, false),
@@ -468,8 +468,8 @@ public final class DatosDeEjemplo {
     );
 
     return List.of(
-            new RankingAlgoritmoDto("Algoritmo de Proximidad Geográfica", necesidades1),
-            new RankingAlgoritmoDto("Algoritmo de Prioridad por Urgencia", necesidades2)
+            new RankingNecesidadesDto(1L, necesidades1),
+            new RankingNecesidadesDto(2L, necesidades2)
     );
   }
 }

@@ -16,7 +16,7 @@ import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaQuery;
 import com.donatrack.frontend.dto.api.donaciones.TipoEstadoDonacion;
 import com.donatrack.frontend.forms.AsignacionForm;
-import com.donatrack.frontend.dto.vistas.RankingAlgoritmoDto;
+import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
 import com.donatrack.frontend.mocks.DatosDeEjemplo;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.domain.Page;
@@ -98,8 +98,21 @@ public class DonacionServiceImplem implements DonacionService {
     }
 
     @Override
-    public List<RankingAlgoritmoDto> obtenerRankingAlgoritmos(Long donacionSegmentadaId) {
-        return DatosDeEjemplo.rankingAlgoritmos(donacionSegmentadaId);
+    public List<RankingNecesidadesDto> obtenerRankingAlgoritmos(Long donacionSegmentadaId) {
+        if (donacionSegmentadaId == null) {
+            return List.of();
+        }
+
+        try {
+            List<RankingNecesidadesDto> response = this.restClient.get()
+                .uri("/api/rankings/{id}", donacionSegmentadaId)
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<RankingNecesidadesDto>>() {});
+
+            return response != null ? response : List.of();
+        } catch (RestClientException e) {
+            return List.of();
+        }
     }
 
     @Override
@@ -115,5 +128,10 @@ public class DonacionServiceImplem implements DonacionService {
     @Override
     public void ejecutarAsignacion() {
         // Por ahora no tiene que ser implementado
+    }
+
+    @Override
+    public void cambiarEstado(Long donacionId, TipoEstadoDonacion tipoEstadoDonacion) {
+
     }
 }

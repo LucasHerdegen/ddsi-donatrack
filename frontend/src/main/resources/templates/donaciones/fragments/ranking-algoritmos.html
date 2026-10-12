@@ -23,9 +23,9 @@
 
         <!-- Listado de Rankings (Algoritmos) -->
         <div th:if="${rankings != null and !rankings.isEmpty()}" class="flex flex-col gap-4">
-            <div th:each="ranking : ${rankings}">
+            <div th:each="ranking, iterStat : ${rankings}">
                 <!-- Inyectamos nuestra Tarjeta de Algoritmo -->
-                <div th:replace="~{donaciones/fragments/tarjeta-algoritmo-ranking :: tarjeta(ranking=${ranking})}"></div>
+                <div th:replace="~{donaciones/fragments/tarjeta-algoritmo-ranking :: tarjeta(ranking=${ranking}, nro=${iterStat.count})}"></div>
             </div>
         </div>
         

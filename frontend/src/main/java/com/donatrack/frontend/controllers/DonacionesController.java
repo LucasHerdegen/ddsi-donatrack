@@ -1,6 +1,7 @@
 package com.donatrack.frontend.controllers;
 
 import com.donatrack.frontend.config.JsonDeVista;
+import com.donatrack.frontend.dto.api.donaciones.TipoEstadoDonacion;
 import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
 import com.donatrack.frontend.services.DonacionService;
 import com.donatrack.frontend.services.DonacionesService;
@@ -138,6 +139,7 @@ public class DonacionesController {
   @PostMapping("/asignaciones")
   public String asignarDonacion(@ModelAttribute AsignacionForm asignacionForm) {
       donacionService.asignarDonacion(asignacionForm);
+      donacionService.cambiarEstado(asignacionForm.getDonacionId(), TipoEstadoDonacion.ASIGNACION_REALIZADA);
       return "redirect:/disponibles";
   }
 
