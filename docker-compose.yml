@@ -10,6 +10,7 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+      - ./seeds/seed-mysql.sql:/docker-entrypoint-initdb.d/init.sql:ro
     restart: unless-stopped
 
   n8n:
@@ -42,6 +43,7 @@ services:
       - "27017:27017"
     volumes:
       - mongodb_data:/data/db
+      - ./seeds/seed-mongo.js:/docker-entrypoint-initdb.d/init.js:ro
 
   servicio-autenticacion:
     build:
@@ -138,10 +140,14 @@ services:
       - DONACIONES_API_BASE_URL=http://servicio-donaciones:8081
       - AUTENTICACION_API_BASE_URL=http://servicio-autenticacion:8080
       - NOTIFICACIONES_API_BASE_URL=http://servicio-notificaciones:8084
+      - LOGISTICA_API_BASE_URL=http://servicio-logistica:8083
+      - INCENTIVOS_API_BASE_URL=http://servicio-incentivos:8082
     depends_on:
       - servicio-autenticacion
       - servicio-donaciones
       - servicio-notificaciones
+      - servicio-logistica
+      - servicio-incentivos
     restart: unless-stopped
 
 volumes:

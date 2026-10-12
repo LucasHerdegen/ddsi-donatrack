@@ -1,0 +1,796 @@
+-- ====================================================================
+-- DonaTrack - Script de Seed SQL Integral para MySQL 8.0
+-- Bases de datos: donatrack_db (Donaciones, Auth, Notificaciones)
+--                donatrack_servicio-incentivos (Incentivos y Gamificación)
+-- Contraseñas BCrypt:
+--   admin123    -> $2a$10$XVpVkPFMy1xdQXKVW0SpNOGuMfsccPNnGvMgkVDYNx8Q65n3ESXo6
+--   password123 -> $2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC
+-- ====================================================================
+
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- --------------------------------------------------------------------
+-- 1. BASE DE DATOS: donatrack_db
+-- --------------------------------------------------------------------
+CREATE DATABASE IF NOT EXISTS `donatrack_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `donatrack_db`;
+
+-- Limpieza preventiva
+DROP TABLE IF EXISTS `registro_estado`;
+DROP TABLE IF EXISTS `donacion_segmentada_fotos`;
+DROP TABLE IF EXISTS `bien`;
+DROP TABLE IF EXISTS `donacion_segmentada`;
+DROP TABLE IF EXISTS `donacion_entrante`;
+DROP TABLE IF EXISTS `necesidad_material`;
+DROP TABLE IF EXISTS `subcategoria`;
+DROP TABLE IF EXISTS `categoria`;
+DROP TABLE IF EXISTS `entidad_beneficiaria`;
+DROP TABLE IF EXISTS `donante`;
+DROP TABLE IF EXISTS `donante_pendiente`;
+DROP TABLE IF EXISTS `registro_sesion`;
+DROP TABLE IF EXISTS `notificacion`;
+DROP TABLE IF EXISTS `medio_contacto`;
+DROP TABLE IF EXISTS `usuario`;
+
+-- --------------------------------------------------------------------
+-- Estructuras de tablas (por si Hibernate ddl-auto no las creó aún)
+-- --------------------------------------------------------------------
+CREATE TABLE `usuario` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `username` VARCHAR(255) NOT NULL UNIQUE,
+  `email` VARCHAR(255) NOT NULL UNIQUE,
+  `password` VARCHAR(255) DEFAULT NULL,
+  `rol` ENUM('ADMIN','DONANTE','ENTIDAD_BENEFICIARIA') NOT NULL,
+  `cuenta_bloqueada` BOOLEAN DEFAULT FALSE,
+  `intentos_fallidos` INT DEFAULT 0,
+  `fecha_desbloqueo` TIMESTAMP NULL DEFAULT NULL,
+  `fecha_ultima_donacion` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `registro_sesion` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_usuario` BIGINT NOT NULL,
+  `fecha_ingreso` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `exitoso` BOOLEAN NOT NULL,
+  `ip_adress` VARCHAR(255) DEFAULT NULL,
+  `user_agent` VARCHAR(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_registro_sesion_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `donante` (
+  `id` BIGINT NOT NULL,
+  `nombre` VARCHAR(50) DEFAULT NULL,
+  `apellido` VARCHAR(50) DEFAULT NULL,
+  `fecha_nacimiento` DATE DEFAULT NULL,
+  `documento` BIGINT DEFAULT NULL,
+  `genero` VARCHAR(50) DEFAULT NULL,
+  `latitud` DOUBLE DEFAULT 0,
+  `longitud` DOUBLE DEFAULT 0,
+  `barrio` VARCHAR(50) DEFAULT NULL,
+  `direccion` TEXT DEFAULT NULL,
+  `razon_social` VARCHAR(50) DEFAULT NULL,
+  `rubro` VARCHAR(50) DEFAULT NULL,
+  `tipo` VARCHAR(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_donante_usuario` FOREIGN KEY (`id`) REFERENCES `usuario` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `entidad_beneficiaria` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `razon_social` VARCHAR(50) NOT NULL,
+  `latitud` DOUBLE DEFAULT 0,
+  `longitud` DOUBLE DEFAULT 0,
+  `barrio` VARCHAR(50) DEFAULT NULL,
+  `direccion` TEXT DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `categoria` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(50) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `subcategoria` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(50) NOT NULL,
+  `id_categoria` BIGINT DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_subcategoria_categoria` FOREIGN KEY (`id_categoria`) REFERENCES `categoria` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `necesidad_material` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_entidad_beneficiaria` BIGINT DEFAULT NULL,
+  `id_subcategoria` BIGINT DEFAULT NULL,
+  `descripcion` TEXT DEFAULT NULL,
+  `cantidad_requerida` INT NOT NULL DEFAULT 0,
+  `cantidad_recibida` INT NOT NULL DEFAULT 0,
+  `es_recurrente` BOOLEAN NOT NULL DEFAULT FALSE,
+  `es_urgente` BOOLEAN NOT NULL DEFAULT FALSE,
+  `fecha` DATE DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_necesidad_entidad` FOREIGN KEY (`id_entidad_beneficiaria`) REFERENCES `entidad_beneficiaria` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_necesidad_subcategoria` FOREIGN KEY (`id_subcategoria`) REFERENCES `subcategoria` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `donacion_entrante` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_donante` BIGINT NOT NULL,
+  `fecha_ingreso` DATE NOT NULL,
+  `descripcion` TEXT DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_donacion_entrante_donante` FOREIGN KEY (`id_donante`) REFERENCES `donante` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `donacion_segmentada` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_donacion_entrante` BIGINT DEFAULT NULL,
+  `id_subcategoria` BIGINT DEFAULT NULL,
+  `id_entidad_beneficiaria` BIGINT DEFAULT NULL,
+  `fecha_ingreso` DATE NOT NULL,
+  `estado` VARCHAR(255) NOT NULL,
+  `justificacion` TEXT DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_segmentada_entrante` FOREIGN KEY (`id_donacion_entrante`) REFERENCES `donacion_entrante` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_segmentada_subcategoria` FOREIGN KEY (`id_subcategoria`) REFERENCES `subcategoria` (`id`),
+  CONSTRAINT `fk_segmentada_entidad` FOREIGN KEY (`id_entidad_beneficiaria`) REFERENCES `entidad_beneficiaria` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `donacion_segmentada_fotos` (
+  `id_donacion_segmentada` BIGINT NOT NULL,
+  `foto_url` VARCHAR(255) NOT NULL,
+  KEY `fk_fotos_donacion_idx` (`id_donacion_segmentada`),
+  CONSTRAINT `fk_fotos_donacion` FOREIGN KEY (`id_donacion_segmentada`) REFERENCES `donacion_segmentada` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `bien` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_donacion_segmentada` BIGINT DEFAULT NULL,
+  `id_subcategoria` BIGINT DEFAULT NULL,
+  `descripcion` TEXT DEFAULT NULL,
+  `foto` TEXT DEFAULT NULL,
+  `magnitud` VARCHAR(50) DEFAULT NULL,
+  `cantidad` INT NOT NULL DEFAULT 1,
+  `perecedero` BOOLEAN NOT NULL DEFAULT FALSE,
+  `es_nuevo` BOOLEAN NOT NULL DEFAULT TRUE,
+  `fecha_vencimiento` DATE DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_bien_segmentada` FOREIGN KEY (`id_donacion_segmentada`) REFERENCES `donacion_segmentada` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_bien_subcategoria` FOREIGN KEY (`id_subcategoria`) REFERENCES `subcategoria` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `registro_estado` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_donacion_segmentada` BIGINT DEFAULT NULL,
+  `estado` VARCHAR(255) NOT NULL,
+  `fecha` DATETIME NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_registro_estado_segmentada` FOREIGN KEY (`id_donacion_segmentada`) REFERENCES `donacion_segmentada` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `medio_contacto` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_usuario` BIGINT NOT NULL,
+  `medio` VARCHAR(255) NOT NULL,
+  `tipo` VARCHAR(50) NOT NULL,
+  `predeterminado` BIT(1) NOT NULL DEFAULT b'0',
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_medio_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `notificacion` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_usuario` BIGINT NOT NULL,
+  `id_medio` BIGINT NOT NULL,
+  `titulo_mensaje` VARCHAR(255) DEFAULT NULL,
+  `contenido_mensaje` TEXT DEFAULT NULL,
+  `completada` BIT(1) NOT NULL DEFAULT b'0',
+  `fecha_creacion` DATETIME NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_notificacion_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_notificacion_medio` FOREIGN KEY (`id_medio`) REFERENCES `medio_contacto` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------
+-- INSERCIÓN: CATEGORÍAS Y SUBCATEGORÍAS
+-- --------------------------------------------------------------------
+INSERT INTO `categoria` (`id`, `nombre`) VALUES
+(1, 'Alimentos'),
+(2, 'Indumentaria'),
+(3, 'Mobiliario'),
+(4, 'Higiene Personal'),
+(5, 'Educación y Librería');
+
+INSERT INTO `subcategoria` (`id`, `nombre`, `id_categoria`) VALUES
+-- Alimentos
+(10, 'No perecederos', 1),
+(11, 'Frescos y Lácteos', 1),
+(12, 'Legumbres y Granos', 1),
+-- Indumentaria
+(20, 'Ropa de invierno', 2),
+(21, 'Calzado', 2),
+(22, 'Ropa infantil', 2),
+-- Mobiliario
+(30, 'Sillas y Bancos', 3),
+(31, 'Mesas y Pupitres', 3),
+(32, 'Armarios y Estanterías', 3),
+-- Higiene Personal
+(40, 'Kits de limpieza e higiene', 4),
+(41, 'Jabones y Cuidado personal', 4),
+-- Educación
+(50, 'Útiles escolares y libros', 5);
+
+-- --------------------------------------------------------------------
+-- INSERCIÓN: 20 USUARIOS (Auth Service)
+-- Password para admin: admin123  ($2a$10$XVpVkPFMy1xdQXKVW0SpNOGuMfsccPNnGvMgkVDYNx8Q65n3ESXo6)
+-- Password para otros: password123 ($2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC)
+-- --------------------------------------------------------------------
+INSERT INTO `usuario` (`id`, `username`, `email`, `password`, `rol`, `cuenta_bloqueada`, `intentos_fallidos`, `fecha_ultima_donacion`) VALUES
+-- 2 Administradores
+(1, 'admin', 'admin@donatrack.org', '$2a$10$XVpVkPFMy1xdQXKVW0SpNOGuMfsccPNnGvMgkVDYNx8Q65n3ESXo6', 'ADMIN', 0, 0, NULL),
+(2, 'coordinador.deposito', 'deposito@donatrack.org', '$2a$10$XVpVkPFMy1xdQXKVW0SpNOGuMfsccPNnGvMgkVDYNx8Q65n3ESXo6', 'ADMIN', 0, 0, NULL),
+
+-- 10 Donantes Personas Humanas
+(3, 'laura.gomez', 'laura.gomez@mail.com', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 1 DAY),
+(4, 'martin.rodriguez', 'martin.rodriguez@mail.com', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 2 DAY),
+(5, 'sofia.lopez', 'sofia.lopez@mail.com', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 3 DAY),
+(6, 'lucas.fernandez', 'lucas.fernandez@mail.com', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 4 DAY),
+(7, 'valentina.garcia', 'valentina.garcia@mail.com', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 6 DAY),
+(8, 'diego.ramirez', 'diego.ramirez@mail.com', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 8 DAY),
+(9, 'camila.torres', 'camila.torres@mail.com', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 15 DAY),
+(10, 'facundo.diaz', 'facundo.diaz@mail.com', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 20 DAY),
+(11, 'florencia.ruiz', 'florencia.ruiz@mail.com', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 25 DAY),
+(12, 'matias.benitez', 'matias.benitez@mail.com', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 30 DAY),
+
+-- 4 Donantes Personas Jurídicas
+(13, 'techcorp.sa', 'donaciones@techcorp.com.ar', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 3 DAY),
+(14, 'supermercados.elahorro', 'rsolidaria@elahorro.com.ar', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 1 DAY),
+(15, 'arcos.plateados', 'contacto@arcosplateados.com', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 5 DAY),
+(16, 'fundacion.solidaria', 'ayuda@fundacionsolidaria.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 10 DAY),
+
+-- 4 Entidades Beneficiarias (como usuarios con acceso al frontend)
+(17, 'comedor.escobar', 'contacto@escobarsonrisas.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
+(18, 'escuela.rural10', 'direccion@escuelarural10.edu.ar', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
+(19, 'hospital.gandulfo', 'donaciones@hospitalgandulfo.gob.ar', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
+(20, 'hogar.sanmartin', 'hogarsanmartin@solidaridad.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL);
+
+-- --------------------------------------------------------------------
+-- INSERCIÓN: PERFILES DE DONANTES (Servicio de Donaciones)
+-- El ID corresponde exactamente al usuario.id de Auth
+-- --------------------------------------------------------------------
+INSERT INTO `donante` (`id`, `nombre`, `apellido`, `fecha_nacimiento`, `documento`, `genero`, `latitud`, `longitud`, `barrio`, `direccion`, `razon_social`, `rubro`, `tipo`) VALUES
+-- Personas humanas
+(3, 'Laura', 'Gómez', '1992-05-14', 36845120, 'Femenino', -34.5885, -58.4305, 'Palermo', 'Honduras 4820, CABA', NULL, NULL, 'PERSONA'),
+(4, 'Martín', 'Rodríguez', '1988-11-23', 34125890, 'Masculino', -34.6180, -58.3680, 'San Telmo', 'Defensa 850, CABA', NULL, NULL, 'PERSONA'),
+(5, 'Sofía', 'López', '1995-03-30', 39112456, 'Femenino', -34.5610, -58.4560, 'Belgrano', 'Av. Cabildo 2140, CABA', NULL, NULL, 'PERSONA'),
+(6, 'Lucas', 'Fernández', '1990-08-19', 35441203, 'Masculino', -34.6037, -58.3816, 'Centro', 'Av. Corrientes 1250, CABA', NULL, NULL, 'PERSONA'),
+(7, 'Valentina', 'García', '1997-12-05', 40789654, 'Femenino', -34.6200, -58.4400, 'Caballito', 'Av. Rivadavia 5400, CABA', NULL, NULL, 'PERSONA'),
+(8, 'Diego', 'Ramírez', '1985-04-12', 31965874, 'Masculino', -34.5450, -58.4780, 'Núñez', 'Av. del Libertador 7200, CABA', NULL, NULL, 'PERSONA'),
+(9, 'Camila', 'Torres', '1999-07-22', 42100874, 'Femenino', -34.6300, -58.4600, 'Flores', 'Av. Directorio 2800, CABA', NULL, NULL, 'PERSONA'),
+(10, 'Facundo', 'Díaz', '1983-09-17', 30456123, 'Masculino', -34.5900, -58.3900, 'Recoleta', 'Av. Santa Fe 1900, CABA', NULL, NULL, 'PERSONA'),
+(11, 'Florencia', 'Ruiz', '1994-01-28', 38221549, 'Femenino', -34.6400, -58.3700, 'Barracas', 'Montes de Oca 900, CABA', NULL, NULL, 'PERSONA'),
+(12, 'Matías', 'Benítez', '1996-06-11', 39885412, 'Masculino', -34.6080, -58.4200, 'Almagro', 'Medrano 951, CABA (Sede UTN)', NULL, NULL, 'PERSONA'),
+
+-- Personas jurídicas
+(13, 'Carlos', 'Gutiérrez', NULL, 30712345678, NULL, -34.5850, -58.4100, 'Palermo Soho', 'Guatemala 5120, CABA', 'TechCorp S.A.', 'Tecnología', 'EMPRESA'),
+(14, 'Mariana', 'Silva', NULL, 30654321980, NULL, -34.6500, -58.4800, 'Mataderos', 'Av. Emilio Castro 6200, CABA', 'Supermercados El Ahorro', 'Retail y Alimentos', 'EMPRESA'),
+(15, 'Roberto', 'Arcos', NULL, 30554433221, NULL, -34.5990, -58.3720, 'Retiro', 'Alem 1050, CABA', 'Arcos Plateados S.A.', 'Gastronomía y Corporativo', 'EMPRESA'),
+(16, 'Estela', 'Morales', NULL, 30889977665, NULL, -34.6150, -58.4350, 'Parque Centenario', 'Díaz Vélez 4200, CABA', 'Fundación Solidaria', 'Acción Social', 'ONG');
+
+-- --------------------------------------------------------------------
+-- INSERCIÓN: 5 ENTIDADES BENEFICIARIAS
+-- Ubicaciones reales y distintas en AMBA para visualización en mapa interactivo
+-- --------------------------------------------------------------------
+INSERT INTO `entidad_beneficiaria` (`id`, `razon_social`, `latitud`, `longitud`, `barrio`, `direccion`) VALUES
+(1, 'Comedor Escobar Sonrisas', -34.35115, -58.78980, 'Escobar', 'Calle Asborno 840, Belén de Escobar'),
+(2, 'Escuela Rural N° 10', -34.57030, -59.10500, 'Luján', 'Ruta Provincial 47 Km 12, Luján'),
+(3, 'Hospital Gandulfo', -34.76030, -58.40640, 'Lomas de Zamora', 'Balcarce 351, Lomas de Zamora'),
+(4, 'Hogar de Niños San Martín', -34.57070, -58.53700, 'General San Martín', 'Calle 54 (Mitre) 3420, San Martín'),
+(5, 'Centro Comunitario Los Piletones', -34.66480, -58.44220, 'Villa Soldati', 'Plumerillo 3995, CABA');
+
+-- --------------------------------------------------------------------
+-- INSERCIÓN: NECESIDADES MATERIALES
+-- Cubre extraordinarias (urgentes) y recurrentes
+-- --------------------------------------------------------------------
+INSERT INTO `necesidad_material` (`id`, `id_entidad_beneficiaria`, `id_subcategoria`, `descripcion`, `cantidad_requerida`, `cantidad_recibida`, `es_recurrente`, `es_urgente`, `fecha`) VALUES
+-- Extraordinaria urgente (Parcialmente cubierta: 15 de 30) - Escuela Rural N° 10
+(1, 2, 30, 'Sillas para aula inundada tras fuerte temporal', 30, 15, FALSE, TRUE, CURDATE() - INTERVAL 10 DAY),
+-- Extraordinaria urgente (Totalmente satisfecha: 20 de 20) - Escuela Rural N° 10
+(2, 2, 31, 'Bancos y pupitres de estudio para reemplazar mobiliario dañado', 20, 20, FALSE, TRUE, CURDATE() - INTERVAL 15 DAY),
+-- Extraordinaria urgente (Pendiente: 0 de 50) - Hospital Gandulfo (Campaña invernal)
+(3, 3, 20, 'Camperas de abrigo y frazadas para pacientes internados en guardia', 50, 0, FALSE, TRUE, CURDATE() - INTERVAL 5 DAY),
+-- Recurrente (Comedor Escobar Sonrisas: 100 paquetes de fideos semanales)
+(4, 1, 10, 'Fideos secos y tallarines para menú semanal del comedor', 100, 60, TRUE, FALSE, CURDATE() - INTERVAL 8 DAY),
+-- Recurrente (Comedor Escobar Sonrisas: Leche fresca y quesos)
+(5, 1, 11, 'Sachets de leche y yogures para meriendas de 150 chicos', 40, 20, TRUE, FALSE, CURDATE() - INTERVAL 3 DAY),
+-- Recurrente (Hogar de Niños San Martín: Calzado escolar)
+(6, 4, 21, 'Zapatillas y calzado deportivo escolar talle 28 al 36', 35, 10, TRUE, FALSE, CURDATE() - INTERVAL 12 DAY),
+-- Extraordinaria urgente (Centro Los Piletones: Kits de higiene)
+(7, 5, 40, 'Kits de desinfección y artículos de higiene personal familiar', 45, 0, FALSE, TRUE, CURDATE() - INTERVAL 4 DAY);
+
+-- --------------------------------------------------------------------
+-- INSERCIÓN: DONACIONES Y SU TRAZABILIDAD (Cubre los 7 estados)
+-- Uso dinámico de fechas para que las donaciones del mes actual siempre
+-- aparezcan en la Landing Page, Mapa de Entregadas y Mis Donaciones.
+-- --------------------------------------------------------------------
+-- Donaciones entrantes madre
+INSERT INTO `donacion_entrante` (`id`, `id_donante`, `fecha_ingreso`, `descripcion`) VALUES
+(1, 3, CURDATE() - INTERVAL 2 DAY, 'Donación de lácteos y alimentos frescos'),
+(2, 4, CURDATE() - INTERVAL 4 DAY, 'Mobiliario de oficina en desuso tras renovación'),
+(3, 13, CURDATE() - INTERVAL 5 DAY, 'Lote de abrigo corporativo donado por empleados'),
+(4, 14, CURDATE() - INTERVAL 6 DAY, 'Pallet de fideos secos de primera marca'),
+(5, 15, CURDATE() - INTERVAL 7 DAY, 'Mobiliario de comedor empresarial: pupitres y mesas'),
+(6, 5, CURDATE() - INTERVAL 16 DAY, 'Cajas de leche entera pasteurizada'),
+(7, 6, CURDATE() - INTERVAL 5 DAY, 'Lote de frazadas y abrigo para campaña solidaria'),
+(8, 7, CURDATE() - INTERVAL 8 DAY, 'Mochilas y útiles escolares completos'),
+(9, 8, CURDATE() - INTERVAL 10 DAY, 'Alimentos secos y legumbres varias'),
+(10, 3, CURDATE() - INTERVAL 3 DAY, 'Alimentos frescos: quesos cremosos y manteca'),
+(11, 3, CURDATE() - INTERVAL 6 DAY, 'Kits de higiene y desinfección familiar'),
+(12, 4, CURDATE() - INTERVAL 3 DAY, 'Bancos individuales para aula escolar'),
+(13, 5, CURDATE() - INTERVAL 7 DAY, 'Legumbres secas: lentejas y garbanzos'),
+(14, 5, CURDATE() - INTERVAL 2 DAY, 'Prendas de abrigo infantil');
+
+-- Donaciones segmentadas hijas
+INSERT INTO `donacion_segmentada` (`id`, `id_donacion_entrante`, `id_subcategoria`, `id_entidad_beneficiaria`, `fecha_ingreso`, `estado`, `justificacion`) VALUES
+-- 1. EN_DEPOSITO (Laura Gómez - Donante 3)
+(1, 1, 11, NULL, CURDATE() - INTERVAL 2 DAY, 'EN_DEPOSITO', NULL),
+
+-- 2. EN_DEPOSITO (Martín Rodríguez - Donante 4)
+(2, 2, 30, NULL, CURDATE() - INTERVAL 4 DAY, 'EN_DEPOSITO', NULL),
+
+-- 3. ASIGNACION_REALIZADA (TechCorp - Donante 13 -> Hospital Gandulfo)
+(3, 3, 20, 3, CURDATE() - INTERVAL 5 DAY, 'ASIGNACION_REALIZADA', NULL),
+
+-- 4. LISTA_PARA_ENTREGAR (El Ahorro - Donante 14 -> Comedor Escobar)
+(4, 4, 10, 1, CURDATE() - INTERVAL 6 DAY, 'LISTA_PARA_ENTREGAR', NULL),
+
+-- 5. EN_TRASLADO (Arcos Plateados - Donante 15 -> Escuela Rural 10, Camión 1)
+(5, 5, 31, 2, CURDATE() - INTERVAL 7 DAY, 'EN_TRASLADO', NULL),
+
+-- 6. ENTREGADA (El Ahorro - Donante 14 -> Comedor Escobar) - DESTACADA EN LANDING
+(6, 4, 10, 1, CURDATE() - INTERVAL 6 DAY, 'ENTREGADA', NULL),
+
+-- 7. ENTREGADA (Martín Rodríguez - Donante 4 -> Escuela Rural 10) - DESTACADA EN LANDING Y MIS DONACIONES
+(7, 2, 30, 2, CURDATE() - INTERVAL 5 DAY, 'ENTREGADA', NULL),
+
+-- 8. ENTREGADA (TechCorp - Donante 13 -> Hospital Gandulfo) - DESTACADA EN LANDING
+(8, 3, 20, 3, CURDATE() - INTERVAL 5 DAY, 'ENTREGADA', NULL),
+
+-- 9. VENCIDA (Sofía López - Donante 5)
+(9, 6, 11, NULL, CURDATE() - INTERVAL 16 DAY, 'VENCIDA', 'Fecha de vencimiento superada en depósito antes de poder ser distribuidos'),
+
+-- 10. ENTREGA_FALLIDA (Lucas Fernández - Donante 6 -> Hogar San Martín)
+(10, 7, 20, 4, CURDATE() - INTERVAL 5 DAY, 'ENTREGA_FALLIDA', 'El móvil se presentó en el horario pactado (14:30 hs) pero la institución se encontraba cerrada'),
+
+-- 11. EN_TRASLADO (Laura Gómez - Donante 3 -> Comedor Escobar, Camión 1 AB 123 CD) - SEGUIMIENTO EN VIVO EN MIS DONACIONES
+(11, 10, 11, 1, CURDATE() - INTERVAL 3 DAY, 'EN_TRASLADO', NULL),
+
+-- 12. ENTREGADA (Laura Gómez - Donante 3 -> Hogar San Martín) - DESTACADA EN LANDING Y MIS DONACIONES
+(12, 11, 40, 4, CURDATE() - INTERVAL 6 DAY, 'ENTREGADA', NULL),
+
+-- 13. EN_TRASLADO (Martín Rodríguez - Donante 4 -> Escuela Rural 10, Camión 2 EF 456 GH) - SEGUIMIENTO EN VIVO EN MIS DONACIONES
+(13, 12, 30, 2, CURDATE() - INTERVAL 3 DAY, 'EN_TRASLADO', NULL),
+
+-- 14. ENTREGADA (Sofía López - Donante 5 -> Centro Los Piletones) - DESTACADA EN LANDING Y MIS DONACIONES
+(14, 13, 12, 5, CURDATE() - INTERVAL 7 DAY, 'ENTREGADA', NULL),
+
+-- 15. ENTREGADA (Valentina García - Donante 7 -> Escuela Rural 10) - DESTACADA EN LANDING
+(15, 8, 50, 2, CURDATE() - INTERVAL 8 DAY, 'ENTREGADA', NULL),
+
+-- 16. EN_TRASLADO (Sofía López - Donante 5 -> Comedor Escobar, Camión 3 IJ 789 KL) - SEGUIMIENTO EN VIVO EN MIS DONACIONES
+(16, 14, 22, 1, CURDATE() - INTERVAL 2 DAY, 'EN_TRASLADO', NULL);
+
+-- --------------------------------------------------------------------
+-- INSERCIÓN: BIENES DONADOS (Con fotos de Unsplash y magnitudes)
+-- --------------------------------------------------------------------
+INSERT INTO `bien` (`id`, `id_donacion_segmentada`, `id_subcategoria`, `descripcion`, `foto`, `magnitud`, `cantidad`, `perecedero`, `es_nuevo`, `fecha_vencimiento`) VALUES
+-- Donación 1: Frescos en depósito (Laura Gómez)
+(1, 1, 11, 'Sachets de leche entera 1L', 'https://images.unsplash.com/photo-1550583724-b2692b85b150?q=80&w=800', 'unidades', 25, TRUE, TRUE, CURDATE() + INTERVAL 15 DAY),
+(2, 1, 11, 'Potes de dulce de leche 400g', 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?q=80&w=800', 'unidades', 15, TRUE, TRUE, CURDATE() + INTERVAL 30 DAY),
+
+-- Donación 2: Mobiliario en depósito (Martín Rodríguez)
+(3, 2, 30, 'Sillas ergonómicas de oficina tapizadas', 'https://images.unsplash.com/photo-1580481077195-c22ae0134766?q=80&w=800', 'unidades', 10, FALSE, FALSE, NULL),
+
+-- Donación 3: Asignación realizada (Abrigo TechCorp)
+(4, 3, 20, 'Camperas de pluma e impermeables talle L/XL', 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?q=80&w=800', 'unidades', 30, FALSE, TRUE, NULL),
+
+-- Donación 4: Lista para entregar (Fideos El Ahorro)
+(5, 4, 10, 'Paquetes de fideos spaghetti 500g', 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?q=80&w=800', 'paquetes', 80, FALSE, TRUE, CURDATE() + INTERVAL 180 DAY),
+
+-- Donación 5: En traslado (Pupitres Arcos Plateados)
+(6, 5, 31, 'Pupitres dobles de madera reforzada', 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?q=80&w=800', 'unidades', 12, FALSE, FALSE, NULL),
+
+-- Donación 6: Entregada (Fideos El Ahorro -> Comedor Escobar)
+(7, 6, 10, 'Cajas de fideos secos guiseros', 'https://images.unsplash.com/photo-1612927601601-6638404737ce?q=80&w=800', 'paquetes', 100, FALSE, TRUE, CURDATE() + INTERVAL 150 DAY),
+
+-- Donación 7: Entregada (Sillas Martín Rodríguez -> Escuela Rural 10)
+(8, 7, 30, 'Juego de sillas de aula apilables reforzadas', 'https://images.unsplash.com/photo-1503602642458-232111445657?q=80&w=800', 'unidades', 20, FALSE, FALSE, NULL),
+
+-- Donación 8: Entregada (Camperas TechCorp -> Hospital Gandulfo)
+(9, 8, 20, 'Lote de camperas térmicas invernales de abrigo', 'https://images.unsplash.com/photo-1539533018447-63fcce2678e3?q=80&w=800', 'unidades', 50, FALSE, TRUE, NULL),
+
+-- Donación 9: Vencida
+(10, 9, 11, 'Yogures bebibles sabor frutilla', 'https://images.unsplash.com/photo-1488477181946-6428a0291777?q=80&w=800', 'unidades', 30, TRUE, TRUE, CURDATE() - INTERVAL 5 DAY),
+
+-- Donación 10: Entrega fallida
+(11, 10, 20, 'Frazadas polares de 1 plaza y media', 'https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?q=80&w=800', 'unidades', 25, FALSE, TRUE, NULL),
+
+-- Donación 11: En traslado (Laura Gómez -> Comedor Escobar)
+(12, 11, 11, 'Hormas de queso cremoso y panes de manteca', 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?q=80&w=800', 'unidades', 20, TRUE, TRUE, CURDATE() + INTERVAL 20 DAY),
+
+-- Donación 12: Entregada (Laura Gómez -> Hogar San Martín)
+(13, 12, 40, 'Kits familiares de higiene y desinfección completa', 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?q=80&w=800', 'unidades', 40, FALSE, TRUE, NULL),
+
+-- Donación 13: En traslado (Martín Rodríguez -> Escuela Rural 10)
+(14, 13, 30, 'Bancos individuales de estudio escolar de madera', 'https://images.unsplash.com/photo-1580481077195-c22ae0134766?q=80&w=800', 'unidades', 15, FALSE, FALSE, NULL),
+
+-- Donación 14: Entregada (Sofía López -> Centro Los Piletones)
+(15, 14, 12, 'Bolsas de legumbres secas: lentejas y garbanzos 1kg', 'https://images.unsplash.com/photo-1515543237350-b3eea1ec8082?q=80&w=800', 'unidades', 60, FALSE, TRUE, CURDATE() + INTERVAL 200 DAY),
+
+-- Donación 15: Entregada (Valentina García -> Escuela Rural 10)
+(16, 15, 50, 'Mochilas escolares con kits de útiles y cuadernos', 'https://images.unsplash.com/photo-1546776310-eef45dd6d63c?q=80&w=800', 'unidades', 35, FALSE, TRUE, NULL),
+
+-- Donación 16: En traslado (Sofía López -> Comedor Escobar)
+(17, 16, 22, 'Lote de camperas y buzos infantiles de algodón', 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?q=80&w=800', 'unidades', 25, FALSE, TRUE, NULL);
+
+-- --------------------------------------------------------------------
+-- INSERCIÓN: FOTOS DE DONACIONES ENTREGADAS (Para Landing Page)
+-- Permite que destacar() y fotos() muestren la grilla visual de 3 fotos
+-- --------------------------------------------------------------------
+INSERT INTO `donacion_segmentada_fotos` (`id_donacion_segmentada`, `foto_url`) VALUES
+(6, 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?q=80&w=800'),
+(6, 'https://images.unsplash.com/photo-1612927601601-6638404737ce?q=80&w=800'),
+(7, 'https://images.unsplash.com/photo-1503602642458-232111445657?q=80&w=800'),
+(8, 'https://images.unsplash.com/photo-1539533018447-63fcce2678e3?q=80&w=800'),
+(12, 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?q=80&w=800'),
+(14, 'https://images.unsplash.com/photo-1515543237350-b3eea1ec8082?q=80&w=800'),
+(15, 'https://images.unsplash.com/photo-1546776310-eef45dd6d63c?q=80&w=800');
+
+-- --------------------------------------------------------------------
+-- INSERCIÓN: TRAZABILIDAD DE ESTADOS (Auditoría cronológica)
+-- Las donaciones ENTREGADAS usan fechas del mes actual para que la query
+-- de la Landing (YEAR(h.fecha) = :anio AND MONTH(h.fecha) = :mes) las encuentre.
+-- --------------------------------------------------------------------
+INSERT INTO `registro_estado` (`id_donacion_segmentada`, `estado`, `fecha`) VALUES
+-- Donación 1 (EN_DEPOSITO - Laura Gómez)
+(1, 'EN_DEPOSITO', NOW() - INTERVAL 2 DAY),
+
+-- Donación 2 (EN_DEPOSITO - Martín Rodríguez)
+(2, 'EN_DEPOSITO', NOW() - INTERVAL 4 DAY),
+
+-- Donación 3 (ASIGNACION_REALIZADA - TechCorp)
+(3, 'EN_DEPOSITO', NOW() - INTERVAL 5 DAY),
+(3, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 3 DAY),
+
+-- Donación 4 (LISTA_PARA_ENTREGAR - El Ahorro)
+(4, 'EN_DEPOSITO', NOW() - INTERVAL 6 DAY),
+(4, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 4 DAY),
+(4, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 1 DAY),
+
+-- Donación 5 (EN_TRASLADO - Arcos Plateados)
+(5, 'EN_DEPOSITO', NOW() - INTERVAL 7 DAY),
+(5, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 5 DAY),
+(5, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 2 DAY),
+(5, 'EN_TRASLADO', NOW() - INTERVAL 3 HOUR),
+
+-- Donación 6 (ENTREGADA - Comedor Escobar Sonrisas) -> DESTACADA #1
+(6, 'EN_DEPOSITO', NOW() - INTERVAL 6 DAY),
+(6, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 4 DAY),
+(6, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 2 DAY),
+(6, 'EN_TRASLADO', NOW() - INTERVAL 1 DAY),
+(6, 'ENTREGADA', NOW() - INTERVAL 1 DAY + INTERVAL 2 HOUR),
+
+-- Donación 7 (ENTREGADA - Escuela Rural N° 10 - Martín Rodríguez) -> DESTACADA #2
+(7, 'EN_DEPOSITO', NOW() - INTERVAL 5 DAY),
+(7, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 4 DAY),
+(7, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 3 DAY),
+(7, 'EN_TRASLADO', NOW() - INTERVAL 2 DAY),
+(7, 'ENTREGADA', NOW() - INTERVAL 2 DAY + INTERVAL 3 HOUR),
+
+-- Donación 8 (ENTREGADA - Hospital Gandulfo - TechCorp) -> DESTACADA #3
+(8, 'EN_DEPOSITO', NOW() - INTERVAL 5 DAY),
+(8, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 4 DAY),
+(8, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 4 DAY + INTERVAL 4 HOUR),
+(8, 'EN_TRASLADO', NOW() - INTERVAL 3 DAY),
+(8, 'ENTREGADA', NOW() - INTERVAL 3 DAY + INTERVAL 4 HOUR),
+
+-- Donación 9 (VENCIDA)
+(9, 'EN_DEPOSITO', NOW() - INTERVAL 16 DAY),
+(9, 'VENCIDA', NOW() - INTERVAL 5 DAY),
+
+-- Donación 10 (ENTREGA_FALLIDA - Hogar San Martín)
+(10, 'EN_DEPOSITO', NOW() - INTERVAL 5 DAY),
+(10, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 4 DAY),
+(10, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 3 DAY),
+(10, 'EN_TRASLADO', NOW() - INTERVAL 2 DAY),
+(10, 'ENTREGA_FALLIDA', NOW() - INTERVAL 2 DAY + INTERVAL 5 HOUR),
+
+-- Donación 11 (EN_TRASLADO - Laura Gómez -> Comedor Escobar con Camión 1)
+(11, 'EN_DEPOSITO', NOW() - INTERVAL 3 DAY),
+(11, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 2 DAY),
+(11, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 1 DAY),
+(11, 'EN_TRASLADO', NOW() - INTERVAL 2 HOUR),
+
+-- Donación 12 (ENTREGADA - Hogar San Martín - Laura Gómez) -> DESTACADA #4
+(12, 'EN_DEPOSITO', NOW() - INTERVAL 6 DAY),
+(12, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 5 DAY),
+(12, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 4 DAY),
+(12, 'EN_TRASLADO', NOW() - INTERVAL 4 DAY + INTERVAL 2 HOUR),
+(12, 'ENTREGADA', NOW() - INTERVAL 4 DAY + INTERVAL 5 HOUR),
+
+-- Donación 13 (EN_TRASLADO - Martín Rodríguez -> Escuela Rural 10 con Camión 2)
+(13, 'EN_DEPOSITO', NOW() - INTERVAL 3 DAY),
+(13, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 2 DAY),
+(13, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 1 DAY),
+(13, 'EN_TRASLADO', NOW() - INTERVAL 1 HOUR),
+
+-- Donación 14 (ENTREGADA - Centro Los Piletones - Sofía López) -> DESTACADA #5
+(14, 'EN_DEPOSITO', NOW() - INTERVAL 7 DAY),
+(14, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 6 DAY),
+(14, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 5 DAY),
+(14, 'EN_TRASLADO', NOW() - INTERVAL 5 DAY + INTERVAL 1 HOUR),
+(14, 'ENTREGADA', NOW() - INTERVAL 5 DAY + INTERVAL 4 HOUR),
+
+-- Donación 15 (ENTREGADA - Escuela Rural N° 10 - Valentina García)
+(15, 'EN_DEPOSITO', NOW() - INTERVAL 8 DAY),
+(15, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 7 DAY),
+(15, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 6 DAY),
+(15, 'EN_TRASLADO', NOW() - INTERVAL 6 DAY + INTERVAL 2 HOUR),
+(15, 'ENTREGADA', NOW() - INTERVAL 6 DAY + INTERVAL 5 HOUR),
+
+-- Donación 16 (EN_TRASLADO - Sofía López -> Comedor Escobar con Camión 3)
+(16, 'EN_DEPOSITO', NOW() - INTERVAL 2 DAY),
+(16, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 1 DAY),
+(16, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 12 HOUR),
+(16, 'EN_TRASLADO', NOW() - INTERVAL 45 MINUTE);
+
+-- --------------------------------------------------------------------
+-- INSERCIÓN: MEDIOS DE CONTACTO Y NOTIFICACIONES
+-- Cada notificación apunta OBLIGATORIAMENTE a un id_medio válido.
+-- --------------------------------------------------------------------
+INSERT INTO `medio_contacto` (`id`, `id_usuario`, `medio`, `tipo`, `predeterminado`) VALUES
+-- Donantes Personas Humanas
+(1, 3, 'laura.gomez@mail.com', 'EMAIL', b'1'),
+(2, 3, '+54 11 5555-1234', 'WHATSAPP', b'0'),
+(3, 4, 'martin.rodriguez@mail.com', 'EMAIL', b'1'),
+(4, 4, '+54 11 5555-5678', 'WHATSAPP', b'0'),
+(5, 5, 'sofia.lopez@mail.com', 'EMAIL', b'1'),
+(6, 6, 'lucas.fernandez@mail.com', 'EMAIL', b'1'),
+(7, 7, 'valentina.garcia@mail.com', 'EMAIL', b'1'),
+(8, 8, 'diego.ramirez@mail.com', 'EMAIL', b'1'),
+(9, 9, 'camila.torres@mail.com', 'EMAIL', b'1'),
+(10, 10, 'facundo.diaz@mail.com', 'EMAIL', b'1'),
+(11, 11, 'florencia.ruiz@mail.com', 'EMAIL', b'1'),
+(12, 12, 'matias.benitez@mail.com', 'EMAIL', b'1'),
+-- Donantes Empresas
+(13, 13, 'donaciones@techcorp.com.ar', 'EMAIL', b'1'),
+(14, 14, 'rsolidaria@elahorro.com.ar', 'EMAIL', b'1'),
+(15, 15, 'contacto@arcosplateados.com', 'EMAIL', b'1'),
+(16, 16, 'ayuda@fundacionsolidaria.org', 'EMAIL', b'1'),
+-- Entidades Beneficiarias
+(17, 17, 'contacto@escobarsonrisas.org', 'EMAIL', b'1'),
+(18, 18, 'direccion@escuelarural10.edu.ar', 'EMAIL', b'1'),
+(19, 19, 'donaciones@hospitalgandulfo.gob.ar', 'EMAIL', b'1'),
+(20, 20, 'hogarsanmartin@solidaridad.org', 'EMAIL', b'1');
+
+INSERT INTO `notificacion` (`id`, `id_usuario`, `id_medio`, `titulo_mensaje`, `contenido_mensaje`, `completada`, `fecha_creacion`) VALUES
+-- Notificaciones para Laura Gómez (ID 3)
+(1, 3, 1, '¡Misión Cumplida!', 'Felicitaciones Laura, has completado la misión "Primera Donación" y sumaste una nueva insignia a tu perfil.', b'1', NOW() - INTERVAL 6 DAY),
+(2, 3, 1, 'Donación entregada con éxito', '¡Gran noticia! Tu donación #12 de kits de higiene fue recibida y agradecida por el Hogar de Niños San Martín.', b'1', NOW() - INTERVAL 4 DAY),
+(3, 3, 1, 'Donación ingresada al depósito', 'Tu donación #11 de alimentos frescos fue clasificada y almacenada en el depósito central.', b'1', NOW() - INTERVAL 3 DAY),
+(4, 3, 2, 'Donación en traslado en tiempo real', 'Tu donación #11 está en camino hacia Comedor Escobar Sonrisas a bordo del camión AB 123 CD. ¡Podés ver el recorrido en vivo desde Mis Donaciones!', b'1', NOW() - INTERVAL 2 HOUR),
+(5, 3, 1, '¡Puesto #1 en el Ranking Mensual!', '¡Increíble impacto solidario! Actualmente lideras el Ranking de Donantes con 8 misiones cumplidas.', b'1', NOW() - INTERVAL 1 HOUR),
+
+-- Notificaciones para Martín Rodríguez (ID 4)
+(6, 4, 3, '¡Misión Cumplida!', 'Completaste con éxito la misión "Primera Ayuda". ¡Gracias por ser parte del cambio!', b'1', NOW() - INTERVAL 5 DAY),
+(7, 4, 3, 'Donación entregada', 'Las 20 sillas escolares (donación #7) llegaron a la Escuela Rural N° 10 de Luján.', b'1', NOW() - INTERVAL 2 DAY),
+(8, 4, 4, 'Camión en camino', 'Tu donación #13 de bancos escolares está viajando a destino en el camión EF 456 GH. Consultá su posición en el mapa interactivo.', b'1', NOW() - INTERVAL 1 HOUR),
+(9, 4, 3, 'Donación en depósito', 'Tu donación #2 de sillas tapizadas se encuentra en el depósito lista para asignación.', b'1', NOW() - INTERVAL 4 DAY),
+
+-- Notificaciones para Sofía López (ID 5)
+(10, 5, 5, 'Donación entregada con éxito', 'Tu donación #14 de legumbres secas llegó exitosamente al Centro Comunitario Los Piletones.', b'1', NOW() - INTERVAL 5 DAY),
+(11, 5, 5, '¡Racha Imparable de Donaciones!', 'Has alcanzado 3 meses consecutivos donando en DonaTrack. ¡Desbloqueaste la insignia Donante Frecuente!', b'1', NOW() - INTERVAL 3 DAY),
+(12, 5, 5, 'Donación en camino', 'El camión IJ 789 KL ya partió con tu donación #16 de abrigo infantil hacia Comedor Escobar Sonrisas.', b'1', NOW() - INTERVAL 40 MINUTE),
+
+-- Notificaciones para Lucas Fernández (ID 6)
+(13, 6, 6, '¡Top 3 en el Ranking!', 'Felicitaciones Lucas, te encuentras en el podio mensual en la posición #3 con 5 misiones completadas.', b'1', NOW() - INTERVAL 1 DAY),
+(14, 6, 6, 'Aviso sobre entrega', 'El móvil se presentó en el Hogar San Martín pero la institución se encontraba cerrada. Reprogramaremos el envío a la brevedad.', b'1', NOW() - INTERVAL 2 DAY),
+
+-- Notificaciones para TechCorp S.A. (ID 13)
+(15, 13, 13, 'Donación entregada en Hospital Gandulfo', 'El lote corporativo de 50 camperas invernales (donación #8) fue entregado para abrigar a los pacientes.', b'1', NOW() - INTERVAL 3 DAY),
+(16, 13, 13, 'Asignación de donación corporativa', 'Tu donación #3 fue asignada para suplir la necesidad prioritaria del Hospital Gandulfo.', b'1', NOW() - INTERVAL 2 DAY),
+(17, 13, 13, 'Reconocimiento Empresa Transformadora', 'TechCorp S.A. ha alcanzado la categoría máxima del programa de incentivos por su continuo compromiso comunitario.', b'1', NOW() - INTERVAL 1 DAY),
+
+-- Notificaciones para Entidades Beneficiarias
+(18, 17, 17, 'Nuevo envío en camino', 'El camión patente AB 123 CD está en viaje hacia tu sede con donaciones de alimentos frescos.', b'0', NOW() - INTERVAL 2 HOUR),
+(19, 18, 18, 'Donación recibida confirmada', 'Se ha registrado la entrega exitosa de 20 sillas para aula en la Escuela Rural N° 10.', b'1', NOW() - INTERVAL 2 DAY),
+(20, 19, 19, 'Donación asignada a tu institución', 'Se han asignado 30 camperas invernales donadas por TechCorp S.A.', b'0', NOW() - INTERVAL 3 DAY),
+(21, 20, 20, 'Donación entregada con fotos', 'La donación #12 de kits familiares de higiene ha sido recibida satisfactoriamente.', b'1', NOW() - INTERVAL 4 DAY);
+
+-- --------------------------------------------------------------------
+-- 2. BASE DE DATOS: donatrack_servicio-incentivos
+-- --------------------------------------------------------------------
+CREATE DATABASE IF NOT EXISTS `donatrack_servicio-incentivos` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `donatrack_servicio-incentivos`;
+
+DROP TABLE IF EXISTS `ranking_item`;
+DROP TABLE IF EXISTS `ranking`;
+DROP TABLE IF EXISTS `donacion`;
+DROP TABLE IF EXISTS `insignia`;
+DROP TABLE IF EXISTS `mision`;
+DROP TABLE IF EXISTS `donante`;
+DROP TABLE IF EXISTS `categoria_donante`;
+
+CREATE TABLE `categoria_donante` (
+  `id_categoria` BIGINT NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(50) NOT NULL,
+  `orden` INT NOT NULL,
+  `activa` BOOLEAN NOT NULL DEFAULT TRUE,
+  PRIMARY KEY (`id_categoria`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `insignia` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(255) NOT NULL,
+  `descripcion` TEXT NOT NULL,
+  `foto` TEXT NOT NULL,
+  `fecha` DATE DEFAULT NULL,
+  `id_donante` BIGINT DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `mision` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(50) NOT NULL,
+  `descripcion` VARCHAR(255) NOT NULL,
+  `id_insignia` BIGINT NOT NULL UNIQUE,
+  `cantidad_total` INT NOT NULL,
+  `tipo_mision` VARCHAR(30) NOT NULL,
+  `sig_mision` BIGINT DEFAULT NULL,
+  `id_categoria_donante` BIGINT DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_mision_insignia` FOREIGN KEY (`id_insignia`) REFERENCES `insignia` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_mision_categoria` FOREIGN KEY (`id_categoria_donante`) REFERENCES `categoria_donante` (`id_categoria`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `donante` (
+  `id` BIGINT NOT NULL,
+  `nombre` VARCHAR(50) NOT NULL,
+  `comienzo_racha` DATE DEFAULT NULL,
+  `id_categoria` BIGINT DEFAULT NULL,
+  `insignias_visibles` BOOLEAN NOT NULL DEFAULT TRUE,
+  `ultimo_mes_donacion` DATE DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_donante_incentivos_cat` FOREIGN KEY (`id_categoria`) REFERENCES `categoria_donante` (`id_categoria`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `donacion` (
+  `id` BIGINT NOT NULL,
+  `id_donante` BIGINT DEFAULT NULL,
+  `donante_id` BIGINT DEFAULT NULL,
+  `categoria` VARCHAR(50) DEFAULT NULL,
+  `estado` VARCHAR(50) DEFAULT NULL,
+  `fecha` DATE DEFAULT NULL,
+  `cantidad_items` INT NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_donacion_incentivos_donante` FOREIGN KEY (`id_donante`) REFERENCES `donante` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `ranking` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `fecha` DATE NOT NULL UNIQUE,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `ranking_item` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_ranking` BIGINT NOT NULL,
+  `posicion` INT NOT NULL,
+  `donante_id` BIGINT NOT NULL,
+  `nombre` VARCHAR(50) NOT NULL,
+  `misiones_completadas` INT NOT NULL,
+  `es_top3` BOOLEAN NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_ranking_item_ranking` FOREIGN KEY (`id_ranking`) REFERENCES `ranking` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------
+-- INSERCIÓN: INCENTIVOS - CATEGORÍAS, INSIGNIAS Y MISIONES
+-- --------------------------------------------------------------------
+INSERT INTO `categoria_donante` (`id_categoria`, `nombre`, `orden`, `activa`) VALUES
+(1, 'Colaborador', 1, TRUE),
+(2, 'Sostenedor', 2, TRUE),
+(3, 'Transformador', 3, TRUE);
+
+-- Insignias molde para las misiones
+INSERT INTO `insignia` (`id`, `nombre`, `descripcion`, `foto`, `fecha`, `id_donante`) VALUES
+(1, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', NULL, NULL),
+(2, 'Donante Frecuente', 'Otorgada por donar durante 3 meses consecutivos', 'https://api.dicebear.com/7.x/icons/svg?icon=heart&backgroundColor=ef4444', NULL, NULL),
+(3, 'Hábil Donador', 'Otorgada por realizar una donación individual de más de 50 bienes', 'https://api.dicebear.com/7.x/icons/svg?icon=box&backgroundColor=10b981', NULL, NULL),
+(4, 'Donaciones Exitosas', 'Otorgada cuando 5 donaciones son recibidas con éxito por entidades', 'https://api.dicebear.com/7.x/icons/svg?icon=check&backgroundColor=3b82f6', NULL, NULL),
+(5, 'Completitud Solidaria', 'Otorgada por realizar donaciones en 3 categorías diferentes', 'https://api.dicebear.com/7.x/icons/svg?icon=layers&backgroundColor=8b5cf6', NULL, NULL);
+
+-- Misiones asociadas a categorías
+INSERT INTO `mision` (`id`, `nombre`, `descripcion`, `id_insignia`, `cantidad_total`, `tipo_mision`, `sig_mision`, `id_categoria_donante`) VALUES
+(1, 'Primera Ayuda', 'Realiza tu primera donación en DonaTrack', 1, 1, 'DONACIONES_EXITOSAS', 2, 1),
+(2, 'Gran Aporte', 'Dona más de 50 artículos en una misma entrega', 3, 50, 'HABIL_DONADOR', 3, 1),
+(3, 'Racha Constante', 'Realiza al menos una donación por 3 meses consecutivos', 2, 3, 'RACHA', 4, 2),
+(4, 'Variedad Solidaria', 'Realiza donaciones en 3 categorías distintas', 5, 3, 'COMPLETITUD', 5, 2),
+(5, 'Impacto Transformador', 'Logra 10 donaciones entregadas exitosamente', 4, 10, 'DONACIONES_EXITOSAS', NULL, 3);
+
+-- Donantes en el servicio de incentivos con sus niveles
+INSERT INTO `donante` (`id`, `nombre`, `comienzo_racha`, `id_categoria`, `insignias_visibles`, `ultimo_mes_donacion`) VALUES
+(3, 'Laura Gómez', DATE_SUB(CURDATE(), INTERVAL 3 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),         -- Transformadora (Top 1)
+(4, 'Martín Rodríguez', DATE_SUB(CURDATE(), INTERVAL 2 MONTH), 2, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),    -- Sostenedor (Pos 4)
+(5, 'Sofía López', DATE_SUB(CURDATE(), INTERVAL 3 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),         -- Transformadora (Top 2)
+(6, 'Lucas Fernández', DATE_SUB(CURDATE(), INTERVAL 2 MONTH), 2, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),     -- Sostenedor (Top 3)
+(7, 'Valentina García', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),                                     -- Colaboradora
+(8, 'Diego Ramírez', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),                                        -- Colaborador
+(13, 'TechCorp S.A.', DATE_SUB(CURDATE(), INTERVAL 4 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),      -- Empresa Transformadora
+(14, 'Supermercados El Ahorro', DATE_SUB(CURDATE(), INTERVAL 4 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01'));
+
+-- Insignias obtenidas por los donantes (copias personales con fecha)
+INSERT INTO `insignia` (`id`, `nombre`, `descripcion`, `foto`, `fecha`, `id_donante`) VALUES
+(101, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', CURDATE() - INTERVAL 90 DAY, 3),
+(102, 'Hábil Donador', 'Otorgada por donación de gran volumen', 'https://api.dicebear.com/7.x/icons/svg?icon=box&backgroundColor=10b981', CURDATE() - INTERVAL 45 DAY, 3),
+(103, 'Donante Frecuente', 'Otorgada por mantener racha activa de donaciones', 'https://api.dicebear.com/7.x/icons/svg?icon=heart&backgroundColor=ef4444', CURDATE() - INTERVAL 5 DAY, 3),
+(104, 'Primera Donación', 'Otorgada por realizar la primera donación', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', CURDATE() - INTERVAL 60 DAY, 4),
+(105, 'Primera Donación', 'Otorgada por realizar la primera donación', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', CURDATE() - INTERVAL 75 DAY, 5),
+(106, 'Donante Frecuente', 'Otorgada por mantener racha activa', 'https://api.dicebear.com/7.x/icons/svg?icon=heart&backgroundColor=ef4444', CURDATE() - INTERVAL 10 DAY, 5),
+(107, 'Primera Donación', 'Otorgada por realizar la primera donación', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', CURDATE() - INTERVAL 40 DAY, 6),
+(108, 'Hábil Donador', 'Otorgada por aporte corporativo masivo', 'https://api.dicebear.com/7.x/icons/svg?icon=box&backgroundColor=10b981', CURDATE() - INTERVAL 20 DAY, 13);
+
+-- Donaciones registradas en incentivos
+INSERT INTO `donacion` (`id`, `id_donante`, `donante_id`, `categoria`, `estado`, `fecha`, `cantidad_items`) VALUES
+(1, 3, 1, 'Alimentos', 'ENTREGADA', CURDATE() - INTERVAL 3 DAY, 40),
+(2, 3, 4, 'Higiene Personal', 'ENTREGADA', CURDATE() - INTERVAL 4 DAY, 40),
+(3, 4, 2, 'Mobiliario', 'ENTREGADA', CURDATE() - INTERVAL 2 DAY, 20),
+(4, 5, 5, 'Alimentos', 'ENTREGADA', CURDATE() - INTERVAL 5 DAY, 60),
+(5, 6, 4, 'Indumentaria', 'FALLIDA', CURDATE() - INTERVAL 2 DAY, 25),
+(6, 13, 3, 'Indumentaria', 'ENTREGADA', CURDATE() - INTERVAL 3 DAY, 50),
+(7, 14, 1, 'Alimentos', 'ENTREGADA', CURDATE() - INTERVAL 1 DAY, 100);
+
+-- --------------------------------------------------------------------
+-- INSERCIÓN: RANKINGS MENSUALES CONSISTENTES
+-- El backend busca por el primer día del mes: LocalDate.of(anio, mes, 1)
+-- --------------------------------------------------------------------
+INSERT INTO `ranking` (`id`, `fecha`) VALUES
+(1, DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 2 MONTH), '%Y-%m-01')),
+(2, DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-01')),
+(3, DATE_FORMAT(CURDATE(), '%Y-%m-01'));
+
+-- Ranking Actual (Mes en curso) - Consistente con Top 3 marcado
+INSERT INTO `ranking_item` (`id_ranking`, `posicion`, `donante_id`, `nombre`, `misiones_completadas`, `es_top3`) VALUES
+(3, 1, 3, 'Laura Gómez', 8, TRUE),
+(3, 2, 5, 'Sofía López', 6, TRUE),
+(3, 3, 6, 'Lucas Fernández', 5, TRUE),
+(3, 4, 4, 'Martín Rodríguez', 4, FALSE),
+(3, 5, 13, 'TechCorp S.A.', 3, FALSE),
+(3, 6, 8, 'Diego Ramírez', 2, FALSE),
+(3, 7, 7, 'Valentina García', 1, FALSE),
+(3, 8, 14, 'Supermercados El Ahorro', 1, FALSE);
+
+-- Ranking Anterior (Mes pasado - M-1)
+INSERT INTO `ranking_item` (`id_ranking`, `posicion`, `donante_id`, `nombre`, `misiones_completadas`, `es_top3`) VALUES
+(2, 1, 5, 'Sofía López', 7, TRUE),
+(2, 2, 3, 'Laura Gómez', 6, TRUE),
+(2, 3, 14, 'Supermercados El Ahorro', 5, TRUE),
+(2, 4, 4, 'Martín Rodríguez', 3, FALSE),
+(2, 5, 6, 'Lucas Fernández', 3, FALSE),
+(2, 6, 13, 'TechCorp S.A.', 2, FALSE);
+
+-- Ranking Histórico (Dos meses atrás - M-2)
+INSERT INTO `ranking_item` (`id_ranking`, `posicion`, `donante_id`, `nombre`, `misiones_completadas`, `es_top3`) VALUES
+(1, 1, 3, 'Laura Gómez', 5, TRUE),
+(1, 2, 13, 'TechCorp S.A.', 4, TRUE),
+(1, 3, 5, 'Sofía López', 3, TRUE),
+(1, 4, 4, 'Martín Rodríguez', 2, FALSE);
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- ====================================================================
+-- FIN DEL SCRIPT SEED MYSQL
+-- ====================================================================
