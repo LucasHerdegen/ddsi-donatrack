@@ -29,14 +29,13 @@ public class NotificacionController {
     @GetMapping ("/{id}")
     public List<NotificacionDto> verNotificaciones(@PathVariable Long id, @JwtUser JwtUserDto user)
     {
-        if (!id.equals(user.getId())) {
+        /*if (!id.equals(user.getId())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "No podés consultar las notificaciones"
             );
-        }
-    @GetMapping("/{id}")
-    public List<NotificacionDto> verNotificacionesGet(@PathVariable Long id) {
+        }*/
+
         return service.enviarNotificaciones(id);
     }
 

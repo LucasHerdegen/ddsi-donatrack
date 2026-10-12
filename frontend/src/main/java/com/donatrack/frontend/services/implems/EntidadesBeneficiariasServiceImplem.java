@@ -29,7 +29,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     {
 
         List<NecesidadDto> necesidades=restClient.get()
-                .uri("http://localhost:8082/api/entidades-beneficiarias/{idEntidad}/necesidades",
+                .uri("http://localhost:8081/api/entidades-beneficiarias/{idEntidad}/necesidades",
                         id)
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<NecesidadDto>>() {});
@@ -52,7 +52,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     {
 
         restClient.post()
-                .uri("http://localhost:8082/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", idEntidad,necesidad)
+                .uri("http://localhost:8081/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", idEntidad)
                 .body(necesidad)
                 .retrieve()
                 .body(NecesidadDto.class);
@@ -64,7 +64,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     {
 
        List<DonacionesAsignadasDto> donaciones =restClient.get()
-                .uri("http://localhost:8082/api/entidades-beneficiarias/{idEntidad}/donaciones", idEntidad)
+                .uri("http://localhost:8081/api/entidades-beneficiarias/{idEntidad}/donaciones", idEntidad)
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<DonacionesAsignadasDto>>() {});
        return donaciones;
