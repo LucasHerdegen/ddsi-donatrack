@@ -1,42 +1,63 @@
 package com.donatrack.frontend.services.implems;
 
+import com.donatrack.frontend.dto.api.RestPage;
+import com.donatrack.frontend.dto.api.incentivos.RankingQuery;
 import com.donatrack.frontend.dto.vistas.DonanteRankingDto;
 import com.donatrack.frontend.dto.vistas.RankingExistenteDto;
 import com.donatrack.frontend.services.RankingService;
-import java.util.List;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
-import com.donatrack.frontend.mocks.DatosDeEjemplo;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+import java.util.Arrays;
+import java.util.List;
 
 @Service
 public class RankingServiceImplem implements RankingService {
 
-    private static final int PAGE_SIZE = 6;
+    private final RestClient restClient;
+
+    public RankingServiceImplem(@Qualifier("restClientIncentivos") RestClient restClient) {
+        this.restClient = restClient;
+    }
 
     @Override
-    public List<DonanteRankingDto> obtenerRanking(Long anio, Long mes, Long numPag) {
-        if (numPag == null || numPag < 1) {
-            numPag = 1L;
+    public Page<DonanteRankingDto> obtenerRanking(Long anio, Long mes, RankingQuery query) {
+        if (anio == null || mes == null) {
+            return Page.empty();
         }
-        
-        List<DonanteRankingDto> allData = DatosDeEjemplo.ranking();
-        
-        int fromIndex = (int) ((numPag - 1) * PAGE_SIZE);
-        if (fromIndex >= allData.size()) {
-            return List.of();
+
+        RankingQuery queryFinal = query != null ? query : new RankingQuery();
+
+        try {
+            Page<DonanteRankingDto> response = this.restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                    .path("/api/ranking/" + anio + "/" + mes)
+                    .queryParams(queryFinal.toQueryParams())
+                    .build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<RestPage<DonanteRankingDto>>() {});
+
+            return response != null ? response : Page.empty();
+        } catch (RestClientException e) {
+            return Page.empty();
         }
-        
-        int toIndex = Math.min(fromIndex + PAGE_SIZE, allData.size());
-        return allData.subList(fromIndex, toIndex);
-    }
-    
-    @Override
-    public int obtenerTotalPaginas(Long anio, Long mes) {
-        List<DonanteRankingDto> allData = DatosDeEjemplo.ranking();
-        return (int) Math.ceil((double) allData.size() / PAGE_SIZE);
     }
 
     @Override
     public List<RankingExistenteDto> obtenerRankingsExistentes() {
-        return List.of(new RankingExistenteDto(2012,1), new RankingExistenteDto(2012,4), new RankingExistenteDto(2014,1));
+        try {
+            RankingExistenteDto[] response = this.restClient.get()
+                .uri("/api/ranking/existentes")
+                .retrieve()
+                .body(RankingExistenteDto[].class);
+
+            return response != null ? Arrays.asList(response) : List.of();
+        } catch (RestClientException e) {
+            return List.of();
+        }
     }
 }

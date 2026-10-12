@@ -1,8 +1,10 @@
 package com.donatrack.frontend.controllers;
 
+import com.donatrack.frontend.dto.api.incentivos.RankingQuery;
 import com.donatrack.frontend.dto.vistas.DonanteRankingDto;
 import com.donatrack.frontend.dto.vistas.RankingExistenteDto;
 import com.donatrack.frontend.services.RankingService;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 import org.springframework.stereotype.Controller;
@@ -39,9 +41,13 @@ public class RankingController {
                 mes = (long) rankingsExistentes.get(0).mes();
             }
 
-            donantes = rankingService.obtenerRanking(anio, mes, page);
-            totalPages = rankingService.obtenerTotalPaginas(anio, mes);
-            totalPages = totalPages == 0 ? 1 : totalPages;
+            RankingQuery query = RankingQuery.builder()
+                    .page(page != null ? page.intValue() : 1)
+                    .size(6)
+                    .build();
+            Page<DonanteRankingDto> rankingPage = rankingService.obtenerRanking(anio, mes, query);
+            donantes = rankingPage != null ? rankingPage.getContent() : List.of();
+            totalPages = (rankingPage != null && rankingPage.getTotalPages() > 0) ? rankingPage.getTotalPages() : 1;
         }
 
         model.addAttribute("titulo", "Ranking de Donantes");
