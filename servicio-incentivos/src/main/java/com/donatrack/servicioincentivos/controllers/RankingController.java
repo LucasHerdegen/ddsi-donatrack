@@ -26,7 +26,7 @@ public class RankingController {
 
   private final RankingService rankingService;
 
-  @GetMapping("/existentes")
+  @GetMapping({"", "/existentes"})
   public ResponseEntity<List<RankingExistentes>> getExistentes() {
     return ResponseEntity.ok(rankingService.getExistentes());
   }

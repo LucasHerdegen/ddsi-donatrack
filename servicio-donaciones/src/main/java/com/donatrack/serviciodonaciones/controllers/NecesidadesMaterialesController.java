@@ -18,7 +18,7 @@ public class NecesidadesMaterialesController {
 
     private final NecesidadMaterialService necesidadMaterialService;
 
-    @PostMapping("/{idEntidad}")
+    @PostMapping({"/{idEntidad}/necesidades/nueva", "/{idEntidad}/necesidades"})
     public ResponseEntity<NecesidadMaterialDto> registrarNecesidad(
             @PathVariable Long idEntidad,
             @Valid @RequestBody NecesidadMaterialRequestDto dto
@@ -26,7 +26,7 @@ public class NecesidadesMaterialesController {
         return ResponseEntity.ok(necesidadMaterialService.registrarNecesidad(idEntidad, dto));
     }
 
-    @GetMapping("/{idEntidad}")
+    @GetMapping("/{idEntidad}/necesidades")
     public ResponseEntity<List<NecesidadMaterialDto>> getNecesidadesPorEntidad(
             @PathVariable Long idEntidad,
             @ModelAttribute NecesidadMaterialQueryDto query

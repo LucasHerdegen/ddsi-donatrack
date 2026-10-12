@@ -33,9 +33,6 @@ class NecesidadMaterialServiceTest {
     private EntidadBeneficiariaRepository entidadBeneficiariaRepository;
 
     @Mock
-    private NecesidadMaterialRepository necesidadMaterialRepository;
-
-    @Mock
     private SubcategoriaRepository subcategoriaRepository;
 
     @Mock

@@ -27,7 +27,6 @@ import java.util.stream.Stream;
 public class NecesidadMaterialServiceImplem implements NecesidadMaterialService {
 
     private final EntidadBeneficiariaRepository entidadBeneficiariaRepository;
-    private final NecesidadMaterialRepository necesidadMaterialRepository;
     private final SubcategoriaRepository subcategoriaRepository;
     private final NecesidadMapper necesidadMapper;
 
@@ -83,15 +82,15 @@ public class NecesidadMaterialServiceImplem implements NecesidadMaterialService 
                 stream = stream.filter(n -> query.getId().equals(n.getId()));
             }
             if (query.getDescripcion() != null && !query.getDescripcion().trim().isEmpty()) {
-                String filterDesc = query.getDescripcion().trim().toLowerCase();
-                stream = stream.filter(n -> n.getDescripcion() != null && n.getDescripcion().toLowerCase().contains(filterDesc));
+                String filterDesc = query.getDescripcion().trim().toLowerCase(java.util.Locale.ROOT);
+                stream = stream.filter(n -> n.getDescripcion() != null && n.getDescripcion().toLowerCase(java.util.Locale.ROOT).contains(filterDesc));
             }
             if (query.getSubcategoriaId() != null) {
                 stream = stream.filter(n -> n.getSubcategoria() != null && query.getSubcategoriaId().equals(n.getSubcategoria().getId()));
             }
             if (query.getSubcategoriaNombre() != null && !query.getSubcategoriaNombre().trim().isEmpty()) {
-                String filterSub = query.getSubcategoriaNombre().trim().toLowerCase();
-                stream = stream.filter(n -> n.getSubcategoria() != null && n.getSubcategoria().getNombre() != null && n.getSubcategoria().getNombre().toLowerCase().contains(filterSub));
+                String filterSub = query.getSubcategoriaNombre().trim().toLowerCase(java.util.Locale.ROOT);
+                stream = stream.filter(n -> n.getSubcategoria() != null && n.getSubcategoria().getNombre() != null && n.getSubcategoria().getNombre().toLowerCase(java.util.Locale.ROOT).contains(filterSub));
             }
             if (query.getCantidadSolicitada() != null) {
                 stream = stream.filter(n -> n.getCantidadSolicitada() == query.getCantidadSolicitada());

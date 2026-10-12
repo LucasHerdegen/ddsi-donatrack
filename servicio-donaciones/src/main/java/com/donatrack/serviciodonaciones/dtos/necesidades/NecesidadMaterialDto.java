@@ -21,7 +21,7 @@ public record NecesidadMaterialDto(
     LocalDate fecha
 ) {
     @JsonProperty("subCategoria")
-    public SubcategoriaDto getSubCategoria() {
+    public SubcategoriaDto getSubcategoria() {
         return subcategoria;
     }
 

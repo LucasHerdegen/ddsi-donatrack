@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP" />
+        <Class name="~com\.donatrack\.serviciodonaciones\..*" />
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP" />
+        <Class name="~com\.donatrack\.servicioautenticacion\..*" />
+    </Match>
+
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2" />
+        <Class name="~com\.donatrack\.serviciodonaciones\..*" />
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2" />
+        <Class name="~com\.donatrack\.servicioautenticacion\..*" />
+    </Match>
+
+    <Match>
+        <Bug pattern="UWF_UNWRITTEN_FIELD" />
+        <Class name="com.donatrack.serviciodonaciones.domain.donaciones.Categoria" />
+    </Match>
+
+    <Match>
+        <Bug pattern="ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD" />
+    </Match>
+
+    <!--
+      Los form backing objects del frontend tienen que exponer su UbicacionForm real y mutable:
+      el binding de Spring resuelve th:field="*{ubicacion.barrio}" como getUbicacion().setBarrio(...).
+      Devolver una copia defensiva haria que lo cargado en el formulario se escriba en la copia
+      y se pierda al enviar.
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP" />
+        <Class name="~com\.donatrack\.frontend\.forms\..*" />
+    </Match>
+
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2" />
+        <Class name="~com\.donatrack\.frontend\.forms\..*" />
+    </Match>
+
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2" />
+        <Class name="~com\.donatrack\.frontend\.services\.implems\..*" />
+    </Match>
+
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP" />
+        <Class name="~com\.donatrack\.frontend\.dto\.api\..*" />
+    </Match>
+</FindBugsFilter>
