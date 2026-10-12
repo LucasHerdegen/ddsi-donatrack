@@ -4,7 +4,6 @@ import com.donatrack.frontend.dto.api.donaciones.DonanteQuery;
 import com.donatrack.frontend.dto.api.donaciones.PaginaDeDonantes;
 import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
-import com.donatrack.frontend.mocks.DatosDeEjemplo;
 import com.donatrack.frontend.services.DonanteService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -22,9 +21,13 @@ import java.util.List;
 public class DonanteServiceImplem implements DonanteService {
 
     private final RestClient restClient;
+    private final RestClient restClientIncentivos;
 
-    public DonanteServiceImplem(@Qualifier("restClientDonaciones") RestClient restClient) {
+    public DonanteServiceImplem(
+            @Qualifier("restClientDonaciones") RestClient restClient,
+            @Qualifier("restClientIncentivos") RestClient restClientIncentivos) {
         this.restClient = restClient;
+        this.restClientIncentivos = restClientIncentivos;
     }
 
     @Override
@@ -61,7 +64,19 @@ public class DonanteServiceImplem implements DonanteService {
 
     @Override
     public MetricasDonanteDto obtenerMetricasDeDonante(Long donanteId) {
-        return DatosDeEjemplo.metricasDonante(donanteId);
+        if (donanteId == null) {
+            return null;
+        }
+        try {
+            return this.restClientIncentivos.get()
+                .uri("/api/donantes/{id}/metricas", donanteId)
+                .retrieve()
+                .body(MetricasDonanteDto.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            return null;
+        } catch (RestClientException e) {
+            return null;
+        }
     }
 
     @Override

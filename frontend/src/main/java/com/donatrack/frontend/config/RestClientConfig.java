@@ -48,6 +48,14 @@ public class RestClientConfig {
         .build();
   }
 
+  @Bean
+  public RestClient restClientNotificaciones(@Value("${notificaciones.api.base-url}") String baseUrl) {
+    return RestClient.builder()
+        .baseUrl(baseUrl)
+        .requestFactory(conTimeouts())
+        .build();
+  }
+
   private ClientHttpRequestFactory conTimeouts() {
     HttpClient httpClient = HttpClient.newBuilder()
         .connectTimeout(ESPERA_PARA_CONECTAR)

@@ -7,4 +7,16 @@ public record NotificacionDto(
     String tiempo,
     boolean leida,
     String tipo // "MISION", "DONACION", "INFO"
-) {}
+) {
+  public NotificacionDto(String titulo, String mensaje) {
+    this(null, titulo, mensaje, null, false, "INFO");
+  }
+
+  public String contenido() {
+    return mensaje;
+  }
+
+  public String tituloMensaje() {
+    return titulo;
+  }
+}
