@@ -1,6 +1,7 @@
 package com.donatrack.frontend.controllers;
 
 import com.donatrack.frontend.config.JsonDeVista;
+import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.dto.api.donaciones.ComandoTransicion;
 import com.donatrack.frontend.dto.api.donaciones.TipoEstadoDonacion;
 import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
@@ -10,6 +11,7 @@ import com.donatrack.frontend.services.DonanteService;
 import com.donatrack.frontend.forms.DonacionForm;
 import com.donatrack.frontend.forms.BienForm;
 import com.donatrack.frontend.forms.AsignacionForm;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -102,8 +104,15 @@ public class DonacionesController {
   }
 
   @GetMapping("/donaciones/nuevo/{donanteId}")
-  public String obtenerFormularioCreacionDonacion(@PathVariable Long donanteId, Model model)
+  public String obtenerFormularioCreacionDonacion(
+      HttpSession session,
+      @PathVariable Long donanteId,
+      Model model)
   {
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
+
     DonacionForm form = new DonacionForm();
     form.setDonanteId(donanteId);
     form.getBienes().add(new BienForm());
@@ -117,10 +126,15 @@ public class DonacionesController {
 
   @PostMapping("/donaciones")
   public String crearDonacion(
+      HttpSession session,
       @Valid @ModelAttribute("donacion") DonacionForm donacionForm,
       BindingResult bindingResult,
       Model model)
   {
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
+
     List<SubcategoriaDto> todasSubcategorias = donacionesService.obtenerTodasSubcategorias();
     Set<String> subcategoriasValidas = todasSubcategorias != null
         ? todasSubcategorias.stream()
@@ -216,9 +230,14 @@ public class DonacionesController {
 
   @GetMapping("/asignaciones/{donacionSegmentadaId}")
   public String obtenerVistaRankingAlgoritmos(
+          HttpSession session,
           @PathVariable Long donacionSegmentadaId,
           Model model)
   {
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
+
     model.addAttribute("titulo", "Ranking de Algoritmos");
     model.addAttribute("donacionSegmentadaId", donacionSegmentadaId);
     model.addAttribute("rankings", donacionService.obtenerRankingAlgoritmos(donacionSegmentadaId));
@@ -226,11 +245,16 @@ public class DonacionesController {
     return "donaciones/fragments/ranking-algoritmos";
   }
 
-  @GetMapping("/disponibles")
+  @GetMapping({"/disponibles", "/disponible"})
   public String obtenerVistaDonacionesDisponibles(
+          HttpSession session,
           @RequestParam(defaultValue = "1", name = "page") Long pagina,
           Model model
   ){
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
+
     Page<DonacionSegmentadaDto> donacionesPage = donacionService.obtenerDonacionesEnDeposito(pagina);
     List<DonacionSegmentadaDto> donaciones = donacionesPage != null ? donacionesPage.getContent() : List.of();
     int totalPages = (donacionesPage != null && donacionesPage.getTotalPages() > 0) ? donacionesPage.getTotalPages() : 1;
@@ -244,20 +268,38 @@ public class DonacionesController {
   }
 
   @PostMapping("/donaciones/{id}/vencer")
-  public String marcarDonacionVencida(@PathVariable Long id) {
+  public String marcarDonacionVencida(
+          HttpSession session,
+          @PathVariable Long id) {
+      if (!SeguridadUtil.esAdmin(session)) {
+          return "redirect:/forbidden";
+      }
+
       donacionService.cambiarEstado(id, ComandoTransicion.VENCER);
       return "redirect:/disponibles";
   }
 
   @PostMapping("/asignaciones")
-  public String asignarDonacion(@ModelAttribute AsignacionForm asignacionForm) {
+  public String asignarDonacion(
+          HttpSession session,
+          @ModelAttribute AsignacionForm asignacionForm) {
+      if (!SeguridadUtil.esAdmin(session)) {
+          return "redirect:/forbidden";
+      }
+
       donacionService.asignarDonacion(asignacionForm);
       donacionService.cambiarEstado(asignacionForm.getDonacionId(), ComandoTransicion.ASIGNAR);
       return "redirect:/disponibles";
   }
 
   @PostMapping("/asignaciones/ejecucion")
-  public String ejecutarAsignacion(RedirectAttributes redirectAttributes) {
+  public String ejecutarAsignacion(
+          HttpSession session,
+          RedirectAttributes redirectAttributes) {
+      if (!SeguridadUtil.esAdmin(session)) {
+          return "redirect:/forbidden";
+      }
+
       try {
           donacionService.ejecutarAsignacion();
           redirectAttributes.addFlashAttribute("mensajeExito", "El algoritmo de asignación se ejecutó correctamente.");
