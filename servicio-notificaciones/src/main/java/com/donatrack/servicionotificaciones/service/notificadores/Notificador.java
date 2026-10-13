@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @SuppressFBWarnings("EI_EXPOSE_REP2")
@@ -24,19 +25,22 @@ public class Notificador {
     this.notificacionRepository = notificacionRepository;
   }
 
+  @Transactional
   public Notificacion notificar(String mensaje, Usuario usuario, String titulo) {
 
     MedioDeContacto medioPrincipal = usuario.getGestorContactos().obtenerMedioPrincipal();
 
     Notificacion notificacion = this.notificacionRepository.save(new Notificacion(mensaje, usuario,medioPrincipal,titulo));
 
-    medioPrincipal.getNotificaionesRealizadas().add(notificacion);
+    if (medioPrincipal.getNotificaionesRealizadas() != null) {
+      medioPrincipal.getNotificaionesRealizadas().add(notificacion);
+    }
 
     medioPrincipal.setUsuarioCreador(usuario);
 
-    usuario.getNotificacionesRealizadas().add(notificacion);
-
-    usuario.getMediosUtilizados().add(medioPrincipal);
+    if (usuario.getNotificacionesRealizadas() != null) {
+      usuario.getNotificacionesRealizadas().add(notificacion);
+    }
 
     NotificacionEstrategias estrategia = this.notificadores.get(medioPrincipal.getTipo());
 

@@ -2,9 +2,12 @@ package com.donatrack.serviciodonaciones.config;
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.rabbit.annotation.EnableRabbit;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
@@ -12,6 +15,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@EnableRabbit
 public class RabbitMQConfig
 {
 
@@ -38,8 +42,14 @@ public class RabbitMQConfig
   public static final String ROUTING_KEY_USUARIO_REGISTRADO = "usuario.registrado";
   public static final String ROUTING_KEY_CREAR_USUARIO = "usuario.crear";
 
-  public static final String EXCHANGE_EVENTS_NAME = "donatrack.events";
-  public static final String ROUTING_KEY_NUEVA_NOTIFICACION = "donatrack.events.queues.nueva-notificacion";
+  public static final String EXCHANGE_EVENTS_NAME = "eventos";
+  public static final String ROUTING_KEY_NUEVA_NOTIFICACION = "nueva.notificacion";
+
+  @Bean
+  public DirectExchange eventosExchange()
+  {
+    return new DirectExchange(EXCHANGE_EVENTS_NAME);
+  }
 
   @Bean
   public TopicExchange donacionesExchange()
@@ -129,6 +139,14 @@ public class RabbitMQConfig
   public MessageConverter jsonMessageConverter()
   {
     return new Jackson2JsonMessageConverter();
+  }
+
+  @Bean
+  public RabbitAdmin rabbitAdmin(ConnectionFactory connectionFactory)
+  {
+    RabbitAdmin admin = new RabbitAdmin(connectionFactory);
+    admin.setAutoStartup(true);
+    return admin;
   }
 
   @Bean

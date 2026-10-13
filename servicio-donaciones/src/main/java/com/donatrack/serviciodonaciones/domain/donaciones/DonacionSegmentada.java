@@ -38,7 +38,7 @@ public class DonacionSegmentada
   @Column(name = "estado")
   private TipoEstadoDonacion tipoEstado;
 
-  @OneToMany(cascade = {CascadeType.REMOVE}, fetch = FetchType.EAGER)
+  @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
   @JoinColumn(name = "id_donacion_segmentada")
   @Getter(AccessLevel.NONE)
   private List<Bien> bienes;
@@ -56,7 +56,7 @@ public class DonacionSegmentada
   @Setter
   private String justificacion;
 
-  @OneToMany(cascade = {CascadeType.REMOVE}, fetch = FetchType.EAGER)
+  @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
   @JoinColumn(name = "id_donacion_segmentada")
   @Getter(AccessLevel.NONE)
   private List<RegistroEstado> historialEstados = new ArrayList<>();

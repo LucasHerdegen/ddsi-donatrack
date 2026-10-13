@@ -6,8 +6,9 @@ import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
 import com.donatrack.frontend.services.DonanteService;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Service;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
@@ -15,7 +16,9 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class DonanteServiceImplem implements DonanteService {
@@ -64,18 +67,18 @@ public class DonanteServiceImplem implements DonanteService {
 
     @Override
     public MetricasDonanteDto obtenerMetricasDeDonante(Long donanteId) {
+        MetricasDonanteDto vacias = new MetricasDonanteDto(0L, 0L, 0, Map.of());
         if (donanteId == null) {
-            return null;
+            return vacias;
         }
         try {
-            return this.restClientIncentivos.get()
+            MetricasDonanteDto metricas = this.restClientIncentivos.get()
                 .uri("/api/donantes/{id}/metricas", donanteId)
                 .retrieve()
                 .body(MetricasDonanteDto.class);
-        } catch (HttpClientErrorException.NotFound e) {
-            return null;
+            return metricas != null ? metricas : vacias;
         } catch (RestClientException e) {
-            return null;
+            return vacias;
         }
     }
 
@@ -85,8 +88,22 @@ public class DonanteServiceImplem implements DonanteService {
             throw new IllegalArgumentException("El archivo CSV no puede ser nulo ni estar vacío");
         }
 
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (IOException e) {
+            throw new RuntimeException("Error al leer el archivo CSV", e);
+        }
+
+        ByteArrayResource resource = new ByteArrayResource(bytes) {
+            @Override
+            public String getFilename() {
+                return file.getOriginalFilename() != null ? file.getOriginalFilename() : "donantes.csv";
+            }
+        };
+
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
-        body.add("file", file.getResource());
+        body.add("file", resource);
 
         this.restClient.post()
             .uri("/api/donantes/csv")

@@ -25,6 +25,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import org.springframework.validation.annotation.Validated;
 
+import java.io.IOException;
+
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/donantes")
@@ -71,9 +73,9 @@ public class DonantesController
   }
 
   @PostMapping("/csv")
-  public ResponseEntity<Void> importarCsv(@ValidCsvFile @RequestParam("file") MultipartFile file)
+  public ResponseEntity<Void> importarCsv(@ValidCsvFile @RequestParam("file") MultipartFile file) throws IOException
   {
-    this.donanteService.importarDonantesCsv(file);
+    this.donanteService.importarDonantesCsv(file.getBytes());
     return ResponseEntity.accepted().build();
   }
 }
