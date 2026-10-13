@@ -17,51 +17,63 @@
                 <label class="block text-sm font-semibold text-slate-700 mb-2">Descripción</label>
                 <input type="text" th:field="*{bienes[__${iterStat.index}__].descripcion}" required
                        class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors bg-white">
+                <p class="error-msg text-rose-500 text-xs mt-1" th:if="${#fields.hasErrors('bienes[__${iterStat.index}__].descripcion')}" th:errors="*{bienes[__${iterStat.index}__].descripcion}"></p>
             </div>
 
             <div class="relative custom-dropdown-container">
                 <label class="block text-sm font-semibold text-slate-700 mb-2">Subcategoría</label>
-                <input type="text" th:field="*{bienes[__${iterStat.index}__].subcategoria}" required autocomplete="off" placeholder="Buscar o seleccionar..."
-                       class="dropdown-input w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors bg-white pr-10">
-                
-                <!-- Icono de flecha -->
-                <div class="absolute inset-y-0 right-0 top-7 pr-3 flex items-center pointer-events-none text-slate-400">
-                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                    </svg>
+                <div class="relative">
+                    <input type="text" th:field="*{bienes[__${iterStat.index}__].subcategoria}" required autocomplete="off" placeholder="Buscar o seleccionar..."
+                           class="dropdown-input w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors bg-white pr-10 cursor-pointer">
+                    
+                    <!-- Botón flecha para desplegar -->
+                    <button type="button" tabindex="-1" class="dropdown-toggle-btn absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors focus:outline-none cursor-pointer">
+                        <svg class="dropdown-icon h-5 w-5 transition-transform duration-200" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
                 </div>
 
                 <!-- Menú desplegable -->
-                <ul class="dropdown-menu absolute z-10 w-full bg-white border border-slate-200 mt-1 rounded-xl shadow-lg max-h-60 overflow-auto hidden">
-                    <li th:each="subcat : ${todasSubcategorias}" th:text="${subcat.nombre()}" class="dropdown-item px-4 py-3 hover:bg-indigo-50 cursor-pointer text-sm font-medium text-slate-700 transition-colors"></li>
+                <ul class="dropdown-menu absolute z-50 left-0 right-0 bg-white border border-slate-200 mt-1 rounded-xl shadow-xl max-h-72 overflow-y-auto hidden divide-y divide-slate-100">
+                    <li th:each="subcat : ${todasSubcategorias}"
+                        th:data-nombre="${subcat.nombre()}"
+                        th:data-categoria="${subcat.categoriaNombre() != null ? subcat.categoriaNombre() : ''}"
+                        class="dropdown-item px-4 py-3 hover:bg-indigo-50 cursor-pointer text-sm font-medium text-slate-700 transition-colors flex items-center justify-between">
+                        <span class="subcat-name" th:text="${subcat.nombre()}"></span>
+                        <span th:if="${subcat.categoriaNombre() != null}" th:text="${subcat.categoriaNombre()}" class="subcat-categoria text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full font-normal"></span>
+                    </li>
+                    <li class="no-results hidden px-4 py-4 text-center text-sm text-slate-400 italic">
+                        No se encontraron subcategorías
+                    </li>
                 </ul>
+
+                <p class="error-msg text-rose-500 text-xs mt-1" th:if="${#fields.hasErrors('bienes[__${iterStat.index}__].subcategoria')}" th:errors="*{bienes[__${iterStat.index}__].subcategoria}"></p>
             </div>
 
             <div>
                 <label class="block text-sm font-semibold text-slate-700 mb-2">Magnitud</label>
                 <input type="text" th:field="*{bienes[__${iterStat.index}__].magnitud}" placeholder="Ej. Kg" required
                        class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors bg-white">
+                <p class="error-msg text-rose-500 text-xs mt-1" th:if="${#fields.hasErrors('bienes[__${iterStat.index}__].magnitud')}" th:errors="*{bienes[__${iterStat.index}__].magnitud}"></p>
             </div>
 
             <div>
                 <label class="block text-sm font-semibold text-slate-700 mb-2">Cantidad</label>
                 <input type="number" th:field="*{bienes[__${iterStat.index}__].cantidad}" required min="1"
                        class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors bg-white">
+                <p class="error-msg text-rose-500 text-xs mt-1" th:if="${#fields.hasErrors('bienes[__${iterStat.index}__].cantidad')}" th:errors="*{bienes[__${iterStat.index}__].cantidad}"></p>
             </div>
             
             <div>
                 <label class="block text-sm font-semibold text-slate-700 mb-2">Vencimiento (Opcional)</label>
                 <input type="date" th:field="*{bienes[__${iterStat.index}__].fechaVencimiento}"
+                       th:min="${T(java.time.LocalDate).now()}"
                        class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors bg-white">
+                <p class="error-msg text-rose-500 text-xs mt-1" th:if="${#fields.hasErrors('bienes[__${iterStat.index}__].fechaVencimiento')}" th:errors="*{bienes[__${iterStat.index}__].fechaVencimiento}"></p>
             </div>
 
             <div class="md:col-span-3 flex items-center space-x-6 pt-2">
-                <label class="inline-flex items-center cursor-pointer">
-                    <!-- CUIDADO: Thymeleaf genera inputs ocultos para checkbox automáticamente -->
-                    <input type="checkbox" th:field="*{bienes[__${iterStat.index}__].perecedero}" class="w-5 h-5 text-primary rounded border-slate-300 focus:ring-primary">
-                    <span class="ml-2 text-sm font-semibold text-slate-700">Es perecedero</span>
-                </label>
-                
                 <label class="inline-flex items-center cursor-pointer">
                     <input type="checkbox" th:field="*{bienes[__${iterStat.index}__].esNuevo}" class="w-5 h-5 text-primary rounded border-slate-300 focus:ring-primary">
                     <span class="ml-2 text-sm font-semibold text-slate-700">Es nuevo</span>

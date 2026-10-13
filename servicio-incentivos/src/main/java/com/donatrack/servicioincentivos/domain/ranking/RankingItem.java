@@ -42,7 +42,7 @@ public class RankingItem {
   @JoinColumn(name = "id_ranking", nullable = false)
   private Ranking ranking;
 
-  public final void setRanking(Ranking ranking) {
+  public void setRanking(Ranking ranking) {
     this.ranking = ranking;
   }
 

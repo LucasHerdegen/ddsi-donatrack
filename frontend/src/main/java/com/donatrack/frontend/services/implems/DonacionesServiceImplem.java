@@ -105,7 +105,12 @@ public class DonacionesServiceImplem implements DonacionesService {
           .retrieve()
           .body(com.donatrack.frontend.dto.api.categorias.SubcategoriaApiDto[].class);
       return subcategorias != null ? java.util.Arrays.stream(subcategorias)
-          .map(s -> new SubcategoriaDto(s.id(), s.nombre(), s.categoria() != null ? s.categoria().id() : null))
+          .map(s -> new SubcategoriaDto(
+              s.id(),
+              s.nombre(),
+              s.categoria() != null ? s.categoria().id() : categoriaId,
+              s.categoria() != null ? s.categoria().nombre() : null))
+          .sorted(Comparator.comparing(SubcategoriaDto::nombre))
           .toList() : List.of();
     } catch (RestClientException e) {
       return List.of();
@@ -119,10 +124,32 @@ public class DonacionesServiceImplem implements DonacionesService {
           .retrieve()
           .body(com.donatrack.frontend.dto.api.categorias.SubcategoriaApiDto[].class);
       return subcategorias != null ? java.util.Arrays.stream(subcategorias)
-          .map(s -> new SubcategoriaDto(s.id(), s.nombre(), s.categoria() != null ? s.categoria().id() : null))
+          .map(s -> new SubcategoriaDto(
+              s.id(),
+              s.nombre(),
+              s.categoria() != null ? s.categoria().id() : null,
+              s.categoria() != null ? s.categoria().nombre() : null))
+          .sorted(Comparator.comparing((SubcategoriaDto s) -> s.categoriaNombre() != null ? s.categoriaNombre() : "")
+              .thenComparing(SubcategoriaDto::nombre))
           .toList() : List.of();
     } catch (RestClientException e) {
-      return List.of();
+      try {
+        com.donatrack.frontend.dto.api.categorias.SubcategoriaApiDto[] subcategorias = this.restClient.get()
+            .uri("/api/subcategorias")
+            .retrieve()
+            .body(com.donatrack.frontend.dto.api.categorias.SubcategoriaApiDto[].class);
+        return subcategorias != null ? java.util.Arrays.stream(subcategorias)
+            .map(s -> new SubcategoriaDto(
+                s.id(),
+                s.nombre(),
+                s.categoria() != null ? s.categoria().id() : null,
+                s.categoria() != null ? s.categoria().nombre() : null))
+            .sorted(Comparator.comparing((SubcategoriaDto s) -> s.categoriaNombre() != null ? s.categoriaNombre() : "")
+                .thenComparing(SubcategoriaDto::nombre))
+            .toList() : List.of();
+      } catch (RestClientException ex) {
+        return List.of();
+      }
     }
   }
 
