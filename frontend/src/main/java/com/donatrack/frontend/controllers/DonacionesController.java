@@ -99,7 +99,7 @@ public class DonacionesController {
   {
     donacionService.crearDonacion(donacionForm);
 
-    return "redirect:";
+    return "redirect:/disponibles";
   }
 
   @GetMapping("/asignaciones/{donacionSegmentadaId}")

@@ -64,18 +64,18 @@ public class DonanteServiceImplem implements DonanteService {
 
     @Override
     public MetricasDonanteDto obtenerMetricasDeDonante(Long donanteId) {
+        MetricasDonanteDto vacias = new MetricasDonanteDto(0L, 0L, 0, java.util.Map.of());
         if (donanteId == null) {
-            return null;
+            return vacias;
         }
         try {
-            return this.restClientIncentivos.get()
+            MetricasDonanteDto metricas = this.restClientIncentivos.get()
                 .uri("/api/donantes/{id}/metricas", donanteId)
                 .retrieve()
                 .body(MetricasDonanteDto.class);
-        } catch (HttpClientErrorException.NotFound e) {
-            return null;
+            return metricas != null ? metricas : vacias;
         } catch (RestClientException e) {
-            return null;
+            return vacias;
         }
     }
 

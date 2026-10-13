@@ -108,8 +108,11 @@ public class DonacionServiceImplem implements DonacionService
     var nuevaDonacion = donacionEntranteRepository.save(donacionEntrante);
 
     donacionesSegmentadas.forEach(d -> {
+      String nombreCategoria = (d.getSubcategoria() != null && d.getSubcategoria().getCategoria() != null)
+          ? d.getSubcategoria().getCategoria().getNombre()
+          : null;
       var evento = new DonacionCreadaEvent(d.getId(), donante.getId(),
-          d.getSubcategoria().getCategoria().getNombre(), d.cantidad(), d.getFechaIngreso());
+          nombreCategoria, d.cantidad(), d.getFechaIngreso());
       this.eventPublisher.publishEvent(evento);
     });
 

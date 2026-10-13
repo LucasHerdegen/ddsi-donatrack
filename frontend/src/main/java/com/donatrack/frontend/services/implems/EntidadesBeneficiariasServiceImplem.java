@@ -3,10 +3,14 @@ package com.donatrack.frontend.services.implems;
 import com.donatrack.frontend.dto.vistas.*;
 import com.donatrack.frontend.mocks.DatosDeEjemplo;
 import com.donatrack.frontend.services.EntidadesBeneficiariasService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -17,87 +21,87 @@ import java.util.List;
 @Service
 public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiariasService {
 
-    private final RestClient restClient;
+    private static final Logger log = LoggerFactory.getLogger(EntidadesBeneficiariasServiceImplem.class);
 
-    public EntidadesBeneficiariasServiceImplem()
+    private final RestClient restClientDonaciones;
+    private final RestClient restClientLogistica;
+
+    public EntidadesBeneficiariasServiceImplem(
+            @Qualifier("restClientDonaciones") RestClient restClientDonaciones,
+            @Qualifier("restClientLogistica") RestClient restClientLogistica)
     {
-        this.restClient=RestClient.create();
+        this.restClientDonaciones = restClientDonaciones;
+        this.restClientLogistica = restClientLogistica;
     }
 
     @Override
     public List<NecesidadDto> obtenerNecesidades(Long id)
     {
-
-        List<NecesidadDto> necesidades=restClient.get()
-                .uri("http://localhost:8082/api/entidades-beneficiarias/{idEntidad}/necesidades",
-                        id)
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<NecesidadDto>>() {});
-        return necesidades;
-       /* return DatosDeEjemplo.obtenerNecesidades(id);*/
+        try {
+            List<NecesidadDto> necesidades = restClientDonaciones.get()
+                    .uri("/api/entidades-beneficiarias/{idEntidad}/necesidades", id)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<NecesidadDto>>() {});
+            return necesidades != null ? necesidades : List.of();
+        } catch (RestClientException ex) {
+            log.warn("No se pudieron obtener las necesidades de la entidad {}", id, ex);
+            return List.of();
+        }
     }
 
 
     @Override
-    public void eliminarNecesidad(Long idNecesidad,Long idEntidad)
+    public void eliminarNecesidad(Long idNecesidad, Long idEntidad)
     {
-       /* restClient.delete()
-                .uri("http://localhost:8082/api/entidades-beneficiarias/{idEntidad}/necesidades/{idNecesidad}/eliminar", idEntidad,idNecesidad)
+       /* restClientDonaciones.delete()
+                .uri("/api/entidades-beneficiarias/{idEntidad}/necesidades/{idNecesidad}/eliminar", idEntidad, idNecesidad)
                 .retrieve()
                 .toBodilessEntity();*/
     }
 
     @Override
-    public void crearNecesidad(NecesidadDto necesidad,Long idEntidad)
+    public void crearNecesidad(NecesidadDto necesidad, Long idEntidad)
     {
-
-        restClient.post()
-                .uri("http://localhost:8082/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", idEntidad,necesidad)
+        restClientDonaciones.post()
+                .uri("/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", idEntidad)
                 .body(necesidad)
                 .retrieve()
                 .body(NecesidadDto.class);
-
     }
 
     @Override
     public List<DonacionesAsignadasDto> obtenerDonaciones(Long idEntidad)
     {
-
-       List<DonacionesAsignadasDto> donaciones =restClient.get()
-                .uri("http://localhost:8082/api/entidades-beneficiarias/{idEntidad}/donaciones", idEntidad)
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<DonacionesAsignadasDto>>() {});
-       return donaciones;
-
-        /*return DatosDeEjemplo.obtenerDonacionesAsignadas(idEntidad);*/
+        try {
+            List<DonacionesAsignadasDto> donaciones = restClientDonaciones.get()
+                    .uri("/api/entidades-beneficiarias/{idEntidad}/donaciones", idEntidad)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<DonacionesAsignadasDto>>() {});
+            return donaciones != null ? donaciones : List.of();
+        } catch (RestClientException ex) {
+            log.warn("No se pudieron obtener las donaciones asignadas de la entidad {}", idEntidad, ex);
+            return List.of();
+        }
     }
 
     @Override
     public void confirmacionDeDonacion(Long idDonacion, MultipartFile[] fotos)
     {
         try {
-            List<String> ListFotos=new ArrayList<>();
+            List<String> ListFotos = new ArrayList<>();
 
-            if (fotos != null && fotos.length > 0
-                    && !fotos[0].isEmpty()) {
-                ListFotos.add(Base64.getEncoder()
-                        .encodeToString(fotos[0].getBytes())) ;
+            if (fotos != null) {
+                for (MultipartFile foto : fotos) {
+                    if (foto != null && !foto.isEmpty()) {
+                        ListFotos.add(Base64.getEncoder().encodeToString(foto.getBytes()));
+                    }
+                }
             }
 
-            if (fotos != null && fotos.length > 1
-                    && !fotos[1].isEmpty()) {
-                ListFotos.add(Base64.getEncoder()
-                        .encodeToString(fotos[1].getBytes()) );
-            }
+            FotosEntidadesDto dto = new FotosEntidadesDto(ListFotos);
 
-            FotosEntidadesDto dto = new FotosEntidadesDto(
-                    ListFotos
-            );
-
-
-            restClient.post()
-                    .uri("http://localhost:8083/api/entregas/{idEntrega}/fotos",
-                            idDonacion)
+            restClientLogistica.post()
+                    .uri("/api/entregas/{idEntrega}/fotos", idDonacion)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(dto)
                     .retrieve()
@@ -108,11 +112,12 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
             throw new RuntimeException("Error al procesar las fotos de la donación", e);
         }
     }
+
     @Override
     public void editarNecesidad(NecesidadDto necesidad, Long idEntidad){
 
-        /*restClient.put()
-                .uri("http://localhost:8082/api/entidades-beneficiarias/{idEntidad}/necesidades/editar", idEntidad,necesidad)
+        /*restClientDonaciones.put()
+                .uri("/api/entidades-beneficiarias/{idEntidad}/necesidades/editar", idEntidad)
                 .body(necesidad)
                 .retrieve()
                 .body(NecesidadDto.class);*/
@@ -121,8 +126,8 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     @Override
     public List<NotificacionDto> obtenerNotificaciones(Long idEntidad)
     {
-        /*List<NotificacionDto> notificaciones =restClient.get()
-                .uri("http://localhost:8084/api/entidades-beneficiarias/{idEntidad}/notificaciones", idEntidad)
+        /*List<NotificacionDto> notificaciones = restClientNotificaciones.get()
+                .uri("/api/entidades-beneficiarias/{idEntidad}/notificaciones", idEntidad)
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<NotificacionDto>>() {});
         return notificaciones;*/
@@ -132,22 +137,22 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     @Override
     public List<CoordenadasDto> obternerCoordenadas(Long idEntidad)
     {
-        List<CoordenadasDto> coordenadas =restClient.get()
-                .uri("http://localhost:8083/api/entregas/seguimiento/{idEntrega}", idEntidad)
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<CoordenadasDto>>() {});
-        return coordenadas;/*return DatosDeEjemplo.obtenerCoordenadas();*/
+        try {
+            List<CoordenadasDto> coordenadas = restClientLogistica.get()
+                    .uri("/api/entregas/seguimiento/{idEntrega}", idEntidad)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<CoordenadasDto>>() {});
+            return coordenadas != null ? coordenadas : List.of();
+        } catch (RestClientException ex) {
+            log.warn("No se pudieron obtener las coordenadas de seguimiento para {}", idEntidad, ex);
+            return List.of();
+        }
     }
 
 
     @Override
     public Long obtenerIdSubcategoria(String nombre)
     {
-        /*Long id =restClient.get()
-                .uri("http://localhost:8082/api/entidades-beneficiarias/idCategoria/{nombre}", nombre)
-                .retrieve()
-                .body(id);
-        return id;*/
         return 1509230492L;
     }
 
