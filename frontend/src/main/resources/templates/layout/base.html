@@ -74,6 +74,33 @@
             </div>
         </div>
     </div>
+    <nav th:if="${session.sesion != null and session.sesion.rol != null and (#strings.equalsIgnoreCase(session.sesion.rol, 'ADMIN') or #strings.equalsIgnoreCase(session.sesion.rol, 'ADMINISTRADOR'))}"
+         class="bg-slate-50 border-t border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex space-x-8 h-12 overflow-x-auto whitespace-nowrap">
+                <a th:href="@{/registro}"
+                   th:classappend="${titulo == 'Crear cuenta' or titulo == 'Registrar Usuario'} ? ' border-primary text-slate-900' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Registrar Usuario
+                </a>
+                <a th:href="@{/donantes}"
+                   th:classappend="${titulo == 'Donantes' or titulo == 'Personas Donantes'} ? ' border-primary text-slate-900' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Personas Donantes
+                </a>
+                <a th:href="@{/rankings}"
+                   th:classappend="${titulo == 'Ranking de Donantes' or titulo == 'Rankings'} ? ' border-primary text-slate-900' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Rankings
+                </a>
+                <a th:href="@{/disponibles}"
+                   th:classappend="${titulo == 'Donaciones en Depósito' or titulo == 'Donaciones Disponibles en Depósito' or titulo == 'Donaciones'} ? ' border-primary text-slate-900' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Donaciones
+                </a>
+            </div>
+        </div>
+    </nav>
 </header>
 <main class="flex-grow max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12 w-full">
     <div th:replace="~{${contenido} :: contenido}"></div>
