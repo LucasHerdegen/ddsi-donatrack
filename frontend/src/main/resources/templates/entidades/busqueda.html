@@ -4,24 +4,135 @@
             Entidades Activas
         </button>
 
-        <form th:action="@{/busqueda-entidades}" method="GET" class="relative flex-grow md:w-3/4">
+        <!-- Formulario con Input y Botón Adjunto a la derecha + Debounce -->
+        <form id="form-busqueda-entidades" th:action="@{/busqueda-entidades}" method="GET" class="relative flex-grow md:w-3/4">
+            <input type="hidden" name="size" th:value="${size}" />
             <label for="buscador-entidades" class="sr-only">Buscar por razón social</label>
-            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            <div class="flex rounded-xl shadow-sm overflow-hidden border border-slate-300 focus-within:ring-2 focus-within:ring-primary focus-within:border-primary bg-white transition-all">
+                <div class="pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+                <input type="search"
+                       id="buscador-entidades"
+                       name="razonSocial"
+                       th:value="${param.razonSocial}"
+                       placeholder="Buscar por nombre o razón social..."
+                       autocomplete="off"
+                       class="w-full pl-3 pr-4 py-3 bg-transparent text-slate-800 text-sm focus:outline-none placeholder-slate-400" />
+                <button type="submit"
+                        id="btn-buscar-entidades"
+                        class="px-5 py-3 bg-primary hover:bg-primary-hover text-white font-medium text-sm flex items-center transition-colors flex-shrink-0 cursor-pointer">
+                    <svg class="w-4 h-4 mr-1.5 hidden sm:inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    Buscar
+                </button>
             </div>
-            <input type="search" id="buscador-entidades" name="razonSocial" th:value="${param.razonSocial}" placeholder="Buscar por nombre..." class="w-full rounded-xl border border-slate-300 pl-10 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm" />
-            <button type="submit" class="sr-only">Buscar</button>
         </form>
     </div>
 
-    <ul class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <!-- Grilla de Entidades -->
+    <ul class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
         <th:block th:each="entidad : ${entidades}">
             <div th:replace="~{entidades/fragments/tarjeta :: tarjeta(${entidad})}"></div>
         </th:block>
     </ul>
 
-    <div th:if="${entidades == null or entidades.isEmpty()}" aria-live="polite" class="bg-white border border-slate-200 rounded-2xl shadow-sm h-full min-h-[300px] flex flex-col items-center justify-center text-slate-500">
+    <!-- Paginación y Selector de Tamaño de Página -->
+    <div th:if="${totalElements != null and totalElements > 0}" class="mt-8 space-y-4">
+        <!-- Barra de estado y selector de tamaño -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-2xl border border-slate-200 shadow-sm text-sm text-slate-600">
+            <div>
+                Mostrando <span class="font-semibold text-slate-800" th:text="${entidades.size()}">0</span> de <span class="font-semibold text-slate-800" th:text="${totalElements}">0</span> entidades encontradas
+            </div>
+            <div class="flex items-center gap-2">
+                <label for="select-page-size" class="text-xs text-slate-500 font-medium">Por página:</label>
+                <select id="select-page-size"
+                        onchange="location.href=this.value"
+                        class="bg-slate-50 border border-slate-300 text-slate-700 text-xs rounded-xl px-3 py-1.5 focus:ring-primary focus:border-primary cursor-pointer font-medium">
+                    <option th:value="@{/busqueda-entidades(razonSocial=${razonSocial}, page=1, size=6)}"
+                            th:selected="${size == 6}">6 por página</option>
+                    <option th:value="@{/busqueda-entidades(razonSocial=${razonSocial}, page=1, size=9)}"
+                            th:selected="${size == 9}">9 por página</option>
+                    <option th:value="@{/busqueda-entidades(razonSocial=${razonSocial}, page=1, size=12)}"
+                            th:selected="${size == 12}">12 por página</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Componente reutilizable de paginación de DonaTrack -->
+        <div th:replace="~{fragments/page-selector :: pagination(
+            currentPage=${currentPage},
+            totalPages=${totalPages},
+            urlTemplate=${urlTemplate}
+        )}"></div>
+    </div>
+
+    <!-- Estado vacío -->
+    <div th:if="${entidades == null or entidades.isEmpty()}" aria-live="polite" class="bg-white border border-slate-200 rounded-2xl shadow-sm h-full min-h-[300px] flex flex-col items-center justify-center text-slate-500 py-12">
         <svg class="w-16 h-16 mb-4 text-primary opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
         <span class="text-xl font-medium tracking-wide">No se encontraron entidades</span>
+        <p class="text-sm text-slate-400 mt-1">Probá ajustando los términos de búsqueda</p>
     </div>
+
+    <!-- Script de Debounce (500ms) y Acordeón In-situ -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var inputBuscador = document.getElementById('buscador-entidades');
+            var formBuscador = document.getElementById('form-busqueda-entidades');
+            if (!inputBuscador || !formBuscador) return;
+
+            // Mantener cursor al final si ya había búsqueda previa
+            if (inputBuscador.value) {
+                inputBuscador.focus();
+                var len = inputBuscador.value.length;
+                inputBuscador.setSelectionRange(len, len);
+            }
+
+            var debounceTimer = null;
+            var valorInicial = inputBuscador.value.trim();
+
+            inputBuscador.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(function () {
+                    var valorActual = inputBuscador.value.trim();
+                    if (valorActual !== valorInicial) {
+                        valorInicial = valorActual;
+                        formBuscador.submit();
+                    }
+                }, 500);
+            });
+        });
+
+        window.toggleDetalleEntidad = function(id) {
+            var panel = document.getElementById('detalle-entidad-' + id);
+            var chevron = document.getElementById('chevron-entidad-' + id);
+            var label = document.getElementById('label-entidad-' + id);
+            var card = document.getElementById('tarjeta-entidad-' + id);
+
+            var estabaAbierto = panel && !panel.classList.contains('hidden');
+
+            // Cerrar cualquier otro panel abierto para mantener la vista compacta
+            document.querySelectorAll('.detalle-entidad-panel').forEach(function(el) {
+                el.classList.add('hidden');
+            });
+            document.querySelectorAll('.chevron-entidad-icon').forEach(function(el) {
+                el.classList.remove('rotate-180');
+            });
+            document.querySelectorAll('.label-entidad-text').forEach(function(el) {
+                el.textContent = 'Ver Detalles';
+            });
+            document.querySelectorAll('.tarjeta-entidad-card').forEach(function(el) {
+                el.classList.remove('border-primary', 'ring-2', 'ring-primary/20');
+            });
+
+            if (!estabaAbierto && panel) {
+                panel.classList.remove('hidden');
+                if (chevron) chevron.classList.add('rotate-180');
+                if (label) label.textContent = 'Ocultar Detalles';
+                if (card) {
+                    card.classList.add('border-primary', 'ring-2', 'ring-primary/20');
+                    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+        };
+    </script>
 </div>

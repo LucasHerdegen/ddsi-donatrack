@@ -7,6 +7,13 @@ import java.time.LocalDate;
 public record BienDto(
     String descripcion,
     String foto,
-    LocalDate fechaVencimiento
+    LocalDate fechaVencimiento,
+    Integer cantidad,
+    String magnitud,
+    Boolean perecedero,
+    Boolean esNuevo
 ) {
+  public BienDto(String descripcion, String foto, LocalDate fechaVencimiento) {
+    this(descripcion, foto, fechaVencimiento, null, null, null, null);
+  }
 }
