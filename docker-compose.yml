@@ -98,6 +98,7 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
       - SERVICIO_INCENTIVOS_API_URL=http://servicio-incentivos:8082/api
+      - NOTIFICACIONES_API_URL=http://servicio-notificaciones:8084/api/notificaciones
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:8081/actuator/health || exit 1"]
       interval: 5s

@@ -18,17 +18,17 @@ public class IncentivoListener {
         this.service=service;
     }
 
-    @RabbitListener(queues = "notificaciones.incentivos.mision.cumplida.queue")
+    @RabbitListener(queues = "${donatrack.events.queues.incentivos.mision.cumplida}")
     public void recibirMisionCumplida(NotificacionMisionRequest evento) {
         service.notificarMisionCumplida(evento);
     }
 
-    @RabbitListener(queues = "notificaciones.incentivos.categoria.queue")
+    @RabbitListener(queues = "${donatrack.events.queues.incentivos.categoria}")
     public void recibirCategoria(NotificacionCategoriaRequest evento) {
         service.notificarCambioCategoria(evento);
     }
 
-    @RabbitListener(queues = "notificaciones.incentivos.insignia.queue")
+    @RabbitListener(queues = "${donatrack.events.queues.incentivos.insignia}")
     public void recibirInsignia(NotificacionInsignia evento) {
         service.notificarInsignia(evento);
     }

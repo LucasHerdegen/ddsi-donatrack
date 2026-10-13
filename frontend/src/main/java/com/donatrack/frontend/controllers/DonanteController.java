@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
 @Controller
 public class DonanteController {
 
@@ -44,8 +46,13 @@ public class DonanteController {
     }
 
     @PostMapping( "/donantes/importar")
-    public String importarDonantes(@RequestParam("file") MultipartFile file) {
-        donanteService.importarDonantesPorCsv(file);
+    public String importarDonantes(@RequestParam("file") MultipartFile file, RedirectAttributes redirectAttributes) {
+        try {
+            donanteService.importarDonantesPorCsv(file);
+            redirectAttributes.addFlashAttribute("mensajeExito", "El archivo CSV se envió a procesar correctamente.");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("mensajeError", "Error al importar el archivo CSV: " + e.getMessage());
+        }
 
         return "redirect:/donantes";
     }

@@ -17,11 +17,23 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.donatrack.serviciodonaciones.security.JwtUserDto;
 import org.junit.jupiter.api.BeforeEach;
 
+import com.donatrack.serviciodonaciones.domain.donantes.DonantePendiente;
+import com.donatrack.serviciodonaciones.repositories.DonantePendienteRepository;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+
 @SpringBootTest
 class DonanteServiceTest
 {
+  private static final String CSV_HEADER = "TipoPersona,TipoDoc,Documento,Nombre/Razon Social,Email,Telefono\n";
+  private static final Duration TIMEOUT_IMPORTACION = Duration.ofSeconds(10);
+
   @Autowired
   private DonanteService donanteService;
+
+  @Autowired
+  private DonantePendienteRepository donantePendienteRepository;
 
   private JwtUserDto jwtUserDto;
 
@@ -123,5 +135,50 @@ class DonanteServiceTest
     assertNotNull(result);
     assertTrue(result.isEmpty());
     assertEquals(0, result.getTotalElements());
+  }
+
+  @Test
+  void importarDonantesCsv_ShouldPersistirPendientes_WhenCsvIsValid() throws InterruptedException
+  {
+    String csv = CSV_HEADER
+        + "HUMANA,DNI,30111222,Ana Csv,ana.importcsv@test.com,+54 11 1111-1111\n"
+        + "JURIDICA,CUIT,30-71234567-8,Empresa Csv SA,empresa.importcsv@test.com,+54 11 2222-2222\n";
+
+    donanteService.importarDonantesCsv(csv.getBytes(StandardCharsets.UTF_8));
+
+    assertTrue(esperarPendiente("ana.importcsv@test.com", TIMEOUT_IMPORTACION));
+    assertTrue(esperarPendiente("empresa.importcsv@test.com", TIMEOUT_IMPORTACION));
+
+    DonantePendiente persona = donantePendienteRepository.findByEmail("ana.importcsv@test.com").orElseThrow();
+    assertEquals("Ana", persona.getNombre());
+    assertEquals("Csv", persona.getApellido());
+    assertEquals(30111222L, persona.getDocumento());
+    assertNotNull(persona.getPasswordGenerada());
+  }
+
+  @Test
+  void importarDonantesCsv_ShouldNoPersistirNada_WhenUnaFilaEsInvalida() throws InterruptedException
+  {
+    String csv = CSV_HEADER
+        + "HUMANA,DNI,30333444,Valida Csv,valida.rollbackcsv@test.com,+54 11 3333-3333\n"
+        + "MARCIANA,DNI,30555666,Invalida Csv,invalida.rollbackcsv@test.com,+54 11 4444-4444\n";
+
+    donanteService.importarDonantesCsv(csv.getBytes(StandardCharsets.UTF_8));
+
+    // La importacion es transaccional: la fila invalida debe revertir tambien la fila valida.
+    assertFalse(esperarPendiente("valida.rollbackcsv@test.com", Duration.ofSeconds(3)));
+    assertTrue(donantePendienteRepository.findByEmail("invalida.rollbackcsv@test.com").isEmpty());
+  }
+
+  private boolean esperarPendiente(String email, Duration timeout) throws InterruptedException
+  {
+    long limite = System.nanoTime() + timeout.toNanos();
+    while (System.nanoTime() < limite)
+    {
+      if (donantePendienteRepository.findByEmail(email).isPresent())
+        return true;
+      Thread.sleep(100);
+    }
+    return false;
   }
 }

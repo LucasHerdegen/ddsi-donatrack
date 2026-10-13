@@ -1,10 +1,21 @@
 package com.donatrack.servicionotificaciones.domain;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 @SuppressFBWarnings(
@@ -33,8 +44,19 @@ public class Usuario {
   private List<Notificacion> notificacionesRealizadas;
 
   @Getter
-  @OneToMany(mappedBy="usuarioCreador")
+  @Setter
+  @OneToMany(mappedBy="usuarioCreador", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
   private List<MedioDeContacto> mediosUtilizados;
+
+  @PostLoad
+  public void initGestorContactos() {
+    this.gestorContactos = new GestorContactos();
+    if (this.mediosUtilizados != null) {
+      for (MedioDeContacto medio : this.mediosUtilizados) {
+        this.gestorContactos.agregarMedioDeContacto(medio);
+      }
+    }
+  }
 
   public Usuario(Usuario usuario) {
     this.id = usuario.getId();
@@ -46,8 +68,8 @@ public class Usuario {
     this.id = null;
     this.fechaUltimaDonancion = null;
     this.gestorContactos = new GestorContactos();
-    this.notificacionesRealizadas=null;
-    this.mediosUtilizados=null;
+    this.notificacionesRealizadas = new ArrayList<>();
+    this.mediosUtilizados = new ArrayList<>();
   }
 
   public Date getFechaUltimaDonancion() {

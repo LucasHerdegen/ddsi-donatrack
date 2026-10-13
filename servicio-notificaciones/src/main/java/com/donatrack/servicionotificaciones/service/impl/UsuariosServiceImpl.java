@@ -6,6 +6,7 @@ import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.notificadores.Notificador;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 @Service
@@ -18,6 +19,8 @@ public class UsuariosServiceImpl {
     this.notificador = notificador;
     this.usuarioRepository = usuarioRepository;
   }
+
+  @Transactional
   public void notificar(NotificationRequest notification){
 
     Usuario usuario = this.usuarioRepository.findById(notification.tipo(),notification.idUsuario()).orElseThrow(
