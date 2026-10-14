@@ -1,9 +1,11 @@
 package com.donatrack.frontend.controllers;
 
+import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.dto.api.incentivos.RankingQuery;
 import com.donatrack.frontend.dto.vistas.DonanteRankingDto;
 import com.donatrack.frontend.dto.vistas.RankingExistenteDto;
 import com.donatrack.frontend.services.RankingService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.data.domain.Page;
 
 import java.util.List;
@@ -23,10 +25,15 @@ public class RankingController {
 
     @GetMapping("/rankings")
     public String obtenerVistaRanking(
+            HttpSession session,
             @RequestParam(required = false) Long mes,
             @RequestParam(required = false) Long anio,
             @RequestParam(defaultValue = "1") Long page,
             Model model) {
+
+        if (!SeguridadUtil.esAdmin(session)) {
+            return "redirect:/forbidden";
+        }
 
         List<RankingExistenteDto> rankingsExistentes = rankingService.obtenerRankingsExistentes();
 

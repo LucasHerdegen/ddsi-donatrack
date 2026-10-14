@@ -34,7 +34,7 @@ public class DonacionEntrante
   @Column(name = "descripcion", columnDefinition = "TEXT")
   private String descripcion;
 
-  @OneToMany(cascade = {CascadeType.REMOVE}, fetch = FetchType.EAGER)
+  @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
   @JoinColumn(name = "id_donacion_entrante")
   @Getter(AccessLevel.NONE)
   private List<DonacionSegmentada> donacionesSegmentadas;

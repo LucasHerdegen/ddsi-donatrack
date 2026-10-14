@@ -10,6 +10,7 @@ import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.interfaces.MediosContactoService;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -31,7 +32,12 @@ public class MediosContactoServiceImpl implements MediosContactoService {
     usuario.setId(medioEntrante.idUsuario());
 
     MedioDeContacto medio = new MedioDeContacto(medioEntrante.medio(), medioEntrante.tipo(), medioEntrante.predeterminado());
+    medio.setUsuarioCreador(usuario);
 
+    if (usuario.getMediosUtilizados() == null) {
+      usuario.setMediosUtilizados(new ArrayList<>());
+    }
+    usuario.getMediosUtilizados().add(medio);
     usuario.getGestorContactos().agregarMedioDeContacto(medio);
 
     this.usuarioRepository.save(usuario);

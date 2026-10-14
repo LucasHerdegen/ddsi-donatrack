@@ -31,9 +31,9 @@ import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.UUID;
 
@@ -120,36 +120,44 @@ public class DonanteServiceImplem implements DonanteService
   @Async
   @Transactional
   @SneakyThrows
-  public void importarDonantesCsv(MultipartFile file)
+  public void importarDonantesCsv(byte[] contenidoCsv)
   {
-    File tempFile = File.createTempFile("donantes", ".csv");
-    file.transferTo(tempFile);
-    List<DonanteInput> donantesInput = ImportadorCsv.importarCsv(tempFile.getAbsolutePath());
-
-    for (DonanteInput input : donantesInput)
+    // El contenido llega ya leido: el MultipartFile original lo borra Tomcat al terminar
+    // el request HTTP, que ocurre antes de que este metodo asincrono llegue a ejecutarse.
+    Path tempFile = Files.createTempFile("donantes", ".csv");
+    try
     {
-      String generatedPassword = UUID.randomUUID().toString().substring(0, 8);
-      Donante donanteDomain = FactoryDonante.crearDonante(input);
+      Files.write(tempFile, contenidoCsv);
+      List<DonanteInput> donantesInput = ImportadorCsv.importarCsv(tempFile.toString());
 
-      DonantePendiente pendiente = DonantePendiente.builder()
-          .nombre(donanteDomain.getNombre())
-          .apellido(donanteDomain.getApellido())
-          .documento(donanteDomain.getDocumento())
-          .tipoDonante(donanteDomain.getTipoDonante())
-          .razonSocial(donanteDomain.getRazonSocial())
-          .email(input.getEmail())
-          .telefono(input.getTelefono())
-          .passwordGenerada(generatedPassword)
-          .build();
+      for (DonanteInput input : donantesInput)
+      {
+        String generatedPassword = UUID.randomUUID().toString().substring(0, 8);
+        Donante donanteDomain = FactoryDonante.crearDonante(input);
 
-      this.donantePendienteRepository.save(pendiente);
+        DonantePendiente pendiente = DonantePendiente.builder()
+            .nombre(donanteDomain.getNombre())
+            .apellido(donanteDomain.getApellido())
+            .documento(donanteDomain.getDocumento())
+            .tipoDonante(donanteDomain.getTipoDonante())
+            .razonSocial(donanteDomain.getRazonSocial())
+            .email(input.getEmail())
+            .telefono(input.getTelefono())
+            .passwordGenerada(generatedPassword)
+            .build();
 
-      this.applicationEventPublisher.publishEvent(new CrearUsuarioEvent(
-          input.getEmail(),
-          input.getEmail(),
-          "DONANTE",
-          generatedPassword
-      ));
+        this.donantePendienteRepository.save(pendiente);
+
+        this.applicationEventPublisher.publishEvent(new CrearUsuarioEvent(
+            input.getEmail(),
+            input.getEmail(),
+            "DONANTE",
+            generatedPassword
+        ));
+      }
+    } finally
+    {
+      Files.deleteIfExists(tempFile);
     }
   }
 

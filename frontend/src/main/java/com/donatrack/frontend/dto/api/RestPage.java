@@ -8,7 +8,7 @@ import org.springframework.data.domain.PageRequest;
 
 import java.util.List;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonIgnoreProperties(ignoreUnknown = true, value = {"pageable", "sort"})
 public class RestPage<T> extends PageImpl<T> {
 
     private static final long serialVersionUID = 1L;

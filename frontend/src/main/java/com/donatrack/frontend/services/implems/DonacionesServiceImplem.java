@@ -1,5 +1,6 @@
 package com.donatrack.frontend.services.implems;
 
+import com.donatrack.frontend.dto.api.categorias.SubcategoriaApiDto;
 import com.donatrack.frontend.dto.api.donaciones.BienDto;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import com.donatrack.frontend.dto.api.donaciones.DonantePostDto;
@@ -8,6 +9,7 @@ import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaRequestDto;
 import com.donatrack.frontend.dto.api.donaciones.PaginaDeDonaciones;
 import com.donatrack.frontend.dto.api.donaciones.RegistroEstadoDto;
 import com.donatrack.frontend.dto.api.donaciones.UbicacionDto;
+import com.donatrack.frontend.dto.api.logistica.SeguimientoApiResponse;
 import com.donatrack.frontend.dto.vistas.CategoriaDto;
 import com.donatrack.frontend.dto.vistas.DonacionDestacadaDto;
 import com.donatrack.frontend.dto.vistas.DonacionFiltroDto;
@@ -18,12 +20,14 @@ import com.donatrack.frontend.dto.vistas.ResultadoLanding;
 import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
+import com.donatrack.frontend.dto.vistas.UbicacionCamionDto;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.exceptions.PerfilNoCompletadoException;
 import com.donatrack.frontend.forms.RegistroDonanteJuridicoForm;
 import com.donatrack.frontend.forms.RegistroEntidadForm;
 import com.donatrack.frontend.forms.RegistroPersonaDonanteForm;
 import com.donatrack.frontend.forms.UbicacionForm;
+import com.donatrack.frontend.mocks.DatosDeEjemplo;
 import com.donatrack.frontend.services.DonacionesService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
@@ -35,10 +39,11 @@ import org.springframework.web.client.RestClientException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import com.donatrack.frontend.mocks.DatosDeEjemplo;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -100,12 +105,17 @@ public class DonacionesServiceImplem implements DonacionesService {
 
   public List<SubcategoriaDto> obtenerSubcategorias(Long categoriaId) {
     try {
-      com.donatrack.frontend.dto.api.categorias.SubcategoriaApiDto[] subcategorias = this.restClient.get()
+      SubcategoriaApiDto[] subcategorias = this.restClient.get()
           .uri("/api/categorias/" + categoriaId + "/subcategorias")
           .retrieve()
-          .body(com.donatrack.frontend.dto.api.categorias.SubcategoriaApiDto[].class);
-      return subcategorias != null ? java.util.Arrays.stream(subcategorias)
-          .map(s -> new SubcategoriaDto(s.id(), s.nombre(), s.categoria() != null ? s.categoria().id() : null))
+          .body(SubcategoriaApiDto[].class);
+      return subcategorias != null ? Arrays.stream(subcategorias)
+          .map(s -> new SubcategoriaDto(
+              s.id(),
+              s.nombre(),
+              s.categoria() != null ? s.categoria().id() : categoriaId,
+              s.categoria() != null ? s.categoria().nombre() : null))
+          .sorted(Comparator.comparing(SubcategoriaDto::nombre))
           .toList() : List.of();
     } catch (RestClientException e) {
       return List.of();
@@ -114,15 +124,37 @@ public class DonacionesServiceImplem implements DonacionesService {
 
   public List<SubcategoriaDto> obtenerTodasSubcategorias() {
     try {
-      com.donatrack.frontend.dto.api.categorias.SubcategoriaApiDto[] subcategorias = this.restClient.get()
+      SubcategoriaApiDto[] subcategorias = this.restClient.get()
           .uri("/api/categorias/subcategorias")
           .retrieve()
-          .body(com.donatrack.frontend.dto.api.categorias.SubcategoriaApiDto[].class);
-      return subcategorias != null ? java.util.Arrays.stream(subcategorias)
-          .map(s -> new SubcategoriaDto(s.id(), s.nombre(), s.categoria() != null ? s.categoria().id() : null))
+          .body(SubcategoriaApiDto[].class);
+      return subcategorias != null ? Arrays.stream(subcategorias)
+          .map(s -> new SubcategoriaDto(
+              s.id(),
+              s.nombre(),
+              s.categoria() != null ? s.categoria().id() : null,
+              s.categoria() != null ? s.categoria().nombre() : null))
+          .sorted(Comparator.comparing((SubcategoriaDto s) -> s.categoriaNombre() != null ? s.categoriaNombre() : "")
+              .thenComparing(SubcategoriaDto::nombre))
           .toList() : List.of();
     } catch (RestClientException e) {
-      return List.of();
+      try {
+        SubcategoriaApiDto[] subcategorias = this.restClient.get()
+            .uri("/api/subcategorias")
+            .retrieve()
+            .body(SubcategoriaApiDto[].class);
+        return subcategorias != null ? Arrays.stream(subcategorias)
+            .map(s -> new SubcategoriaDto(
+                s.id(),
+                s.nombre(),
+                s.categoria() != null ? s.categoria().id() : null,
+                s.categoria() != null ? s.categoria().nombre() : null))
+            .sorted(Comparator.comparing((SubcategoriaDto s) -> s.categoriaNombre() != null ? s.categoriaNombre() : "")
+                .thenComparing(SubcategoriaDto::nombre))
+            .toList() : List.of();
+      } catch (RestClientException ex) {
+        return List.of();
+      }
     }
   }
 
@@ -175,17 +207,17 @@ public class DonacionesServiceImplem implements DonacionesService {
 
       return pagina.content().stream()
           .map(donacion -> {
-              com.donatrack.frontend.dto.vistas.UbicacionCamionDto camionDto = null;
+              UbicacionCamionDto camionDto = null;
               if ("EN_TRASLADO".equalsIgnoreCase(donacion.estado()) || "LISTA_PARA_ENTREGAR".equalsIgnoreCase(donacion.estado())) {
                   try {
-                      com.donatrack.frontend.dto.api.logistica.SeguimientoApiResponse seguimiento = restClientLogistica.get()
+                      SeguimientoApiResponse seguimiento = restClientLogistica.get()
                               .uri("/api/telemetria/seguimiento/" + donacion.id())
                               .header(HttpHeaders.AUTHORIZATION, autorizacion(sesion))
                               .retrieve()
-                              .body(com.donatrack.frontend.dto.api.logistica.SeguimientoApiResponse.class);
+                              .body(SeguimientoApiResponse.class);
                       
                       if (seguimiento != null && seguimiento.latitud() != null && seguimiento.longitud() != null) {
-                          camionDto = new com.donatrack.frontend.dto.vistas.UbicacionCamionDto(seguimiento.patente(), seguimiento.latitud(), seguimiento.longitud());
+                          camionDto = new UbicacionCamionDto(seguimiento.patente(), seguimiento.latitud(), seguimiento.longitud());
                       }
                   } catch (RestClientException e) {
                       // Silently ignore if no tracking info is available
@@ -194,7 +226,16 @@ public class DonacionesServiceImplem implements DonacionesService {
               return new DonacionFiltroDto(
                   donacion.id(),
                   new EstadoDto(obtenerIdEstado(donacion.estado()), nombreEstadoMostrable(donacion.estado())),
-                  camionDto
+                  camionDto,
+                  donacion.descripcion(),
+                  donacion.fechaIngreso(),
+                  donacion.cantidadItems(),
+                  donacion.subcategoria(),
+                  donacion.entidadBeneficiaria(),
+                  donacion.bienes(),
+                  donacion.historialEstados(),
+                  donacion.fotos(),
+                  donacion.justificacion()
               );
           })
           .toList();
@@ -206,7 +247,7 @@ public class DonacionesServiceImplem implements DonacionesService {
 
   private Long obtenerIdEstado(String estadoNombre) {
       if (estadoNombre == null) return 1L;
-      return switch (estadoNombre.toUpperCase(java.util.Locale.ROOT)) {
+      return switch (estadoNombre.toUpperCase(Locale.ROOT)) {
           case "EN_DEPOSITO" -> 1L;
           case "ASIGNACION_REALIZADA" -> 2L;
           case "LISTA_PARA_ENTREGAR" -> 3L;
@@ -220,7 +261,7 @@ public class DonacionesServiceImplem implements DonacionesService {
 
   private String nombreEstadoMostrable(String estadoNombre) {
       if (estadoNombre == null) return "Desconocido";
-      return switch (estadoNombre.toUpperCase(java.util.Locale.ROOT)) {
+      return switch (estadoNombre.toUpperCase(Locale.ROOT)) {
           case "EN_DEPOSITO" -> "En depósito";
           case "ASIGNACION_REALIZADA" -> "Asignación realizada";
           case "LISTA_PARA_ENTREGAR" -> "Lista para entregar";

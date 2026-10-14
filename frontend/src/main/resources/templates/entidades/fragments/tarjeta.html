@@ -1,27 +1,118 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<li th:fragment="tarjeta(entidad)" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col hover:shadow-md transition-shadow p-6 gap-4">
-    <div class="flex items-center gap-4">
-        <div class="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
-            <svg class="w-7 h-7" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+<li th:fragment="tarjeta(entidad)"
+    th:id="'tarjeta-entidad-' + ${entidad.id()}"
+    class="tarjeta-entidad-card self-start w-full bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col hover:shadow-md hover:border-slate-300 transition-all p-6 gap-4">
+
+    <!-- Encabezado de la Tarjeta -->
+    <div class="flex items-start gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-primary flex-shrink-0">
+            <svg class="w-6 h-6" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
         </div>
-        <div>
-            <h3 class="text-lg font-bold text-slate-800 leading-tight" th:text="${entidad.razonSocial()}"></h3>
-            <div class="flex items-center text-slate-500 text-sm mt-1" th:if="${entidad.ubicacion() != null and entidad.ubicacion().barrio() != null}">
-                <svg class="w-4 h-4 mr-1 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                <span th:text="${entidad.ubicacion().barrio()}"></span>
+        <div class="min-w-0 flex-1">
+            <h3 class="text-base font-bold text-slate-800 leading-snug line-clamp-2" th:text="${entidad.razonSocial()}"></h3>
+            
+            <div class="flex items-center text-slate-500 text-xs mt-1.5" th:if="${entidad.ubicacion() != null and entidad.ubicacion().barrio() != null}">
+                <svg class="w-3.5 h-3.5 mr-1 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span class="truncate" th:text="${entidad.ubicacion().barrio()}"></span>
+            </div>
+
+            <!-- Resumen de necesidades -->
+            <div class="mt-2">
+                <span th:if="${entidad.necesidades != null and !entidad.necesidades.isEmpty()}"
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5"></span>
+                    <span th:text="${entidad.necesidades.size() + (entidad.necesidades.size() == 1 ? ' necesidad activa' : ' necesidades activas')}"></span>
+                </span>
+                <span th:if="${entidad.necesidades == null or entidad.necesidades.isEmpty()}"
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                    Sin necesidades registradas
+                </span>
             </div>
         </div>
     </div>
     
-    <div class="flex-grow"></div>
-    
-    <a th:href="@{/busqueda-entidades/{id}(id=${entidad.id()})}" 
-       class="w-full inline-flex justify-center items-center px-4 py-2 border border-slate-300 shadow-sm text-sm font-medium rounded-lg text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary focus:ring-offset-2 transition-all mt-2">
-        Ver Detalles
-        <span class="sr-only" th:text="' sobre ' + ${entidad.razonSocial()}"></span>
-    </a>
+    <!-- Botón para Ver Detalles (In-situ) -->
+    <button type="button"
+            th:onclick="'window.toggleDetalleEntidad(' + ${entidad.id()} + ')'"
+            th:id="'btn-detalle-entidad-' + ${entidad.id()}"
+            class="w-full inline-flex justify-between items-center px-4 py-2.5 border border-slate-300 shadow-2xs text-sm font-semibold rounded-xl text-slate-700 bg-white hover:bg-slate-50 hover:border-primary transition-all cursor-pointer">
+        <span class="label-entidad-text" th:id="'label-entidad-' + ${entidad.id()}">Ver Detalles</span>
+        <svg th:id="'chevron-entidad-' + ${entidad.id()}" class="chevron-entidad-icon w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+    </button>
+
+    <!-- Panel de Detalle Desplegable In-situ (Compacto y no invasivo) -->
+    <div th:id="'detalle-entidad-' + ${entidad.id()}"
+         class="detalle-entidad-panel hidden mt-2 pt-3 border-t border-slate-200 space-y-3 text-xs bg-slate-50/80 -mx-6 -mb-6 p-5 rounded-b-2xl">
+        
+        <!-- Ubicación detallada -->
+        <div th:if="${entidad.ubicacion() != null}" class="bg-white p-2.5 rounded-xl border border-slate-200/80 space-y-1">
+            <p class="font-semibold text-slate-800 flex items-center">
+                <svg class="w-3.5 h-3.5 mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                Ubicación
+            </p>
+            <p class="text-slate-600" th:if="${entidad.ubicacion().barrio() != null}">
+                Barrio: <strong class="text-slate-800" th:text="${entidad.ubicacion().barrio()}"></strong>
+            </p>
+            <p class="text-[11px] text-slate-400" th:if="${entidad.ubicacion().latitud() != 0 and entidad.ubicacion().longitud() != 0}">
+                Coordenadas: <span th:text="${entidad.ubicacion().latitud() + ', ' + entidad.ubicacion().longitud()}"></span>
+            </p>
+        </div>
+
+        <!-- Necesidades prioritarias (hasta 3) -->
+        <div>
+            <div class="flex items-center justify-between mb-2">
+                <p class="font-semibold text-slate-800 flex items-center">
+                    <svg class="w-3.5 h-3.5 mr-1 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                    Necesidades prioritarias
+                </p>
+                <span th:if="${entidad.necesidades != null and entidad.necesidades.size() > 3}"
+                      class="text-[11px] text-slate-400"
+                      th:text="'(3 de ' + ${entidad.necesidades.size()} + ')'">
+                </span>
+            </div>
+
+            <!-- Listado con límite estricto de las primeras 3 necesidades -->
+            <div th:if="${entidad.necesidades != null and !entidad.necesidades.isEmpty()}" class="space-y-2">
+                <th:block th:each="necesidad, iterStat : ${entidad.necesidades}">
+                    <div th:if="${iterStat.index < 3}" class="bg-white p-2.5 rounded-xl border border-slate-200/80 shadow-2xs space-y-1">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="font-medium text-slate-800 truncate" th:text="${necesidad.nombre() != null and !necesidad.nombre().isBlank() ? necesidad.nombre() : 'Necesidad'}"></span>
+                            <div class="flex items-center gap-1 flex-shrink-0">
+                                <span th:if="${necesidad.esUrgente()}" class="text-[10px] bg-rose-50 text-rose-700 border border-rose-200 font-bold px-1.5 py-0.5 rounded">Urgente</span>
+                                <span th:if="${necesidad.esRecurrente()}" class="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 font-medium px-1.5 py-0.5 rounded">Recurrente</span>
+                            </div>
+                        </div>
+
+                        <p th:if="${necesidad.descripcion() != null and !necesidad.descripcion().isBlank()}"
+                           class="text-slate-500 text-[11px] line-clamp-1"
+                           th:text="${necesidad.descripcion()}"></p>
+
+                        <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                            <span>Solicitado: <strong class="text-slate-700" th:text="${necesidad.cantidadSolicitada()}"></strong></span>
+                            <span>Recibido: <strong class="text-emerald-600" th:text="${necesidad.cantidadRecibida()}"></strong></span>
+                        </div>
+                    </div>
+                </th:block>
+
+                <p th:if="${entidad.necesidades.size() > 3}" class="text-[11px] text-slate-500 text-center italic pt-1">
+                    + <span th:text="${entidad.necesidades.size() - 3}"></span> necesidad(es) adicional(es)
+                </p>
+            </div>
+
+            <div th:if="${entidad.necesidades == null or entidad.necesidades.isEmpty()}" class="bg-white p-3 rounded-xl border border-slate-200/80 text-center text-slate-400 italic">
+                No registra necesidades activas en este momento.
+            </div>
+        </div>
+
+        <!-- Botón para iniciar Donación a la Entidad -->
+        <a th:href="@{/donaciones/nuevo/{id}(id=${entidad.id()})}"
+           class="w-full mt-2 py-2 px-3 bg-primary text-white rounded-xl font-medium text-xs flex items-center justify-center hover:bg-primary-hover transition-colors shadow-2xs">
+            <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+            Crear donación para esta entidad
+        </a>
+    </div>
 </li>
 </body>
 </html>

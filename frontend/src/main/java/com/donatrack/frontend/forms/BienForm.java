@@ -32,4 +32,8 @@ public class BienForm {
     private boolean esNuevo;
 
     private LocalDate fechaVencimiento;
+
+    public boolean isPerecedero() {
+        return this.perecedero || fechaVencimiento != null;
+    }
 }

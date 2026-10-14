@@ -7,7 +7,7 @@
     <!-- Chart.js from CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script th:inline="javascript">
-        window.donacionesMapData = /*[[${datos_incentivos.donacionesPorPeriodo()}]]*/ {};
+        window.donacionesMapData = /*[[${datos_incentivos != null ? datos_incentivos.donacionesPorPeriodo() : {}}]]*/ {};
     </script>
     <script th:src="@{/js/donantes/tabla-actividad.js}"></script>
 </div>

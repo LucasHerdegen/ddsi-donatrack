@@ -17,12 +17,28 @@ public record DonacionSegmentadaDto(
     List<RegistroEstadoDto> historialEstados,
     int cantidadItems,
     LocalDate fechaIngreso,
-    SubcategoriaDto subcategoria
+    SubcategoriaDto subcategoria,
+    String justificacion
 ) {
   public DonacionSegmentadaDto {
     fotos = List.copyOf(fotos == null ? List.of() : fotos);
     bienes = List.copyOf(bienes == null ? List.of() : bienes);
     historialEstados = List.copyOf(historialEstados == null ? List.of() : historialEstados);
+  }
+
+  public DonacionSegmentadaDto(
+      Long id,
+      String descripcion,
+      String estado,
+      List<String> fotos,
+      List<BienDto> bienes,
+      EntidadBeneficiariaDto entidadBeneficiaria,
+      List<RegistroEstadoDto> historialEstados,
+      int cantidadItems,
+      LocalDate fechaIngreso,
+      SubcategoriaDto subcategoria
+  ) {
+    this(id, descripcion, estado, fotos, bienes, entidadBeneficiaria, historialEstados, cantidadItems, fechaIngreso, subcategoria, null);
   }
 
   public LocalDate getFechaVencimientoProxima() {

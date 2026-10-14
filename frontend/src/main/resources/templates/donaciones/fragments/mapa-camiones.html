@@ -9,11 +9,66 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
     <script th:inline="javascript">
+        // Estructuras globales accesibles por la lista de tarjetas y el mapa
+        window.marcadoresPorDonacion = window.marcadoresPorDonacion || {};
+        window.mapaDonaciones = window.mapaDonaciones || null;
+
+        window.centrarEnMapa = function(id) {
+            if (window.marcadoresPorDonacion && window.marcadoresPorDonacion[id] && window.mapaDonaciones) {
+                var marker = window.marcadoresPorDonacion[id];
+                window.mapaDonaciones.flyTo(marker.getLatLng(), 14, { duration: 1.2 });
+                marker.openPopup();
+            }
+        };
+
+        window.seleccionarDonacion = function(id, centrar) {
+            if (centrar === undefined) centrar = true;
+
+            var detalle = document.getElementById('detalle-donacion-' + id);
+            var chevron = document.getElementById('chevron-donacion-' + id);
+            var card = document.getElementById('tarjeta-donacion-' + id);
+            var labelToggle = document.getElementById('label-toggle-' + id);
+
+            var estabaAbierto = detalle && !detalle.classList.contains('hidden');
+
+            // Cerrar cualquier otra tarjeta para mantener la vista compacta y no invasiva
+            document.querySelectorAll('.detalle-donacion-panel').forEach(function(el) {
+                el.classList.add('hidden');
+            });
+            document.querySelectorAll('.chevron-donacion-icon').forEach(function(el) {
+                el.classList.remove('rotate-180');
+            });
+            document.querySelectorAll('.tarjeta-donacion-item').forEach(function(el) {
+                el.classList.remove('border-primary', 'ring-2', 'ring-primary/20', 'bg-indigo-50/20');
+            });
+            document.querySelectorAll('.label-toggle-text').forEach(function(el) {
+                el.textContent = 'Ver detalles';
+            });
+
+            // Si no estaba abierto, abrir la seleccionada
+            if (!estabaAbierto && detalle) {
+                detalle.classList.remove('hidden');
+                if (chevron) chevron.classList.add('rotate-180');
+                if (card) {
+                    card.classList.add('border-primary', 'ring-2', 'ring-primary/20', 'bg-indigo-50/20');
+                    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+                if (labelToggle) labelToggle.textContent = 'Ocultar detalles';
+            }
+
+            // Centrar en el mapa si corresponde
+            if (centrar) {
+                window.centrarEnMapa(id);
+            }
+        };
+
         document.addEventListener('DOMContentLoaded', function () {
             var contenedor = document.getElementById('mapa-camiones');
             if (!contenedor) return;
 
-            var map = L.map('mapa-camiones').setView([-34.6037, -58.3816], 10);
+            var map = L.map('mapa-camiones').setView([-34.6037, -58.3816], 11);
+            window.mapaDonaciones = map;
+
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap contributors'
@@ -25,20 +80,74 @@
             
             try {
                 var donaciones = JSON.parse(jsonStr);
+                var bounds = [];
+
                 donaciones.forEach(function(donacion) {
+                    var lat = null;
+                    var lng = null;
+                    var titulo = "Donación #" + donacion.id;
+                    var subtitulo = donacion.descripcion || "Sin descripción";
+                    var detalleUbicacion = "";
+
                     if (donacion.camion && donacion.camion.latitud && donacion.camion.longitud) {
-                        var marker = L.marker([donacion.camion.latitud, donacion.camion.longitud]).addTo(map);
-                        marker.bindPopup(
-                            "<div style='font-family: Inter, sans-serif;'>" +
-                            "<b>Donación #" + donacion.id + "</b><br>" +
-                            "<span style='color: #64748b;'>Estado: " + donacion.estado.nombre + "</span><br>" +
-                            "<span style='color: #64748b;'>Camión: " + donacion.camion.patente + "</span>" +
-                            "</div>"
-                        );
+                        lat = donacion.camion.latitud;
+                        lng = donacion.camion.longitud;
+                        detalleUbicacion = "<span style='color: #2563eb; font-weight: 600;'>🚚 Camión en tránsito: " + (donacion.camion.patente || '') + "</span>";
+                    } else if (donacion.entidadBeneficiaria && donacion.entidadBeneficiaria.ubicacion &&
+                               donacion.entidadBeneficiaria.ubicacion.latitud && donacion.entidadBeneficiaria.ubicacion.longitud &&
+                               donacion.entidadBeneficiaria.ubicacion.latitud !== 0) {
+                        lat = donacion.entidadBeneficiaria.ubicacion.latitud;
+                        lng = donacion.entidadBeneficiaria.ubicacion.longitud;
+                        detalleUbicacion = "<span style='color: #059669; font-weight: 600;'>📍 Destino: " + (donacion.entidadBeneficiaria.razonSocial || '') + "</span>";
+                    }
+
+                    if (lat !== null && lng !== null) {
+                        var marker = L.marker([lat, lng]).addTo(map);
+                        bounds.push([lat, lng]);
+
+                        var estadoColor = '#4f46e5';
+                        var estadoBg = '#eef2ff';
+                        if (donacion.estado && donacion.estado.nombre === 'Entregada') {
+                            estadoColor = '#166534';
+                            estadoBg = '#dcfce7';
+                        } else if (donacion.estado && donacion.estado.nombre === 'En traslado') {
+                            estadoColor = '#1e40af';
+                            estadoBg = '#dbeafe';
+                        } else if (donacion.estado && donacion.estado.nombre === 'En depósito') {
+                            estadoColor = '#92400e';
+                            estadoBg = '#fef3c7';
+                        }
+
+                        var estadoNombre = (donacion.estado && donacion.estado.nombre) ? donacion.estado.nombre : 'Desconocido';
+
+                        var popupHtml =
+                            "<div style='font-family: Inter, system-ui, sans-serif; min-width: 180px; padding: 2px;'>" +
+                                "<div style='display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px;'>" +
+                                    "<strong style='color: #0f172a; font-size: 13px;'>" + titulo + "</strong>" +
+                                    "<span style='font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 9999px; background: " + estadoBg + "; color: " + estadoColor + ";'>" + estadoNombre + "</span>" +
+                                "</div>" +
+                                "<div style='color: #475569; font-size: 12px; margin-bottom: 6px; line-height: 1.3;'>" + subtitulo + "</div>" +
+                                "<div style='font-size: 11px; margin-top: 4px; border-top: 1px solid #f1f5f9; pt: 4px;'>" + detalleUbicacion + "</div>" +
+                            "</div>";
+
+                        marker.bindPopup(popupHtml);
+
+                        // Al hacer click en el marcador, sincronizar con la tarjeta correspondiente
+                        marker.on('click', function() {
+                            window.seleccionarDonacion(donacion.id, false);
+                        });
+
+                        window.marcadoresPorDonacion[donacion.id] = marker;
                     }
                 });
+
+                // Si hay marcadores en el mapa, ajustar la vista para abarcarlos a todos
+                if (bounds.length > 0) {
+                    map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
+                }
+
             } catch(e) {
-                console.error("Error parseando JSON de camiones:", e);
+                console.error("Error parseando JSON de donaciones para el mapa:", e);
             }
         });
     </script>

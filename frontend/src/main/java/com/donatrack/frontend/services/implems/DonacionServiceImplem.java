@@ -44,7 +44,7 @@ public class DonacionServiceImplem implements DonacionService {
                     b.getFoto(),
                     b.getMagnitud(),
                     b.getCantidad(),
-                    b.getSubcategoria(),
+                    b.getSubcategoria() != null ? b.getSubcategoria().trim() : null,
                     b.isPerecedero(),
                     b.isEsNuevo(),
                     b.getFechaVencimiento()

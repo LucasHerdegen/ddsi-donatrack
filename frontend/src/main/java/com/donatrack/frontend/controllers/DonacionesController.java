@@ -1,6 +1,7 @@
 package com.donatrack.frontend.controllers;
 
 import com.donatrack.frontend.config.JsonDeVista;
+import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.dto.api.donaciones.ComandoTransicion;
 import com.donatrack.frontend.dto.api.donaciones.TipoEstadoDonacion;
 import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
@@ -10,16 +11,39 @@ import com.donatrack.frontend.services.DonanteService;
 import com.donatrack.frontend.forms.DonacionForm;
 import com.donatrack.frontend.forms.BienForm;
 import com.donatrack.frontend.forms.AsignacionForm;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import com.donatrack.frontend.dto.vistas.SesionUsuario;
+import jakarta.servlet.http.HttpSession;
+import java.text.Normalizer;
 
 import org.springframework.data.domain.Page;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
+import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
+import jakarta.validation.Valid;
+import org.springframework.validation.BindingResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Controller
 public class DonacionesController {
+
+  private static final Logger log = LoggerFactory.getLogger(DonacionesController.class);
 
   private final DonacionService donacionService;
   private final DonacionesService donacionesService;
@@ -51,11 +75,10 @@ public class DonacionesController {
       @RequestParam(required = false) Long estadoId,
       @RequestParam(required = false) Long categoriaId,
       @RequestParam(required = false) List<Long> subcategoriaIds,
-      jakarta.servlet.http.HttpSession session,
+      HttpSession session,
       Model model) {
 
-    com.donatrack.frontend.dto.vistas.SesionUsuario sesion = 
-        (com.donatrack.frontend.dto.vistas.SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
+    SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
 
     if (sesion == null) {
       return "redirect:/login";
@@ -81,8 +104,15 @@ public class DonacionesController {
   }
 
   @GetMapping("/donaciones/nuevo/{donanteId}")
-  public String obtenerFormularioCreacionDonacion(@PathVariable Long donanteId, Model model)
+  public String obtenerFormularioCreacionDonacion(
+      HttpSession session,
+      @PathVariable Long donanteId,
+      Model model)
   {
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
+
     DonacionForm form = new DonacionForm();
     form.setDonanteId(donanteId);
     form.getBienes().add(new BienForm());
@@ -95,18 +125,119 @@ public class DonacionesController {
   }
 
   @PostMapping("/donaciones")
-  public String crearDonacion(@ModelAttribute DonacionForm donacionForm)
+  public String crearDonacion(
+      HttpSession session,
+      @Valid @ModelAttribute("donacion") DonacionForm donacionForm,
+      BindingResult bindingResult,
+      Model model)
   {
-    donacionService.crearDonacion(donacionForm);
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
 
-    return "redirect:";
+    List<SubcategoriaDto> todasSubcategorias = donacionesService.obtenerTodasSubcategorias();
+    Set<String> subcategoriasValidas = todasSubcategorias != null
+        ? todasSubcategorias.stream()
+            .map(SubcategoriaDto::nombre)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toSet())
+        : Set.of();
+
+    if (donacionForm.getBienes() != null) {
+      for (int i = 0; i < donacionForm.getBienes().size(); i++) {
+        BienForm bien = donacionForm.getBienes().get(i);
+        if (bien != null) {
+          if (bien.getFechaVencimiento() != null) {
+            if (bien.getFechaVencimiento().isBefore(LocalDate.now())) {
+              bindingResult.rejectValue(
+                  "bienes[" + i + "].fechaVencimiento",
+                  "error.fechaVencimiento",
+                  "La fecha de vencimiento no puede ser anterior a la fecha actual."
+              );
+            }
+            bien.setPerecedero(true);
+          } else {
+            bien.setPerecedero(false);
+          }
+
+          if (bien.getSubcategoria() == null || bien.getSubcategoria().isBlank()) {
+            bindingResult.rejectValue(
+                "bienes[" + i + "].subcategoria",
+                "error.subcategoria",
+                "La subcategoría es obligatoria"
+            );
+          } else {
+            String subcatNombre = bien.getSubcategoria().trim();
+            String subcatNormalizada = Normalizer.normalize(subcatNombre, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+            Optional<String> coincidencia = subcategoriasValidas.stream()
+                .filter(s -> {
+                  if (s.equalsIgnoreCase(subcatNombre)) return true;
+                  String sNorm = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+                  return sNorm.equalsIgnoreCase(subcatNormalizada);
+                })
+                .findFirst();
+
+            if (coincidencia.isPresent()) {
+              bien.setSubcategoria(coincidencia.get());
+            } else {
+              bindingResult.rejectValue(
+                  "bienes[" + i + "].subcategoria",
+                  "error.subcategoria",
+                  "La subcategoría '" + subcatNombre + "' no es válida. Por favor, selecciona una de la lista."
+              );
+            }
+          }
+        }
+      }
+    }
+
+    if (bindingResult.hasErrors()) {
+      model.addAttribute("todasSubcategorias", todasSubcategorias);
+      cargarDonanteSiExiste(model, donacionForm.getDonanteId());
+      return "donaciones/donacion";
+    }
+
+    try {
+      donacionService.crearDonacion(donacionForm);
+      return "redirect:/disponibles";
+    } catch (HttpClientErrorException.BadRequest e) {
+      String mensaje = "Error al procesar la donación: " + (e.getResponseBodyAsString().isEmpty() ? e.getMessage() : e.getResponseBodyAsString());
+      if (e.getResponseBodyAsString().contains("subcategory")) {
+        mensaje = "Una de las subcategorías seleccionadas no es válida en el sistema.";
+      }
+      model.addAttribute("error", mensaje);
+      model.addAttribute("todasSubcategorias", todasSubcategorias);
+      cargarDonanteSiExiste(model, donacionForm.getDonanteId());
+      return "donaciones/donacion";
+    } catch (Exception e) {
+      model.addAttribute("error", "Ocurrió un error inesperado al registrar la donación.");
+      model.addAttribute("todasSubcategorias", todasSubcategorias);
+      cargarDonanteSiExiste(model, donacionForm.getDonanteId());
+      return "donaciones/donacion";
+    }
+  }
+
+  private void cargarDonanteSiExiste(Model model, Long donanteId) {
+    if (donanteId != null) {
+      try {
+        model.addAttribute("donante", donanteService.obtenerDonantePorId(donanteId));
+      } catch (RestClientException e) {
+        log.warn("No se pudo obtener la información del donante con id {}: {}", donanteId, e.getMessage());
+      }
+    }
   }
 
   @GetMapping("/asignaciones/{donacionSegmentadaId}")
   public String obtenerVistaRankingAlgoritmos(
+          HttpSession session,
           @PathVariable Long donacionSegmentadaId,
           Model model)
   {
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
+
     model.addAttribute("titulo", "Ranking de Algoritmos");
     model.addAttribute("donacionSegmentadaId", donacionSegmentadaId);
     model.addAttribute("rankings", donacionService.obtenerRankingAlgoritmos(donacionSegmentadaId));
@@ -114,11 +245,16 @@ public class DonacionesController {
     return "donaciones/fragments/ranking-algoritmos";
   }
 
-  @GetMapping("/disponibles")
+  @GetMapping({"/disponibles", "/disponible"})
   public String obtenerVistaDonacionesDisponibles(
+          HttpSession session,
           @RequestParam(defaultValue = "1", name = "page") Long pagina,
           Model model
   ){
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
+
     Page<DonacionSegmentadaDto> donacionesPage = donacionService.obtenerDonacionesEnDeposito(pagina);
     List<DonacionSegmentadaDto> donaciones = donacionesPage != null ? donacionesPage.getContent() : List.of();
     int totalPages = (donacionesPage != null && donacionesPage.getTotalPages() > 0) ? donacionesPage.getTotalPages() : 1;
@@ -132,21 +268,44 @@ public class DonacionesController {
   }
 
   @PostMapping("/donaciones/{id}/vencer")
-  public String marcarDonacionVencida(@PathVariable Long id) {
+  public String marcarDonacionVencida(
+          HttpSession session,
+          @PathVariable Long id) {
+      if (!SeguridadUtil.esAdmin(session)) {
+          return "redirect:/forbidden";
+      }
+
       donacionService.cambiarEstado(id, ComandoTransicion.VENCER);
       return "redirect:/disponibles";
   }
 
   @PostMapping("/asignaciones")
-  public String asignarDonacion(@ModelAttribute AsignacionForm asignacionForm) {
+  public String asignarDonacion(
+          HttpSession session,
+          @ModelAttribute AsignacionForm asignacionForm) {
+      if (!SeguridadUtil.esAdmin(session)) {
+          return "redirect:/forbidden";
+      }
+
       donacionService.asignarDonacion(asignacionForm);
       donacionService.cambiarEstado(asignacionForm.getDonacionId(), ComandoTransicion.ASIGNAR);
       return "redirect:/disponibles";
   }
 
   @PostMapping("/asignaciones/ejecucion")
-  public String ejecutarAsignacion() {
-      donacionService.ejecutarAsignacion();
+  public String ejecutarAsignacion(
+          HttpSession session,
+          RedirectAttributes redirectAttributes) {
+      if (!SeguridadUtil.esAdmin(session)) {
+          return "redirect:/forbidden";
+      }
+
+      try {
+          donacionService.ejecutarAsignacion();
+          redirectAttributes.addFlashAttribute("mensajeExito", "El algoritmo de asignación se ejecutó correctamente.");
+      } catch (Exception e) {
+          redirectAttributes.addFlashAttribute("mensajeError", "Error al ejecutar el algoritmo de asignación: " + e.getMessage());
+      }
       return "redirect:/disponibles";
   }
 }

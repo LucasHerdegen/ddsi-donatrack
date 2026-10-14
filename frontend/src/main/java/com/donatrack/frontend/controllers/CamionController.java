@@ -1,9 +1,11 @@
 package com.donatrack.frontend.controllers;
 
+import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.dto.vistas.CamionDto;
 import com.donatrack.frontend.exceptions.NotFoundException;
 import com.donatrack.frontend.forms.CamionForm;
 import com.donatrack.frontend.services.CamionesService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -19,8 +21,12 @@ public class CamionController {
     }
 
     @GetMapping("/camiones")
-    public String obtenerCamiones(Model model)
+    public String obtenerCamiones(HttpSession session, Model model)
     {
+        if (!SeguridadUtil.esAdmin(session)) {
+            return "redirect:/forbidden";
+        }
+
         model.addAttribute("titulo", "Camiones");
         model.addAttribute("camiones", camionesService.obtenerCamiones());
 
@@ -28,8 +34,12 @@ public class CamionController {
     }
 
     @GetMapping("/camiones/{camionId}")
-    public String obtenerCamion(@PathVariable String camionId, Model model)
+    public String obtenerCamion(HttpSession session, @PathVariable String camionId, Model model)
     {
+        if (!SeguridadUtil.esAdmin(session)) {
+            return "redirect:/forbidden";
+        }
+
         CamionDto camionDto = camionesService.obtenerCamion(camionId);
 
         if (camionDto == null)
@@ -43,8 +53,12 @@ public class CamionController {
     }
 
     @GetMapping("/camiones/nuevo")
-    public String obtenerFormularioCreacionCamion(Model model)
+    public String obtenerFormularioCreacionCamion(HttpSession session, Model model)
     {
+        if (!SeguridadUtil.esAdmin(session)) {
+            return "redirect:/forbidden";
+        }
+
         model.addAttribute("titulo", "Nuevo Camion");
         model.addAttribute("camionId", null);
         model.addAttribute("camion", new CamionForm());
@@ -52,29 +66,37 @@ public class CamionController {
         return "camiones/camion";
     }
 
-
-
     @PostMapping("/camiones")
-    public String crearCamion(@ModelAttribute CamionForm camionForm)
+    public String crearCamion(HttpSession session, @ModelAttribute CamionForm camionForm)
     {
+        if (!SeguridadUtil.esAdmin(session)) {
+            return "redirect:/forbidden";
+        }
+
         camionesService.crearCamion(camionForm);
 
         return "redirect:/camiones";
     }
 
     @PutMapping("/camiones/{camionId}")
-    public String modificarCamion(@PathVariable String camionId, @ModelAttribute CamionForm camionForm)
+    public String modificarCamion(HttpSession session, @PathVariable String camionId, @ModelAttribute CamionForm camionForm)
     {
+        if (!SeguridadUtil.esAdmin(session)) {
+            return "redirect:/forbidden";
+        }
+
         camionesService.modificarCamion(camionId, camionForm);
 
         return "redirect:/camiones";
     }
 
-
-
     @DeleteMapping("/camiones/{camionId}")
-    public String eliminarCamion(@PathVariable String camionId)
+    public String eliminarCamion(HttpSession session, @PathVariable String camionId)
     {
+        if (!SeguridadUtil.esAdmin(session)) {
+            return "redirect:/forbidden";
+        }
+
         camionesService.eliminarCamion(camionId);
 
         return "redirect:/camiones";

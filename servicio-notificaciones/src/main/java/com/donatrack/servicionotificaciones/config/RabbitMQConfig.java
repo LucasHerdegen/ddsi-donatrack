@@ -1,8 +1,16 @@
 package com.donatrack.servicionotificaciones.config;
 
-
-import org.springframework.amqp.core.*;
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.DirectExchange;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.rabbit.annotation.EnableRabbit;
+import org.springframework.amqp.rabbit.connection.ConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
+import org.springframework.amqp.support.converter.Jackson2JavaTypeMapper;
+import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -22,9 +30,9 @@ public class RabbitMQConfig {
   private String nuevaNotificacionQueueName;
 
   @Bean
-  public TopicExchange eventosExchange()
+  public DirectExchange eventosExchange()
   {
-    return  new TopicExchange(eventosExchangeName,true,false);
+    return new DirectExchange(eventosExchangeName, true, false);
   }
     
   @Bean
@@ -33,7 +41,7 @@ public class RabbitMQConfig {
   }
 
   @Bean
-  public Binding nuevaNotificacionBinding(Queue nuevaNotificacionQueue, TopicExchange eventosExchange) {
+  public Binding nuevaNotificacionBinding(Queue nuevaNotificacionQueue, DirectExchange eventosExchange) {
     return BindingBuilder.bind(nuevaNotificacionQueue).to(eventosExchange).with(nuevaNotificacionRoutingKey);
   }
 
@@ -54,7 +62,7 @@ public class RabbitMQConfig {
   @Bean
   public Binding donacionAsignadaBinding(@Qualifier("asignacionDeDonacionQueue")
           Queue asignacionDeDonacionQueue,
-          TopicExchange eventosExchange
+          DirectExchange eventosExchange
   ) {
     return BindingBuilder.bind(asignacionDeDonacionQueue)
             .to(eventosExchange)
@@ -75,7 +83,7 @@ public class RabbitMQConfig {
   @Bean
   public Binding donacionEntrasladoBinding(@Qualifier("donacionEnTrasladonacionQueue")
           Queue EnTrasladonacionQueue,
-          TopicExchange eventosExchange
+          DirectExchange eventosExchange
   ) {
     return BindingBuilder.bind(EnTrasladonacionQueue)
             .to(eventosExchange)
@@ -96,7 +104,7 @@ public class RabbitMQConfig {
   @Bean
   public Binding donacionEntregadaBinding(@Qualifier("donacionEntregaQueue")
           Queue donacionEntregaQueue,
-          TopicExchange eventosExchange
+          DirectExchange eventosExchange
   ) {
     return BindingBuilder.bind(donacionEntregaQueue)
             .to(eventosExchange)
@@ -117,7 +125,7 @@ public class RabbitMQConfig {
   @Bean
   public Binding donacionNoEntregadaBinding(@Qualifier("donacionNoEntregaQueue")
           Queue donacionNoEntregaQueue,
-          TopicExchange eventosExchange
+          DirectExchange eventosExchange
   ) {
     return BindingBuilder.bind(donacionNoEntregaQueue)
             .to(eventosExchange)
@@ -139,7 +147,7 @@ public class RabbitMQConfig {
   @Bean
   public Binding incentivosMisionCumplidaBinding(@Qualifier("misionCumplidaQueue")
           Queue misionQueue,
-          TopicExchange eventosExchange
+          DirectExchange eventosExchange
   ) {
     return BindingBuilder.bind(misionQueue)
             .to(eventosExchange)
@@ -160,7 +168,7 @@ public class RabbitMQConfig {
   @Bean
   public Binding insigniaCumplidaBinding(@Qualifier("insigniaCumplidaQueue")
           Queue insigniaQueue,
-          TopicExchange eventosExchange
+          DirectExchange eventosExchange
   ) {
     return BindingBuilder.bind(insigniaQueue)
             .to(eventosExchange)
@@ -181,10 +189,24 @@ public class RabbitMQConfig {
   @Bean
   public Binding incentivosCambioCategoriaBinding(@Qualifier("categoriaQueue")
           Queue categoriaCambioQueue,
-          TopicExchange eventosExchange
+          DirectExchange eventosExchange
   ) {
     return BindingBuilder.bind(categoriaCambioQueue)
             .to(eventosExchange)
             .with(categoriaQueueRoutingKey);
+  }
+
+  @Bean
+  public RabbitAdmin rabbitAdmin(ConnectionFactory connectionFactory) {
+    RabbitAdmin rabbitAdmin = new RabbitAdmin(connectionFactory);
+    rabbitAdmin.setAutoStartup(true);
+    return rabbitAdmin;
+  }
+
+  @Bean
+  public MessageConverter messageConverter() {
+    Jackson2JsonMessageConverter converter = new Jackson2JsonMessageConverter();
+    converter.setTypePrecedence(Jackson2JavaTypeMapper.TypePrecedence.INFERRED);
+    return converter;
   }
 }

@@ -1,13 +1,23 @@
 package com.donatrack.frontend.controllers;
 
+import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
+import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.services.EntidadesService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @Controller
 public class EntidadesController {
+
+  private static final int DEFAULT_PAGE = 1;
+  private static final int DEFAULT_SIZE = 6;
 
   private final EntidadesService entidadesService;
 
@@ -17,10 +27,47 @@ public class EntidadesController {
 
   @GetMapping("/busqueda-entidades")
   public String verEntidades(
-          @org.springframework.web.bind.annotation.RequestParam(required = false) String razonSocial,
-          Model model) {
-    model.addAttribute("usuarioNombre", "Messi");
-    model.addAttribute("entidades", entidadesService.obtenerEntidades(razonSocial));
+      @RequestParam(required = false) String razonSocial,
+      @RequestParam(defaultValue = "1") int page,
+      @RequestParam(defaultValue = "6") int size,
+      HttpSession session,
+      Model model) {
+
+    if (session != null) {
+      SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
+      if (sesion != null) {
+        model.addAttribute("usuarioNombre", sesion.username());
+      }
+    }
+
+    int paginaValida = page < 1 ? DEFAULT_PAGE : page;
+    int tamanoValido = size < 1 ? DEFAULT_SIZE : size;
+
+    List<EntidadBeneficiariaDto> todas = entidadesService.obtenerEntidades(razonSocial);
+    int totalElements = todas.size();
+    int totalPages = Math.max(1, (int) Math.ceil((double) totalElements / tamanoValido));
+
+    if (paginaValida > totalPages && totalElements > 0) {
+      paginaValida = totalPages;
+    }
+
+    int fromIndex = Math.min((paginaValida - 1) * tamanoValido, totalElements);
+    int toIndex = Math.min(fromIndex + tamanoValido, totalElements);
+    List<EntidadBeneficiariaDto> entidadesPaginadas = todas.subList(fromIndex, toIndex);
+
+    String queryParam = (razonSocial != null && !razonSocial.trim().isEmpty())
+        ? "&razonSocial=" + URLEncoder.encode(razonSocial.trim(), StandardCharsets.UTF_8)
+        : "";
+
+    String urlTemplate = "/busqueda-entidades?size=" + tamanoValido + queryParam + "&page=__PAGE__";
+
+    model.addAttribute("entidades", entidadesPaginadas);
+    model.addAttribute("currentPage", paginaValida);
+    model.addAttribute("totalPages", totalPages);
+    model.addAttribute("totalElements", totalElements);
+    model.addAttribute("size", tamanoValido);
+    model.addAttribute("razonSocial", razonSocial != null ? razonSocial.trim() : "");
+    model.addAttribute("urlTemplate", urlTemplate);
     model.addAttribute("titulo", "Entidades Beneficiarias");
     model.addAttribute("contenido", "entidades/busqueda");
 
