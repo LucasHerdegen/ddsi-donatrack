@@ -610,7 +610,15 @@ INSERT INTO `notificacion` (`id`, `id_usuario`, `id_medio`, `titulo_mensaje`, `c
 (18, 17, 17, 'Nuevo envío en camino', 'El camión patente AB 123 CD está en viaje hacia tu sede con donaciones de alimentos frescos.', b'0', NOW() - INTERVAL 2 HOUR),
 (19, 18, 18, 'Donación recibida confirmada', 'Se ha registrado la entrega exitosa de 20 sillas para aula en la Escuela Rural N° 10.', b'1', NOW() - INTERVAL 2 DAY),
 (20, 19, 19, 'Donación asignada a tu institución', 'Se han asignado 30 camperas invernales donadas por TechCorp S.A.', b'0', NOW() - INTERVAL 3 DAY),
-(21, 20, 20, 'Donación entregada con fotos', 'La donación #12 de kits familiares de higiene ha sido recibida satisfactoriamente.', b'1', NOW() - INTERVAL 4 DAY);
+(21, 20, 20, 'Donación entregada con fotos', 'La donación #12 de kits familiares de higiene ha sido recibida satisfactoriamente.', b'1', NOW() - INTERVAL 4 DAY),
+
+-- Nuevas notificaciones para Laura Gómez (ID 3) para pruebas de scroll y paginación
+(22, 3, 1, '¡Ascenso a categoría Transformador!', '¡Enhorabuena Laura! Gracias a tu dedicación y consistencia has ascendido al nivel máximo de donante.', b'1', NOW() - INTERVAL 30 MINUTE),
+(23, 3, 2, 'Confirmación de recepción en depósito', 'Tu donación de abrigo infantil ha sido recibida y revisada por nuestro equipo de logística.', b'1', NOW() - INTERVAL 5 HOUR),
+(24, 3, 1, 'Nueva necesidad urgente publicada', 'El Comedor Escobar Sonrisas ha publicado una necesidad urgente de alimentos frescos. ¡Tu ayuda es clave!', b'1', NOW() - INTERVAL 12 HOUR),
+(25, 3, 1, 'Nueva misión disponible: Manos a la obra', 'Se ha habilitado una nueva misión mensual: realiza 2 donaciones antes de fin de mes para ganar una insignia exclusiva.', b'1', NOW() - INTERVAL 1 DAY),
+(26, 3, 2, 'Reporte de impacto solidario', 'Este mes tus donaciones beneficiaron a más de 120 personas en 3 comedores comunitarios. ¡Gracias por ser parte!', b'1', NOW() - INTERVAL 2 DAY),
+(27, 3, 1, 'Recordatorio de seguimiento', 'La entrega de tu donación anterior cuenta con fotos de los beneficiarios disponibles para ver en tu panel.', b'1', NOW() - INTERVAL 5 DAY);
 
 -- --------------------------------------------------------------------
 -- 2. BASE DE DATOS: donatrack_servicio-incentivos

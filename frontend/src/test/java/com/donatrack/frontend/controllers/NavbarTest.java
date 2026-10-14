@@ -1,0 +1,100 @@
+package com.donatrack.frontend.controllers;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.donatrack.frontend.dto.vistas.SesionUsuario;
+import com.donatrack.frontend.services.EntidadesService;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+public class NavbarTest {
+
+  @Autowired
+  private MockMvc mockMvc;
+
+  @MockitoBean
+  private EntidadesService entidadesService;
+
+  @Test
+  @DisplayName("Happy Path: Rol DONANTE renderiza enlaces de donante y campanita de notificaciones limpia")
+  void navbarRolDonanteRenderizaAccesosYCampanaSinPuntoRojo() throws Exception {
+    when(entidadesService.obtenerEntidades(any())).thenReturn(List.of());
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute(AuthController.ATRIBUTO_SESION, new SesionUsuario(10L, "donante1", "DONANTE", "token"));
+
+    mockMvc.perform(get("/busqueda-entidades").session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("/mis-donaciones")))
+        .andExpect(content().string(containsString("/mis-incentivos")))
+        .andExpect(content().string(containsString("/busqueda-entidades")))
+        .andExpect(content().string(containsString("href=\"/notificaciones\"")))
+        .andExpect(content().string(not(containsString("bg-accent ring-2 ring-white"))))
+        .andExpect(content().string(not(containsString("/disponibles"))));
+  }
+
+  @Test
+  @DisplayName("Happy Path: Rol ADMIN renderiza enlaces de administrador y no muestra campanita")
+  void navbarRolAdminRenderizaAccesosAdminYSinCampana() throws Exception {
+    when(entidadesService.obtenerEntidades(any())).thenReturn(List.of());
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute(AuthController.ATRIBUTO_SESION, new SesionUsuario(1L, "adminUser", "ADMIN", "token"));
+
+    mockMvc.perform(get("/busqueda-entidades").session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("/registro")))
+        .andExpect(content().string(containsString("/donantes")))
+        .andExpect(content().string(containsString("/rankings")))
+        .andExpect(content().string(containsString("/disponibles")))
+        .andExpect(content().string(not(containsString("/mis-donaciones"))))
+        .andExpect(content().string(not(containsString("href=\"/notificaciones\""))));
+  }
+
+  @Test
+  @DisplayName("Happy Path: Rol ENTIDAD_BENEFICIARIA renderiza enlaces con su ID y sin campanita")
+  void navbarRolEntidadBeneficiariaRenderizaAccesosConIdYSinCampana() throws Exception {
+    when(entidadesService.obtenerEntidades(any())).thenReturn(List.of());
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute(AuthController.ATRIBUTO_SESION, new SesionUsuario(42L, "comedorSanCayetano", "ENTIDAD_BENEFICIARIA", "token"));
+
+    mockMvc.perform(get("/busqueda-entidades").session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("/entidad/donacionesAsignadas/42")))
+        .andExpect(content().string(containsString("/entidad/mapaDonaciones/42")))
+        .andExpect(content().string(containsString("/entidad/necesidades/42")))
+        .andExpect(content().string(containsString("/entidad/notificaciones/42")))
+        .andExpect(content().string(not(containsString("/mis-donaciones"))))
+        .andExpect(content().string(not(containsString("href=\"/notificaciones\""))));
+  }
+
+  @Test
+  @DisplayName("Edge Case: Usuario no autenticado no renderiza navbar dinamica ni campanita")
+  void navbarUsuarioAnonimoNoRenderizaNavbarDinamicaNiCampana() throws Exception {
+    when(entidadesService.obtenerEntidades(any())).thenReturn(List.of());
+
+    mockMvc.perform(get("/busqueda-entidades"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(not(containsString("/mis-donaciones"))))
+        .andExpect(content().string(not(containsString("/disponibles"))))
+        .andExpect(content().string(not(containsString("/entidad/donacionesAsignadas"))))
+        .andExpect(content().string(not(containsString("href=\"/notificaciones\""))));
+  }
+}

@@ -2,30 +2,105 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="lista(notificaciones)">
-    <ul th:if="${notificaciones != null and !notificaciones.isEmpty()}" class="divide-y divide-slate-100">
-        <li th:each="noti : ${notificaciones}" 
-            class="p-6 transition-colors hover:bg-slate-50 flex items-start space-x-4 bg-white">
-            
-            <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-primary bg-primary/10 shadow-sm mt-0.5">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
-                </svg>
+    <!-- Lista scrolleable de notificaciones tipo acordeón -->
+    <ul th:if="${notificaciones != null and !notificaciones.isEmpty()}"
+        class="max-h-[520px] overflow-y-auto divide-y divide-slate-100 pr-1">
+        <li th:each="noti, iterStat : ${notificaciones}" class="bg-white group">
+            <!-- Encabezado / Trigger del Acordeón -->
+            <div th:id="'noti-header-' + ${iterStat.index}"
+                 th:onclick="'toggleNotificacion(' + ${iterStat.index} + ')'"
+                 role="button"
+                 tabindex="0"
+                 aria-expanded="false"
+                 th:aria-controls="'noti-content-' + ${iterStat.index}"
+                 class="noti-header w-full text-left p-4 sm:p-5 transition-colors hover:bg-slate-50/80 flex items-center justify-between gap-3 sm:gap-4 cursor-pointer select-none">
+
+                <div class="flex items-center space-x-3 sm:space-x-4 min-w-0">
+                    <!-- Icono representativo de notificación -->
+                    <div class="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-primary bg-primary/10 shadow-xs">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                        </svg>
+                    </div>
+
+                    <!-- Título -->
+                    <div class="min-w-0">
+                        <h3 class="text-sm sm:text-base font-semibold text-slate-800 truncate group-hover:text-primary transition-colors"
+                            th:text="${noti.titulo}">Título de la notificación</h3>
+                        <span th:if="${noti.tiempo != null and !noti.tiempo.isEmpty()}"
+                              class="sm:hidden text-xs text-slate-400 font-medium block mt-0.5"
+                              th:text="${noti.tiempo}"></span>
+                    </div>
+                </div>
+
+                <!-- Fecha y Chevron desplegable -->
+                <div class="flex items-center space-x-3 flex-shrink-0">
+                    <span th:if="${noti.tiempo != null and !noti.tiempo.isEmpty()}"
+                          class="hidden sm:inline-block text-xs font-medium text-slate-400 whitespace-nowrap"
+                          th:text="${noti.tiempo}"></span>
+                    <div class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 group-hover:text-slate-600 group-hover:bg-slate-100 transition-colors">
+                        <svg th:id="'noti-chevron-' + ${iterStat.index}"
+                             class="noti-chevron w-4 h-4 transition-transform duration-200"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </div>
+                </div>
             </div>
 
-            <div class="flex-grow min-w-0">
-                <div class="flex justify-between items-start mb-1">
-                    <h3 class="text-base font-semibold text-slate-800" th:text="${noti.titulo}">Título de la notificación</h3>
-                    <span th:if="${noti.tiempo != null and !noti.tiempo.isEmpty()}" class="text-xs font-medium text-slate-400 whitespace-nowrap ml-4" th:text="${noti.tiempo}"></span>
+            <!-- Contenido desplegable in-situ -->
+            <div th:id="'noti-content-' + ${iterStat.index}"
+                 class="noti-content hidden px-5 pb-5 pt-1 text-sm text-slate-600 bg-slate-50/60 border-t border-slate-100/80">
+                <div class="sm:pl-14 pl-0">
+                    <p class="leading-relaxed break-words text-slate-600 text-sm"
+                       th:text="${noti.contenido}">Contenido completo de la notificación</p>
                 </div>
-                <p class="text-sm text-slate-600 leading-relaxed break-words" th:text="${noti.contenido}">Contenido de la notificación</p>
             </div>
         </li>
     </ul>
 
+    <!-- Estado vacío amigable -->
     <div th:if="${notificaciones == null or notificaciones.isEmpty()}" class="p-12 text-center text-slate-500">
-        <svg class="w-16 h-16 mx-auto mb-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
-        <span class="text-lg font-medium">No hay notificaciones para mostrar</span>
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+            </svg>
+        </div>
+        <h3 class="text-base font-semibold text-slate-700 mb-1">No hay notificaciones para mostrar</h3>
+        <p class="text-sm text-slate-400 max-w-sm mx-auto">Cuando tengas nuevos avisos sobre tus donaciones, misiones completadas o reconocimientos, los verás aquí.</p>
     </div>
+
+    <!-- Script de acordeón: abre la seleccionada y cierra las demás -->
+    <script>
+        function toggleNotificacion(index) {
+            var content = document.getElementById('noti-content-' + index);
+            var chevron = document.getElementById('noti-chevron-' + index);
+            var header = document.getElementById('noti-header-' + index);
+            var isAlreadyOpen = content && !content.classList.contains('hidden');
+
+            // Cerrar todos los paneles abiertos
+            document.querySelectorAll('.noti-content').forEach(function(el) {
+                el.classList.add('hidden');
+            });
+            document.querySelectorAll('.noti-chevron').forEach(function(el) {
+                el.classList.remove('rotate-180');
+            });
+            document.querySelectorAll('.noti-header').forEach(function(el) {
+                el.setAttribute('aria-expanded', 'false');
+            });
+
+            // Si estaba cerrado, abrir únicamente el seleccionado
+            if (!isAlreadyOpen && content) {
+                content.classList.remove('hidden');
+                if (chevron) {
+                    chevron.classList.add('rotate-180');
+                }
+                if (header) {
+                    header.setAttribute('aria-expanded', 'true');
+                }
+            }
+        }
+    </script>
 </div>
 </body>
 </html>
