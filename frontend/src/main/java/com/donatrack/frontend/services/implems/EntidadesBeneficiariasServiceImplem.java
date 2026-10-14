@@ -1,6 +1,7 @@
 package com.donatrack.frontend.services.implems;
 
 import com.donatrack.frontend.dto.vistas.*;
+import com.donatrack.frontend.dto.api.logistica.SeguimientoApiResponse;
 import com.donatrack.frontend.services.EntidadesBeneficiariasService;
 import com.donatrack.frontend.services.NotificacionesService;
 import org.slf4j.Logger;
@@ -14,9 +15,11 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiariasService {
@@ -65,11 +68,12 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     @Override
     public void crearNecesidad(NecesidadDto necesidad, Long idEntidad)
     {
-        restClientDonaciones.post()
+        /*restClientDonaciones.post()
                 .uri("/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", idEntidad)
                 .body(necesidad)
                 .retrieve()
-                .body(NecesidadDto.class);
+                .body(NecesidadDto.class);*/
+        //todo
     }
 
     @Override
@@ -135,15 +139,29 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     @Override
     public List<CoordenadasDto> obternerCoordenadas(Long idEntidad)
     {
+        return obtenerDonaciones(idEntidad).stream()
+                .filter(donacion -> donacion.estado() != null
+                        && donacion.estado().equalsIgnoreCase("En traslado"))
+                .map(donacion -> obtenerCoordenadas(donacion.id()))
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    private CoordenadasDto obtenerCoordenadas(Long idEntrega) {
         try {
-            List<CoordenadasDto> coordenadas = restClientLogistica.get()
-                    .uri("/api/entregas/seguimiento/{idEntrega}", idEntidad)
+            SeguimientoApiResponse seguimiento = restClientLogistica.get()
+                    .uri("/api/telemetria/seguimiento/{idEntrega}", idEntrega)
                     .retrieve()
-                    .body(new ParameterizedTypeReference<List<CoordenadasDto>>() {});
-            return coordenadas != null ? coordenadas : List.of();
+                    .body(SeguimientoApiResponse.class);
+            if (seguimiento == null) return null;
+            LocalDateTime ultimaActualizacion = seguimiento.ultimaActualizacion() == null
+                    ? null : LocalDateTime.parse(seguimiento.ultimaActualizacion());
+            return new CoordenadasDto(
+                    seguimiento.entregaId(), seguimiento.latitud(), seguimiento.longitud(),
+                    seguimiento.patente(), ultimaActualizacion);
         } catch (RestClientException ex) {
-            log.warn("No se pudieron obtener las coordenadas de seguimiento para {}", idEntidad, ex);
-            return List.of();
+            log.warn("No se pudo obtener el seguimiento de la entrega {}", idEntrega, ex);
+            return null;
         }
     }
 

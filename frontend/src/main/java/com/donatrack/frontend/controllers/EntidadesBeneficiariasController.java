@@ -3,6 +3,7 @@ package com.donatrack.frontend.controllers;
 import com.donatrack.frontend.dto.vistas.*;
 import com.donatrack.frontend.forms.NecesidadForm;
 import com.donatrack.frontend.services.EntidadesBeneficiariasService;
+import com.donatrack.frontend.services.EntidadBeneficiariaIdResolver;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,8 +22,13 @@ import static com.donatrack.frontend.controllers.AuthController.ATRIBUTO_SESION;
 @Controller
 public class EntidadesBeneficiariasController{
     private final EntidadesBeneficiariasService entidadesService;
+    private final EntidadBeneficiariaIdResolver entidadIdResolver;
 
-    public EntidadesBeneficiariasController (EntidadesBeneficiariasService entidadesService) {this.entidadesService=entidadesService;}
+    public EntidadesBeneficiariasController(EntidadesBeneficiariasService entidadesService,
+                                            EntidadBeneficiariaIdResolver entidadIdResolver) {
+        this.entidadesService = entidadesService;
+        this.entidadIdResolver = entidadIdResolver;
+    }
 
     private void cargarNotificaciones(Model model, Long idEntidad) {
 
@@ -113,7 +119,7 @@ public class EntidadesBeneficiariasController{
         if (sesion == null || sesion.id() == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        return sesion.id();
+        return entidadIdResolver.resolver(sesion.id());
     }
 
     @PostMapping("/entidad/necesidades/{id}/eliminar")

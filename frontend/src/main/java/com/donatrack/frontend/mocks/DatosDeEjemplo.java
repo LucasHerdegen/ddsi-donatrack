@@ -16,6 +16,7 @@ import com.donatrack.frontend.dto.api.donaciones.BienDto;
 import com.donatrack.frontend.dto.vistas.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
@@ -403,35 +404,35 @@ public final class DatosDeEjemplo {
                         -34.6037,
                         -58.3816,
                         "AA123BB",
-                        LocalDate.of(2026, 10, 7)
+                        LocalDateTime.of(2026, 10, 7, 12, 0)
                 ),
                 new CoordenadasDto(
                         2L,
                         -34.6158,
                         -58.4333,
                         "AB456CD",
-                        LocalDate.of(2026, 10, 6)
+                        LocalDateTime.of(2026, 10, 6, 12, 0)
                 ),
                 new CoordenadasDto(
                         3L,
                         -34.5895,
                         -58.3974,
                         "AC789EF",
-                        LocalDate.of(2026, 10, 5)
+                        LocalDateTime.of(2026, 10, 5, 12, 0)
                 ),
                 new CoordenadasDto(
                         4L,
                         -34.6506,
                         -58.6167,
                         "AD321FG",
-                        LocalDate.of(2026, 10, 4)
+                        LocalDateTime.of(2026, 10, 4, 12, 0)
                 ),
                 new CoordenadasDto(
                         5L,
                         -34.5708,
                         -58.4233,
                         "AE654HI",
-                        LocalDate.of(2026, 10, 3)
+                        LocalDateTime.of(2026, 10, 3, 12, 0)
                 )
 
         );

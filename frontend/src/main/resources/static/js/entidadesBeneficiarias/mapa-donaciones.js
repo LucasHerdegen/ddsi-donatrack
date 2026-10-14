@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const lat = donacion.latitud;
         const lon = donacion.longitud;
 
-        if (lat == null || lon == null) {
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
             return;
         }
 
@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     ${donacion.ultimaActualizacion ?? "Sin información"}
                 </p>
 
-                <a href="/donacionesAsignadas/${donacion.id}"
+                <a href="/entidad/donaciones/${donacion.id}/confirmar-recepcion"
                    class="inline-block mt-3 px-4 py-2 rounded-lg text-sm font-medium bg-slate-700 text-white hover:bg-slate-800 transition">
                     Ver donación
                 </a>

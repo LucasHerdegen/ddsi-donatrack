@@ -55,22 +55,22 @@
 
             <!-- Navegación para Rol ENTIDAD_BENEFICIARIA -->
             <th:block th:if="${rolNormalizado == 'ENTIDAD_BENEFICIARIA'}">
-                <a th:href="@{/entidad/donacionesAsignadas/{id}(id=${entidadId})}"
+                <a th:href="@{/entidad/donacionesAsignadas}"
                    th:classappend="${titulo == 'Estado de donaciones' or vista == 'donaciones' or vista == 'imagenes' or vista == 'formulario-reclamo'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
                    class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
                     Estado de donaciones
                 </a>
-                <a th:href="@{/entidad/mapaDonaciones/{id}(id=${entidadId})}"
+                <a th:href="@{/entidad/mapaDonaciones}"
                    th:classappend="${titulo == 'Mapa de donaciones' or vista == 'mapa-donaciones'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
                    class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
                     Mapa de donaciones
                 </a>
-                <a th:href="@{/entidad/necesidades/{id}(id=${entidadId})}"
+                <a th:href="@{/entidad/necesidades}"
                    th:classappend="${titulo == 'Listado de Necesidades' or titulo == 'Mis necesidades' or vista == 'lista' or vista == 'formulario'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
                    class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
                     Mis necesidades
                 </a>
-                <a th:href="@{/entidad/notificaciones/{id}(id=${entidadId})}"
+                <a th:href="@{/entidad/notificaciones}"
                    th:classappend="${titulo == 'Notificaciones' or vista == 'tarjeta-notificaciones'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
                    class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
                     Notificaciones

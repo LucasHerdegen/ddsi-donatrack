@@ -1,12 +1,12 @@
 package com.donatrack.frontend.dto.vistas;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public record CoordenadasDto(
         Long id,
-        double latitud,
-        double longitud,
+        Double latitud,
+        Double longitud,
         String patente,
-        LocalDate ultimaActualizacion
+        LocalDateTime ultimaActualizacion
 ) {
 }
