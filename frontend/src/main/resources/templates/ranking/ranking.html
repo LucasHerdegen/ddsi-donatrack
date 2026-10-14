@@ -63,7 +63,7 @@
         <div th:if="${rankingsExistentes != null and !rankingsExistentes.isEmpty() and donante != null and !donante.isEmpty()}" th:replace="~{fragments/page-selector :: pagination(
             currentPage=${currentPage}, 
             totalPages=${totalPages}, 
-            urlTemplate=@{/rankings(mes=${mes}, anio=${anio}, page='__PAGE__')}
+            urlTemplate=@{/rankings(mes=${mes}, anio=${anio}, page=${'_' + '_' + 'PAGE' + '_' + '_'})}
         )}"></div>
     </div>
 </div>

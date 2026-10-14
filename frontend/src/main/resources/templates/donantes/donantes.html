@@ -102,7 +102,7 @@
         <div th:replace="~{fragments/page-selector :: pagination(
             currentPage=${currentPage}, 
             totalPages=${totalPages}, 
-            urlTemplate=@{${actionUrl}(q=${query?.q}, tipoDonante=${query?.tipoDonante}, page='__PAGE__')}
+            urlTemplate=@{${actionUrl}(q=${query?.q}, tipoDonante=${query?.tipoDonante}, page=${'_' + '_' + 'PAGE' + '_' + '_'})}
         )}"></div>
 
     </div>

@@ -58,7 +58,7 @@
         <div th:replace="~{fragments/page-selector :: pagination(
             currentPage=${currentPage}, 
             totalPages=${totalPages}, 
-            urlTemplate=@{/disponibles(page='__PAGE__')}
+            urlTemplate=@{/disponibles(page=${'_' + '_' + 'PAGE' + '_' + '_'})}
         )}"></div>
 
     </div>

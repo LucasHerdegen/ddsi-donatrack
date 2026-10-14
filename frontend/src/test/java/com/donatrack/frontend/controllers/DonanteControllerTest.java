@@ -1,0 +1,162 @@
+package com.donatrack.frontend.controllers;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+import com.donatrack.frontend.dto.api.donaciones.PaginaDeDonantes;
+import com.donatrack.frontend.dto.api.donaciones.UbicacionDto;
+import com.donatrack.frontend.dto.vistas.DonanteDto;
+import com.donatrack.frontend.dto.vistas.SesionUsuario;
+import com.donatrack.frontend.dto.vistas.TipoDonante;
+import com.donatrack.frontend.services.DonanteService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+public class DonanteControllerTest {
+
+  @Autowired
+  private MockMvc mockMvc;
+
+  @MockitoBean
+  private DonanteService donanteService;
+
+  private MockHttpSession adminSession;
+
+  @BeforeEach
+  void setUp() {
+    adminSession = new MockHttpSession();
+    adminSession.setAttribute(AuthController.ATRIBUTO_SESION, new SesionUsuario(1L, "admin", "ADMIN", "token123"));
+  }
+
+  private List<DonanteDto> crearDonantes(int cantidad) {
+    List<DonanteDto> lista = new ArrayList<>();
+    for (int i = 1; i <= cantidad; i++) {
+      lista.add(new DonanteDto(
+          (long) i,
+          "Donante " + i,
+          "Apellido " + i,
+          LocalDateTime.of(1990, 1, 1, 0, 0),
+          20123456789L + i,
+          "MASCULINO",
+          new UbicacionDto(-34.6037, -58.3816, "Palermo"),
+          "Empresa " + i,
+          "Tecnologia",
+          TipoDonante.PERSONA
+      ));
+    }
+    return lista;
+  }
+
+  @Test
+  @DisplayName("Happy Path: GET /donantes pagina 1 retorna 6 donantes y totalPages 2")
+  void verDonantesPaginacionPrimeraPagina() throws Exception {
+    PaginaDeDonantes pagina = new PaginaDeDonantes(crearDonantes(6), 2, 12, 6, 1);
+    when(donanteService.obtenerDontantes(any())).thenReturn(pagina);
+
+    mockMvc.perform(get("/donantes")
+            .session(adminSession)
+            .param("page", "1")
+            .param("size", "6"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("donantes/donantes"))
+        .andExpect(model().attribute("currentPage", 1))
+        .andExpect(model().attribute("totalPages", 2))
+        .andExpect(model().attribute("donantes", hasSize(6)));
+
+    verify(donanteService).obtenerDontantes(any());
+  }
+
+  @Test
+  @DisplayName("Happy Path: GET /donantes pagina 2 con parametro numerico")
+  void verDonantesPaginacionSegundaPagina() throws Exception {
+    PaginaDeDonantes pagina = new PaginaDeDonantes(crearDonantes(6), 2, 12, 6, 2);
+    when(donanteService.obtenerDontantes(any())).thenReturn(pagina);
+
+    mockMvc.perform(get("/donantes")
+            .session(adminSession)
+            .param("page", "2")
+            .param("size", "6"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("donantes/donantes"))
+        .andExpect(model().attribute("currentPage", 2))
+        .andExpect(model().attribute("totalPages", 2));
+
+    verify(donanteService).obtenerDontantes(any());
+  }
+
+  @Test
+  @DisplayName("Edge Case: parametro page con guiones bajos '__2__' es saneado exitosamente al entero 2")
+  void verDonantesParametroConGuionesBajos() throws Exception {
+    PaginaDeDonantes pagina = new PaginaDeDonantes(crearDonantes(6), 2, 12, 6, 2);
+    when(donanteService.obtenerDontantes(any())).thenReturn(pagina);
+
+    mockMvc.perform(get("/donantes")
+            .session(adminSession)
+            .param("page", "__2__")
+            .param("size", "6"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("donantes/donantes"))
+        .andExpect(model().attribute("currentPage", 2))
+        .andExpect(model().attribute("totalPages", 2));
+
+    verify(donanteService).obtenerDontantes(any());
+  }
+
+  @Test
+  @DisplayName("Edge Case: parametro page no numerico o 'PAGE' es saneado al valor por defecto 1")
+  void verDonantesParametroNoNumerico() throws Exception {
+    PaginaDeDonantes pagina = new PaginaDeDonantes(crearDonantes(6), 2, 12, 6, 1);
+    when(donanteService.obtenerDontantes(any())).thenReturn(pagina);
+
+    mockMvc.perform(get("/donantes")
+            .session(adminSession)
+            .param("page", "PAGE")
+            .param("size", "6"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("donantes/donantes"))
+        .andExpect(model().attribute("currentPage", 1))
+        .andExpect(model().attribute("totalPages", 2));
+
+    verify(donanteService).obtenerDontantes(any());
+  }
+
+  @Test
+  @DisplayName("Verificacion HTML: los enlaces de paginacion estan limpios y no contienen 'page=PAGE' ni 'page=__2__'")
+  void verDonantesRenderizadoPaginacionLimpia() throws Exception {
+    PaginaDeDonantes pagina = new PaginaDeDonantes(crearDonantes(6), 2, 12, 6, 1);
+    when(donanteService.obtenerDontantes(any())).thenReturn(pagina);
+
+    mockMvc.perform(get("/donantes")
+            .session(adminSession)
+            .param("page", "1")
+            .param("size", "6"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(not(containsString("page=PAGE"))))
+        .andExpect(content().string(not(containsString("page=__2__"))))
+        .andExpect(content().string(containsString("page=2")));
+
+    verify(donanteService).obtenerDontantes(any());
+  }
+}

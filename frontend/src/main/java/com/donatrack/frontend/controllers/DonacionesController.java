@@ -248,23 +248,37 @@ public class DonacionesController {
   @GetMapping({"/disponibles", "/disponible"})
   public String obtenerVistaDonacionesDisponibles(
           HttpSession session,
-          @RequestParam(defaultValue = "1", name = "page") Long pagina,
+          @RequestParam(defaultValue = "1", name = "page") String page,
           Model model
   ){
     if (!SeguridadUtil.esAdmin(session)) {
       return "redirect:/forbidden";
     }
 
-    Page<DonacionSegmentadaDto> donacionesPage = donacionService.obtenerDonacionesEnDeposito(pagina);
+    long paginaValida = parsearLong(page, 1L);
+    Page<DonacionSegmentadaDto> donacionesPage = donacionService.obtenerDonacionesEnDeposito(paginaValida);
     List<DonacionSegmentadaDto> donaciones = donacionesPage != null ? donacionesPage.getContent() : List.of();
     int totalPages = (donacionesPage != null && donacionesPage.getTotalPages() > 0) ? donacionesPage.getTotalPages() : 1;
 
     model.addAttribute("titulo", "Donaciones Disponibles en Depósito");
     model.addAttribute("donaciones", donaciones);
     model.addAttribute("totalPages", totalPages);
-    model.addAttribute("currentPage", pagina);
+    model.addAttribute("currentPage", paginaValida);
 
     return "donaciones/disponibles";
+  }
+
+  private long parsearLong(String valor, long valorPorDefecto) {
+    if (valor == null || valor.trim().isEmpty()) {
+      return valorPorDefecto;
+    }
+    String limpio = valor.replace("__", "").trim();
+    try {
+      long parsed = Long.parseLong(limpio);
+      return parsed < 1 ? valorPorDefecto : parsed;
+    } catch (NumberFormatException e) {
+      return valorPorDefecto;
+    }
   }
 
   @PostMapping("/donaciones/{id}/vencer")

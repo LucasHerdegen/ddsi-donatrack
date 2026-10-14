@@ -28,12 +28,14 @@ public class RankingController {
             HttpSession session,
             @RequestParam(required = false) Long mes,
             @RequestParam(required = false) Long anio,
-            @RequestParam(defaultValue = "1") Long page,
+            @RequestParam(defaultValue = "1") String page,
             Model model) {
 
         if (!SeguridadUtil.esAdmin(session)) {
             return "redirect:/forbidden";
         }
+
+        long paginaValida = parsearLong(page, 1L);
 
         List<RankingExistenteDto> rankingsExistentes = rankingService.obtenerRankingsExistentes();
 
@@ -49,7 +51,7 @@ public class RankingController {
             }
 
             RankingQuery query = RankingQuery.builder()
-                    .page(page != null ? page.intValue() : 1)
+                    .page((int) paginaValida)
                     .size(6)
                     .build();
             Page<DonanteRankingDto> rankingPage = rankingService.obtenerRanking(anio, mes, query);
@@ -59,7 +61,7 @@ public class RankingController {
 
         model.addAttribute("titulo", "Ranking de Donantes");
         model.addAttribute("donante", donantes);
-        model.addAttribute("currentPage", page);
+        model.addAttribute("currentPage", paginaValida);
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("mes", mes);
         model.addAttribute("anio", anio);
@@ -68,4 +70,16 @@ public class RankingController {
         return "ranking/ranking";
     }
 
+    private long parsearLong(String valor, long valorPorDefecto) {
+        if (valor == null || valor.trim().isEmpty()) {
+            return valorPorDefecto;
+        }
+        String limpio = valor.replace("__", "").trim();
+        try {
+            long parsed = Long.parseLong(limpio);
+            return parsed < 1 ? valorPorDefecto : parsed;
+        } catch (NumberFormatException e) {
+            return valorPorDefecto;
+        }
+    }
 }
