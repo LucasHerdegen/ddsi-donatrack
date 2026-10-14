@@ -63,7 +63,7 @@ public class Donante {
     this.categoria = (categoria != null) ? new CategoriaDonante(categoria) : null;
     this.insigniasObtenidas = new ArrayList<>();
     this.insigniasVisibles = true;
-    this.historialDonaciones = new ArrayList<>();
+    this.historialDonaciones = new ArrayList<>(donaciones);
     this.ultimoMesDonacion = null;
     this.donaciones = new ArrayList<>(donaciones);
     this.inicioRacha = inicioRacha;
@@ -71,11 +71,14 @@ public class Donante {
   }
 
   public List<Donacion> getDonaciones() {
-    return new ArrayList<>(this.donaciones);
+    return new ArrayList<>(this.donaciones != null ? this.donaciones : List.of());
   }
 
   public Mision nuevaDonacion(Donacion donacion) {
     this.historialDonaciones.add(donacion);
+    if (this.donaciones != null && !this.donaciones.contains(donacion)) {
+      this.donaciones.add(donacion);
+    }
 
     if (donacion.getEstado() == EstadoDonacion.EN_DEPOSITO) {
       if (this.inicioRacha == null) {
@@ -98,6 +101,15 @@ public class Donante {
     donacion.setEstado(EstadoDonacion.ENTREGADA);
     donacion.setEntidadBeneficiariaId(entidadBeneficiariaId);
 
+    if (this.donaciones != null) {
+      for (Donacion d : this.donaciones) {
+        if (Objects.equals(d.getId(), donacionId)) {
+          d.setEstado(EstadoDonacion.ENTREGADA);
+          d.setEntidadBeneficiariaId(entidadBeneficiariaId);
+        }
+      }
+    }
+
     return this.categoria.nuevaDonacion(this, donacion);
   }
 
@@ -107,6 +119,17 @@ public class Donante {
 
   public void completarMision(Mision misionCompletada) {
     this.agregarInsignia(new Insignia(misionCompletada.getInsignia(), LocalDate.now()));
+    if (this.donaciones != null) {
+      this.donaciones.clear();
+    }
+    this.inicioRacha = null;
+    this.ultimoMesDonacion = null;
+  }
+
+  public void setMisionActual(Mision nuevaMision) {
+    if (this.categoria != null) {
+      this.categoria.setMisionActual(nuevaMision);
+    }
   }
 
   public int cantidadMisionesCompletadasEn(int anio, int mes) {

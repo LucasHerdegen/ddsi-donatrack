@@ -12,7 +12,9 @@ import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.repositories.MisionJpaRepository;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import com.donatrack.servicioincentivos.repositories.categoriaDonateJpaRepository;
@@ -25,27 +27,66 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class DonanteRepositoryImplem implements DonanteRepository {
   private final List<Donante> donantes = new ArrayList<>();
+  private final Map<Long, Mision> misiones = new HashMap<>();
   private Long idGlobal = 0L;
 
   @PostConstruct
   public void initData(){
     Insignia insigniaColaborador = new Insignia(null, "mundo mejor", "el colaborador", "first colab", null);
+    Insignia insigniaSostenedor = new Insignia(null, "Pilar Solidario", "Insignia nivel Sostenedor", "https://api.dicebear.com/7.x/icons/svg?icon=award&backgroundColor=3b82f6", null);
 
-    Mision misionLautaro = new Mision(3L, "racha 10", "nueva categoria nuevo vos", insigniaColaborador, 10, new Racha(), null);
-    Mision misionFrancisco = new Mision(4L, "habil 1", "nueva categoria nuevo vos", insigniaColaborador, 1, new HabilDonador(), null);
-    Mision misionTransformador = new Mision(5L, "racha 24", "rachaaaaa", insigniaColaborador, 24, new Racha(), null);
+    CategoriaDonante categoriaColaborador = new CategoriaDonante("Colaborador", 1);
+    categoriaColaborador.setIdCat(1L);
+
+    CategoriaDonante categoriaSostenedor = new CategoriaDonante("Sostenedor", 2);
+    categoriaSostenedor.setIdCat(2L);
+
+    CategoriaDonante categoriaTransformador = new CategoriaDonante("Transformador", 3);
+    categoriaTransformador.setIdCat(3L);
+
+    // Misión siguiente (Categoría Sostenedor)
+    Mision misionSostenedor = new Mision(
+        10L,
+        "Aporte Sostenedor",
+        "Realiza una donación de 2 o más artículos para afianzarte en tu categoría Sostenedor",
+        insigniaSostenedor,
+        2,
+        new HabilDonador(),
+        null,
+        categoriaSostenedor
+    );
+
+    // Misión actual de Laura Gómez (Categoría Colaborador, transiciona a la 10L)
+    Mision misionFrancisco = new Mision(
+        4L,
+        "habil 1",
+        "nueva categoria nuevo vos",
+        insigniaColaborador,
+        1,
+        new HabilDonador(),
+        10L,
+        categoriaColaborador
+    );
+
+    Mision misionLautaro = new Mision(3L, "racha 10", "nueva categoria nuevo vos", insigniaColaborador, 10, new Racha(), null, categoriaColaborador);
+    Mision misionTransformador = new Mision(5L, "racha 24", "rachaaaaa", insigniaColaborador, 24, new Racha(), null, categoriaTransformador);
+
+    misiones.put(3L, misionLautaro);
+    misiones.put(4L, misionFrancisco);
+    misiones.put(5L, misionTransformador);
+    misiones.put(10L, misionSostenedor);
 
     donantes.add(new Donante(idGlobal++, "Lautaro Narizzano",
-        new CategoriaDonante("Colaborador", misionLautaro,1 ),
+        new CategoriaDonante("Colaborador", misionLautaro, 1),
         List.of(), LocalDate.now()));
     donantes.add(new Donante(idGlobal++, "Francisco Garcia",
-        new CategoriaDonante("Colaborador", misionFrancisco,1 ),
+        new CategoriaDonante("Colaborador", misionFrancisco, 1),
         List.of(), LocalDate.now()));
     donantes.add(new Donante(idGlobal++, "jefrey",
         new CategoriaDonante("Transformador", misionTransformador, 2),
         List.of(), LocalDate.now()));
-    donantes.add(new Donante(idGlobal++, "carlos",
-        new CategoriaDonante("Transformador", misionTransformador, 2),
+    donantes.add(new Donante(idGlobal++, "Laura Gómez",
+        new CategoriaDonante("Colaborador", misionFrancisco, 1),
         List.of(), LocalDate.now()));
     donantes.add(new Donante(idGlobal++, "adolfo",
         new CategoriaDonante("Transformador", misionTransformador, 2),
@@ -73,5 +114,10 @@ public class DonanteRepositoryImplem implements DonanteRepository {
   @Override
   public List<Donante> getAllDonantes() {
     return List.copyOf(donantes);
+  }
+
+  @Override
+  public Mision getMision(Long id) {
+    return misiones.get(id);
   }
 }

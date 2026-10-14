@@ -100,17 +100,26 @@ public class DonacionServiceImplem implements DonacionService {
       donante.completarMision(misionSuperada);
       this.notificarInsignea(donante.getId(), misionSuperada.getInsignia().getNombre());
       misionNombre= misionSuperada.getNombre();
-      Mision Nuevamision = misionJpaRepository.findById(misionSuperada.getSigMisionId()).orElse(null);
-      if (Nuevamision != null
-      && (donante.getCategoria().getIdCat()!= Nuevamision.getCategoriaDonante().getIdCat())) {
-        //agsarro nueva categoria
-        Optional<CategoriaDonante> categoriaNueva = categoriaDonateJpaRepository.findById(Nuevamision.getCategoriaDonante().getIdCat());
-        if (categoriaNueva.isPresent()) {
-          CategoriaDonante cat = categoriaNueva.get();
+      Mision Nuevamision = (misionSuperada.getSigMisionId() != null)
+          ? misionJpaRepository.findById(misionSuperada.getSigMisionId())
+              .orElseGet(() -> donanteRepository.getMision(misionSuperada.getSigMisionId()))
+          : null;
+      if (Nuevamision != null) {
+        if (donante.getCategoria() != null && Nuevamision.getCategoriaDonante() != null
+            && (donante.getCategoria().getIdCat() != Nuevamision.getCategoriaDonante().getIdCat()
+                || !donante.getCategoria().getNombre().equalsIgnoreCase(Nuevamision.getCategoriaDonante().getNombre()))) {
+          // Ascenso a la nueva categoría
+          Optional<CategoriaDonante> categoriaNueva = categoriaDonateJpaRepository.findById(Nuevamision.getCategoriaDonante().getIdCat());
+          CategoriaDonante cat = categoriaNueva.orElseGet(() -> new CategoriaDonante(Nuevamision.getCategoriaDonante()));
           cat.setMisionActual(Nuevamision);
           donante.setCategoria(cat);
           categoriaNombre = cat.getNombre();
+        } else {
+          // Misma categoría: actualiza a la nueva misión
+          donante.setMisionActual(Nuevamision);
         }
+      } else {
+        donante.setMisionActual(null);
       }
 
     }

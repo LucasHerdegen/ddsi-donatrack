@@ -67,7 +67,8 @@ public class DonanteServiceImplem implements DonanteService {
     return categorias.stream()
         .map(c -> new CategoriaDonanteResponse(
             c.getNombre(),
-            categoriaActual != null && categoriaActual.getIdCat() == c.getIdCat()
+            categoriaActual != null && (categoriaActual.getIdCat() == c.getIdCat()
+                || (categoriaActual.getNombre() != null && categoriaActual.getNombre().equalsIgnoreCase(c.getNombre())))
         ))
         .toList();
   }

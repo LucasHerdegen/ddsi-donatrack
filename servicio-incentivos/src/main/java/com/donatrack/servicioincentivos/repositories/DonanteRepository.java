@@ -9,6 +9,7 @@ import java.util.Optional;
 public interface DonanteRepository {
   Donante getDonante(Long id);
   List<Donante> getAllDonantes();
+  Mision getMision(Long id);
 
 
 

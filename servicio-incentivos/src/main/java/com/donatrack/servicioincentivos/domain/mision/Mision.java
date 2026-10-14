@@ -20,6 +20,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Getter
+@Setter
 @Entity
 @Table(name = "mision")
 public class Mision {
@@ -63,6 +64,18 @@ public class Mision {
     this.cantidadTotal = cantidadTotal;
     this.tipoMision = tipoMision;
     this.sigMisionId = sigMisionId;
+  }
+
+  public Mision(Long id, String nombre, String descripcion, Insignia insignia, int cantidadTotal,
+      TipoMision tipoMision, Long sigMisionId, CategoriaDonante categoriaDonante) {
+    this.id = id;
+    this.nombre = nombre;
+    this.descripcion = descripcion;
+    this.insignia = insignia;
+    this.cantidadTotal = cantidadTotal;
+    this.tipoMision = tipoMision;
+    this.sigMisionId = sigMisionId;
+    this.categoriaDonante = (categoriaDonante != null) ? new CategoriaDonante(categoriaDonante) : null;
   }
 
   public boolean estaCompletada(Donante donante, Donacion donacion){
