@@ -4,6 +4,7 @@ import com.donatrack.servicioautenticacion.domain.Rol;
 import com.donatrack.servicioautenticacion.domain.Usuario;
 import com.donatrack.servicioautenticacion.dtos.AuthDto;
 import com.donatrack.servicioautenticacion.dtos.GithubUserDto;
+import com.donatrack.servicioautenticacion.dtos.RefreshTokenRequestDto;
 import com.donatrack.servicioautenticacion.dtos.SocialLoginDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioLoginDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioPostDto;
@@ -20,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -69,7 +71,12 @@ public class AuthServiceImplem implements AuthService
         "rol", usuario.getRol()
     );
 
-    return new AuthDto(this.jwtService.generateToken(claims, usuario),
+    String accessToken = this.jwtService.generateToken(claims, usuario);
+    String refreshToken = this.jwtService.generateRefreshToken(usuario);
+
+    return new AuthDto(
+        accessToken,
+        refreshToken,
         "Bearer",
         this.jwtService.getJwtExpiration()
     );
@@ -90,7 +97,12 @@ public class AuthServiceImplem implements AuthService
         "rol", usuario.getRol()
     );
 
-    return new AuthDto(this.jwtService.generateToken(claims, usuario),
+    String accessToken = this.jwtService.generateToken(claims, usuario);
+    String refreshToken = this.jwtService.generateRefreshToken(usuario);
+
+    return new AuthDto(
+        accessToken,
+        refreshToken,
         "Bearer",
         this.jwtService.getJwtExpiration()
     );
@@ -130,8 +142,48 @@ public class AuthServiceImplem implements AuthService
         "rol", usuario.getRol()
     );
 
+    String accessToken = this.jwtService.generateToken(claims, usuario);
+    String refreshToken = this.jwtService.generateRefreshToken(usuario);
+
     return new AuthDto(
-        this.jwtService.generateToken(claims, usuario),
+        accessToken,
+        refreshToken,
+        "Bearer",
+        this.jwtService.getJwtExpiration()
+    );
+  }
+
+  @Override
+  public AuthDto refreshToken(RefreshTokenRequestDto refreshTokenRequestDto)
+  {
+    String refreshToken = refreshTokenRequestDto.refreshToken();
+    if (refreshToken == null || refreshToken.isBlank())
+      throw new BadCredentialsException("El refresh token no puede estar vacio");
+
+    if (!this.jwtService.isRefreshToken(refreshToken))
+      throw new BadCredentialsException("El token proporcionado no es un refresh token valido");
+
+    String username = this.jwtService.extractUsername(refreshToken);
+
+    Usuario usuario = this.usuariosRepository.findByUsername(username)
+        .orElseThrow(() -> new BadCredentialsException("Usuario no encontrado"));
+
+    if (usuario.getCuentaBloqueada() != null && usuario.getCuentaBloqueada())
+      throw new BadCredentialsException("La cuenta de usuario se encuentra bloqueada");
+
+    Map<String, Object> claims = Map.of(
+        "id", usuario.getId(),
+        "username", usuario.getUsername(),
+        "email", usuario.getEmail(),
+        "rol", usuario.getRol()
+    );
+
+    String newAccessToken = this.jwtService.generateToken(claims, usuario);
+    String newRefreshToken = this.jwtService.generateRefreshToken(usuario);
+
+    return new AuthDto(
+        newAccessToken,
+        newRefreshToken,
         "Bearer",
         this.jwtService.getJwtExpiration()
     );

@@ -2,6 +2,7 @@ package com.donatrack.servicioautenticacion.controllers;
 
 import com.donatrack.servicioautenticacion.domain.Usuario;
 import com.donatrack.servicioautenticacion.dtos.AuthDto;
+import com.donatrack.servicioautenticacion.dtos.RefreshTokenRequestDto;
 import com.donatrack.servicioautenticacion.dtos.SocialLoginDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioLoginDto;
@@ -11,7 +12,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RequiredArgsConstructor
 @RestController
@@ -36,6 +41,12 @@ class AuthController
   public ResponseEntity<AuthDto> socialLogin(@Valid @RequestBody SocialLoginDto socialLoginDto)
   {
     return ResponseEntity.ok(this.authService.socialLogin(socialLoginDto));
+  }
+
+  @PostMapping("/refresh")
+  public ResponseEntity<AuthDto> refresh(@Valid @RequestBody RefreshTokenRequestDto refreshTokenRequestDto)
+  {
+    return ResponseEntity.ok(this.authService.refreshToken(refreshTokenRequestDto));
   }
 
   @GetMapping("/me")
