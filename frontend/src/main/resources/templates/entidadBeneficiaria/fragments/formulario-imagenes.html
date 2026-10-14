@@ -11,7 +11,7 @@
         </p>
     </div>
 
-    <form th:action="@{/entidad/donaciones/{id}/recepcion(id=${donacion.id},idEntidad=${idEntidad})}"
+    <form th:action="@{/entidad/donaciones/{id}/recepcion(id=${donacion.id})}"
           method="post"
           enctype="multipart/form-data">
 
@@ -154,7 +154,7 @@
 
                     <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
 
-                        <a th:href="@{/entidad/donacionesAsignadas/{id}/confirmar-recepcion/reclamo(id=${donacion.id},idEntidad=${idEntidad})}"
+                        <a th:href="@{/entidad/donacionesAsignadas/{id}/confirmar-recepcion/reclamo(id=${donacion.id})}"
                            class="w-full sm:w-auto px-8 py-4 bg-red-500 text-white
                                   font-semibold rounded-xl shadow-sm
                                   hover:bg-red-600 transition-all text-center">

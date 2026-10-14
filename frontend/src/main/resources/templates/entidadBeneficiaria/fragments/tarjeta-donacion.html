@@ -37,7 +37,7 @@
                          th:data-descripcion="${donacion.descripcion}"
                          th:data-estado="${donacion.estado}"
                          th:data-numero-donacion="${donacion.id}"
-                         th:onclick="${donacion.estado == 'RECIBIDA'} ? |window.location.href='@{/entidad/donaciones/{id}/confirmar-recepcion(id=${donacion.id},idEntidad=${idEntidad})}'| : null"
+                         th:onclick="${donacion.estado == 'RECIBIDA'} ? |window.location.href='@{/entidad/donaciones/{id}/confirmar-recepcion(id=${donacion.id})}'| : null"
                          th:classappend="${donacion.estado == 'RECIBIDA'} ? 'cursor-pointer' : 'cursor-not-allowed'"
                          class="donacion-card w-full bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-primary hover:shadow-md transition-all duration-200">
 
@@ -92,7 +92,7 @@
                         <div class="flex flex-wrap gap-3">
 
                             <a th:if="${donacion.estado == 'RECIBIDA'}"
-                               th:href="@{/entidad/donaciones/{id}/confirmar-recepcion(id=${donacion.id},idEntidad=${idEntidad})}"
+                               th:href="@{/entidad/donaciones/{id}/confirmar-recepcion(id=${donacion.id})}"
                                onclick="event.stopPropagation()"
                                class="px-4 py-2 rounded-lg text-sm font-medium bg-green-600 text-white hover:bg-green-700 transition">
                                 Confirmar recepción
@@ -106,7 +106,7 @@
                             </button>
 
                             <a
-                                    th:href="@{/entidad/mapaDonaciones/{id}(id=${idEntidad})}"
+                                    th:href="@{/entidad/mapaDonaciones}"
                                     onclick="event.stopPropagation()"
                                     class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-700 text-white hover:bg-slate-800 transition">
                                 Ver mapa

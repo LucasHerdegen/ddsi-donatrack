@@ -1,12 +1,16 @@
 package com.donatrack.frontend.services.implems;
 
 import com.donatrack.frontend.dto.vistas.*;
-import com.donatrack.frontend.mocks.DatosDeEjemplo;
 import com.donatrack.frontend.services.EntidadesBeneficiariasService;
+import com.donatrack.frontend.services.NotificacionesService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -21,13 +25,16 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
 
     private final RestClient restClientDonaciones;
     private final RestClient restClientLogistica;
+    private final NotificacionesService notificacionesService;
 
     public EntidadesBeneficiariasServiceImplem(
             @Qualifier("restClientDonaciones") RestClient restClientDonaciones,
-            @Qualifier("restClientLogistica") RestClient restClientLogistica)
+            @Qualifier("restClientLogistica") RestClient restClientLogistica,
+            NotificacionesService notificacionesService)
     {
         this.restClientDonaciones = restClientDonaciones;
         this.restClientLogistica = restClientLogistica;
+        this.notificacionesService = notificacionesService;
     }
 
     @Override
@@ -122,12 +129,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     @Override
     public List<NotificacionDto> obtenerNotificaciones(Long idEntidad)
     {
-        /*List<NotificacionDto> notificaciones = restClientNotificaciones.get()
-                .uri("/api/entidades-beneficiarias/{idEntidad}/notificaciones", idEntidad)
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<NotificacionDto>>() {});
-        return notificaciones;*/
-        return DatosDeEjemplo.obtenerNotificaciones();
+        return notificacionesService.obtenerNotificaciones(idEntidad);
     }
 
     @Override

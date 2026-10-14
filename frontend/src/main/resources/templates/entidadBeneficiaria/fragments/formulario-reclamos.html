@@ -15,7 +15,7 @@
 
 
 
-    <form th:action="@{/entidad/donacionesAsignadas/{id}/confirmar-recepcion/reclamo(id=${donacion.id},idEntidad=${idEntidad})}"
+    <form th:action="@{/entidad/donacionesAsignadas/{id}/confirmar-recepcion/reclamo(id=${donacion.id})}"
           method="post">
 
         <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
@@ -36,12 +36,6 @@
                 </p>
 
             </div>
-
-
-
-            <input type="hidden"
-                   name="idEntidad"
-                   th:value="${idEntidad}">
 
 
 
@@ -88,7 +82,7 @@
 
 
 
-                    <a th:href="@{/entidad/donaciones/{id}/confirmar-recepcion(id=${donacion.id},idEntidad=${idEntidad})}"
+                    <a th:href="@{/entidad/donaciones/{id}/confirmar-recepcion(id=${donacion.id})}"
                        class="w-full sm:w-auto
                               px-8 py-3
                               bg-slate-200

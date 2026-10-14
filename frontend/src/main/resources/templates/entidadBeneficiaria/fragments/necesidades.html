@@ -6,7 +6,7 @@
                 <h1 class="text-xl font-semibold text-slate-800"> Necesidades </h1>
                 <p class="text-sm text-slate-500 mt-1"> Necesidades de la entidad beneficiaria </p>
             </div>
-            <a th:href="@{/entidad/necesidades/{id}/nueva  (id=${idEntidad})}" class="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition"> + Agregar necesidad </a>
+            <a th:href="@{/entidad/necesidades/nueva}" class="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition"> + Agregar necesidad </a>
         </div>
 
 <div th:each="necesidad : ${necesidades}"
@@ -88,8 +88,7 @@
 
     <div class="flex flex-wrap gap-3">
 
-        <form th:action="@{/entidad/necesidades/{id}/eliminar/{idEntidad}
-                  (id=${necesidad.id}, idEntidad=${idEntidad})}"
+        <form th:action="@{/entidad/necesidades/{id}/eliminar(id=${necesidad.id})}"
               method="post">
 
             <button type="submit"
@@ -102,7 +101,7 @@
 
 
 
-        <a th:href="@{/entidad/necesidades/{id}/editar/{idEntidad}(id=${necesidad.id},idEntidad=${idEntidad})}"
+        <a th:href="@{/entidad/necesidades/{id}/editar(id=${necesidad.id})}"
            class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-700 text-white hover:bg-slate-800 transition">
             Modificar
         </a>
@@ -112,7 +111,6 @@
 </div>
 </div>
 </div>
-
 
 
 

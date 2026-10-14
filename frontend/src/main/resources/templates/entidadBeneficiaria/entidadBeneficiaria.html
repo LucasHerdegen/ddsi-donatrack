@@ -99,7 +99,7 @@
 
                             <a
                                     th:each="notificacion : ${notificacionesNoLeidas}"
-                                    th:href="@{/entidad/notificaciones/{id}(id=${notificacion.id})}"
+                                    th:href="@{/entidad/notificaciones}"
                                     class="block px-4 py-3 border-b border-slate-100 hover:bg-slate-50 cursor-pointer transition">
 
                                 <p class="font-medium text-sm text-slate-800"
@@ -146,16 +146,16 @@
                 <a th:href="@{/}" class="inline-flex items-center px-1 border-b-2 border-transparent text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
                     Inicio
                 </a>
-                <a th:href="@{/entidad/donacionesAsignadas/{id}(id=${idEntidad != null ? idEntidad : id})}" class="inline-flex items-center px-1 border-b-2 border-transparent text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
+                <a th:href="@{/entidad/donacionesAsignadas}" class="inline-flex items-center px-1 border-b-2 border-transparent text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
                     Estado de donaciones
                 </a>
-                <a th:href="@{/entidad/mapaDonaciones/{id}(id=${idEntidad != null ? idEntidad : id})}" class="inline-flex items-center px-1 border-b-2 border-transparent text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
+                <a th:href="@{/entidad/mapaDonaciones}" class="inline-flex items-center px-1 border-b-2 border-transparent text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
                     Mapa de donaciones
                 </a>
-                <a th:href="@{/entidad/necesidades/{id}(id=${idEntidad != null ? idEntidad : id})}" class="inline-flex items-center px-1 border-b-2 border-transparent text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
+                <a th:href="@{/entidad/necesidades}" class="inline-flex items-center px-1 border-b-2 border-transparent text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
                     Mis necesidades
                 </a>
-                <a th:href="@{/entidad/notificaciones/{id}(id=${idEntidad != null ? idEntidad : id})}" class="inline-flex items-center px-1 border-b-2 border-transparent text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
+                <a th:href="@{/entidad/notificaciones}" class="inline-flex items-center px-1 border-b-2 border-transparent text-sm font-medium text-slate-500 hover:text-slate-700 hover:border-slate-300 transition-colors">
                     Notificaciones
                 </a>
             </div>
