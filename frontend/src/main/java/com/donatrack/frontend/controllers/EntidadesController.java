@@ -28,8 +28,8 @@ public class EntidadesController {
   @GetMapping("/busqueda-entidades")
   public String verEntidades(
       @RequestParam(required = false) String razonSocial,
-      @RequestParam(defaultValue = "1") int page,
-      @RequestParam(defaultValue = "6") int size,
+      @RequestParam(defaultValue = "1") String page,
+      @RequestParam(defaultValue = "6") String size,
       HttpSession session,
       Model model) {
 
@@ -40,8 +40,8 @@ public class EntidadesController {
       }
     }
 
-    int paginaValida = page < 1 ? DEFAULT_PAGE : page;
-    int tamanoValido = size < 1 ? DEFAULT_SIZE : size;
+    int paginaValida = parsearEntero(page, DEFAULT_PAGE);
+    int tamanoValido = parsearEntero(size, DEFAULT_SIZE);
 
     List<EntidadBeneficiariaDto> todas = entidadesService.obtenerEntidades(razonSocial);
     int totalElements = todas.size();
@@ -72,5 +72,18 @@ public class EntidadesController {
     model.addAttribute("contenido", "entidades/busqueda");
 
     return "layout/base";
+  }
+
+  private int parsearEntero(String valor, int valorPorDefecto) {
+    if (valor == null || valor.trim().isEmpty()) {
+      return valorPorDefecto;
+    }
+    String limpio = valor.replace("__", "").trim();
+    try {
+      int parsed = Integer.parseInt(limpio);
+      return parsed < 1 ? valorPorDefecto : parsed;
+    } catch (NumberFormatException e) {
+      return valorPorDefecto;
+    }
   }
 }
