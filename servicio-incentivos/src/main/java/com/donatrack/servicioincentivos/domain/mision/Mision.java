@@ -94,11 +94,14 @@ public class Mision {
     this.cantidadTotal = otraMision.cantidadTotal;
     this.tipoMision = otraMision.tipoMision;
     this.sigMisionId = otraMision.sigMisionId;
-    this.categoriaDonante = otraMision.categoriaDonante;
+    this.categoriaDonante = (otraMision.categoriaDonante != null) ? new CategoriaDonante(otraMision.categoriaDonante) : null;
   }
   public CategoriaDonante getCategoriaDonante() {
     return (this.categoriaDonante != null) ? new CategoriaDonante(this.categoriaDonante) : null;
   }
 
+  public void setCategoriaDonante(CategoriaDonante categoriaDonante) {
+    this.categoriaDonante = (categoriaDonante != null) ? new CategoriaDonante(categoriaDonante) : null;
+  }
 
 }

@@ -163,6 +163,6 @@ public class Donante {
   }
 
   public CategoriaDonante getCategoria() {
-    return new CategoriaDonante(this.categoria);
+    return (this.categoria != null) ? new CategoriaDonante(this.categoria) : null;
   }
 }

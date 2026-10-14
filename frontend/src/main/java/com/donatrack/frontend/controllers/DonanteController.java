@@ -7,6 +7,7 @@ import com.donatrack.frontend.services.DonanteService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,7 +28,10 @@ public class DonanteController {
 
     @GetMapping("/donantes")
     public String obtenerVistaDonantes(HttpSession session,
+                                       @RequestParam(defaultValue = "1") String page,
+                                       @RequestParam(defaultValue = "6") String size,
                                        @ModelAttribute("query") DonanteQuery query,
+                                       BindingResult bindingResult,
                                        Model model)
     {
         if (!SeguridadUtil.esAdmin(session)) {
@@ -36,19 +40,34 @@ public class DonanteController {
 
         model.addAttribute("titulo", "Donantes");
 
-        if (query.getPage() == null || query.getPage() < 1) {
-            query.setPage(1);
+        if (query == null) {
+            query = new DonanteQuery();
         }
-        if (query.getSize() == null || query.getSize() < 1) {
-            query.setSize(6);
-        }
+
+        int paginaValida = parsearEntero(page, 1);
+        int tamanoValido = parsearEntero(size, 6);
+        query.setPage(paginaValida);
+        query.setSize(tamanoValido);
 
         PaginaDeDonantes paginaDonantes = donanteService.obtenerDontantes(query);
         model.addAttribute("donantes", paginaDonantes.content());
         model.addAttribute("totalPages", paginaDonantes.totalPages());
-        model.addAttribute("currentPage", query.getPage());
+        model.addAttribute("currentPage", paginaValida);
 
         return "donantes/donantes";
+    }
+
+    private int parsearEntero(String valor, int valorPorDefecto) {
+        if (valor == null || valor.trim().isEmpty()) {
+            return valorPorDefecto;
+        }
+        String limpio = valor.replace("__", "").trim();
+        try {
+            int parsed = Integer.parseInt(limpio);
+            return parsed < 1 ? valorPorDefecto : parsed;
+        } catch (NumberFormatException e) {
+            return valorPorDefecto;
+        }
     }
 
     @PostMapping("/donantes/importar")
