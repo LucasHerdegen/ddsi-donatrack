@@ -91,7 +91,11 @@ public class AuthController {
   }
 
   @GetMapping("/registro")
-  public String mostrarRegistroCuenta(Model model) {
+  public String mostrarRegistroCuenta(HttpSession session, Model model) {
+    if (session.getAttribute(ATRIBUTO_REGISTRO) != null) {
+      return "redirect:/registro/perfil";
+    }
+
     model.addAttribute("titulo", "Crear cuenta");
     model.addAttribute("registroCuentaForm", new RegistroCuentaForm());
     model.addAttribute("tiposDeCuenta", TipoCuenta.values());

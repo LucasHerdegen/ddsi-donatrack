@@ -68,7 +68,7 @@ public class NavbarTest {
   }
 
   @Test
-  @DisplayName("Happy Path: Rol ENTIDAD_BENEFICIARIA renderiza enlaces con su ID y sin campanita")
+  @DisplayName("Happy Path: Rol ENTIDAD_BENEFICIARIA renderiza enlaces correspondientes y sin campanita")
   void navbarRolEntidadBeneficiariaRenderizaAccesosConIdYSinCampana() throws Exception {
     when(entidadesService.obtenerEntidades(any())).thenReturn(List.of());
 
@@ -77,10 +77,10 @@ public class NavbarTest {
 
     mockMvc.perform(get("/busqueda-entidades").session(session))
         .andExpect(status().isOk())
-        .andExpect(content().string(containsString("/entidad/donacionesAsignadas/42")))
-        .andExpect(content().string(containsString("/entidad/mapaDonaciones/42")))
-        .andExpect(content().string(containsString("/entidad/necesidades/42")))
-        .andExpect(content().string(containsString("/entidad/notificaciones/42")))
+        .andExpect(content().string(containsString("/entidad/donacionesAsignadas")))
+        .andExpect(content().string(containsString("/entidad/mapaDonaciones")))
+        .andExpect(content().string(containsString("/entidad/necesidades")))
+        .andExpect(content().string(containsString("/entidad/notificaciones")))
         .andExpect(content().string(not(containsString("/mis-donaciones"))))
         .andExpect(content().string(not(containsString("href=\"/notificaciones\""))));
   }

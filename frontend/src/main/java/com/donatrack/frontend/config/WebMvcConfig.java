@@ -8,13 +8,26 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebMvcConfig implements WebMvcConfigurer {
 
   private final AdminAuthInterceptor adminAuthInterceptor;
+  private final RegistroPendienteInterceptor registroPendienteInterceptor;
 
-  public WebMvcConfig(AdminAuthInterceptor adminAuthInterceptor) {
+  public WebMvcConfig(AdminAuthInterceptor adminAuthInterceptor,
+                      RegistroPendienteInterceptor registroPendienteInterceptor) {
     this.adminAuthInterceptor = adminAuthInterceptor;
+    this.registroPendienteInterceptor = registroPendienteInterceptor;
   }
 
   @Override
   public void addInterceptors(InterceptorRegistry registry) {
+    registry.addInterceptor(registroPendienteInterceptor)
+        .addPathPatterns("/**")
+        .excludePathPatterns(
+            "/css/**",
+            "/js/**",
+            "/images/**",
+            "/webjars/**",
+            "/favicon.ico"
+        );
+
     registry.addInterceptor(adminAuthInterceptor)
         .addPathPatterns(
             "/camiones",

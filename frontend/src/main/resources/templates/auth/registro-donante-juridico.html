@@ -68,6 +68,14 @@
         </div>
     </form>
 
+    <div class="mt-4 text-center">
+        <form th:action="@{/logout}" method="post" class="inline">
+            <button type="submit" class="text-sm text-slate-500 hover:text-rose-600 transition-colors">
+                Cancelar registro y salir
+            </button>
+        </form>
+    </div>
+
     <div th:replace="~{auth/fragments/ubicacion :: scripts}"></div>
 
 </div>
