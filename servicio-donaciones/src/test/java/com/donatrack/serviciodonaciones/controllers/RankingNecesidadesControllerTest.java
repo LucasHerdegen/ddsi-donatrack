@@ -1,11 +1,14 @@
 package com.donatrack.serviciodonaciones.controllers;
 
 import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
+import com.donatrack.serviciodonaciones.batch.BatchJobResult;
 import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.AsignacionRankingRequestDto;
 import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.RankingNecesidadesDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import com.donatrack.serviciodonaciones.services.RankingNecesidadesService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Claims;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -14,9 +17,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -40,8 +46,15 @@ class RankingNecesidadesControllerTest {
   @Autowired
   private ObjectMapper objectMapper;
 
+  private Claims createClaims(String rol) {
+    Claims claims = mock(Claims.class);
+    when(claims.get("rol", String.class)).thenReturn(rol);
+    return claims;
+  }
+
   @Test
-  void getRankingsPorDonacion_CuandoExistenRankings_RetornaLista() throws Exception {
+  @DisplayName("Happy Path: GET /api/ranking/{id} con rol ADMIN retorna rankings (200 OK)")
+  void getRankingsPorDonacion_ConRolAdmin_RetornaLista() throws Exception {
     Long donacionId = 1L;
     RankingNecesidadesDto rankingDto = RankingNecesidadesDto.builder()
         .id(10L)
@@ -50,6 +63,7 @@ class RankingNecesidadesControllerTest {
     when(rankingService.getRankingsPorDonacion(eq(donacionId))).thenReturn(List.of(rankingDto));
 
     mockMvc.perform(get("/api/ranking/{id}", donacionId)
+            .requestAttr("jwtClaims", createClaims("ADMIN"))
             .contentType(MediaType.APPLICATION_JSON))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.length()").value(1))
@@ -57,19 +71,41 @@ class RankingNecesidadesControllerTest {
   }
 
   @Test
+  @DisplayName("Failing/Security Path: GET /api/ranking/{id} con rol DONANTE retorna 403 Forbidden")
+  void getRankingsPorDonacion_ConRolDonante_RetornaForbidden() throws Exception {
+    Long donacionId = 1L;
+
+    mockMvc.perform(get("/api/ranking/{id}", donacionId)
+            .requestAttr("jwtClaims", createClaims("DONANTE"))
+            .contentType(MediaType.APPLICATION_JSON))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("Failing/Security Path: GET /api/ranking/{id} sin claims retorna 403 Forbidden")
+  void getRankingsPorDonacion_SinClaims_RetornaForbidden() throws Exception {
+    mockMvc.perform(get("/api/ranking/{id}", 1L)
+            .contentType(MediaType.APPLICATION_JSON))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("Happy Path: GET /api/ranking/{id} con rol ADMIN y sin resultados retorna lista vacía (200 OK)")
   void getRankingsPorDonacion_CuandoNoExistenRankings_RetornaListaVacia() throws Exception {
     Long donacionId = 999L;
 
     when(rankingService.getRankingsPorDonacion(eq(donacionId))).thenReturn(List.of());
 
     mockMvc.perform(get("/api/ranking/{id}", donacionId)
+            .requestAttr("jwtClaims", createClaims("ADMIN"))
             .contentType(MediaType.APPLICATION_JSON))
         .andExpect(status().isOk())
         .andExpect(content().json("[]"));
   }
 
   @Test
-  void asignarDonacion_ConRequestBodyValido_RetornaOk() throws Exception {
+  @DisplayName("Happy Path: POST /api/ranking/asignacion con rol ADMIN asigna donación (200 OK)")
+  void asignarDonacion_ConRolAdmin_RetornaOk() throws Exception {
     Long donacionId = 1L;
     Long necesidadId = 2L;
 
@@ -79,13 +115,14 @@ class RankingNecesidadesControllerTest {
         .build();
 
     DonacionSegmentadaDto resultado = new DonacionSegmentadaDto(
-        java.time.LocalDate.now(), null, "desc", null, null, null, 1, donacionId, "ASIGNACION_REALIZADA", null, null, null
+        LocalDate.now(), null, "desc", null, null, null, 1, donacionId, "ASIGNACION_REALIZADA", null, null, null
     );
 
     when(rankingService.asignarDonacionANecesidad(eq(donacionId), eq(necesidadId)))
         .thenReturn(resultado);
 
     mockMvc.perform(post("/api/ranking/asignacion")
+            .requestAttr("jwtClaims", createClaims("ADMIN"))
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(requestDto)))
         .andExpect(status().isOk())
@@ -93,12 +130,59 @@ class RankingNecesidadesControllerTest {
   }
 
   @Test
+  @DisplayName("Failing/Security Path: POST /api/ranking/asignacion con rol DONANTE retorna 403 Forbidden")
+  void asignarDonacion_ConRolDonante_RetornaForbidden() throws Exception {
+    AsignacionRankingRequestDto requestDto = AsignacionRankingRequestDto.builder()
+        .donacionId(1L)
+        .necesidadMaterialId(2L)
+        .build();
+
+    mockMvc.perform(post("/api/ranking/asignacion")
+            .requestAttr("jwtClaims", createClaims("DONANTE"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(requestDto)))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("Happy Path: POST /api/ranking/asignacion sin campos obligatorios con rol ADMIN retorna 400 Bad Request")
   void asignarDonacion_SinCamposObligatorios_RetornaBadRequest() throws Exception {
     AsignacionRankingRequestDto requestDtoInvalido = new AsignacionRankingRequestDto();
 
     mockMvc.perform(post("/api/ranking/asignacion")
+            .requestAttr("jwtClaims", createClaims("ADMIN"))
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(requestDtoInvalido)))
         .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @DisplayName("Happy Path: POST /api/ranking/ejecucion con rol ADMIN ejecuta job (200 OK)")
+  void ejecutarAsignacion_ConRolAdmin_RetornaOk() throws Exception {
+    BatchJobResult resultado = new BatchJobResult(
+        "AsignacionDonacionesJob",
+        LocalDateTime.now(),
+        LocalDateTime.now(),
+        5,
+        0,
+        true,
+        "Exitoso"
+    );
+
+    when(asignacionJob.ejecutar()).thenReturn(resultado);
+
+    mockMvc.perform(post("/api/ranking/ejecucion")
+            .requestAttr("jwtClaims", createClaims("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("Failing/Security Path: POST /api/ranking/ejecucion con rol ENTIDAD_BENEFICIARIA retorna 403 Forbidden")
+  void ejecutarAsignacion_ConRolEntidad_RetornaForbidden() throws Exception {
+    mockMvc.perform(post("/api/ranking/ejecucion")
+            .requestAttr("jwtClaims", createClaims("ENTIDAD_BENEFICIARIA"))
+            .contentType(MediaType.APPLICATION_JSON))
+        .andExpect(status().isForbidden());
   }
 }

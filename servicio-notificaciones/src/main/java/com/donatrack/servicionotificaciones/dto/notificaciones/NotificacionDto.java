@@ -1,9 +1,8 @@
 package com.donatrack.servicionotificaciones.dto.notificaciones;
 
-import java.time.LocalDateTime;
-
 import com.donatrack.servicionotificaciones.domain.Notificacion;
-import lombok.Data;
+
+import java.time.LocalDateTime;
 
 public record NotificacionDto(
     String medio,
@@ -12,8 +11,11 @@ public record NotificacionDto(
     String tituloMensaje
 ) {
     public static NotificacionDto desde(Notificacion notificacion) {
+        String medioStr = (notificacion.getMedioUtilizado() != null)
+            ? notificacion.getMedioUtilizado().getMedio()
+            : "EMAIL";
         return new NotificacionDto(
-            notificacion.getMedioUtilizado().getMedio(),
+            medioStr,
             notificacion.getFechaCreacion(),
             notificacion.getMensaje(),
             notificacion.getTitulo()

@@ -12,12 +12,17 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
 @Service
 public class JwtServiceImplem implements JwtService
 {
+  private static final String TOKEN_TYPE_CLAIM = "token_type";
+  private static final String ACCESS_TYPE = "ACCESS";
+  private static final String REFRESH_TYPE = "REFRESH";
+
   @Value("${security.jwt.secret}")
   private String secretKey;
 
@@ -25,18 +30,46 @@ public class JwtServiceImplem implements JwtService
   @Value("${security.jwt.expiration-seconds}")
   private Long jwtExpiration;
 
+  @Getter
+  @Value("${security.jwt.refresh-expiration-seconds:604800}")
+  private Long jwtRefreshExpiration;
+
   @Override
   public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails)
   {
+    Map<String, Object> claims = new HashMap<>();
+    if (extraClaims != null)
+    {
+      claims.putAll(extraClaims);
+    }
+    claims.put(TOKEN_TYPE_CLAIM, ACCESS_TYPE);
+
     Date issuedAt = new Date();
     Date expiration = new Date(issuedAt.getTime() + this.jwtExpiration * 1000);
 
     return Jwts.builder()
-        .claims(extraClaims == null ? Map.of() : extraClaims)
+        .claims(claims)
         .subject(userDetails.getUsername())
         .issuedAt(issuedAt)
         .expiration(expiration)
-        .signWith(generateKey())
+        .signWith(this.generateKey())
+        .compact();
+  }
+
+  @Override
+  public String generateRefreshToken(UserDetails userDetails)
+  {
+    Map<String, Object> claims = Map.of(TOKEN_TYPE_CLAIM, REFRESH_TYPE);
+
+    Date issuedAt = new Date();
+    Date expiration = new Date(issuedAt.getTime() + this.jwtRefreshExpiration * 1000);
+
+    return Jwts.builder()
+        .claims(claims)
+        .subject(userDetails.getUsername())
+        .issuedAt(issuedAt)
+        .expiration(expiration)
+        .signWith(this.generateKey())
         .compact();
   }
 
@@ -49,7 +82,17 @@ public class JwtServiceImplem implements JwtService
   @Override
   public boolean isTokenValid(String token, UserDetails userDetails)
   {
-    return userDetails.getUsername().equals(this.extractUsername(token)) && !this.isTokenExpired(token);
+    String username = this.extractUsername(token);
+    String tokenType = this.extractClaim(token, claims -> claims.get(TOKEN_TYPE_CLAIM, String.class));
+    boolean isNotRefresh = !REFRESH_TYPE.equals(tokenType);
+    return userDetails.getUsername().equals(username) && !this.isTokenExpired(token) && isNotRefresh;
+  }
+
+  @Override
+  public boolean isRefreshToken(String token)
+  {
+    String tokenType = this.extractClaim(token, claims -> claims.get(TOKEN_TYPE_CLAIM, String.class));
+    return REFRESH_TYPE.equals(tokenType) && !this.isTokenExpired(token);
   }
 
   private SecretKey generateKey()
@@ -69,7 +112,7 @@ public class JwtServiceImplem implements JwtService
 
   private <T> T extractClaim(String token, Function<Claims, T> claimsResolver)
   {
-    var claims = this.extractAllClaims(token);
+    Claims claims = this.extractAllClaims(token);
     return claimsResolver.apply(claims);
   }
 

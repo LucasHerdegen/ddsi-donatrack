@@ -6,6 +6,8 @@ import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialReques
 import com.donatrack.serviciodonaciones.dtos.necesidades.SubcategoriaRefDto;
 import com.donatrack.serviciodonaciones.services.NecesidadMaterialService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Claims;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -18,6 +20,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -37,7 +40,14 @@ class NecesidadesMaterialesControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    private Claims createClaims(String rol) {
+        Claims claims = mock(Claims.class);
+        when(claims.get("rol", String.class)).thenReturn(rol);
+        return claims;
+    }
+
     @Test
+    @DisplayName("Happy Path: POST registrar necesidad con rol ADMIN retorna 200 OK")
     void registrarNecesidad_ConPayloadValido_RetornaOk() throws Exception {
         Long idEntidad = 1L;
         NecesidadMaterialRequestDto request = new NecesidadMaterialRequestDto(
@@ -65,6 +75,7 @@ class NecesidadesMaterialesControllerTest {
                 .thenReturn(responseDto);
 
         mockMvc.perform(post("/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", idEntidad)
+                        .requestAttr("jwtClaims", createClaims("ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -74,6 +85,75 @@ class NecesidadesMaterialesControllerTest {
     }
 
     @Test
+    @DisplayName("Failing/Security Path: POST registrar necesidad con rol DONANTE retorna 403 Forbidden")
+    void registrarNecesidad_ConRolDonante_RetornaForbidden() throws Exception {
+        Long idEntidad = 1L;
+        NecesidadMaterialRequestDto request = new NecesidadMaterialRequestDto(
+                null,
+                "Ropa de invierno",
+                null,
+                new SubcategoriaRefDto(2L, "Ropa"),
+                20,
+                0,
+                true,
+                false,
+                null
+        );
+
+        mockMvc.perform(post("/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", idEntidad)
+                        .requestAttr("jwtClaims", createClaims("DONANTE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Failing/Security Path: POST registrar necesidad con rol ENTIDAD_BENEFICIARIA retorna 403 Forbidden")
+    void registrarNecesidad_ConRolEntidad_RetornaForbidden() throws Exception {
+        Long idEntidad = 1L;
+        NecesidadMaterialRequestDto request = new NecesidadMaterialRequestDto(
+                null,
+                "Ropa de invierno",
+                null,
+                new SubcategoriaRefDto(2L, "Ropa"),
+                20,
+                0,
+                true,
+                false,
+                null
+        );
+
+        mockMvc.perform(post("/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", idEntidad)
+                        .requestAttr("jwtClaims", createClaims("ENTIDAD_BENEFICIARIA"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Failing/Security Path: POST registrar necesidad sin claims retorna 403 Forbidden")
+    void registrarNecesidad_SinClaims_RetornaForbidden() throws Exception {
+        Long idEntidad = 1L;
+        NecesidadMaterialRequestDto request = new NecesidadMaterialRequestDto(
+                null,
+                "Ropa de invierno",
+                null,
+                new SubcategoriaRefDto(2L, "Ropa"),
+                20,
+                0,
+                true,
+                false,
+                null
+        );
+
+        mockMvc.perform(post("/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", idEntidad)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Happy Path: GET necesidades por entidad no requiere rol ADMIN (200 OK)")
     void getNecesidadesPorEntidad_RetornaLista() throws Exception {
         Long idEntidad = 1L;
         NecesidadMaterialDto dto1 = NecesidadMaterialDto.builder()
@@ -98,6 +178,7 @@ class NecesidadesMaterialesControllerTest {
     }
 
     @Test
+    @DisplayName("Happy Path: GET necesidades con paginación no requiere rol ADMIN (200 OK)")
     void getNecesidadesPorEntidad_ConPaginacion_RetornaSublista() throws Exception {
         Long idEntidad = 1L;
         NecesidadMaterialDto dto = NecesidadMaterialDto.builder()

@@ -1,6 +1,7 @@
 package com.donatrack.servicioautenticacion.handlers;
 
 import com.donatrack.servicioautenticacion.exceptions.UsuarioAlreadyExistsException;
+import io.jsonwebtoken.JwtException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -44,6 +45,12 @@ public class GlobalExceptionHandler
   public ProblemDetail handleBadCredentialException(BadCredentialsException ex)
   {
     return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Credenciales invalidas");
+  }
+
+  @ExceptionHandler(JwtException.class)
+  public ProblemDetail handleJwtException(JwtException ex)
+  {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Token JWT invalido o expirado");
   }
 
   @ExceptionHandler(Exception.class)

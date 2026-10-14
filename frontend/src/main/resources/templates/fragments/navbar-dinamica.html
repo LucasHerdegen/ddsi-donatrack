@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<nav th:fragment="navbarDinamica"
+     th:if="${(session.sesion != null and session.sesion.rol != null) or idEntidad != null or id != null}"
+     th:with="rolNormalizado=${session.sesion != null and session.sesion.rol != null ? #strings.replace(session.sesion.rol, 'ROLE_', '').toUpperCase() : (idEntidad != null or id != null ? 'ENTIDAD_BENEFICIARIA' : null)},
+              entidadId=${idEntidad != null ? idEntidad : (session.sesion != null and session.sesion.id != null ? session.sesion.id : (id != null ? id : 1))}"
+     class="bg-slate-50 border-t border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex space-x-8 h-12 overflow-x-auto whitespace-nowrap">
+
+            <!-- Navegación para Rol ADMIN / ADMINISTRADOR -->
+            <th:block th:if="${rolNormalizado == 'ADMIN' or rolNormalizado == 'ADMINISTRADOR'}">
+                <a th:href="@{/registro}"
+                   th:classappend="${titulo == 'Crear cuenta' or titulo == 'Registrar Usuario'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Registrar Usuario
+                </a>
+                <a th:href="@{/donantes}"
+                   th:classappend="${titulo == 'Donantes' or titulo == 'Personas Donantes'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Personas Donantes
+                </a>
+                <a th:href="@{/rankings}"
+                   th:classappend="${titulo == 'Ranking de Donantes' or titulo == 'Rankings'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Rankings
+                </a>
+                <a th:href="@{/disponibles}"
+                   th:classappend="${titulo == 'Donaciones en Depósito' or titulo == 'Donaciones Disponibles en Depósito' or titulo == 'Donaciones'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Donaciones
+                </a>
+            </th:block>
+
+            <!-- Navegación para Rol DONANTE -->
+            <th:block th:if="${rolNormalizado == 'DONANTE'}">
+                <a th:href="@{/mis-donaciones}"
+                   th:classappend="${titulo == 'Mis Donaciones'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Mis Donaciones
+                </a>
+                <a th:href="@{/mis-incentivos}"
+                   th:classappend="${titulo == 'Mis Incentivos' or titulo == 'Incentivos'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Mis Incentivos
+                </a>
+                <a th:href="@{/busqueda-entidades}"
+                   th:classappend="${titulo == 'Entidades Beneficiarias' or titulo == 'Búsqueda de Entidades'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Búsqueda de Entidades
+                </a>
+            </th:block>
+
+            <!-- Navegación para Rol ENTIDAD_BENEFICIARIA -->
+            <th:block th:if="${rolNormalizado == 'ENTIDAD_BENEFICIARIA'}">
+                <a th:href="@{/entidad/donacionesAsignadas/{id}(id=${entidadId})}"
+                   th:classappend="${titulo == 'Estado de donaciones' or vista == 'donaciones' or vista == 'imagenes' or vista == 'formulario-reclamo'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Estado de donaciones
+                </a>
+                <a th:href="@{/entidad/mapaDonaciones/{id}(id=${entidadId})}"
+                   th:classappend="${titulo == 'Mapa de donaciones' or vista == 'mapa-donaciones'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Mapa de donaciones
+                </a>
+                <a th:href="@{/entidad/necesidades/{id}(id=${entidadId})}"
+                   th:classappend="${titulo == 'Listado de Necesidades' or titulo == 'Mis necesidades' or vista == 'lista' or vista == 'formulario'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Mis necesidades
+                </a>
+                <a th:href="@{/entidad/notificaciones/{id}(id=${entidadId})}"
+                   th:classappend="${titulo == 'Notificaciones' or vista == 'tarjeta-notificaciones'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Notificaciones
+                </a>
+            </th:block>
+
+        </div>
+    </div>
+</nav>
+
+</body>
+</html>

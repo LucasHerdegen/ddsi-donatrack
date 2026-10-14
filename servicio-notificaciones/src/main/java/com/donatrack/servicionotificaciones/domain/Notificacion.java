@@ -1,7 +1,14 @@
 package com.donatrack.servicionotificaciones.domain;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -16,7 +23,6 @@ import java.time.LocalDateTime;
 public class Notificacion {
   @Getter
   @Setter
-
   @Column(name="id")
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,44 +34,50 @@ public class Notificacion {
   private String mensaje;
 
   @Getter
-  @Column(name="completada",columnDefinition = "BIT")
+  @Setter
+  @Column(name="completada", columnDefinition = "BIT")
   private boolean completada;
 
-
   @Getter
+  @Setter
   @ManyToOne
   @JoinColumn(name = "id_medio")
   private MedioDeContacto medioUtilizado;
 
   @ManyToOne
-  @JoinColumn(name = "id_usuario",referencedColumnName = "id")
+  @JoinColumn(name = "id_usuario", referencedColumnName = "id")
   private Usuario usuario;
 
   @Getter
   @Setter
-  @Column(name="fecha_creacion",columnDefinition = "DATETIME")
+  @Column(name="fecha_creacion", columnDefinition = "DATETIME")
   private LocalDateTime fechaCreacion;
 
   @Getter
+  @Setter
   @Column(name="titulo_mensaje")
   private String titulo;
+
+  public Notificacion() {
+    this.fechaCreacion = LocalDateTime.now();
+  }
 
   public Notificacion(Notificacion notificacion) {
     this.id = notificacion.getId();
     this.mensaje = notificacion.getMensaje();
     this.completada = notificacion.isCompletada();
-    this.usuario = new Usuario(notificacion.getUsuario());
-    this.fechaCreacion= LocalDateTime.now();
+    this.usuario = notificacion.getUsuario() != null ? new Usuario(notificacion.getUsuario()) : null;
+    this.fechaCreacion = LocalDateTime.now();
   }
 
-  public Notificacion(String mensaje, Usuario usuario,MedioDeContacto medioUtilizado, String titulo) {
+  public Notificacion(String mensaje, Usuario usuario, MedioDeContacto medioUtilizado, String titulo) {
     this.id = null;
     this.mensaje = mensaje;
     this.completada = false;
-    this.usuario = new Usuario(usuario);
-    this.fechaCreacion= LocalDateTime.now();
-    this.medioUtilizado=medioUtilizado;
-    this.titulo=titulo;
+    this.usuario = usuario != null ? new Usuario(usuario) : null;
+    this.fechaCreacion = LocalDateTime.now();
+    this.medioUtilizado = medioUtilizado;
+    this.titulo = titulo;
   }
 
   public void completar() {
@@ -73,6 +85,10 @@ public class Notificacion {
   }
 
   public Usuario getUsuario() {
-    return new Usuario(this.usuario);
+    return this.usuario != null ? new Usuario(this.usuario) : null;
+  }
+
+  public void setUsuario(Usuario usuario) {
+    this.usuario = usuario != null ? new Usuario(usuario) : null;
   }
 }

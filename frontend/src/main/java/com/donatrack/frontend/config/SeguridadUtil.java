@@ -18,4 +18,15 @@ public final class SeguridadUtil {
     }
     return "ADMIN".equalsIgnoreCase(sesion.rol()) || "ADMINISTRADOR".equalsIgnoreCase(sesion.rol());
   }
+
+  public static boolean esDonante(HttpSession session) {
+    if (session == null) {
+      return false;
+    }
+    SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
+    if (sesion == null || sesion.rol() == null) {
+      return false;
+    }
+    return "DONANTE".equalsIgnoreCase(sesion.rol());
+  }
 }

@@ -29,6 +29,27 @@
         </form>
     </div>
 
+    <!-- Barra de estado y selector de tamaño (Arriba de la grilla para estabilidad visual) -->
+    <div th:if="${totalElements != null and totalElements > 0}"
+         class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-5 py-3 rounded-2xl border border-slate-200 shadow-sm text-sm text-slate-600 mb-6">
+        <div>
+            Mostrando <span class="font-semibold text-slate-800" th:text="${entidades.size()}">0</span> de <span class="font-semibold text-slate-800" th:text="${totalElements}">0</span> entidades encontradas
+        </div>
+        <div class="flex items-center gap-2">
+            <label for="select-page-size" class="text-xs text-slate-500 font-medium">Por página:</label>
+            <select id="select-page-size"
+                    onchange="location.href=this.value"
+                    class="bg-slate-50 border border-slate-300 text-slate-700 text-xs rounded-xl px-3 py-1.5 focus:ring-primary focus:border-primary cursor-pointer font-medium">
+                <option th:value="@{/busqueda-entidades(razonSocial=${razonSocial}, page=1, size=6)}"
+                        th:selected="${size == 6}">6 por página</option>
+                <option th:value="@{/busqueda-entidades(razonSocial=${razonSocial}, page=1, size=9)}"
+                        th:selected="${size == 9}">9 por página</option>
+                <option th:value="@{/busqueda-entidades(razonSocial=${razonSocial}, page=1, size=12)}"
+                        th:selected="${size == 12}">12 por página</option>
+            </select>
+        </div>
+    </div>
+
     <!-- Grilla de Entidades -->
     <ul class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
         <th:block th:each="entidad : ${entidades}">
@@ -36,28 +57,8 @@
         </th:block>
     </ul>
 
-    <!-- Paginación y Selector de Tamaño de Página -->
-    <div th:if="${totalElements != null and totalElements > 0}" class="mt-8 space-y-4">
-        <!-- Barra de estado y selector de tamaño -->
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-2xl border border-slate-200 shadow-sm text-sm text-slate-600">
-            <div>
-                Mostrando <span class="font-semibold text-slate-800" th:text="${entidades.size()}">0</span> de <span class="font-semibold text-slate-800" th:text="${totalElements}">0</span> entidades encontradas
-            </div>
-            <div class="flex items-center gap-2">
-                <label for="select-page-size" class="text-xs text-slate-500 font-medium">Por página:</label>
-                <select id="select-page-size"
-                        onchange="location.href=this.value"
-                        class="bg-slate-50 border border-slate-300 text-slate-700 text-xs rounded-xl px-3 py-1.5 focus:ring-primary focus:border-primary cursor-pointer font-medium">
-                    <option th:value="@{/busqueda-entidades(razonSocial=${razonSocial}, page=1, size=6)}"
-                            th:selected="${size == 6}">6 por página</option>
-                    <option th:value="@{/busqueda-entidades(razonSocial=${razonSocial}, page=1, size=9)}"
-                            th:selected="${size == 9}">9 por página</option>
-                    <option th:value="@{/busqueda-entidades(razonSocial=${razonSocial}, page=1, size=12)}"
-                            th:selected="${size == 12}">12 por página</option>
-                </select>
-            </div>
-        </div>
-
+    <!-- Paginación numérica inferior -->
+    <div th:if="${totalPages != null and totalPages > 1}" class="mt-8">
         <!-- Componente reutilizable de paginación de DonaTrack -->
         <div th:replace="~{fragments/page-selector :: pagination(
             currentPage=${currentPage},

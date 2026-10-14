@@ -283,15 +283,23 @@ INSERT INTO `donante` (`id`, `nombre`, `apellido`, `fecha_nacimiento`, `document
 (16, 'Estela', 'Morales', NULL, 30889977665, NULL, -34.6150, -58.4350, 'Parque Centenario', 'Díaz Vélez 4200, CABA', 'Fundación Solidaria', 'Acción Social', 'ONG');
 
 -- --------------------------------------------------------------------
--- INSERCIÓN: 5 ENTIDADES BENEFICIARIAS
--- Ubicaciones reales y distintas en AMBA para visualización en mapa interactivo
+-- INSERCIÓN: 13 ENTIDADES BENEFICIARIAS
+-- Ubicaciones reales y distintas en AMBA para visualización en mapa interactivo y paginación
 -- --------------------------------------------------------------------
 INSERT INTO `entidad_beneficiaria` (`id`, `razon_social`, `latitud`, `longitud`, `barrio`, `direccion`) VALUES
 (1, 'Comedor Escobar Sonrisas', -34.35115, -58.78980, 'Escobar', 'Calle Asborno 840, Belén de Escobar'),
 (2, 'Escuela Rural N° 10', -34.57030, -59.10500, 'Luján', 'Ruta Provincial 47 Km 12, Luján'),
 (3, 'Hospital Gandulfo', -34.76030, -58.40640, 'Lomas de Zamora', 'Balcarce 351, Lomas de Zamora'),
 (4, 'Hogar de Niños San Martín', -34.57070, -58.53700, 'General San Martín', 'Calle 54 (Mitre) 3420, San Martín'),
-(5, 'Centro Comunitario Los Piletones', -34.66480, -58.44220, 'Villa Soldati', 'Plumerillo 3995, CABA');
+(5, 'Centro Comunitario Los Piletones', -34.66480, -58.44220, 'Villa Soldati', 'Plumerillo 3995, CABA'),
+(6, 'Comedor Infantil Rinconcito de Luz', -34.64200, -58.37500, 'Barracas', 'Av. Iriarte 2540, CABA'),
+(7, 'Biblioteca Popular Bernardino Rivadavia', -34.61520, -58.43200, 'Caballito', 'Av. La Plata 750, CABA'),
+(8, 'Hogar de Ancianos San José', -34.56210, -58.45900, 'Belgrano', 'Juramento 2850, CABA'),
+(9, 'Centro Comunitario Esperanza Viva', -34.67800, -58.52300, 'La Matanza', 'Av. San Martín 1420, San Justo'),
+(10, 'Merendero Los Chicos del Bajo', -34.54200, -58.47100, 'Núñez', 'Quesada 1540, CABA'),
+(11, 'Fundación Huellas del Sur', -34.72100, -58.39200, 'Lanús', 'Hipólito Yrigoyen 4120, Lanús'),
+(12, 'Hogar Maternal Santa Clara', -34.60500, -58.41800, 'Almagro', 'Castro Barros 830, CABA'),
+(13, 'Centro Recreativo y Social Quilmes', -34.72400, -58.25600, 'Quilmes', 'Mitre 650, Quilmes');
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: NECESIDADES MATERIALES
@@ -311,7 +319,25 @@ INSERT INTO `necesidad_material` (`id`, `id_entidad_beneficiaria`, `id_subcatego
 -- Recurrente (Hogar de Niños San Martín: Calzado escolar)
 (6, 4, 21, 'Zapatillas y calzado deportivo escolar talle 28 al 36', 35, 10, TRUE, FALSE, CURDATE() - INTERVAL 12 DAY),
 -- Extraordinaria urgente (Centro Los Piletones: Kits de higiene)
-(7, 5, 40, 'Kits de desinfección y artículos de higiene personal familiar', 45, 0, FALSE, TRUE, CURDATE() - INTERVAL 4 DAY);
+(7, 5, 40, 'Kits de desinfección y artículos de higiene personal familiar', 45, 0, FALSE, TRUE, CURDATE() - INTERVAL 4 DAY),
+-- Recurrente (Comedor Rinconcito de Luz: Alimentos secos)
+(8, 6, 10, 'Arroz y fideos secos para almuerzo comunitario de 120 familias', 120, 40, TRUE, FALSE, CURDATE() - INTERVAL 5 DAY),
+-- Extraordinaria urgente (Comedor Rinconcito de Luz: Leche)
+(9, 6, 11, 'Leche entera en polvo y chocolatada para merienda infantil', 50, 15, TRUE, TRUE, CURDATE() - INTERVAL 2 DAY),
+-- Extraordinaria (Biblioteca Rivadavia: Libros y útiles)
+(10, 7, 50, 'Libros de texto secundarios, enciclopedias y diccionarios escolares', 80, 25, FALSE, FALSE, CURDATE() - INTERVAL 14 DAY),
+-- Extraordinaria urgente (Hogar San José: Abrigo para abuelos)
+(11, 8, 20, 'Frazadas térmicas y mantas de lana para dormitorios de abuelos', 40, 10, FALSE, TRUE, CURDATE() - INTERVAL 6 DAY),
+-- Recurrente (Centro Esperanza Viva: Higiene)
+(12, 9, 40, 'Jabón líquido, lavandina y alcohol para desinfección comunitaria', 60, 20, TRUE, FALSE, CURDATE() - INTERVAL 7 DAY),
+-- Recurrente (Merendero Los Chicos del Bajo: Desayunos)
+(13, 10, 10, 'Galletitas, cereales y mermeladas para desayuno de 90 niños', 70, 30, TRUE, FALSE, CURDATE() - INTERVAL 3 DAY),
+-- Extraordinaria urgente (Fundación Huellas del Sur: Calzado)
+(14, 11, 21, 'Zapatillas y medias para niños en edad escolar primaria', 45, 12, FALSE, TRUE, CURDATE() - INTERVAL 9 DAY),
+-- Extraordinaria urgente (Hogar Santa Clara: Bebés)
+(15, 12, 22, 'Ropa de bebé y pañales descartables talles M y G para recién nacidos', 100, 45, TRUE, TRUE, CURDATE() - INTERVAL 1 DAY),
+-- Extraordinaria (Centro Recreativo Quilmes: Mobiliario)
+(16, 13, 30, 'Mesas plegables y bancos para talleres de oficios comunitarios', 15, 5, FALSE, FALSE, CURDATE() - INTERVAL 11 DAY);
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: DONACIONES Y SU TRAZABILIDAD (Cubre los 7 estados)
@@ -610,7 +636,15 @@ INSERT INTO `notificacion` (`id`, `id_usuario`, `id_medio`, `titulo_mensaje`, `c
 (18, 17, 17, 'Nuevo envío en camino', 'El camión patente AB 123 CD está en viaje hacia tu sede con donaciones de alimentos frescos.', b'0', NOW() - INTERVAL 2 HOUR),
 (19, 18, 18, 'Donación recibida confirmada', 'Se ha registrado la entrega exitosa de 20 sillas para aula en la Escuela Rural N° 10.', b'1', NOW() - INTERVAL 2 DAY),
 (20, 19, 19, 'Donación asignada a tu institución', 'Se han asignado 30 camperas invernales donadas por TechCorp S.A.', b'0', NOW() - INTERVAL 3 DAY),
-(21, 20, 20, 'Donación entregada con fotos', 'La donación #12 de kits familiares de higiene ha sido recibida satisfactoriamente.', b'1', NOW() - INTERVAL 4 DAY);
+(21, 20, 20, 'Donación entregada con fotos', 'La donación #12 de kits familiares de higiene ha sido recibida satisfactoriamente.', b'1', NOW() - INTERVAL 4 DAY),
+
+-- Nuevas notificaciones para Laura Gómez (ID 3) para pruebas de scroll y paginación
+(22, 3, 1, '¡Ascenso a categoría Transformador!', '¡Enhorabuena Laura! Gracias a tu dedicación y consistencia has ascendido al nivel máximo de donante.', b'1', NOW() - INTERVAL 30 MINUTE),
+(23, 3, 2, 'Confirmación de recepción en depósito', 'Tu donación de abrigo infantil ha sido recibida y revisada por nuestro equipo de logística.', b'1', NOW() - INTERVAL 5 HOUR),
+(24, 3, 1, 'Nueva necesidad urgente publicada', 'El Comedor Escobar Sonrisas ha publicado una necesidad urgente de alimentos frescos. ¡Tu ayuda es clave!', b'1', NOW() - INTERVAL 12 HOUR),
+(25, 3, 1, 'Nueva misión disponible: Manos a la obra', 'Se ha habilitado una nueva misión mensual: realiza 2 donaciones antes de fin de mes para ganar una insignia exclusiva.', b'1', NOW() - INTERVAL 1 DAY),
+(26, 3, 2, 'Reporte de impacto solidario', 'Este mes tus donaciones beneficiaron a más de 120 personas en 3 comedores comunitarios. ¡Gracias por ser parte!', b'1', NOW() - INTERVAL 2 DAY),
+(27, 3, 1, 'Recordatorio de seguimiento', 'La entrega de tu donación anterior cuenta con fotos de los beneficiarios disponibles para ver en tu panel.', b'1', NOW() - INTERVAL 5 DAY);
 
 -- --------------------------------------------------------------------
 -- 2. BASE DE DATOS: donatrack_servicio-incentivos

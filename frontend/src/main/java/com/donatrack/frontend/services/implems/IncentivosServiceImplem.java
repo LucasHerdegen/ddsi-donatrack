@@ -1,5 +1,8 @@
 package com.donatrack.frontend.services.implems;
 
+import com.donatrack.frontend.dto.api.incentivos.CategoriaDonanteApiResponse;
+import com.donatrack.frontend.dto.api.incentivos.InsigniaApiResponse;
+import com.donatrack.frontend.dto.api.incentivos.MisionApiResponse;
 import com.donatrack.frontend.dto.vistas.CategoriaDonanteDto;
 import com.donatrack.frontend.dto.vistas.InsigniaDto;
 import com.donatrack.frontend.dto.vistas.MisionDto;
@@ -11,8 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-import java.util.List;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 
 @Service
 public class IncentivosServiceImplem implements IncentivosService {
@@ -26,27 +30,41 @@ public class IncentivosServiceImplem implements IncentivosService {
   @Override
   public List<CategoriaDonanteDto> obtenerCategorias(SesionUsuario sesion) {
     try {
-      com.donatrack.frontend.dto.api.incentivos.CategoriaDonanteApiResponse[] response = restClient.get()
+      CategoriaDonanteApiResponse[] response = restClient.get()
           .uri("/api/donantes/" + sesion.id() + "/categoria")
           .header(HttpHeaders.AUTHORIZATION, "Bearer " + sesion.token())
           .retrieve()
-          .body(com.donatrack.frontend.dto.api.incentivos.CategoriaDonanteApiResponse[].class);
+          .body(CategoriaDonanteApiResponse[].class);
       return response != null ? Arrays.stream(response)
-          .map(r -> new CategoriaDonanteDto(r.nombre(), r.actual() ? "Categoría Actual" : "Para aquellos que realizan donaciones de forma constante."))
+          .map(r -> new CategoriaDonanteDto(
+              r.nombre(),
+              obtenerDescripcionCategoria(r.nombre()),
+              r.actual()))
           .toList() : List.of();
     } catch (RestClientException e) {
       return List.of();
     }
   }
 
+  private String obtenerDescripcionCategoria(String nombre) {
+    if (nombre == null) {
+      return "Para donantes comprometidos con nuestra comunidad.";
+    }
+    return switch (nombre.trim().toLowerCase(Locale.ROOT)) {
+      case "colaborador" -> "Para aquellos que inician su compromiso y realizan donaciones de forma constante.";
+      case "transformador" -> "Para donantes con un impacto extraordinario y trayectoria constante en la comunidad.";
+      default -> "Para donantes activos que brindan soporte continuo a las entidades.";
+    };
+  }
+
   @Override
   public List<MisionDto> obtenerMisiones(SesionUsuario sesion) {
     try {
-      com.donatrack.frontend.dto.api.incentivos.MisionApiResponse response = restClient.get()
+      MisionApiResponse response = restClient.get()
           .uri("/api/donantes/" + sesion.id() + "/mision")
           .header(HttpHeaders.AUTHORIZATION, "Bearer " + sesion.token())
           .retrieve()
-          .body(com.donatrack.frontend.dto.api.incentivos.MisionApiResponse.class);
+          .body(MisionApiResponse.class);
       return response != null ? List.of(new MisionDto(
           response.nombre(),
           response.descripcion(),
@@ -62,11 +80,11 @@ public class IncentivosServiceImplem implements IncentivosService {
   @Override
   public List<InsigniaDto> obtenerInsignias(SesionUsuario sesion) {
     try {
-      com.donatrack.frontend.dto.api.incentivos.InsigniaApiResponse[] response = restClient.get()
+      InsigniaApiResponse[] response = restClient.get()
           .uri("/api/donantes/" + sesion.id() + "/insignias")
           .header(HttpHeaders.AUTHORIZATION, "Bearer " + sesion.token())
           .retrieve()
-          .body(com.donatrack.frontend.dto.api.incentivos.InsigniaApiResponse[].class);
+          .body(InsigniaApiResponse[].class);
       return response != null ? Arrays.stream(response)
           .map(r -> new InsigniaDto(r.nombre(), r.foto(), true))
           .toList() : List.of();

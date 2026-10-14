@@ -1,10 +1,11 @@
 package com.donatrack.frontend.controllers;
 
+import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.services.IncentivosService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 
 @Controller
 public class IncentivosController {
@@ -16,9 +17,8 @@ public class IncentivosController {
   }
 
   @GetMapping("/mis-incentivos")
-  public String verIncentivos(jakarta.servlet.http.HttpSession session, Model model) {
-    com.donatrack.frontend.dto.vistas.SesionUsuario sesion = 
-        (com.donatrack.frontend.dto.vistas.SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
+  public String verIncentivos(HttpSession session, Model model) {
+    SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
 
     if (sesion == null) {
       return "redirect:/login";
@@ -28,7 +28,7 @@ public class IncentivosController {
     model.addAttribute("categorias", incentivosService.obtenerCategorias(sesion));
     model.addAttribute("misiones", incentivosService.obtenerMisiones(sesion));
     model.addAttribute("insignias", incentivosService.obtenerInsignias(sesion));
-    model.addAttribute("titulo", "Categorías y Misiones");
+    model.addAttribute("titulo", "Mis Incentivos");
     model.addAttribute("contenido", "incentivos/mis-incentivos");
 
     return "layout/base";

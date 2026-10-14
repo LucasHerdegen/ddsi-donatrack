@@ -1,5 +1,6 @@
 package com.donatrack.frontend.controllers;
 
+import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.dto.vistas.NotificacionDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.services.NotificacionesService;
@@ -24,26 +25,38 @@ public class NotificacionesController {
   @GetMapping({"/notificaciones", "/notificaciones/{id}"})
   public String verNotificaciones(
       @PathVariable(required = false) Long id,
-      @RequestParam(value = "id", required = false) Long idParam,
-      @RequestParam(value = "donanteId", required = false) Long donanteId,
+      @RequestParam(value = "limite", required = false, defaultValue = "10") Integer limite,
       HttpSession session,
       Model model) {
 
-    Long idConsultar = id != null ? id : (idParam != null ? idParam : donanteId);
-
-    if (idConsultar == null && session != null) {
-      SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
-      if (sesion != null) {
-        idConsultar = sesion.id();
-      }
+    if (session == null) {
+      return "redirect:/login";
     }
 
-    List<NotificacionDto> notificaciones = (idConsultar != null)
-        ? notificacionesService.obtenerNotificaciones(idConsultar)
+    SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
+    if (sesion == null) {
+      return "redirect:/login";
+    }
+
+    if (!SeguridadUtil.esDonante(session)) {
+      return "redirect:/forbidden";
+    }
+
+    Long donanteId = sesion.id();
+    List<NotificacionDto> todas = (donanteId != null)
+        ? notificacionesService.obtenerNotificaciones(donanteId)
         : List.of();
 
-    model.addAttribute("notificaciones", notificaciones);
-    model.addAttribute("donanteId", idConsultar);
+    int totalNotificaciones = todas.size();
+    int limiteEfectivo = (limite != null) ? limite : 10;
+    List<NotificacionDto> visibles = (limiteEfectivo > 0 && limiteEfectivo < totalNotificaciones)
+        ? todas.subList(0, limiteEfectivo)
+        : todas;
+
+    model.addAttribute("notificaciones", visibles);
+    model.addAttribute("totalNotificaciones", totalNotificaciones);
+    model.addAttribute("limite", limiteEfectivo);
+    model.addAttribute("donanteId", donanteId);
     model.addAttribute("titulo", "Tus Notificaciones");
     model.addAttribute("contenido", "notificaciones/notificaciones");
 
