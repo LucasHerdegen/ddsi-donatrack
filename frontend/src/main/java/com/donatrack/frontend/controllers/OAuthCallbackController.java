@@ -1,19 +1,22 @@
 package com.donatrack.frontend.controllers;
 
-
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.exceptions.CredencialesInvalidasException;
 import com.donatrack.frontend.services.AutenticacionService;
 import jakarta.servlet.http.HttpSession;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
  * Controlador que maneja el callback exitoso del flujo OAuth2.
@@ -28,6 +31,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class OAuthCallbackController {
 
+  private static final Logger log = LoggerFactory.getLogger(OAuthCallbackController.class);
   private static final String ATRIBUTO_SESION = AuthController.ATRIBUTO_SESION;
 
   private final AutenticacionService autenticacionService;
@@ -37,27 +41,37 @@ public class OAuthCallbackController {
   }
 
   /**
-   * Punto de entrada post-OAuth2 para Google (usa OIDC → tiene id_token).
-   * Spring inyecta el OidcUser con toda la info del usuario ya verificada por Google.
+   * Punto de entrada post-OAuth2 para Google (usa OIDC → tiene id_token) o GitHub.
    */
   @GetMapping("/oauth2/callback/success")
   public String callbackExitoso(
       @AuthenticationPrincipal OAuth2User oAuth2User,
+      Authentication authentication,
       @RegisteredOAuth2AuthorizedClient OAuth2AuthorizedClient authorizedClient,
       HttpSession session,
-      Model model) {
+      RedirectAttributes redirectAttributes) {
 
-    String provider = authorizedClient.getClientRegistration().getRegistrationId(); // "google" o "github"
-    String token;
+    String provider = "google";
+    if (authentication instanceof OAuth2AuthenticationToken oauthToken) {
+      provider = oauthToken.getAuthorizedClientRegistrationId();
+    } else if (authorizedClient != null && authorizedClient.getClientRegistration() != null) {
+      provider = authorizedClient.getClientRegistration().getRegistrationId();
+    }
+
+    String token = null;
 
     // Google devuelve un OidcUser con id_token (JWT verificable offline)
     // GitHub devuelve un OAuth2User simple con access_token opaco
-    if (oAuth2User instanceof OidcUser oidcUser) {
-      // Google: usamos el id_token para verificación offline en el backend
+    if (oAuth2User instanceof OidcUser oidcUser && oidcUser.getIdToken() != null) {
       token = oidcUser.getIdToken().getTokenValue();
-    } else {
-      // GitHub: usamos el access_token para llamar a la API /user en el backend
+    } else if (authorizedClient != null && authorizedClient.getAccessToken() != null) {
       token = authorizedClient.getAccessToken().getTokenValue();
+    }
+
+    if (token == null) {
+      log.error("No se pudo obtener el token de OAuth2 para el proveedor {}", provider);
+      redirectAttributes.addFlashAttribute("error", "No se pudo obtener el token de autenticación de " + provider + ".");
+      return "redirect:/login";
     }
 
     try {
@@ -65,11 +79,17 @@ public class OAuthCallbackController {
       session.setAttribute(ATRIBUTO_SESION, sesion);
       return "redirect:/home";
     } catch (CredencialesInvalidasException e) {
-      model.addAttribute("error", "No pudimos verificar tu cuenta de " + provider + ". Intentá de nuevo.");
-      return "auth/login";
+      log.warn("Credenciales inválidas en social login con {}: {}", provider, e.getMessage());
+      redirectAttributes.addFlashAttribute("error", "No pudimos verificar tu cuenta de " + provider + ". Intentá de nuevo.");
+      return "redirect:/login";
     } catch (BackendNoDisponibleException e) {
-      model.addAttribute("error", "El servicio de autenticación no está disponible. Intentá de nuevo en unos minutos.");
-      return "auth/login";
+      log.error("Backend no disponible o error al autenticar con {}: {}", provider, e.getMessage());
+      redirectAttributes.addFlashAttribute("error", "El servicio de autenticación no está disponible o rechazó la autenticación. Por favor revisá la configuración.");
+      return "redirect:/login";
+    } catch (Exception e) {
+      log.error("Error inesperado en social login con {}: ", provider, e);
+      redirectAttributes.addFlashAttribute("error", "Ocurrió un error inesperado al procesar el inicio de sesión.");
+      return "redirect:/login";
     }
   }
 }

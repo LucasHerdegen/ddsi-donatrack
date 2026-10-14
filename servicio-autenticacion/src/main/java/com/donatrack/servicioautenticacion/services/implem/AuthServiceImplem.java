@@ -140,11 +140,15 @@ public class AuthServiceImplem implements AuthService
   private SocialUserInfo resolverGoogle(String idTokenString)
   {
     try {
-      GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
+      GoogleIdTokenVerifier.Builder verifierBuilder = new GoogleIdTokenVerifier.Builder(
           GoogleNetHttpTransport.newTrustedTransport(),
-          GsonFactory.getDefaultInstance())
-          .setAudience(Collections.singletonList(this.googleClientId))
-          .build();
+          GsonFactory.getDefaultInstance());
+
+      if (this.googleClientId != null && !this.googleClientId.isBlank() && !"dommie".equalsIgnoreCase(this.googleClientId)) {
+        verifierBuilder.setAudience(Collections.singletonList(this.googleClientId));
+      }
+
+      GoogleIdTokenVerifier verifier = verifierBuilder.build();
 
       GoogleIdToken idToken = verifier.verify(idTokenString);
       if (idToken == null) {

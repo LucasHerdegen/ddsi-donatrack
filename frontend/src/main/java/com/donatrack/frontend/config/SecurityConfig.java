@@ -30,6 +30,9 @@ public class SecurityConfig {
             // Usar nuestra página de login unificada (form + botones SSO)
             // en lugar de la que Spring Security genera automáticamente.
             .loginPage("/login")
+            .redirectionEndpoint(redirection -> redirection
+                .baseUri("/login/oauth2/callback/*")
+            )
             .defaultSuccessUrl("/oauth2/callback/success", true)
             .failureUrl("/login?error=oauth2")
         )
