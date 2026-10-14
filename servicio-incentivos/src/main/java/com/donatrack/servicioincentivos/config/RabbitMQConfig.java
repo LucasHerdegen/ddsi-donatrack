@@ -5,6 +5,7 @@ import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.annotation.EnableRabbit;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
@@ -34,7 +35,6 @@ public class RabbitMQConfig {
 
   @Value("${donatrack.events.routing-keys.nueva-donacion}")
   private String donacionCreadaRoutingKey;
-
 
   @Value("${donatrack.events.queues.nueva-entrega}")
   private String donacionEntregadaQueueName;
@@ -66,13 +66,19 @@ public class RabbitMQConfig {
   }
 
   @Bean
+  public TopicExchange donacionesTopicExchange() {
+    return new TopicExchange("donaciones.topic");
+  }
+
+  @Bean
   public Queue donacionCreadaQueue() {
     return QueueBuilder.durable(donacionCreadaQueueName).build();
   }
 
   @Bean
-  public Binding donacionCreadaBinding(Queue donacionCreadaQueue, DirectExchange eventosExchange) {
-    return BindingBuilder.bind(donacionCreadaQueue).to(eventosExchange).with(donacionCreadaRoutingKey);
+  public Binding donacionCreadaBinding(Queue donacionCreadaQueue,
+      TopicExchange donacionesTopicExchange) {
+    return BindingBuilder.bind(donacionCreadaQueue).to(donacionesTopicExchange).with(donacionCreadaRoutingKey);
   }
 
   @Bean
@@ -81,10 +87,11 @@ public class RabbitMQConfig {
   }
 
   @Bean
-  public Binding entregaEntregadaBinding(Queue entregaEntregadaQueue, DirectExchange eventosExchange) {
-    return BindingBuilder.bind(entregaEntregadaQueue).to(eventosExchange).with(donacionEntregadaRoutingKey);
+  public Binding entregaEntregadaBinding(Queue entregaEntregadaQueue,
+      TopicExchange donacionesTopicExchange) {
+    return BindingBuilder.bind(entregaEntregadaQueue).to(donacionesTopicExchange).with(donacionEntregadaRoutingKey);
   }
-  //subcripcion a incentivos
+  // subcripcion a incentivos
 
   @Bean
   public Queue incentivosMisionCumplidaQueue() {
@@ -93,7 +100,8 @@ public class RabbitMQConfig {
 
   @Bean
   public Binding incentivosMisionCumplidaBinding(Queue incentivosMisionCumplidaQueue, DirectExchange eventosExchange) {
-    return BindingBuilder.bind(incentivosMisionCumplidaQueue).to(eventosExchange).with(incentivosMisionCumplidaRoutingKey);
+    return BindingBuilder.bind(incentivosMisionCumplidaQueue).to(eventosExchange)
+        .with(incentivosMisionCumplidaRoutingKey);
   }
 
   @Bean
@@ -116,7 +124,6 @@ public class RabbitMQConfig {
     return BindingBuilder.bind(incentivosCategoriaQueue).to(eventosExchange).with(incentivosCategoriaRoutingKey);
   }
 
-
   @Bean
   public Queue nuevaNotificacionQueue() {
     return QueueBuilder.durable(nuevaNotificacionQueueName).build();
@@ -126,8 +133,6 @@ public class RabbitMQConfig {
   public Binding nuevaNotificacionBinding(Queue nuevaNotificacionQueue, DirectExchange eventosExchange) {
     return BindingBuilder.bind(nuevaNotificacionQueue).to(eventosExchange).with(nuevaNotificacionRoutingKey);
   }
-
-
 
   @Bean
   public RabbitAdmin rabbitAdmin(ConnectionFactory connectionFactory) {
