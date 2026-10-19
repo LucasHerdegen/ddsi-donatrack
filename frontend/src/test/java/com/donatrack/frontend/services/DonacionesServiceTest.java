@@ -1,5 +1,6 @@
 package com.donatrack.frontend.services;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -11,6 +12,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.donatrack.frontend.dto.vistas.DonacionFiltroDto;
+import com.donatrack.frontend.dto.vistas.PaginaDonacionesFiltradasDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.services.implems.DonacionesServiceImplem;
@@ -20,7 +22,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.test.web.client.match.MockRestRequestMatchers;
 import org.springframework.web.client.RestClient;
 
 import java.time.LocalDate;
@@ -101,8 +102,8 @@ public class DonacionesServiceTest {
           "page": {
             "totalElements": 1,
             "totalPages": 1,
-            "number": 1,
-            "size": 200
+            "number": 0,
+            "size": 10
           }
         }
         """;
@@ -148,6 +149,125 @@ public class DonacionesServiceTest {
     assertEquals(2, dto.historialEstados().size());
     assertNotNull(dto.camion());
     assertEquals("AB123CD", dto.camion().patente());
+  }
+
+  @Test
+  @DisplayName("Happy Path: obtenerDonacionesFiltradasPaginadas solicita pagina y tamano validos y devuelve metadatos de paginacion")
+  void obtenerDonacionesFiltradasPaginadasExitoso() {
+    SesionUsuario sesion = new SesionUsuario(10L, "donante1", "ROLE_DONANTE", "token123");
+
+    String jsonDonaciones = """
+        {
+          "content": [
+            {
+              "id": 21,
+              "descripcion": "Frazadas de invierno",
+              "estado": "ENTREGADO",
+              "cantidadItems": 15,
+              "fechaIngreso": "2026-10-05",
+              "subcategoria": {
+                "id": 12,
+                "nombre": "Abrigo",
+                "categoriaId": 2
+              },
+              "entidadBeneficiaria": {
+                "id": 3,
+                "razonSocial": "Hogar San Jose",
+                "ubicacion": {
+                  "latitud": -34.62,
+                  "longitud": -58.42,
+                  "barrio": "Caballito"
+                }
+              },
+              "bienes": [],
+              "historialEstados": [],
+              "fotos": [],
+              "justificacion": null
+            }
+          ],
+          "totalPages": 3,
+          "totalElements": 45,
+          "number": 1,
+          "size": 20
+        }
+        """;
+
+    mockDonaciones.expect(requestTo(containsString("page=2&size=20")))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess(jsonDonaciones, MediaType.APPLICATION_JSON));
+
+    PaginaDonacionesFiltradasDto resultado = service.obtenerDonacionesFiltradasPaginadas(
+        null, null, null, 2, 20, sesion);
+
+    mockDonaciones.verify();
+    mockLogistica.verify();
+
+    assertNotNull(resultado);
+    assertEquals(2, resultado.currentPage());
+    assertEquals(3, resultado.totalPages());
+    assertEquals(45L, resultado.totalElements());
+    assertEquals(20, resultado.size());
+    assertEquals(1, resultado.donaciones().size());
+    assertEquals(21L, resultado.donaciones().get(0).id());
+  }
+
+  @Test
+  @DisplayName("Edge Case: obtenerDonacionesFiltradasPaginadas normaliza tamano invalido a 10 y recorta pagina fuera de rango a totalPages")
+  void obtenerDonacionesFiltradasPaginadasRecortaPaginaFueraDeRango() {
+    SesionUsuario sesion = new SesionUsuario(10L, "donante1", "ROLE_DONANTE", "token123");
+
+    String jsonPaginaFueraDeRango = """
+        {
+          "content": [],
+          "totalPages": 2,
+          "totalElements": 15,
+          "number": 4,
+          "size": 10
+        }
+        """;
+
+    String jsonUltimaPaginaValida = """
+        {
+          "content": [
+            {
+              "id": 15,
+              "descripcion": "Arroz y fideos",
+              "estado": "EN_DEPOSITO",
+              "cantidadItems": 8,
+              "fechaIngreso": "2026-10-08",
+              "subcategoria": null,
+              "entidadBeneficiaria": null,
+              "bienes": [],
+              "historialEstados": [],
+              "fotos": [],
+              "justificacion": null
+            }
+          ],
+          "totalPages": 2,
+          "totalElements": 15,
+          "number": 1,
+          "size": 10
+        }
+        """;
+
+    mockDonaciones.expect(requestTo(containsString("page=5&size=10")))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess(jsonPaginaFueraDeRango, MediaType.APPLICATION_JSON));
+
+    mockDonaciones.expect(requestTo(containsString("page=2&size=10")))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess(jsonUltimaPaginaValida, MediaType.APPLICATION_JSON));
+
+    PaginaDonacionesFiltradasDto resultado = service.obtenerDonacionesFiltradasPaginadas(
+        null, null, null, 5, 99, sesion);
+
+    mockDonaciones.verify();
+
+    assertEquals(2, resultado.currentPage());
+    assertEquals(2, resultado.totalPages());
+    assertEquals(15L, resultado.totalElements());
+    assertEquals(10, resultado.size());
+    assertEquals(1, resultado.donaciones().size());
   }
 
   @Test

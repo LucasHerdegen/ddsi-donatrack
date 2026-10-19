@@ -9,6 +9,8 @@
 
             <form method="GET" th:action="@{/mis-donaciones}" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
                 <h3 class="font-medium text-slate-700">Filtros</h3>
+                <input type="hidden" name="size" th:value="${size != null ? size : 10}" />
+                <input type="hidden" name="page" th:value="${currentPage != null ? currentPage : 1}" />
                 
                 <div>
                     <label class="block text-xs text-slate-500 mb-1">Estado</label>
@@ -50,6 +52,65 @@
                     Aplicar Filtros
                 </button>
             </form>
+
+            <!-- Controles de paginación arriba de la lista de donaciones -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3"
+                 th:with="pageHolder=${'_' + '_' + 'PAGE' + '_' + '_'},
+                          curPage=${currentPage != null ? (currentPage lt 1 ? 1 : (totalPages != null and currentPage gt totalPages ? totalPages : currentPage)) : 1},
+                          totPages=${totalPages != null and totalPages ge 1 ? totalPages : 1}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs text-slate-600">
+                        Mostrando <span class="font-semibold text-slate-800" th:text="${donaciones != null ? #lists.size(donaciones) : 0}">0</span>
+                        de <span class="font-semibold text-slate-800" th:text="${totalElements != null ? totalElements : 0}">0</span> donaciones
+                    </p>
+
+                    <div class="flex items-center gap-2">
+                        <label for="pageSizeSelect" class="text-xs font-medium text-slate-600">Mostrar:</label>
+                        <select id="pageSizeSelect"
+                                onchange="if (this.value) { window.location.href = this.value; }"
+                                class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
+                            <option th:value="${urlSize10}" th:selected="${size == null or size == 10}">10 por página</option>
+                            <option th:value="${urlSize20}" th:selected="${size == 20}">20 por página</option>
+                            <option th:value="${urlSize50}" th:selected="${size == 50}">50 por página</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div th:if="${totPages > 1}" class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <a th:if="${curPage > 1}"
+                       th:href="${#strings.replace(urlTemplate, pageHolder, curPage - 1)}"
+                       class="inline-flex items-center px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                        &larr; Anterior
+                    </a>
+                    <span th:unless="${curPage > 1}"
+                          class="inline-flex items-center px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-300 cursor-not-allowed">
+                        &larr; Anterior
+                    </span>
+
+                    <div class="flex items-center gap-1.5 flex-1 justify-center min-w-0">
+                        <label for="pageNumberSelect" class="sr-only">Ir a página</label>
+                        <select id="pageNumberSelect"
+                                onchange="if (this.value) { window.location.href = this.value; }"
+                                class="w-full max-w-[160px] rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 text-center focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary truncate">
+                            <option th:each="p : ${#numbers.sequence(1, totPages)}"
+                                    th:value="${urlTemplate != null ? #strings.replace(urlTemplate, pageHolder, p) : '/mis-donaciones?page=' + p}"
+                                    th:selected="${p == curPage}"
+                                    th:text="'Página ' + ${p} + ' de ' + ${totPages}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <a th:if="${curPage < totPages}"
+                       th:href="${#strings.replace(urlTemplate, pageHolder, curPage + 1)}"
+                       class="inline-flex items-center px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                        Siguiente &rarr;
+                    </a>
+                    <span th:unless="${curPage < totPages}"
+                          class="inline-flex items-center px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-300 cursor-not-allowed">
+                        Siguiente &rarr;
+                    </span>
+                </div>
+            </div>
 
             <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm min-h-[300px] flex-grow">
                 <div th:replace="~{donaciones/fragments/lista :: lista(${donaciones})}"></div>

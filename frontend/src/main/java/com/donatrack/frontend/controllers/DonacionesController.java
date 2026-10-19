@@ -3,36 +3,36 @@ package com.donatrack.frontend.controllers;
 import com.donatrack.frontend.config.JsonDeVista;
 import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.dto.api.donaciones.ComandoTransicion;
+import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import com.donatrack.frontend.dto.api.donaciones.TipoEstadoDonacion;
+import com.donatrack.frontend.dto.vistas.PaginaDonacionesFiltradasDto;
 import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
+import com.donatrack.frontend.dto.vistas.SesionUsuario;
+import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
+import com.donatrack.frontend.forms.AsignacionForm;
+import com.donatrack.frontend.forms.BienForm;
+import com.donatrack.frontend.forms.DonacionForm;
 import com.donatrack.frontend.services.DonacionService;
 import com.donatrack.frontend.services.DonacionesService;
 import com.donatrack.frontend.services.DonanteService;
-import com.donatrack.frontend.forms.DonacionForm;
-import com.donatrack.frontend.forms.BienForm;
-import com.donatrack.frontend.forms.AsignacionForm;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import com.donatrack.frontend.dto.vistas.SesionUsuario;
-import jakarta.servlet.http.HttpSession;
-import java.text.Normalizer;
-
-import org.springframework.data.domain.Page;
-import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
-import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
-import jakarta.validation.Valid;
-import org.springframework.validation.BindingResult;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
@@ -44,6 +44,9 @@ import java.util.stream.Collectors;
 public class DonacionesController {
 
   private static final Logger log = LoggerFactory.getLogger(DonacionesController.class);
+  private static final int DEFAULT_MIS_DONACIONES_PAGE = 1;
+  private static final int DEFAULT_MIS_DONACIONES_SIZE = 10;
+  private static final Set<Integer> TAMANOS_PERMITIDOS_MIS_DONACIONES = Set.of(10, 20, 50);
 
   private final DonacionService donacionService;
   private final DonacionesService donacionesService;
@@ -75,6 +78,8 @@ public class DonacionesController {
       @RequestParam(required = false) Long estadoId,
       @RequestParam(required = false) Long categoriaId,
       @RequestParam(required = false) List<Long> subcategoriaIds,
+      @RequestParam(defaultValue = "1") String page,
+      @RequestParam(defaultValue = "10") String size,
       HttpSession session,
       Model model) {
 
@@ -83,6 +88,12 @@ public class DonacionesController {
     if (sesion == null) {
       return "redirect:/login";
     }
+
+    int paginaSolicitada = (int) parsearLong(page, DEFAULT_MIS_DONACIONES_PAGE);
+    int tamanoParsed = (int) parsearLong(size, DEFAULT_MIS_DONACIONES_SIZE);
+    int tamanoValido = TAMANOS_PERMITIDOS_MIS_DONACIONES.contains(tamanoParsed)
+        ? tamanoParsed
+        : DEFAULT_MIS_DONACIONES_SIZE;
 
     model.addAttribute("usuarioNombre", sesion.username());
 
@@ -93,14 +104,57 @@ public class DonacionesController {
       model.addAttribute("subcategorias", donacionesService.obtenerSubcategorias(categoriaId));
     }
 
-    var donaciones = donacionesService.obtenerDonacionesFiltradas(estadoId, categoriaId, subcategoriaIds, sesion);
-    model.addAttribute("donaciones", donaciones);
-    model.addAttribute("donacionesJson", jsonDeVista.de(donaciones));
+    PaginaDonacionesFiltradasDto paginaDonaciones = donacionesService.obtenerDonacionesFiltradasPaginadas(
+        estadoId,
+        categoriaId,
+        subcategoriaIds,
+        paginaSolicitada,
+        tamanoValido,
+        sesion
+    );
+
+    String filtrosQuery = construirQueryFiltrosMisDonaciones(estadoId, categoriaId, subcategoriaIds);
+    String urlTemplate = "/mis-donaciones?size=" + paginaDonaciones.size() + filtrosQuery + "&page=__PAGE__";
+    String urlSize10 = "/mis-donaciones?size=10" + filtrosQuery + "&page=" + paginaDonaciones.currentPage();
+    String urlSize20 = "/mis-donaciones?size=20" + filtrosQuery + "&page=" + paginaDonaciones.currentPage();
+    String urlSize50 = "/mis-donaciones?size=50" + filtrosQuery + "&page=" + paginaDonaciones.currentPage();
+
+    model.addAttribute("donaciones", paginaDonaciones.donaciones());
+    model.addAttribute("donacionesJson", jsonDeVista.de(paginaDonaciones.donaciones()));
+    model.addAttribute("currentPage", paginaDonaciones.currentPage());
+    model.addAttribute("totalPages", paginaDonaciones.totalPages());
+    model.addAttribute("totalElements", paginaDonaciones.totalElements());
+    model.addAttribute("size", paginaDonaciones.size());
+    model.addAttribute("urlTemplate", urlTemplate);
+    model.addAttribute("urlSize10", urlSize10);
+    model.addAttribute("urlSize20", urlSize20);
+    model.addAttribute("urlSize50", urlSize50);
 
     model.addAttribute("titulo", "Mis Donaciones");
     model.addAttribute("contenido", "donaciones/mis-donaciones");
 
     return "layout/base";
+  }
+
+  private String construirQueryFiltrosMisDonaciones(
+      Long estadoId,
+      Long categoriaId,
+      List<Long> subcategoriaIds) {
+    StringBuilder sb = new StringBuilder();
+    if (estadoId != null) {
+      sb.append("&estadoId=").append(estadoId);
+    }
+    if (categoriaId != null) {
+      sb.append("&categoriaId=").append(categoriaId);
+    }
+    if (subcategoriaIds != null && !subcategoriaIds.isEmpty()) {
+      for (Long subcatId : subcategoriaIds) {
+        if (subcatId != null) {
+          sb.append("&subcategoriaIds=").append(subcatId);
+        }
+      }
+    }
+    return sb.toString();
   }
 
   @GetMapping("/donaciones/nuevo/{donanteId}")

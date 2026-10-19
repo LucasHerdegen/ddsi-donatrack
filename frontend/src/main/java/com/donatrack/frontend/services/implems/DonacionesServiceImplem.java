@@ -15,6 +15,7 @@ import com.donatrack.frontend.dto.vistas.DonacionDestacadaDto;
 import com.donatrack.frontend.dto.vistas.DonacionFiltroDto;
 import com.donatrack.frontend.dto.vistas.EstadoDto;
 import com.donatrack.frontend.dto.vistas.MarcadorDto;
+import com.donatrack.frontend.dto.vistas.PaginaDonacionesFiltradasDto;
 import com.donatrack.frontend.dto.vistas.ResultadoDonaciones;
 import com.donatrack.frontend.dto.vistas.ResultadoLanding;
 import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
@@ -46,6 +47,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -57,6 +59,8 @@ public class DonacionesServiceImplem implements DonacionesService {
   private static final String ESTADO_ENTREGADA = "ENTREGADA";
   private static final int PRIMERA_PAGINA = 1;
   private static final int TOPE_POR_PAGINA = 200;
+  private static final int TAMANO_MIS_DONACIONES_DEFECTO = 10;
+  private static final Set<Integer> TAMANOS_PERMITIDOS_MIS_DONACIONES = Set.of(10, 20, 50);
   private static final int MAX_DESTACADAS = 5;
   private static final int FOTOS_EN_LA_GRILLA = 3;
 
@@ -158,91 +162,150 @@ public class DonacionesServiceImplem implements DonacionesService {
     }
   }
 
+  @Override
   public List<DonacionFiltroDto> obtenerDonacionesFiltradas(Long estadoId, Long categoriaId, List<Long> subcategoriaIds, SesionUsuario sesion) {
+    return obtenerDonacionesFiltradasPaginadas(
+        estadoId,
+        categoriaId,
+        subcategoriaIds,
+        PRIMERA_PAGINA,
+        TAMANO_MIS_DONACIONES_DEFECTO,
+        sesion
+    ).donaciones();
+  }
+
+  @Override
+  public PaginaDonacionesFiltradasDto obtenerDonacionesFiltradasPaginadas(
+      Long estadoId,
+      Long categoriaId,
+      List<Long> subcategoriaIds,
+      int page,
+      int size,
+      SesionUsuario sesion) {
+
+    int tamanoValido = TAMANOS_PERMITIDOS_MIS_DONACIONES.contains(size) ? size : TAMANO_MIS_DONACIONES_DEFECTO;
+    int paginaValida = page < 1 ? PRIMERA_PAGINA : page;
+
     if (sesion == null) {
-      return List.of();
+      return new PaginaDonacionesFiltradasDto(List.of(), PRIMERA_PAGINA, 1, 0L, tamanoValido);
     }
 
     String backendEstado = null;
     if (estadoId != null) {
       backendEstado = switch (estadoId.intValue()) {
-          case 1 -> "EN_DEPOSITO";
-          case 2 -> "ASIGNACION_REALIZADA";
-          case 3 -> "LISTA_PARA_ENTREGAR";
-          case 4 -> "EN_TRASLADO";
-          case 5 -> "ENTREGADA";
-          case 6 -> "VENCIDA";
-          case 7 -> "ENTREGA_FALLIDA";
-          default -> null;
+        case 1 -> "EN_DEPOSITO";
+        case 2 -> "ASIGNACION_REALIZADA";
+        case 3 -> "LISTA_PARA_ENTREGAR";
+        case 4 -> "EN_TRASLADO";
+        case 5 -> "ENTREGADA";
+        case 6 -> "VENCIDA";
+        case 7 -> "ENTREGA_FALLIDA";
+        default -> null;
       };
     }
 
     String finalEstadoNombre = backendEstado;
 
     try {
-      PaginaDeDonaciones pagina = this.restClient.get()
-          .uri(builder -> {
-            var uriBuilder = builder.path(RUTA_SEGMENTADAS)
-                .queryParam("donanteId", sesion.id())
-                .queryParam("page", PRIMERA_PAGINA)
-                .queryParam("size", TOPE_POR_PAGINA);
-            if (finalEstadoNombre != null) {
-                uriBuilder.queryParam("estado", finalEstadoNombre);
-            }
-            if (categoriaId != null) {
-                uriBuilder.queryParam("categoriaId", categoriaId);
-            }
-            if (subcategoriaIds != null && !subcategoriaIds.isEmpty()) {
-                uriBuilder.queryParam("subcategoriaIds", subcategoriaIds.toArray());
-            }
-            return uriBuilder.build();
-          })
-          .header(HttpHeaders.AUTHORIZATION, autorizacion(sesion))
-          .retrieve()
-          .body(PaginaDeDonaciones.class);
+      PaginaDeDonaciones pagina = consultarPaginaSegmentadas(
+          sesion, paginaValida, tamanoValido, finalEstadoNombre, categoriaId, subcategoriaIds);
 
       if (pagina == null || pagina.content() == null) {
-        return List.of();
+        return new PaginaDonacionesFiltradasDto(List.of(), PRIMERA_PAGINA, 1, 0L, tamanoValido);
       }
 
-      return pagina.content().stream()
-          .map(donacion -> {
-              UbicacionCamionDto camionDto = null;
-              if ("EN_TRASLADO".equalsIgnoreCase(donacion.estado()) || "LISTA_PARA_ENTREGAR".equalsIgnoreCase(donacion.estado())) {
-                  try {
-                      SeguimientoApiResponse seguimiento = restClientLogistica.get()
-                              .uri("/api/telemetria/seguimiento/" + donacion.id())
-                              .header(HttpHeaders.AUTHORIZATION, autorizacion(sesion))
-                              .retrieve()
-                              .body(SeguimientoApiResponse.class);
-                      
-                      if (seguimiento != null && seguimiento.latitud() != null && seguimiento.longitud() != null) {
-                          camionDto = new UbicacionCamionDto(seguimiento.patente(), seguimiento.latitud(), seguimiento.longitud());
-                      }
-                  } catch (RestClientException e) {
-                      // Silently ignore if no tracking info is available
-                  }
-              }
-              return new DonacionFiltroDto(
-                  donacion.id(),
-                  new EstadoDto(obtenerIdEstado(donacion.estado()), nombreEstadoMostrable(donacion.estado())),
-                  camionDto,
-                  donacion.descripcion(),
-                  donacion.fechaIngreso(),
-                  donacion.cantidadItems(),
-                  donacion.subcategoria(),
-                  donacion.entidadBeneficiaria(),
-                  donacion.bienes(),
-                  donacion.historialEstados(),
-                  donacion.fotos(),
-                  donacion.justificacion()
-              );
-          })
+      int totalPages = pagina.obtenerTotalPages(tamanoValido);
+      long totalElements = pagina.obtenerTotalElements();
+
+      if (paginaValida > totalPages && totalPages >= 1) {
+        paginaValida = totalPages;
+        if (totalElements > 0) {
+          pagina = consultarPaginaSegmentadas(
+              sesion, paginaValida, tamanoValido, finalEstadoNombre, categoriaId, subcategoriaIds);
+          if (pagina == null || pagina.content() == null) {
+            return new PaginaDonacionesFiltradasDto(List.of(), paginaValida, totalPages, totalElements, tamanoValido);
+          }
+        }
+      }
+
+      List<DonacionFiltroDto> donacionesMapeadas = pagina.content().stream()
+          .map(donacion -> mapearDonacionConTelemetria(donacion, sesion))
           .toList();
+
+      return new PaginaDonacionesFiltradasDto(
+          donacionesMapeadas,
+          paginaValida,
+          totalPages,
+          totalElements,
+          tamanoValido
+      );
 
     } catch (RestClientException e) {
       throw new BackendNoDisponibleException("No se pudo consultar servicio-donaciones para mis-donaciones");
     }
+  }
+
+  private PaginaDeDonaciones consultarPaginaSegmentadas(
+      SesionUsuario sesion,
+      int page,
+      int size,
+      String estadoNombre,
+      Long categoriaId,
+      List<Long> subcategoriaIds) {
+
+    return this.restClient.get()
+        .uri(builder -> {
+          var uriBuilder = builder.path(RUTA_SEGMENTADAS)
+              .queryParam("donanteId", sesion.id())
+              .queryParam("page", page)
+              .queryParam("size", size);
+          if (estadoNombre != null) {
+            uriBuilder.queryParam("estado", estadoNombre);
+          }
+          if (categoriaId != null) {
+            uriBuilder.queryParam("categoriaId", categoriaId);
+          }
+          if (subcategoriaIds != null && !subcategoriaIds.isEmpty()) {
+            uriBuilder.queryParam("subcategoriaIds", subcategoriaIds.toArray());
+          }
+          return uriBuilder.build();
+        })
+        .header(HttpHeaders.AUTHORIZATION, autorizacion(sesion))
+        .retrieve()
+        .body(PaginaDeDonaciones.class);
+  }
+
+  private DonacionFiltroDto mapearDonacionConTelemetria(DonacionSegmentadaDto donacion, SesionUsuario sesion) {
+    UbicacionCamionDto camionDto = null;
+    if ("EN_TRASLADO".equalsIgnoreCase(donacion.estado()) || "LISTA_PARA_ENTREGAR".equalsIgnoreCase(donacion.estado())) {
+      try {
+        SeguimientoApiResponse seguimiento = restClientLogistica.get()
+            .uri("/api/telemetria/seguimiento/" + donacion.id())
+            .header(HttpHeaders.AUTHORIZATION, autorizacion(sesion))
+            .retrieve()
+            .body(SeguimientoApiResponse.class);
+
+        if (seguimiento != null && seguimiento.latitud() != null && seguimiento.longitud() != null) {
+          camionDto = new UbicacionCamionDto(seguimiento.patente(), seguimiento.latitud(), seguimiento.longitud());
+        }
+      } catch (RestClientException e) {
+        // Silently ignore if no tracking info is available
+      }
+    }
+    return new DonacionFiltroDto(
+        donacion.id(),
+        new EstadoDto(obtenerIdEstado(donacion.estado()), nombreEstadoMostrable(donacion.estado())),
+        camionDto,
+        donacion.descripcion(),
+        donacion.fechaIngreso(),
+        donacion.cantidadItems(),
+        donacion.subcategoria(),
+        donacion.entidadBeneficiaria(),
+        donacion.bienes(),
+        donacion.historialEstados(),
+        donacion.fotos(),
+        donacion.justificacion()
+    );
   }
 
   private Long obtenerIdEstado(String estadoNombre) {
