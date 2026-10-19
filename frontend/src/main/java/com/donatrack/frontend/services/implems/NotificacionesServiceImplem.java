@@ -49,11 +49,11 @@ public class NotificacionesServiceImplem implements NotificacionesService {
 
       return Arrays.stream(response)
           .map(r -> new NotificacionDto(
-              null,
+              r.id(),
               r.tituloMensaje(),
               r.contenido(),
               formatearFecha(r.fechaCreacion()),
-              false,
+              r.leida(),
               "INFO"
           ))
           .toList();
@@ -70,11 +70,11 @@ public class NotificacionesServiceImplem implements NotificacionesService {
 
         return Arrays.stream(response)
             .map(r -> new NotificacionDto(
-                null,
+                r.id(),
                 r.tituloMensaje(),
                 r.contenido(),
                 formatearFecha(r.fechaCreacion()),
-                false,
+                r.leida(),
                 "INFO"
             ))
             .toList();
@@ -82,6 +82,42 @@ public class NotificacionesServiceImplem implements NotificacionesService {
         return List.of();
       }
     }
+  }
+
+  @Override
+  public void marcarComoLeida(Long idNotificacion) {
+    if (idNotificacion == null) {
+      return;
+    }
+    try {
+      restClient.post()
+          .uri("/api/notificaciones/{id}/leer", idNotificacion)
+          .retrieve()
+          .toBodilessEntity();
+    } catch (RestClientException ignored) {
+    }
+  }
+
+  @Override
+  public void marcarTodasComoLeidas(Long idDonante) {
+    if (idDonante == null) {
+      return;
+    }
+    try {
+      restClient.post()
+          .uri("/api/notificaciones/usuario/{usuarioId}/leer-todas", idDonante)
+          .retrieve()
+          .toBodilessEntity();
+    } catch (RestClientException ignored) {
+    }
+  }
+
+  @Override
+  public boolean tieneNotificacionesSinLeer(Long idDonante) {
+    if (idDonante == null) {
+      return false;
+    }
+    return obtenerNotificaciones(idDonante).stream().anyMatch(n -> !n.leida());
   }
 
   private String formatearFecha(String fechaStr) {

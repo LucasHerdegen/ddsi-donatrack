@@ -190,6 +190,7 @@ CREATE TABLE `notificacion` (
   `titulo_mensaje` VARCHAR(255) DEFAULT NULL,
   `contenido_mensaje` TEXT DEFAULT NULL,
   `completada` BIT(1) NOT NULL DEFAULT b'0',
+  `leida` BIT(1) NOT NULL DEFAULT b'0',
   `fecha_creacion` DATETIME NOT NULL,
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_notificacion_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id`) ON DELETE CASCADE,

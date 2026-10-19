@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.services.EntidadesService;
+import com.donatrack.frontend.services.NotificacionesService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,10 +32,14 @@ public class NavbarTest {
   @MockitoBean
   private EntidadesService entidadesService;
 
+  @MockitoBean
+  private NotificacionesService notificacionesService;
+
   @Test
-  @DisplayName("Happy Path: Rol DONANTE renderiza enlaces de donante y campanita de notificaciones limpia")
+  @DisplayName("Happy Path: Rol DONANTE sin notificaciones pendientes renderiza campanita limpia sin punto rojo")
   void navbarRolDonanteRenderizaAccesosYCampanaSinPuntoRojo() throws Exception {
     when(entidadesService.obtenerEntidades(any())).thenReturn(List.of());
+    when(notificacionesService.tieneNotificacionesSinLeer(10L)).thenReturn(false);
 
     MockHttpSession session = new MockHttpSession();
     session.setAttribute(AuthController.ATRIBUTO_SESION, new SesionUsuario(10L, "donante1", "DONANTE", "token"));
@@ -47,6 +52,21 @@ public class NavbarTest {
         .andExpect(content().string(containsString("href=\"/notificaciones\"")))
         .andExpect(content().string(not(containsString("bg-accent ring-2 ring-white"))))
         .andExpect(content().string(not(containsString("/disponibles"))));
+  }
+
+  @Test
+  @DisplayName("Happy Path: Rol DONANTE con notificaciones sin leer renderiza campanita con puntito rojo")
+  void navbarRolDonanteConNotificacionesSinLeerMuestraPuntoRojo() throws Exception {
+    when(entidadesService.obtenerEntidades(any())).thenReturn(List.of());
+    when(notificacionesService.tieneNotificacionesSinLeer(10L)).thenReturn(true);
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute(AuthController.ATRIBUTO_SESION, new SesionUsuario(10L, "donante1", "DONANTE", "token"));
+
+    mockMvc.perform(get("/busqueda-entidades").session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("href=\"/notificaciones\"")))
+        .andExpect(content().string(containsString("bg-accent ring-2 ring-white")));
   }
 
   @Test

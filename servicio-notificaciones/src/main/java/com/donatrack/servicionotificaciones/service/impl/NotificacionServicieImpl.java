@@ -1,11 +1,15 @@
 package com.donatrack.servicionotificaciones.service.impl;
 
+import com.donatrack.servicionotificaciones.domain.Notificacion;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionDto;
 import com.donatrack.servicionotificaciones.repositories.NotificacionRepository;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+
 @SuppressFBWarnings(
         value = "EI_EXPOSE_REP2",
         justification = "El repositorio es una dependencia inyectada por Spring."
@@ -31,5 +35,28 @@ public class NotificacionServicieImpl {
                 })
                 .map(NotificacionDto::desde)
                 .toList();
+    }
+
+    public NotificacionDto marcarComoLeida(Long notificacionId)
+    {
+        Notificacion notificacion = repository.findById(notificacionId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Notificación no encontrada con id: " + notificacionId
+                ));
+        notificacion.marcarComoLeida();
+        Notificacion guardada = repository.save(notificacion);
+        return NotificacionDto.desde(guardada);
+    }
+
+    public void marcarTodasComoLeidas(Long usuarioId)
+    {
+        List<Notificacion> notificaciones = repository.findByUsuarioId(usuarioId);
+        for (Notificacion notificacion : notificaciones) {
+            if (!notificacion.isLeida()) {
+                notificacion.marcarComoLeida();
+                repository.save(notificacion);
+            }
+        }
     }
 }

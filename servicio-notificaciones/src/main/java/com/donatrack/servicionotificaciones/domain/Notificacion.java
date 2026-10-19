@@ -58,14 +58,21 @@ public class Notificacion {
   @Column(name="titulo_mensaje")
   private String titulo;
 
+  @Getter
+  @Setter
+  @Column(name="leida", columnDefinition = "BIT")
+  private boolean leida;
+
   public Notificacion() {
     this.fechaCreacion = LocalDateTime.now();
+    this.leida = false;
   }
 
   public Notificacion(Notificacion notificacion) {
     this.id = notificacion.getId();
     this.mensaje = notificacion.getMensaje();
     this.completada = notificacion.isCompletada();
+    this.leida = notificacion.isLeida();
     this.usuario = notificacion.getUsuario() != null ? new Usuario(notificacion.getUsuario()) : null;
     this.fechaCreacion = LocalDateTime.now();
   }
@@ -74,6 +81,7 @@ public class Notificacion {
     this.id = null;
     this.mensaje = mensaje;
     this.completada = false;
+    this.leida = false;
     this.usuario = usuario != null ? new Usuario(usuario) : null;
     this.fechaCreacion = LocalDateTime.now();
     this.medioUtilizado = medioUtilizado;
@@ -82,6 +90,10 @@ public class Notificacion {
 
   public void completar() {
     this.completada = true;
+  }
+
+  public void marcarComoLeida() {
+    this.leida = true;
   }
 
   public Usuario getUsuario() {

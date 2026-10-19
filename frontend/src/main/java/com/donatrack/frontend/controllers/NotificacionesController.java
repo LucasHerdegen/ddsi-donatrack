@@ -9,6 +9,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
@@ -48,6 +49,7 @@ public class NotificacionesController {
         : List.of();
 
     int totalNotificaciones = todas.size();
+    long sinLeerCount = todas.stream().filter(n -> !n.leida()).count();
     int limiteEfectivo = (limite != null) ? limite : 10;
     List<NotificacionDto> visibles = (limiteEfectivo > 0 && limiteEfectivo < totalNotificaciones)
         ? todas.subList(0, limiteEfectivo)
@@ -55,11 +57,54 @@ public class NotificacionesController {
 
     model.addAttribute("notificaciones", visibles);
     model.addAttribute("totalNotificaciones", totalNotificaciones);
+    model.addAttribute("sinLeerCount", sinLeerCount);
+    model.addAttribute("tieneNotificacionesSinLeer", sinLeerCount > 0);
     model.addAttribute("limite", limiteEfectivo);
     model.addAttribute("donanteId", donanteId);
     model.addAttribute("titulo", "Tus Notificaciones");
     model.addAttribute("contenido", "notificaciones/notificaciones");
 
     return "layout/base";
+  }
+
+  @PostMapping("/notificaciones/{id}/leer")
+  public String marcarComoLeida(
+      @PathVariable Long id,
+      @RequestParam(value = "limite", required = false, defaultValue = "10") Integer limite,
+      HttpSession session) {
+
+    if (session == null || session.getAttribute(AuthController.ATRIBUTO_SESION) == null) {
+      return "redirect:/login";
+    }
+    if (!SeguridadUtil.esDonante(session)) {
+      return "redirect:/forbidden";
+    }
+
+    notificacionesService.marcarComoLeida(id);
+    int limiteEfectivo = (limite != null) ? limite : 10;
+    return "redirect:/notificaciones?limite=" + limiteEfectivo;
+  }
+
+  @PostMapping("/notificaciones/leer-todas")
+  public String marcarTodasComoLeidas(
+      @RequestParam(value = "limite", required = false, defaultValue = "10") Integer limite,
+      HttpSession session) {
+
+    if (session == null) {
+      return "redirect:/login";
+    }
+    SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
+    if (sesion == null) {
+      return "redirect:/login";
+    }
+    if (!SeguridadUtil.esDonante(session)) {
+      return "redirect:/forbidden";
+    }
+
+    if (sesion.id() != null) {
+      notificacionesService.marcarTodasComoLeidas(sesion.id());
+    }
+    int limiteEfectivo = (limite != null) ? limite : 10;
+    return "redirect:/notificaciones?limite=" + limiteEfectivo;
   }
 }

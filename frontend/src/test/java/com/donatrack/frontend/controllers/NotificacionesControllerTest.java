@@ -1,9 +1,13 @@
 package com.donatrack.frontend.controllers;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -49,8 +53,34 @@ public class NotificacionesControllerTest {
         .andExpect(view().name("layout/base"))
         .andExpect(model().attribute("donanteId", 3L))
         .andExpect(model().attribute("totalNotificaciones", 15))
+        .andExpect(model().attribute("sinLeerCount", 15L))
+        .andExpect(model().attribute("tieneNotificacionesSinLeer", true))
         .andExpect(model().attribute("limite", 10))
-        .andExpect(model().attribute("notificaciones", listaCompleta.subList(0, 10)));
+        .andExpect(model().attribute("notificaciones", listaCompleta.subList(0, 10)))
+        .andExpect(content().string(containsString("Marcar todas como leídas")))
+        .andExpect(content().string(containsString("Marcar como leída")))
+        .andExpect(content().string(containsString("bg-accent ring-2 ring-white")));
+
+    verify(notificacionesService).obtenerNotificaciones(3L);
+  }
+
+  @Test
+  @DisplayName("Happy Path: Donante con todas las notificaciones leídas ve estilo grisáceo y campanita sin punto rojo")
+  void verNotificacionesTodasLeidasSinPuntoRojo() throws Exception {
+    SesionUsuario sesion = new SesionUsuario(3L, "laura.gomez", "DONANTE", "fake-token");
+    List<NotificacionDto> leidas = List.of(
+        new NotificacionDto(1L, "Aviso Leído", "Contenido ya leído", "Ayer", true, "INFO")
+    );
+
+    when(notificacionesService.obtenerNotificaciones(3L)).thenReturn(leidas);
+
+    mockMvc.perform(get("/notificaciones").sessionAttr(AuthController.ATRIBUTO_SESION, sesion))
+        .andExpect(status().isOk())
+        .andExpect(model().attribute("sinLeerCount", 0L))
+        .andExpect(model().attribute("tieneNotificacionesSinLeer", false))
+        .andExpect(content().string(containsString("bg-slate-100/90")))
+        .andExpect(content().string(containsString("Todas leídas")))
+        .andExpect(content().string(not(containsString("bg-accent ring-2 ring-white"))));
 
     verify(notificacionesService).obtenerNotificaciones(3L);
   }
@@ -101,6 +131,56 @@ public class NotificacionesControllerTest {
         .andExpect(model().attribute("notificaciones", listaCompleta));
 
     verify(notificacionesService).obtenerNotificaciones(3L);
+  }
+
+  @Test
+  @DisplayName("Happy Path: POST /notificaciones/{id}/leer marca la notificación como leída y redirige conservando el límite")
+  void marcarComoLeidaExitoso() throws Exception {
+    SesionUsuario sesion = new SesionUsuario(3L, "laura.gomez", "DONANTE", "fake-token");
+
+    mockMvc.perform(post("/notificaciones/22/leer")
+            .param("limite", "20")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesion))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/notificaciones?limite=20"));
+
+    verify(notificacionesService).marcarComoLeida(22L);
+  }
+
+  @Test
+  @DisplayName("Happy Path: POST /notificaciones/leer-todas marca todas las notificaciones del donante como leídas")
+  void marcarTodasComoLeidasExitoso() throws Exception {
+    SesionUsuario sesion = new SesionUsuario(3L, "laura.gomez", "DONANTE", "fake-token");
+
+    mockMvc.perform(post("/notificaciones/leer-todas")
+            .param("limite", "10")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesion))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/notificaciones?limite=10"));
+
+    verify(notificacionesService).marcarTodasComoLeidas(3L);
+  }
+
+  @Test
+  @DisplayName("Security Path: POST /notificaciones/{id}/leer sin sesión redirige a /login")
+  void marcarComoLeidaAnonimoRedirigeALogin() throws Exception {
+    mockMvc.perform(post("/notificaciones/22/leer"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/login"));
+
+    verifyNoInteractions(notificacionesService);
+  }
+
+  @Test
+  @DisplayName("Security Path: POST /notificaciones/leer-todas con rol ADMIN redirige a /forbidden")
+  void marcarTodasComoLeidasAdminRedirigeAForbidden() throws Exception {
+    SesionUsuario sesionAdmin = new SesionUsuario(1L, "admin", "ADMIN", "token");
+
+    mockMvc.perform(post("/notificaciones/leer-todas").sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/forbidden"));
+
+    verifyNoInteractions(notificacionesService);
   }
 
   @Test

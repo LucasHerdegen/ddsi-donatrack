@@ -17,9 +17,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -39,19 +41,23 @@ public class NotificacionControllerTest {
   @DisplayName("POST /api/notificaciones/{id} devuelve las notificaciones del donante")
   void postVerNotificaciones() throws Exception {
     NotificacionDto dto = new NotificacionDto(
+        10L,
         "EMAIL",
         LocalDateTime.of(2026, 10, 12, 20, 50, 15),
         "Tu donación ha sido recibida",
-        "Donación Confirmada"
+        "Donación Confirmada",
+        false
     );
 
     when(notificacionService.enviarNotificaciones(1L)).thenReturn(List.of(dto));
 
     mockMvc.perform(post("/api/notificaciones/1"))
         .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].id").value(10))
         .andExpect(jsonPath("$[0].tituloMensaje").value("Donación Confirmada"))
         .andExpect(jsonPath("$[0].contenido").value("Tu donación ha sido recibida"))
-        .andExpect(jsonPath("$[0].medio").value("EMAIL"));
+        .andExpect(jsonPath("$[0].medio").value("EMAIL"))
+        .andExpect(jsonPath("$[0].leida").value(false));
 
     verify(notificacionService).enviarNotificaciones(1L);
   }
@@ -76,23 +82,61 @@ public class NotificacionControllerTest {
   @DisplayName("GET /api/notificaciones/{id} devuelve las notificaciones del donante")
   void getVerNotificaciones() throws Exception {
     NotificacionDto dto = new NotificacionDto(
+        10L,
         "EMAIL",
         LocalDateTime.of(2026, 10, 12, 20, 50, 15),
         "Tu donación ha sido recibida",
-        "Donación Confirmada"
+        "Donación Confirmada",
+        false
     );
 
     when(notificacionService.enviarNotificaciones(1L)).thenReturn(List.of(dto));
 
-    /*mockMvc.perform(get("/api/notificaciones/1"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$[0].tituloMensaje").value("Donación Confirmada"))
-        .andExpect(jsonPath("$[0].contenido").value("Tu donación ha sido recibida"))
-        .andExpect(jsonPath("$[0].medio").value("EMAIL"));
-
-    verify(notificacionService).enviarNotificaciones(1L);*/
     mockMvc.perform(get("/api/notificaciones/1")
                     .header("Authorization", "Bearer " + crearToken(1L)))
             .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("Happy Path: POST /api/notificaciones/{id}/leer marca la notificacion como leida")
+  void marcarComoLeidaExitoso() throws Exception {
+    NotificacionDto dtoLeida = new NotificacionDto(
+        10L,
+        "EMAIL",
+        LocalDateTime.of(2026, 10, 12, 20, 50, 15),
+        "Tu donación ha sido recibida",
+        "Donación Confirmada",
+        true
+    );
+
+    when(notificacionService.marcarComoLeida(10L)).thenReturn(dtoLeida);
+
+    mockMvc.perform(post("/api/notificaciones/10/leer"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(10))
+        .andExpect(jsonPath("$.leida").value(true));
+
+    verify(notificacionService).marcarComoLeida(10L);
+  }
+
+  @Test
+  @DisplayName("Failing Path: POST /api/notificaciones/{id}/leer con id inexistente devuelve 404")
+  void marcarComoLeidaNoEncontrada() throws Exception {
+    when(notificacionService.marcarComoLeida(999L))
+        .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Notificación no encontrada"));
+
+    mockMvc.perform(post("/api/notificaciones/999/leer"))
+        .andExpect(status().isNotFound());
+
+    verify(notificacionService).marcarComoLeida(999L);
+  }
+
+  @Test
+  @DisplayName("Happy Path: POST /api/notificaciones/usuario/{usuarioId}/leer-todas marca todas como leidas")
+  void marcarTodasComoLeidasExitoso() throws Exception {
+    mockMvc.perform(post("/api/notificaciones/usuario/3/leer-todas"))
+        .andExpect(status().isNoContent());
+
+    verify(notificacionService).marcarTodasComoLeidas(3L);
   }
 }
