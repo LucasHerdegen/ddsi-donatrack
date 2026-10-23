@@ -80,8 +80,9 @@ function filtrarOpciones(container, filtroTexto) {
     items.forEach(item => {
         const nombre = normalizarTexto(obtenerNombreSubcategoria(item));
         const categoria = normalizarTexto(obtenerCategoriaSubcategoria(item));
+        const alias = normalizarTexto(item.getAttribute('data-alias') || '');
 
-        if (!busqueda || nombre.includes(busqueda) || categoria.includes(busqueda)) {
+        if (!busqueda || nombre.includes(busqueda) || categoria.includes(busqueda) || alias.includes(busqueda)) {
             item.style.display = 'flex';
             visibles++;
         } else {
@@ -121,23 +122,23 @@ function agregarBien() {
         else input.value = '';
     });
 
-    // Ocultar dropdown en el nuevo item y restablecer opciones visibles
-    const menu = newItem.querySelector('.dropdown-menu');
-    if (menu) {
-        menu.classList.add('hidden');
-        menu.querySelectorAll('.dropdown-item').forEach(item => {
-            item.style.display = 'flex';
-        });
-        const noResults = menu.querySelector('.no-results');
-        if (noResults) noResults.classList.add('hidden');
-    }
-
-    const icon = newItem.querySelector('.dropdown-icon');
-    if (icon) icon.classList.remove('rotate-180');
+    // Ocultar dropdowns en el nuevo item y restablecer opciones visibles
+    newItem.querySelectorAll('.custom-dropdown-container').forEach(dropdownContainer => {
+        dropdownContainer.style.zIndex = '';
+        const menu = dropdownContainer.querySelector('.dropdown-menu');
+        if (menu) {
+            menu.classList.add('hidden');
+            menu.querySelectorAll('.dropdown-item').forEach(item => {
+                item.style.display = 'flex';
+            });
+            const noResults = menu.querySelector('.no-results');
+            if (noResults) noResults.classList.add('hidden');
+        }
+        const icon = dropdownContainer.querySelector('.dropdown-icon');
+        if (icon) icon.classList.remove('rotate-180');
+    });
 
     newItem.style.zIndex = '';
-    const dropdownContainer = newItem.querySelector('.custom-dropdown-container');
-    if (dropdownContainer) dropdownContainer.style.zIndex = '';
 
     const dateInput = newItem.querySelector('input[type="date"]');
     if (dateInput) {
@@ -195,7 +196,7 @@ function obtenerFechaHoy() {
     return `${year}-${month}-${day}`;
 }
 
-function mostrarErrorSubcategoria(container, mensaje) {
+function mostrarErrorDropdown(container, mensaje) {
     const input = container.querySelector('.dropdown-input');
     if (input) {
         input.classList.add('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
@@ -210,7 +211,7 @@ function mostrarErrorSubcategoria(container, mensaje) {
     errorP.textContent = mensaje;
 }
 
-function limpiarErrorSubcategoria(container) {
+function limpiarErrorDropdown(container) {
     const input = container.querySelector('.dropdown-input');
     if (input) {
         input.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
@@ -221,6 +222,9 @@ function limpiarErrorSubcategoria(container) {
         errorP.remove();
     }
 }
+
+const mostrarErrorSubcategoria = mostrarErrorDropdown;
+const limpiarErrorSubcategoria = limpiarErrorDropdown;
 
 document.addEventListener('DOMContentLoaded', () => {
     // Establecer fecha mínima para todos los inputs de tipo date
@@ -273,7 +277,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('input', (e) => {
         if (e.target.classList.contains('dropdown-input')) {
             const container = e.target.closest('.custom-dropdown-container');
-            limpiarErrorSubcategoria(container);
+            limpiarErrorDropdown(container);
             abrirDropdown(container, false);
         }
     });
@@ -286,7 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const input = container.querySelector('.dropdown-input');
             const canonicalName = obtenerNombreSubcategoria(item);
             input.value = canonicalName;
-            limpiarErrorSubcategoria(container);
+            limpiarErrorDropdown(container);
             cerrarDropdown(container);
         }
     });
@@ -303,10 +307,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     const menu = container.querySelector('.dropdown-menu');
                     if (menu) {
                         const items = Array.from(menu.querySelectorAll('.dropdown-item'));
-                        const matchedItem = items.find(item => normalizarTexto(obtenerNombreSubcategoria(item)) === val);
+                        const matchedItem = items.find(item => {
+                            const nombre = normalizarTexto(obtenerNombreSubcategoria(item));
+                            const aliasList = (item.getAttribute('data-alias') || '').split(',').map(s => normalizarTexto(s)).filter(Boolean);
+                            return nombre === val || aliasList.includes(val);
+                        });
                         if (matchedItem) {
                             e.target.value = obtenerNombreSubcategoria(matchedItem);
-                            limpiarErrorSubcategoria(container);
+                            limpiarErrorDropdown(container);
                         }
                     }
                 }
@@ -360,21 +368,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 const menu = container.querySelector('.dropdown-menu');
                 const items = Array.from(menu.querySelectorAll('.dropdown-item'));
                 const val = normalizarTexto(input.value);
+                const isSubcat = input && input.name && input.name.includes('subcategoria');
+                const labelText = isSubcat ? 'subcategoría' : 'magnitud';
 
                 if (!val) {
                     hasError = true;
-                    mostrarErrorSubcategoria(container, 'La subcategoría es obligatoria.');
+                    mostrarErrorDropdown(container, `La ${labelText} es obligatoria.`);
                     if (!firstErrorInput) firstErrorInput = input;
                     return;
                 }
 
-                const matchedItem = items.find(item => normalizarTexto(obtenerNombreSubcategoria(item)) === val);
+                const matchedItem = items.find(item => {
+                    const nombre = normalizarTexto(obtenerNombreSubcategoria(item));
+                    const aliasList = (item.getAttribute('data-alias') || '').split(',').map(s => normalizarTexto(s)).filter(Boolean);
+                    return nombre === val || aliasList.includes(val);
+                });
+
                 if (matchedItem) {
                     input.value = obtenerNombreSubcategoria(matchedItem);
-                    limpiarErrorSubcategoria(container);
+                    limpiarErrorDropdown(container);
                 } else {
                     hasError = true;
-                    mostrarErrorSubcategoria(container, 'Selecciona una subcategoría válida de la lista.');
+                    mostrarErrorDropdown(container, `Selecciona una ${labelText} válida de la lista.`);
                     if (!firstErrorInput) firstErrorInput = input;
                 }
             });

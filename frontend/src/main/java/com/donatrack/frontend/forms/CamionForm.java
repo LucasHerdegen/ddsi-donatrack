@@ -2,6 +2,7 @@ package com.donatrack.frontend.forms;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -25,5 +26,9 @@ public class CamionForm {
     private Double capacidadCarga;
 
     @NotBlank(message = "Ingresá la patente del camión")
+    @Pattern(
+        regexp = "^([A-Za-z]{3}\\s?[0-9]{3}|[A-Za-z]{2}\\s?[0-9]{3}\\s?[A-Za-z]{2})$",
+        message = "La patente debe tener un formato argentino válido (ej. ABC 123 o AB 123 CD)"
+    )
     private String patente;
 }

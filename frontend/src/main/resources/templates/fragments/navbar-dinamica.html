@@ -32,6 +32,11 @@
                    class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
                     Donaciones
                 </a>
+                <a th:href="@{/camiones}"
+                   th:classappend="${titulo == 'Camiones' or titulo == 'Camion' or titulo == 'Camión' or titulo == 'Nuevo Camion' or titulo == 'Nuevo Camión'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Camiones
+                </a>
             </th:block>
 
             <!-- Navegación para Rol DONANTE -->

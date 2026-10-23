@@ -6,6 +6,12 @@ import dev.morphia.Datastore;
 import dev.morphia.query.MorphiaCursor;
 import dev.morphia.query.filters.Filters;
 import org.bson.types.ObjectId;
+import com.donatrack.serviciologistica.dtos.camiones.CamionQuery;
+import dev.morphia.query.FindOptions;
+import dev.morphia.query.Query;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
@@ -53,5 +59,37 @@ public class CamionRepositoryImplem implements CamionRepository {
     @Override
     public List<Camion> getCamiones() {
         return datastore.find(Camion.class).stream().toList();
+    }
+
+    @Override
+    public Page<Camion> getCamiones(Pageable pageable) {
+        return getCamiones(new CamionQuery(), pageable);
+    }
+
+    @Override
+    public Page<Camion> getCamiones(CamionQuery query, Pageable pageable) {
+        Query<Camion> morphiaQuery = datastore.find(Camion.class);
+        if (query != null && query.getPatente() != null && !query.getPatente().isBlank()) {
+            morphiaQuery = morphiaQuery.filter(Filters.regex("patente").pattern(query.getPatente()).caseInsensitive());
+        }
+
+        long total = morphiaQuery.count();
+        if (pageable == null || pageable.isUnpaged()) {
+            List<Camion> camiones = morphiaQuery.stream().toList();
+            return new PageImpl<>(camiones, Pageable.unpaged(), total);
+        }
+
+        FindOptions options = new FindOptions()
+                .skip((int) pageable.getOffset())
+                .limit(pageable.getPageSize());
+
+        List<Camion> camiones = new ArrayList<>();
+        try (MorphiaCursor<Camion> cursor = morphiaQuery.iterator(options)) {
+            while (cursor.hasNext()) {
+                camiones.add(cursor.next());
+            }
+        }
+
+        return new PageImpl<>(camiones, pageable, total);
     }
 }

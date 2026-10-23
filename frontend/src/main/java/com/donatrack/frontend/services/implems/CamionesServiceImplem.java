@@ -1,5 +1,7 @@
 package com.donatrack.frontend.services.implems;
 
+import com.donatrack.frontend.dto.api.logistica.CamionQuery;
+import com.donatrack.frontend.dto.api.logistica.PaginaDeCamiones;
 import com.donatrack.frontend.dto.vistas.CamionDto;
 import com.donatrack.frontend.forms.CamionForm;
 import com.donatrack.frontend.services.CamionesService;
@@ -25,17 +27,26 @@ public class CamionesServiceImplem implements CamionesService {
     }
 
     @Override
-    public List<CamionDto> obtenerCamiones() {
+    public PaginaDeCamiones obtenerCamiones(CamionQuery query) {
+        CamionQuery queryFinal = query != null ? query : new CamionQuery();
         try {
-            List<CamionDto> camiones = restClientLogistica.get()
-                    .uri("/api/camiones")
+            PaginaDeCamiones pagina = restClientLogistica.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/api/camiones")
+                            .queryParams(queryFinal.toQueryParams())
+                            .build())
                     .retrieve()
-                    .body(new ParameterizedTypeReference<List<CamionDto>>() {});
-            return camiones != null ? camiones : List.of();
+                    .body(PaginaDeCamiones.class);
+            return pagina != null ? pagina : new PaginaDeCamiones(List.of(), 0, 0, 0, 0);
         } catch (RestClientException ex) {
             log.warn("No se pudieron obtener los camiones desde servicio-logistica", ex);
-            return List.of();
+            return new PaginaDeCamiones(List.of(), 0, 0, 0, 0);
         }
+    }
+
+    @Override
+    public List<CamionDto> obtenerCamiones() {
+        return obtenerCamiones(new CamionQuery()).content();
     }
 
     @Override

@@ -6,13 +6,17 @@ import com.donatrack.serviciologistica.dtos.camiones.RequestCreacionCamion;
 import com.donatrack.serviciologistica.exceptions.CamionNullException;
 import com.donatrack.serviciologistica.repositories.CamionRepository;
 import com.donatrack.serviciologistica.services.CamionService;
+import com.donatrack.serviciologistica.dtos.camiones.CamionQuery;
 import org.bson.types.ObjectId;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
-class CamionServiceImpl implements CamionService {
+public class CamionServiceImpl implements CamionService {
   private final CamionRepository camionRepository;
 
   public CamionServiceImpl(CamionRepository camionRepository) {
@@ -67,5 +71,27 @@ class CamionServiceImpl implements CamionService {
     List<Camion> camiones = this.camionRepository.getCamiones();
 
     return camiones.stream().map(C -> new CamionDto(C.getId().toHexString(), C.getVolumen(), C.getCapacidadCarga(), C.getAltura(), C.getPatente())).toList();
+  }
+
+  @Override
+  public Page<CamionDto> obtenerCamiones(CamionQuery query) {
+    if (query == null) {
+      query = new CamionQuery();
+    }
+    int pageNumber = query.getPage() != null && query.getPage() > 0 ? query.getPage() - 1 : 0;
+    int pageSize = query.getSize() != null && query.getSize() > 0 ? query.getSize() : 10;
+    Pageable pageable = PageRequest.of(pageNumber, pageSize);
+    return obtenerCamiones(query, pageable);
+  }
+
+  @Override
+  public Page<CamionDto> obtenerCamiones(Pageable pageable) {
+    return obtenerCamiones(new CamionQuery(), pageable);
+  }
+
+  @Override
+  public Page<CamionDto> obtenerCamiones(CamionQuery query, Pageable pageable) {
+    Page<Camion> camionesPage = this.camionRepository.getCamiones(query, pageable);
+    return camionesPage.map(C -> new CamionDto(C.getId().toHexString(), C.getVolumen(), C.getCapacidadCarga(), C.getAltura(), C.getPatente()));
   }
 }

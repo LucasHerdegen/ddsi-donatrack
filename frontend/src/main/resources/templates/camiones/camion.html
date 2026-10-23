@@ -37,8 +37,19 @@
                 <div>
                     <label for="patente" class="block text-sm font-semibold text-slate-700 mb-2">Patente del Vehículo</label>
                     <input type="text" id="patente" th:field="*{patente}" required
-                           class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm bg-slate-50 focus:bg-white"
-                           placeholder="Ej. AB 123 CD">
+                           class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm bg-slate-50 focus:bg-white uppercase font-mono tracking-wider"
+                           placeholder="Ej. AB 123 CD o ABC 123"
+                           maxlength="9"
+                           pattern="^([A-Za-z]{3}\s?[0-9]{3}|[A-Za-z]{2}\s?[0-9]{3}\s?[A-Za-z]{2})$"
+                           title="Debe ser una patente argentina válida (ej. ABC 123 o AB 123 CD)"
+                           autocomplete="off">
+                    <p id="patenteFeedback" class="text-xs mt-1.5 text-slate-500">
+                        Formatos soportados: Tradicional (3 letras y 3 números, ej. AAA 123) o Mercosur (2 letras, 3 números y 2 letras, ej. AA 123 AA).
+                    </p>
+                    <p id="patenteError" class="text-rose-500 text-xs mt-1 hidden font-medium">
+                        La patente ingresada no corresponde a un formato válido argentino (ej. ABC 123 o AB 123 CD).
+                    </p>
+                    <p class="text-rose-500 text-xs mt-1 font-medium" th:if="${#fields.hasErrors('patente')}" th:errors="*{patente}"></p>
                 </div>
 
                 <!-- Medidas (Grid) -->
@@ -85,6 +96,9 @@
             </form>
         </div>
     </div>
+
+    <!-- Script de formateo y validación de patente -->
+    <script th:src="@{/js/camiones/patente.js}"></script>
 
 </div>
 </html>

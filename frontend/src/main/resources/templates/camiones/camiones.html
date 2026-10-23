@@ -25,16 +25,16 @@
             actionUrl='/camiones', 
             placeholderText='Buscar camión por patente...', 
             paramName='patente', 
-            inputValue=${patenteBuscada},
-            showButton=false
+            inputValue=${query?.patente},
+            showButton=true
         )}"></div>
     </div>
 
     <!-- Grilla de Tarjetas -->
-    <div id="gridCamiones" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+    <div id="gridCamiones" th:if="${camiones != null and !camiones.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         
         <!-- Iteración sobre cada CamionDto provisto por el modelo -->
-        <div th:each="camion : ${camiones}" class="camion-item" th:data-patente="${camion.patente}">
+        <div th:each="camion : ${camiones}">
             
             <!-- Componente Card -->
             <div th:replace="~{fragments/card :: vertical(
@@ -97,8 +97,12 @@
         <p class="text-slate-500 max-w-sm mx-auto">Actualmente no existen camiones registrados con esos criterios en el sistema.</p>
     </div>
 
-    <!-- Script de filtrado en el frontend -->
-    <script src="/js/camiones/filtrado.js" defer></script>
+    <!-- Paginación Manual -->
+    <div th:replace="~{fragments/page-selector :: pagination(
+        currentPage=${currentPage}, 
+        totalPages=${totalPages}, 
+        urlTemplate=@{/camiones(patente=${query?.patente}, page=${'_' + '_' + 'PAGE' + '_' + '_'})}
+    )}"></div>
 
 </div>
 </html>

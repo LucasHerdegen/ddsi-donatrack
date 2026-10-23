@@ -1,16 +1,19 @@
 package com.donatrack.serviciologistica.controllers;
 
 import com.donatrack.serviciologistica.dtos.camiones.CamionDto;
+import com.donatrack.serviciologistica.dtos.camiones.CamionQuery;
 import com.donatrack.serviciologistica.dtos.camiones.RequestCreacionCamion;
 import com.donatrack.serviciologistica.services.CamionService;
 import java.net.URI;
 import java.util.List;
 
 import org.bson.types.ObjectId;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,7 +23,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api/camiones")
-class CamionController {
+public class CamionController {
   private final CamionService camionService;
 
   public CamionController(CamionService camionService) {
@@ -28,9 +31,9 @@ class CamionController {
   }
 
   @GetMapping
-  public ResponseEntity<List<CamionDto>> getCamiones()
+  public ResponseEntity<Page<CamionDto>> getCamiones(@ModelAttribute CamionQuery query)
   {
-    List<CamionDto> camiones = this.camionService.obtenerCamiones();
+    Page<CamionDto> camiones = this.camionService.obtenerCamiones(query);
     return ResponseEntity.ok(camiones);
   }
 
