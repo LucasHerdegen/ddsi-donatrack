@@ -1,6 +1,7 @@
 package com.donatrack.frontend.controllers;
 
 import com.donatrack.frontend.config.SeguridadUtil;
+import com.donatrack.frontend.config.StringToLongConverter;
 import com.donatrack.frontend.dto.api.incentivos.RankingQuery;
 import com.donatrack.frontend.dto.vistas.DonanteRankingDto;
 import com.donatrack.frontend.dto.vistas.RankingExistenteDto;
@@ -18,9 +19,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class RankingController {
 
     private final RankingService rankingService;
+    private final StringToLongConverter stringToLongConverter;
 
-    public RankingController(RankingService rankingService) {
+    public RankingController(RankingService rankingService, StringToLongConverter stringToLongConverter) {
         this.rankingService = rankingService;
+        this.stringToLongConverter = stringToLongConverter;
     }
 
     @GetMapping("/rankings")
@@ -35,7 +38,8 @@ public class RankingController {
             return "redirect:/forbidden";
         }
 
-        long paginaValida = parsearLong(page, 1L);
+        Long pageParsed = stringToLongConverter.convert(page);
+        long paginaValida = (pageParsed == null || pageParsed < 1) ? 1L : pageParsed;
 
         List<RankingExistenteDto> rankingsExistentes = rankingService.obtenerRankingsExistentes();
 
@@ -68,18 +72,5 @@ public class RankingController {
         model.addAttribute("rankingsExistentes", rankingsExistentes);
 
         return "ranking/ranking";
-    }
-
-    private long parsearLong(String valor, long valorPorDefecto) {
-        if (valor == null || valor.trim().isEmpty()) {
-            return valorPorDefecto;
-        }
-        String limpio = valor.replace("__", "").trim();
-        try {
-            long parsed = Long.parseLong(limpio);
-            return parsed < 1 ? valorPorDefecto : parsed;
-        } catch (NumberFormatException e) {
-            return valorPorDefecto;
-        }
     }
 }

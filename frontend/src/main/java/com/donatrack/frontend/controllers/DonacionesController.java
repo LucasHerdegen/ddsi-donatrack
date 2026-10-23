@@ -2,6 +2,7 @@ package com.donatrack.frontend.controllers;
 
 import com.donatrack.frontend.config.JsonDeVista;
 import com.donatrack.frontend.config.SeguridadUtil;
+import com.donatrack.frontend.config.StringToLongConverter;
 import com.donatrack.frontend.dto.api.donaciones.ComandoTransicion;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import com.donatrack.frontend.dto.api.donaciones.TipoEstadoDonacion;
@@ -51,14 +52,19 @@ public class DonacionesController {
   private final DonacionService donacionService;
   private final DonacionesService donacionesService;
   private final JsonDeVista jsonDeVista;
-
   private final DonanteService donanteService;
+  private final StringToLongConverter stringToLongConverter;
 
-  public DonacionesController(DonacionesService donacionesService, JsonDeVista jsonDeVista, DonacionService donacionService, DonanteService donanteService) {
+  public DonacionesController(DonacionesService donacionesService,
+                              JsonDeVista jsonDeVista,
+                              DonacionService donacionService,
+                              DonanteService donanteService,
+                              StringToLongConverter stringToLongConverter) {
     this.donacionesService = donacionesService;
     this.jsonDeVista = jsonDeVista;
     this.donacionService = donacionService;
     this.donanteService = donanteService;
+    this.stringToLongConverter = stringToLongConverter;
   }
 
   @GetMapping("/donaciones/mapa")
@@ -89,8 +95,15 @@ public class DonacionesController {
       return "redirect:/login";
     }
 
-    int paginaSolicitada = (int) parsearLong(page, DEFAULT_MIS_DONACIONES_PAGE);
-    int tamanoParsed = (int) parsearLong(size, DEFAULT_MIS_DONACIONES_SIZE);
+    Long pageParsed = stringToLongConverter.convert(page);
+    int paginaSolicitada = (pageParsed == null || pageParsed < 1)
+        ? DEFAULT_MIS_DONACIONES_PAGE
+        : pageParsed.intValue();
+
+    Long sizeParsed = stringToLongConverter.convert(size);
+    int tamanoParsed = (sizeParsed == null || sizeParsed < 1)
+        ? DEFAULT_MIS_DONACIONES_SIZE
+        : sizeParsed.intValue();
     int tamanoValido = TAMANOS_PERMITIDOS_MIS_DONACIONES.contains(tamanoParsed)
         ? tamanoParsed
         : DEFAULT_MIS_DONACIONES_SIZE;
@@ -309,7 +322,8 @@ public class DonacionesController {
       return "redirect:/forbidden";
     }
 
-    long paginaValida = parsearLong(page, 1L);
+    Long pageParsed = stringToLongConverter.convert(page);
+    long paginaValida = (pageParsed == null || pageParsed < 1) ? 1L : pageParsed;
     Page<DonacionSegmentadaDto> donacionesPage = donacionService.obtenerDonacionesEnDeposito(paginaValida);
     List<DonacionSegmentadaDto> donaciones = donacionesPage != null ? donacionesPage.getContent() : List.of();
     int totalPages = (donacionesPage != null && donacionesPage.getTotalPages() > 0) ? donacionesPage.getTotalPages() : 1;
@@ -320,19 +334,6 @@ public class DonacionesController {
     model.addAttribute("currentPage", paginaValida);
 
     return "donaciones/disponibles";
-  }
-
-  private long parsearLong(String valor, long valorPorDefecto) {
-    if (valor == null || valor.trim().isEmpty()) {
-      return valorPorDefecto;
-    }
-    String limpio = valor.replace("__", "").trim();
-    try {
-      long parsed = Long.parseLong(limpio);
-      return parsed < 1 ? valorPorDefecto : parsed;
-    } catch (NumberFormatException e) {
-      return valorPorDefecto;
-    }
   }
 
   @PostMapping("/donaciones/{id}/vencer")
