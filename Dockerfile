@@ -7,6 +7,8 @@ ARG MODULE_NAME
 COPY pom.xml .
 COPY checkstyle.xml .
 COPY spotbugs-exclude.xml .
+COPY api-gateway/ api-gateway/
+COPY service-registry/ service-registry/
 COPY frontend/ frontend/
 COPY servicio-autenticacion/ servicio-autenticacion/
 COPY servicio-donaciones/ servicio-donaciones/
