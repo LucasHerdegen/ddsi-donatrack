@@ -66,6 +66,8 @@ public class RabbitMQEventPublisher
     req.put("idUsuario", event.idUsuario());
     req.put("tipo", "DONANTE");
     req.put("mensaje", event.mensaje());
+    req.put("email", event.email());
+    req.put("telefono", event.telefono());
 
     rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_EVENTS_NAME, RabbitMQConfig.ROUTING_KEY_NUEVA_NOTIFICACION, req);
   }

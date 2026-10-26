@@ -25,16 +25,12 @@ import com.donatrack.serviciodonaciones.events.NotificacionBienvenidaEvent;
 import com.donatrack.serviciodonaciones.events.UsuarioRegistradoEvent;
 import com.donatrack.serviciodonaciones.repositories.DonantePendienteRepository;
 import lombok.SneakyThrows;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestClient;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -44,18 +40,15 @@ public class DonanteServiceImplem implements DonanteService
   private final DonanteMapper donanteMapper;
   private final DonantePendienteRepository donantePendienteRepository;
   private final ApplicationEventPublisher applicationEventPublisher;
-  private final String notificacionesApiUrl;
 
   public DonanteServiceImplem(DonanteRepository donanteRepository, DonanteMapper donanteMapper,
                               DonantePendienteRepository donantePendienteRepository,
-                              ApplicationEventPublisher applicationEventPublisher,
-                              @Value("${notificaciones.api.url:http://localhost:8084/api/notificaciones}") String notificacionesApiUrl)
+                              ApplicationEventPublisher applicationEventPublisher)
   {
     this.donanteRepository = donanteRepository;
     this.donanteMapper = donanteMapper;
     this.donantePendienteRepository = donantePendienteRepository;
     this.applicationEventPublisher = applicationEventPublisher;
-    this.notificacionesApiUrl = notificacionesApiUrl;
   }
 
   @Override
@@ -183,26 +176,11 @@ public class DonanteServiceImplem implements DonanteService
 
       this.donanteRepository.save(donante);
 
-      RestClient restClient = RestClient.create();
-      if (pendiente.getEmail() != null)
-        restClient.post()
-            .uri(notificacionesApiUrl + "/usuarios/medios")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                Map.of("idUsuario", event.id(), "medio", pendiente.getEmail(), "tipo", "EMAIL", "predeterminado", true))
-            .retrieve().toBodilessEntity();
-
-      if (pendiente.getTelefono() != null)
-        restClient.post()
-            .uri(notificacionesApiUrl + "/usuarios/medios")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                Map.of("idUsuario", event.id(), "medio", pendiente.getTelefono(), "tipo", "WHATSAPP", "predeterminado",
-                    false))
-            .retrieve().toBodilessEntity();
-
       this.applicationEventPublisher.publishEvent(new NotificacionBienvenidaEvent(
-          event.id(), "Tu contrasena generada es: " + pendiente.getPasswordGenerada()
+          event.id(),
+          "Tu contrasena generada es: " + pendiente.getPasswordGenerada(),
+          pendiente.getEmail(),
+          pendiente.getTelefono()
       ));
 
       this.donantePendienteRepository.delete(pendiente);

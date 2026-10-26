@@ -7,7 +7,6 @@ import com.donatrack.frontend.forms.CamionForm;
 import com.donatrack.frontend.services.CamionesService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -22,7 +21,7 @@ public class CamionesServiceImplem implements CamionesService {
 
     private final RestClient restClientLogistica;
 
-    public CamionesServiceImplem(@Qualifier("restClientLogistica") RestClient restClientLogistica) {
+    public CamionesServiceImplem(RestClient restClientLogistica) {
         this.restClientLogistica = restClientLogistica;
     }
 

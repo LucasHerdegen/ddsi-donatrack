@@ -3,7 +3,6 @@ package com.donatrack.frontend.services.implems;
 import com.donatrack.frontend.dto.api.notificaciones.NotificacionApiResponse;
 import com.donatrack.frontend.dto.vistas.NotificacionDto;
 import com.donatrack.frontend.services.NotificacionesService;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -22,7 +21,7 @@ public class NotificacionesServiceImplem implements NotificacionesService {
 
   private final RestClient restClient;
 
-  public NotificacionesServiceImplem(@Qualifier("restClientNotificaciones") RestClient restClient) {
+  public NotificacionesServiceImplem(RestClient restClient) {
     this.restClient = restClient;
   }
 

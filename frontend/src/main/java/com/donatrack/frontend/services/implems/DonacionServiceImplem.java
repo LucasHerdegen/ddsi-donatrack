@@ -5,7 +5,6 @@ import com.donatrack.frontend.dto.vistas.BienDto;
 import com.donatrack.frontend.dto.vistas.DonacionDto;
 import com.donatrack.frontend.forms.DonacionForm;
 import com.donatrack.frontend.services.DonacionService;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -26,7 +25,7 @@ public class DonacionServiceImplem implements DonacionService {
 
     private final RestClient restClient;
 
-    public DonacionServiceImplem(@Qualifier("restClientDonaciones") RestClient restClient) {
+    public DonacionServiceImplem(RestClient restClient) {
         this.restClient = restClient;
     }
 

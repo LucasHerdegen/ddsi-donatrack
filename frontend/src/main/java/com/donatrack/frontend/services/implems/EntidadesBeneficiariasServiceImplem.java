@@ -6,7 +6,6 @@ import com.donatrack.frontend.services.EntidadesBeneficiariasService;
 import com.donatrack.frontend.services.NotificacionesService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -26,17 +25,14 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
 
     private static final Logger log = LoggerFactory.getLogger(EntidadesBeneficiariasServiceImplem.class);
 
-    private final RestClient restClientDonaciones;
-    private final RestClient restClientLogistica;
+    private final RestClient restClient;
     private final NotificacionesService notificacionesService;
 
     public EntidadesBeneficiariasServiceImplem(
-            @Qualifier("restClientDonaciones") RestClient restClientDonaciones,
-            @Qualifier("restClientLogistica") RestClient restClientLogistica,
+            RestClient restClient,
             NotificacionesService notificacionesService)
     {
-        this.restClientDonaciones = restClientDonaciones;
-        this.restClientLogistica = restClientLogistica;
+        this.restClient = restClient;
         this.notificacionesService = notificacionesService;
     }
 
@@ -44,7 +40,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     public List<NecesidadDto> obtenerNecesidades(Long id)
     {
         try {
-            List<NecesidadDto> necesidades = restClientDonaciones.get()
+            List<NecesidadDto> necesidades = restClient.get()
                     .uri("/api/entidades-beneficiarias/{idEntidad}/necesidades", id)
                     .retrieve()
                     .body(new ParameterizedTypeReference<List<NecesidadDto>>() {});
@@ -80,7 +76,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     public List<DonacionesAsignadasDto> obtenerDonaciones(Long idEntidad)
     {
         try {
-            List<DonacionesAsignadasDto> donaciones = restClientDonaciones.get()
+            List<DonacionesAsignadasDto> donaciones = restClient.get()
                     .uri("/api/entidades-beneficiarias/{idEntidad}/donaciones", idEntidad)
                     .retrieve()
                     .body(new ParameterizedTypeReference<List<DonacionesAsignadasDto>>() {});
@@ -107,7 +103,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
 
             FotosEntidadesDto dto = new FotosEntidadesDto(ListFotos);
 
-            restClientLogistica.post()
+            restClient.post()
                     .uri("/api/entregas/{idEntrega}/fotos", idDonacion)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(dto)
@@ -149,7 +145,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
 
     private CoordenadasDto obtenerCoordenadas(Long idEntrega) {
         try {
-            SeguimientoApiResponse seguimiento = restClientLogistica.get()
+            SeguimientoApiResponse seguimiento = restClient.get()
                     .uri("/api/telemetria/seguimiento/{idEntrega}", idEntrega)
                     .retrieve()
                     .body(SeguimientoApiResponse.class);

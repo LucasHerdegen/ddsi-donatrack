@@ -25,34 +25,7 @@ public class RestClientConfig {
   private static final Duration ESPERA_PARA_RESPONDER = Duration.ofSeconds(5);
 
   @Bean
-  public RestClient restClientDonaciones(@Value("${donaciones.api.base-url}") String baseUrl) {
-    return crearRestClient(baseUrl);
-  }
-
-  @Bean
-  public RestClient restClientAutenticacion(@Value("${autenticacion.api.base-url}") String baseUrl) {
-    return RestClient.builder()
-        .baseUrl(baseUrl)
-        .requestFactory(conTimeouts())
-        .build();
-  }
-
-  @Bean
-  public RestClient restClientLogistica(@Value("${logistica.api.base-url}") String baseUrl) {
-    return crearRestClient(baseUrl);
-  }
-
-  @Bean
-  public RestClient restClientIncentivos(@Value("${incentivos.api.base-url}") String baseUrl) {
-    return crearRestClient(baseUrl);
-  }
-
-  @Bean
-  public RestClient restClientNotificaciones(@Value("${notificaciones.api.base-url}") String baseUrl) {
-    return crearRestClient(baseUrl);
-  }
-
-  private RestClient crearRestClient(String baseUrl) {
+  public RestClient restClient(@Value("${api.base-url}") String baseUrl) {
     return RestClient.builder()
         .baseUrl(baseUrl)
         .requestFactory(conTimeouts())

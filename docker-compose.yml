@@ -137,8 +137,6 @@ services:
     environment:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
-      - SERVICIO_INCENTIVOS_API_URL=http://servicio-incentivos:8082/api
-      - NOTIFICACIONES_API_URL=http://servicio-notificaciones:8084/api/notificaciones
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:8081/actuator/health || exit 1"]
@@ -221,7 +219,6 @@ services:
     environment:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_servicio-incentivos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
-      - NOTIFICACIONES_URL=http://servicio-notificaciones:8084/api/notificaciones
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:8082/api/health || exit 1"]
@@ -247,11 +244,7 @@ services:
     ports:
       - "8085:8085"
     environment:
-      - DONACIONES_API_BASE_URL=http://api-gateway:8086/servicio-donaciones
-      - AUTENTICACION_API_BASE_URL=http://api-gateway:8086/servicio-autenticacion
-      - NOTIFICACIONES_API_BASE_URL=http://api-gateway:8086/servicio-notificaciones
-      - LOGISTICA_API_BASE_URL=http://api-gateway:8086/servicio-logistica
-      - INCENTIVOS_API_BASE_URL=http://api-gateway:8086/servicio-incentivos
+      - API_BASE_URL=http://api-gateway:8086
     depends_on:
       api-gateway:
         condition: service_healthy

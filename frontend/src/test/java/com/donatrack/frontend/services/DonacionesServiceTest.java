@@ -30,20 +30,15 @@ import java.util.List;
 public class DonacionesServiceTest {
 
   private DonacionesServiceImplem service;
-  private MockRestServiceServer mockDonaciones;
-  private MockRestServiceServer mockLogistica;
+  private MockRestServiceServer mockServer;
 
   @BeforeEach
   void setUp() {
-    RestClient.Builder builderDonaciones = RestClient.builder().baseUrl("http://localhost:8081");
-    mockDonaciones = MockRestServiceServer.bindTo(builderDonaciones).build();
-    RestClient restClientDonaciones = builderDonaciones.build();
+    RestClient.Builder builder = RestClient.builder().baseUrl("http://localhost:8086");
+    mockServer = MockRestServiceServer.bindTo(builder).build();
+    RestClient restClient = builder.build();
 
-    RestClient.Builder builderLogistica = RestClient.builder().baseUrl("http://localhost:8082");
-    mockLogistica = MockRestServiceServer.bindTo(builderLogistica).build();
-    RestClient restClientLogistica = builderLogistica.build();
-
-    service = new DonacionesServiceImplem(restClientDonaciones, restClientLogistica);
+    service = new DonacionesServiceImplem(restClient);
   }
 
   @Test
@@ -118,18 +113,17 @@ public class DonacionesServiceTest {
         }
         """;
 
-    mockDonaciones.expect(requestTo(startsWith("http://localhost:8081/api/donaciones/segmentadas")))
+    mockServer.expect(requestTo(startsWith("http://localhost:8086/api/donaciones/segmentadas")))
         .andExpect(method(HttpMethod.GET))
         .andRespond(withSuccess(jsonDonaciones, MediaType.APPLICATION_JSON));
 
-    mockLogistica.expect(requestTo("http://localhost:8082/api/telemetria/seguimiento/1"))
+    mockServer.expect(requestTo("http://localhost:8086/api/telemetria/seguimiento/1"))
         .andExpect(method(HttpMethod.GET))
         .andRespond(withSuccess(jsonTelemetria, MediaType.APPLICATION_JSON));
 
     List<DonacionFiltroDto> donaciones = service.obtenerDonacionesFiltradas(null, null, null, sesion);
 
-    mockDonaciones.verify();
-    mockLogistica.verify();
+    mockServer.verify();
 
     assertNotNull(donaciones);
     assertEquals(1, donaciones.size());
@@ -192,15 +186,14 @@ public class DonacionesServiceTest {
         }
         """;
 
-    mockDonaciones.expect(requestTo(containsString("page=2&size=20")))
+    mockServer.expect(requestTo(containsString("page=2&size=20")))
         .andExpect(method(HttpMethod.GET))
         .andRespond(withSuccess(jsonDonaciones, MediaType.APPLICATION_JSON));
 
     PaginaDonacionesFiltradasDto resultado = service.obtenerDonacionesFiltradasPaginadas(
         null, null, null, 2, 20, sesion);
 
-    mockDonaciones.verify();
-    mockLogistica.verify();
+    mockServer.verify();
 
     assertNotNull(resultado);
     assertEquals(2, resultado.currentPage());
@@ -250,18 +243,18 @@ public class DonacionesServiceTest {
         }
         """;
 
-    mockDonaciones.expect(requestTo(containsString("page=5&size=10")))
+    mockServer.expect(requestTo(containsString("page=5&size=10")))
         .andExpect(method(HttpMethod.GET))
         .andRespond(withSuccess(jsonPaginaFueraDeRango, MediaType.APPLICATION_JSON));
 
-    mockDonaciones.expect(requestTo(containsString("page=2&size=10")))
+    mockServer.expect(requestTo(containsString("page=2&size=10")))
         .andExpect(method(HttpMethod.GET))
         .andRespond(withSuccess(jsonUltimaPaginaValida, MediaType.APPLICATION_JSON));
 
     PaginaDonacionesFiltradasDto resultado = service.obtenerDonacionesFiltradasPaginadas(
         null, null, null, 5, 99, sesion);
 
-    mockDonaciones.verify();
+    mockServer.verify();
 
     assertEquals(2, resultado.currentPage());
     assertEquals(2, resultado.totalPages());
@@ -283,13 +276,13 @@ public class DonacionesServiceTest {
   void obtenerDonacionesFiltradasErrorBackend() {
     SesionUsuario sesion = new SesionUsuario(10L, "donante1", "ROLE_DONANTE", "token123");
 
-    mockDonaciones.expect(requestTo(startsWith("http://localhost:8081/api/donaciones/segmentadas")))
+    mockServer.expect(requestTo(startsWith("http://localhost:8086/api/donaciones/segmentadas")))
         .andExpect(method(HttpMethod.GET))
         .andRespond(withServerError());
 
     assertThrows(BackendNoDisponibleException.class, () ->
         service.obtenerDonacionesFiltradas(null, null, null, sesion)
     );
-    mockDonaciones.verify();
+    mockServer.verify();
   }
 }

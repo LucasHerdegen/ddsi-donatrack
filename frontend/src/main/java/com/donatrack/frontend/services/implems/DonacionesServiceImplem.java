@@ -30,7 +30,6 @@ import com.donatrack.frontend.forms.RegistroPersonaDonanteForm;
 import com.donatrack.frontend.forms.UbicacionForm;
 import com.donatrack.frontend.mocks.DatosDeEjemplo;
 import com.donatrack.frontend.services.DonacionesService;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -75,12 +74,9 @@ public class DonacionesServiceImplem implements DonacionesService {
           + "probá de nuevo en unos minutos.";
 
   private final RestClient restClient;
-  private final RestClient restClientLogistica;
 
-  public DonacionesServiceImplem(@Qualifier("restClientDonaciones") RestClient restClient,
-                                 @Qualifier("restClientLogistica") RestClient restClientLogistica) {
+  public DonacionesServiceImplem(RestClient restClient) {
     this.restClient = restClient;
-    this.restClientLogistica = restClientLogistica;
   }
 
   public List<EstadoDto> obtenerEstados() {
@@ -279,7 +275,7 @@ public class DonacionesServiceImplem implements DonacionesService {
     UbicacionCamionDto camionDto = null;
     if ("EN_TRASLADO".equalsIgnoreCase(donacion.estado()) || "LISTA_PARA_ENTREGAR".equalsIgnoreCase(donacion.estado())) {
       try {
-        SeguimientoApiResponse seguimiento = restClientLogistica.get()
+        SeguimientoApiResponse seguimiento = restClient.get()
             .uri("/api/telemetria/seguimiento/" + donacion.id())
             .header(HttpHeaders.AUTHORIZATION, autorizacion(sesion))
             .retrieve()

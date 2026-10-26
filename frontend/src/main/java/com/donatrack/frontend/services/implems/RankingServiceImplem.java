@@ -5,7 +5,6 @@ import com.donatrack.frontend.dto.api.incentivos.RankingQuery;
 import com.donatrack.frontend.dto.vistas.DonanteRankingDto;
 import com.donatrack.frontend.dto.vistas.RankingExistenteDto;
 import com.donatrack.frontend.services.RankingService;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
@@ -20,7 +19,7 @@ public class RankingServiceImplem implements RankingService {
 
     private final RestClient restClient;
 
-    public RankingServiceImplem(@Qualifier("restClientIncentivos") RestClient restClient) {
+    public RankingServiceImplem(RestClient restClient) {
         this.restClient = restClient;
     }
 

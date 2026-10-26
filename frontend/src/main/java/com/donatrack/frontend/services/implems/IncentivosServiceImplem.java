@@ -8,7 +8,6 @@ import com.donatrack.frontend.dto.vistas.InsigniaDto;
 import com.donatrack.frontend.dto.vistas.MisionDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.services.IncentivosService;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -23,7 +22,7 @@ public class IncentivosServiceImplem implements IncentivosService {
 
   private final RestClient restClient;
 
-  public IncentivosServiceImplem(@Qualifier("restClientIncentivos") RestClient restClient) {
+  public IncentivosServiceImplem(RestClient restClient) {
     this.restClient = restClient;
   }
 

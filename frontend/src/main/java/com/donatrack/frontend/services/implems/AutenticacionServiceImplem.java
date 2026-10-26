@@ -11,7 +11,6 @@ import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.exceptions.CredencialesInvalidasException;
 import com.donatrack.frontend.exceptions.UsuarioDuplicadoException;
 import com.donatrack.frontend.services.AutenticacionService;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -29,7 +28,7 @@ public class AutenticacionServiceImplem implements AutenticacionService {
   private final LectorDeToken lectorDeToken;
 
   public AutenticacionServiceImplem(
-      @Qualifier("restClientAutenticacion") RestClient restClient,
+      RestClient restClient,
       LectorDeToken lectorDeToken) {
     this.restClient = restClient;
     this.lectorDeToken = lectorDeToken;

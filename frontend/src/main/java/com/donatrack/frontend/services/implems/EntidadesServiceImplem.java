@@ -2,7 +2,6 @@ package com.donatrack.frontend.services.implems;
 
 import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
 import com.donatrack.frontend.services.EntidadesService;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -14,7 +13,7 @@ public class EntidadesServiceImplem implements EntidadesService {
 
   private final RestClient restClient;
 
-  public EntidadesServiceImplem(@Qualifier("restClientDonaciones") RestClient restClient) {
+  public EntidadesServiceImplem(RestClient restClient) {
     this.restClient = restClient;
   }
 

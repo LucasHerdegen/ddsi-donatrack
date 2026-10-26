@@ -5,7 +5,6 @@ import com.donatrack.frontend.dto.api.donaciones.PaginaDeDonantes;
 import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
 import com.donatrack.frontend.services.DonanteService;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -24,13 +23,9 @@ import java.util.Map;
 public class DonanteServiceImplem implements DonanteService {
 
     private final RestClient restClient;
-    private final RestClient restClientIncentivos;
 
-    public DonanteServiceImplem(
-            @Qualifier("restClientDonaciones") RestClient restClient,
-            @Qualifier("restClientIncentivos") RestClient restClientIncentivos) {
+    public DonanteServiceImplem(RestClient restClient) {
         this.restClient = restClient;
-        this.restClientIncentivos = restClientIncentivos;
     }
 
     @Override
@@ -72,7 +67,7 @@ public class DonanteServiceImplem implements DonanteService {
             return vacias;
         }
         try {
-            MetricasDonanteDto metricas = this.restClientIncentivos.get()
+            MetricasDonanteDto metricas = this.restClient.get()
                 .uri("/api/donantes/{id}/metricas", donanteId)
                 .retrieve()
                 .body(MetricasDonanteDto.class);
