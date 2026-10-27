@@ -3,6 +3,7 @@ package com.donatrack.frontend.controllers;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.exceptions.CredencialesInvalidasException;
+import com.donatrack.frontend.exceptions.DemasiadasSolicitudesException;
 import com.donatrack.frontend.exceptions.PerfilNoCompletadoException;
 import com.donatrack.frontend.exceptions.UsuarioDuplicadoException;
 import com.donatrack.frontend.forms.LoginForm;
@@ -79,6 +80,10 @@ public class AuthController {
       session.setAttribute(ATRIBUTO_SESION, sesion);
 
       return "redirect:/home";
+    } catch (DemasiadasSolicitudesException e) {
+      model.addAttribute("error", e.getMessage());
+
+      return "auth/login";
     } catch (CredencialesInvalidasException e) {
       model.addAttribute("error", "Usuario o contraseña incorrectos");
 
@@ -125,6 +130,10 @@ public class AuthController {
     try {
       sesion = this.autenticacionService.registrar(
           form.getUsername(), form.getEmail(), form.getPassword(), form.getTipoCuenta().getRol());
+    } catch (DemasiadasSolicitudesException e) {
+      model.addAttribute("error", e.getMessage());
+
+      return "auth/registro-cuenta";
     } catch (UsuarioDuplicadoException e) {
       bindingResult.rejectValue("username", "error.username", e.getMessage());
 

@@ -8,6 +8,10 @@
         <Bug pattern="EI_EXPOSE_REP" />
         <Class name="~com\.donatrack\.servicioautenticacion\..*" />
     </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP" />
+        <Class name="~com\.donatrack\.apigateway\..*" />
+    </Match>
 
     <Match>
         <Bug pattern="EI_EXPOSE_REP2" />
@@ -16,6 +20,10 @@
     <Match>
         <Bug pattern="EI_EXPOSE_REP2" />
         <Class name="~com\.donatrack\.servicioautenticacion\..*" />
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2" />
+        <Class name="~com\.donatrack\.apigateway\..*" />
     </Match>
 
     <Match>
