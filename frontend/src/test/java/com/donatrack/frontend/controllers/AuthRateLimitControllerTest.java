@@ -95,15 +95,16 @@ class AuthRateLimitControllerTest {
         AuthController.ATRIBUTO_SESION,
         new SesionUsuario(1L, "admin", "ADMIN", "token-admin"));
 
-    String mensaje = "Superaste el límite de 80 solicitudes por minuto.";
+    String mensaje =
+        "Superaste el límite de 100 solicitudes por minuto. Debés esperar 10 minutos.";
     when(this.donanteService.obtenerDontantes(any()))
-        .thenThrow(new DemasiadasSolicitudesException(mensaje, 45L));
+        .thenThrow(new DemasiadasSolicitudesException(mensaje, 600L));
 
     this.mockMvc.perform(get("/donantes").session(adminSession))
         .andExpect(status().isTooManyRequests())
         .andExpect(view().name("error/429"))
         .andExpect(model().attribute("message", mensaje))
-        .andExpect(model().attribute("segundosEspera", 45L))
+        .andExpect(model().attribute("segundosEspera", 600L))
         .andExpect(content().string(containsString("Demasiadas solicitudes")));
   }
 }

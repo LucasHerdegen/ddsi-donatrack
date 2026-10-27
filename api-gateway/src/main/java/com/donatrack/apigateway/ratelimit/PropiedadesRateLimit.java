@@ -8,8 +8,9 @@ import org.springframework.stereotype.Component;
 public class PropiedadesRateLimit {
 
   private boolean habilitado = true;
-  private long generalLimitePorMinuto = 80L;
+  private long generalLimitePorMinuto = 100L;
   private long generalVentanaSegundos = 60L;
+  private long generalCooldownSegundos = 600L;
   private long authMaxIntentosFallidos = 10L;
   private long authCooldownNivel1Segundos = 60L;
   private long authCooldownNivel2Segundos = 600L;
@@ -38,6 +39,14 @@ public class PropiedadesRateLimit {
 
   public void setGeneralVentanaSegundos(long generalVentanaSegundos) {
     this.generalVentanaSegundos = generalVentanaSegundos;
+  }
+
+  public long getGeneralCooldownSegundos() {
+    return this.generalCooldownSegundos;
+  }
+
+  public void setGeneralCooldownSegundos(long generalCooldownSegundos) {
+    this.generalCooldownSegundos = generalCooldownSegundos;
   }
 
   public long getAuthMaxIntentosFallidos() {

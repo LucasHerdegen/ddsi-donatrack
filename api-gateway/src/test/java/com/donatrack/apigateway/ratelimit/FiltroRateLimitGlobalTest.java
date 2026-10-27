@@ -65,18 +65,18 @@ class FiltroRateLimitGlobalTest {
     MockServerWebExchange exchange = MockServerWebExchange.from(request);
 
     when(this.servicioRateLimit.verificarRutaGeneral("ip:181.20.30.40"))
-        .thenReturn(Mono.just(new ResultadoRateLimit(true, 79L, 60L, null)));
+        .thenReturn(Mono.just(new ResultadoRateLimit(true, 99L, 60L, null)));
     when(this.filterChain.filter(any())).thenReturn(Mono.empty());
 
     StepVerifier.create(this.filtro.filter(exchange, this.filterChain))
         .verifyComplete();
 
     assertThat(exchange.getResponse().getHeaders().getFirst("X-Rate-Limit-Remaining"))
-        .isEqualTo("79");
+        .isEqualTo("99");
   }
 
   @Test
-  @DisplayName("Failing Path: Ruta general que supera las 80 req/min retorna HTTP 429")
+  @DisplayName("Failing Path: Ruta general que supera las 100 req/min retorna HTTP 429 con 600s")
   void filtroRechazaRutaGeneralConHttp429CuandoSuperaLimite() {
     MockServerHttpRequest request = MockServerHttpRequest.get("/api/donaciones")
         .header("X-Forwarded-For", "181.20.30.40")
@@ -85,13 +85,13 @@ class FiltroRateLimitGlobalTest {
 
     when(this.servicioRateLimit.verificarRutaGeneral("ip:181.20.30.40"))
         .thenReturn(Mono.just(
-            new ResultadoRateLimit(false, 0L, 42L, "Superaste el límite de 80 solicitudes")));
+            new ResultadoRateLimit(false, 0L, 600L, "Superaste el límite de 100 solicitudes")));
 
     StepVerifier.create(this.filtro.filter(exchange, this.filterChain))
         .verifyComplete();
 
     assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
-    assertThat(exchange.getResponse().getHeaders().getFirst("Retry-After")).isEqualTo("42");
+    assertThat(exchange.getResponse().getHeaders().getFirst("Retry-After")).isEqualTo("600");
     assertThat(exchange.getResponse().getHeaders().getFirst("X-Rate-Limit-Remaining"))
         .isEqualTo("0");
     verify(this.filterChain, never()).filter(any());

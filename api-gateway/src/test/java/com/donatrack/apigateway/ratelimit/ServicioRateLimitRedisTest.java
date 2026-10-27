@@ -34,8 +34,9 @@ class ServicioRateLimitRedisTest {
   @BeforeEach
   void setUp() {
     this.propiedades = new PropiedadesRateLimit();
-    this.propiedades.setGeneralLimitePorMinuto(80);
+    this.propiedades.setGeneralLimitePorMinuto(100);
     this.propiedades.setGeneralVentanaSegundos(60);
+    this.propiedades.setGeneralCooldownSegundos(600);
     this.propiedades.setAuthMaxIntentosFallidos(10);
     this.propiedades.setAuthCooldownNivel1Segundos(60);
     this.propiedades.setAuthCooldownNivel2Segundos(600);
@@ -47,33 +48,54 @@ class ServicioRateLimitRedisTest {
   }
 
   @Test
-  @DisplayName("Happy Path General: primera solicitud dentro de las 80 req/min es permitida")
+  @DisplayName("Happy Path General: primera solicitud dentro de las 100 req/min es permitida")
   void verificarRutaGeneralDentroDelLimitePermiteSolicitud() {
     String key = "ratelimit:general:usr:abc";
     when(this.valueOps.increment(key)).thenReturn(Mono.just(1L));
-    when(this.redisTemplate.expire(eq(key), any(Duration.class))).thenReturn(Mono.just(true));
+    when(this.redisTemplate.expire(eq(key), eq(Duration.ofSeconds(60))))
+        .thenReturn(Mono.just(true));
 
     StepVerifier.create(this.servicio.verificarRutaGeneral("usr:abc"))
         .assertNext(res -> {
           assertThat(res.permitido()).isTrue();
-          assertThat(res.restantes()).isEqualTo(79L);
+          assertThat(res.restantes()).isEqualTo(99L);
         })
         .verifyComplete();
   }
 
   @Test
-  @DisplayName("Failing Path General: solicitud 81 supera el limite de 80 req/min y es bloqueada")
-  void verificarRutaGeneralSuperandoLimiteRechazaSolicitud() {
+  @DisplayName("Failing Path General: solicitud 101 supera 100 req/min y aplica cooldown de 10 min")
+  void verificarRutaGeneralAlExcederLimiteAplicaCooldownDiezMinutos() {
     String key = "ratelimit:general:ip:10.0.0.1";
-    when(this.valueOps.increment(key)).thenReturn(Mono.just(81L));
-    when(this.redisTemplate.getExpire(key)).thenReturn(Mono.just(Duration.ofSeconds(45)));
+    when(this.valueOps.increment(key)).thenReturn(Mono.just(101L));
+    when(this.redisTemplate.expire(eq(key), eq(Duration.ofSeconds(600))))
+        .thenReturn(Mono.just(true));
 
     StepVerifier.create(this.servicio.verificarRutaGeneral("ip:10.0.0.1"))
         .assertNext(res -> {
           assertThat(res.permitido()).isFalse();
           assertThat(res.restantes()).isZero();
-          assertThat(res.reintentarEnSegundos()).isEqualTo(45L);
-          assertThat(res.mensaje()).contains("80");
+          assertThat(res.reintentarEnSegundos()).isEqualTo(600L);
+          assertThat(res.mensaje()).contains("100").contains("10 minutos");
+        })
+        .verifyComplete();
+
+    verify(this.redisTemplate).expire(key, Duration.ofSeconds(600));
+  }
+
+  @Test
+  @DisplayName("Failing Path General: solicitud 102 durante cooldown mantiene TTL restante")
+  void verificarRutaGeneralDuranteCooldownRetornaTtlRestante() {
+    String key = "ratelimit:general:ip:10.0.0.1";
+    when(this.valueOps.increment(key)).thenReturn(Mono.just(102L));
+    when(this.redisTemplate.getExpire(key)).thenReturn(Mono.just(Duration.ofSeconds(540)));
+
+    StepVerifier.create(this.servicio.verificarRutaGeneral("ip:10.0.0.1"))
+        .assertNext(res -> {
+          assertThat(res.permitido()).isFalse();
+          assertThat(res.restantes()).isZero();
+          assertThat(res.reintentarEnSegundos()).isEqualTo(540L);
+          assertThat(res.mensaje()).contains("100");
         })
         .verifyComplete();
   }

@@ -27,6 +27,7 @@ public class ServicioRateLimitRedis {
     String redisKey = PREFIJO_GENERAL + claveCliente;
     long limite = this.propiedades.getGeneralLimitePorMinuto();
     long ventana = this.propiedades.getGeneralVentanaSegundos();
+    long cooldown = this.propiedades.getGeneralCooldownSegundos();
 
     return this.redisTemplate.opsForValue().increment(redisKey)
         .flatMap(contador -> {
@@ -39,13 +40,20 @@ public class ServicioRateLimitRedis {
             return Mono.just(new ResultadoRateLimit(
                 true, limite - contador, ventana, null));
           }
+          if (contador == limite + 1L) {
+            String mensaje = "Superaste el límite de " + limite
+                + " solicitudes por minuto. Debés esperar "
+                + formatearTiempo(cooldown) + " antes de volver a intentar.";
+            return this.redisTemplate.expire(redisKey, Duration.ofSeconds(cooldown))
+                .thenReturn(new ResultadoRateLimit(false, 0L, cooldown, mensaje));
+          }
           return this.redisTemplate.getExpire(redisKey)
-              .defaultIfEmpty(Duration.ofSeconds(ventana))
+              .defaultIfEmpty(Duration.ofSeconds(cooldown))
               .map(ttl -> {
-                long segundos = obtenerSegundosRestantes(ttl, ventana);
+                long segundos = obtenerSegundosRestantes(ttl, cooldown);
                 String mensaje = "Superaste el límite de " + limite
-                    + " solicitudes por minuto. Intentá nuevamente en "
-                    + formatearTiempo(segundos) + ".";
+                    + " solicitudes por minuto. Debés esperar "
+                    + formatearTiempo(segundos) + " antes de volver a intentar.";
                 return new ResultadoRateLimit(false, 0L, segundos, mensaje);
               });
         });
