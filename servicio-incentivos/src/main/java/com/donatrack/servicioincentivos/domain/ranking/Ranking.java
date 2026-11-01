@@ -11,7 +11,9 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -28,8 +30,9 @@ public class Ranking {
   @Column(nullable = false)
   private LocalDate fecha;
 
-  @OneToMany(mappedBy = "ranking", cascade = CascadeType.ALL)
-  private List<RankingItem> items;
+  @Getter(AccessLevel.NONE)
+  @OneToMany(mappedBy = "ranking", cascade = CascadeType.ALL, orphanRemoval = true)
+  private List<RankingItem> items = new ArrayList<>();
 
   @SuppressFBWarnings(
       value = "MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR",
@@ -37,7 +40,18 @@ public class Ranking {
   )
   public Ranking(LocalDate fecha, List<RankingItem> items) {
     this.fecha = fecha;
-    items.forEach(item -> item.setRanking(this));
-    this.items = List.copyOf(items);
+    this.reemplazarItems(items);
+  }
+
+  public List<RankingItem> getItems() {
+    return List.copyOf(items);
+  }
+
+  public final void reemplazarItems(List<RankingItem> nuevos) {
+    this.items.clear();
+    nuevos.forEach(item -> {
+      item.setRanking(this);
+      this.items.add(item);
+    });
   }
 }

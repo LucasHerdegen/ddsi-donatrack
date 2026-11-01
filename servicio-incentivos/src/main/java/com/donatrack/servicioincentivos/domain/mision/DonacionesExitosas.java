@@ -18,6 +18,6 @@ public class DonacionesExitosas implements TipoMision{
   }
 
   public boolean estaCompletada(Donante donante, Donacion donacion, int cantidad){
-    return this.estadoActual(donante) <= cantidad ;
+    return this.estadoActual(donante) >= cantidad;
   }
 }

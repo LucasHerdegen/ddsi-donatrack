@@ -2,14 +2,13 @@ package com.donatrack.servicioincentivos.domain.donante;
 
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
+import com.donatrack.servicioincentivos.domain.mision.Insignia;
+import com.donatrack.servicioincentivos.domain.mision.Mision;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import com.donatrack.servicioincentivos.domain.mision.Insignia;
-import com.donatrack.servicioincentivos.exceptions.DonacionNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import com.donatrack.servicioincentivos.domain.mision.Mision;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -20,8 +19,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import lombok.Getter;
 import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
@@ -42,43 +41,45 @@ public class Donante {
   @JoinColumn(name = "id_categoria")
   private CategoriaDonante categoria;
   @Getter(AccessLevel.NONE)
-  @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-  @JoinColumn(name = "id_donante")
-  private List<Insignia> insigniasObtenidas;
+  @ManyToOne
+  @JoinColumn(name = "id_mision_actual")
+  private Mision misionActual;
   @Getter(AccessLevel.NONE)
   @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
   @JoinColumn(name = "id_donante")
-  private List<Donacion> historialDonaciones;
+  private List<Insignia> insigniasObtenidas = new ArrayList<>();
+  @Getter(AccessLevel.NONE)
+  @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+  @JoinColumn(name = "id_donante")
+  private List<Donacion> historialDonaciones = new ArrayList<>();
   @Column(name = "insignias_visibles")
   private boolean insigniasVisibles;
   @Column(name = "ultimo_mes_donacion")
   private LocalDate ultimoMesDonacion;
-  @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-  @JoinColumn(name = "id_donante")
-  private List<Donacion> donaciones;
 
-  public Donante(Long id, String nombre, CategoriaDonante categoria, List<Donacion> donaciones, LocalDate inicioRacha) {
+  public Donante(Long id, String nombre, CategoriaDonante categoria, Mision misionActual) {
     this.id = id;
     this.nombre = nombre;
     this.categoria = (categoria != null) ? new CategoriaDonante(categoria) : null;
-    this.insigniasObtenidas = new ArrayList<>();
+    this.misionActual = (misionActual != null) ? new Mision(misionActual) : null;
     this.insigniasVisibles = true;
-    this.historialDonaciones = new ArrayList<>(donaciones);
-    this.ultimoMesDonacion = null;
-    this.donaciones = new ArrayList<>(donaciones);
-    this.inicioRacha = inicioRacha;
-
   }
 
   public List<Donacion> getDonaciones() {
-    return new ArrayList<>(this.donaciones != null ? this.donaciones : List.of());
+    return this.historialDonaciones.stream()
+        .filter(Donacion::isEnMisionActual)
+        .toList();
+  }
+
+  public boolean tieneDonacion(Long donacionId) {
+    return this.historialDonaciones.stream().anyMatch(d -> Objects.equals(d.getId(), donacionId));
   }
 
   public Mision nuevaDonacion(Donacion donacion) {
-    this.historialDonaciones.add(donacion);
-    if (this.donaciones != null && !this.donaciones.contains(donacion)) {
-      this.donaciones.add(donacion);
+    if (this.tieneDonacion(donacion.getId())) {
+      return null;
     }
+    this.historialDonaciones.add(donacion);
 
     if (donacion.getEstado() == EstadoDonacion.EN_DEPOSITO) {
       if (this.inicioRacha == null) {
@@ -86,7 +87,7 @@ public class Donante {
       }
       this.ultimoMesDonacion = donacion.getFecha();
     }
-    return this.categoria.nuevaDonacion(this, donacion);
+    return this.misionCumplidaCon(donacion);
   }
 
   public Mision donacionEntregada(Long donacionId, Long entidadBeneficiariaId) {
@@ -95,22 +96,27 @@ public class Donante {
         .findFirst()
         .orElse(null);
 
-    if (donacion == null) {
+    if (donacion == null || donacion.getEstado() == EstadoDonacion.ENTREGADA) {
       return null;
     }
     donacion.setEstado(EstadoDonacion.ENTREGADA);
-    donacion.setEntidadBeneficiariaId(entidadBeneficiariaId);
-
-    if (this.donaciones != null) {
-      for (Donacion d : this.donaciones) {
-        if (Objects.equals(d.getId(), donacionId)) {
-          d.setEstado(EstadoDonacion.ENTREGADA);
-          d.setEntidadBeneficiariaId(entidadBeneficiariaId);
-        }
-      }
+    if (entidadBeneficiariaId != null) {
+      donacion.setEntidadBeneficiariaId(entidadBeneficiariaId);
     }
+    return this.misionCumplidaCon(donacion);
+  }
 
-    return this.categoria.nuevaDonacion(this, donacion);
+  public void asignarEntidadBeneficiaria(Long donacionId, Long entidadBeneficiariaId) {
+    this.historialDonaciones.stream()
+        .filter(d -> Objects.equals(d.getId(), donacionId))
+        .forEach(d -> d.setEntidadBeneficiariaId(entidadBeneficiariaId));
+  }
+
+  private Mision misionCumplidaCon(Donacion donacion) {
+    if (this.misionActual != null && this.misionActual.estaCompletada(this, donacion)) {
+      return new Mision(this.misionActual);
+    }
+    return null;
   }
 
   public List<Donacion> getHistorialDonaciones() {
@@ -119,17 +125,17 @@ public class Donante {
 
   public void completarMision(Mision misionCompletada) {
     this.agregarInsignia(new Insignia(misionCompletada.getInsignia(), LocalDate.now()));
-    if (this.donaciones != null) {
-      this.donaciones.clear();
-    }
+    this.historialDonaciones.forEach(d -> d.setEnMisionActual(false));
     this.inicioRacha = null;
     this.ultimoMesDonacion = null;
   }
 
+  public Mision getMisionActual() {
+    return (this.misionActual != null) ? new Mision(this.misionActual) : null;
+  }
+
   public void setMisionActual(Mision nuevaMision) {
-    if (this.categoria != null) {
-      this.categoria.setMisionActual(nuevaMision);
-    }
+    this.misionActual = (nuevaMision != null) ? new Mision(nuevaMision) : null;
   }
 
   public int cantidadMisionesCompletadasEn(int anio, int mes) {

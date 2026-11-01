@@ -10,4 +10,5 @@ public class NotificacionInsignia {
     private String nombreDonante;
     private String nombreInsignia;
     private String descripcion;
+    private String fotoInsignia;
 }

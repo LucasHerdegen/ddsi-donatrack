@@ -700,8 +700,10 @@ CREATE TABLE `donante` (
   `id_categoria` BIGINT DEFAULT NULL,
   `insignias_visibles` BOOLEAN NOT NULL DEFAULT TRUE,
   `ultimo_mes_donacion` DATE DEFAULT NULL,
+  `id_mision_actual` BIGINT DEFAULT NULL,
   PRIMARY KEY (`id`),
-  CONSTRAINT `fk_donante_incentivos_cat` FOREIGN KEY (`id_categoria`) REFERENCES `categoria_donante` (`id_categoria`)
+  CONSTRAINT `fk_donante_incentivos_cat` FOREIGN KEY (`id_categoria`) REFERENCES `categoria_donante` (`id_categoria`),
+  CONSTRAINT `fk_donante_mision_actual` FOREIGN KEY (`id_mision_actual`) REFERENCES `mision` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `donacion` (
@@ -712,6 +714,7 @@ CREATE TABLE `donacion` (
   `estado` VARCHAR(50) DEFAULT NULL,
   `fecha` DATE DEFAULT NULL,
   `cantidad_items` INT NOT NULL DEFAULT 1,
+  `en_mision_actual` BOOLEAN NOT NULL DEFAULT FALSE,
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_donacion_incentivos_donante` FOREIGN KEY (`id_donante`) REFERENCES `donante` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -769,6 +772,12 @@ INSERT INTO `donante` (`id`, `nombre`, `comienzo_racha`, `id_categoria`, `insign
 (13, 'TechCorp S.A.', DATE_SUB(CURDATE(), INTERVAL 4 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),      -- Empresa Transformadora
 (14, 'Supermercados El Ahorro', DATE_SUB(CURDATE(), INTERVAL 4 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01'));
 
+-- Misión actual de cada donante (Flujo 8): Valentina queda en "Gran Aporte" para mostrar el ascenso a Sostenedor
+UPDATE `donante` SET `id_mision_actual` = 2 WHERE `id` = 7;
+UPDATE `donante` SET `id_mision_actual` = 1 WHERE `id` = 8;
+UPDATE `donante` SET `id_mision_actual` = 3 WHERE `id` IN (4, 6);
+UPDATE `donante` SET `id_mision_actual` = 5 WHERE `id` IN (3, 5, 13, 14);
+
 -- Insignias obtenidas por los donantes (copias personales con fecha)
 INSERT INTO `insignia` (`id`, `nombre`, `descripcion`, `foto`, `fecha`, `id_donante`) VALUES
 (101, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', CURDATE() - INTERVAL 90 DAY, 3),
@@ -789,6 +798,12 @@ INSERT INTO `donacion` (`id`, `id_donante`, `donante_id`, `categoria`, `estado`,
 (5, 6, 4, 'Indumentaria', 'FALLIDA', CURDATE() - INTERVAL 2 DAY, 25),
 (6, 13, 3, 'Indumentaria', 'ENTREGADA', CURDATE() - INTERVAL 3 DAY, 50),
 (7, 14, 1, 'Alimentos', 'ENTREGADA', CURDATE() - INTERVAL 1 DAY, 100);
+
+-- Historial de Valentina García (Flujo 8): la 15 replica su donación segmentada entregada a la Escuela Rural N° 10;
+-- la 9001 es histórica, sólo de incentivos, para que el panel de impacto muestre más de un mes
+INSERT INTO `donacion` (`id`, `id_donante`, `donante_id`, `categoria`, `estado`, `fecha`, `cantidad_items`, `en_mision_actual`) VALUES
+(15, 7, 2, 'Educación y Librería', 'ENTREGADA', CURDATE() - INTERVAL 8 DAY, 12, FALSE),
+(9001, 7, 5, 'Alimentos', 'ENTREGADA', DATE_SUB(CURDATE(), INTERVAL 2 MONTH), 20, FALSE);
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: RANKINGS MENSUALES CONSISTENTES

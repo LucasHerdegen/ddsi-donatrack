@@ -5,25 +5,53 @@ import com.donatrack.frontend.config.StringToLongConverter;
 import com.donatrack.frontend.dto.api.incentivos.RankingQuery;
 import com.donatrack.frontend.dto.vistas.DonanteRankingDto;
 import com.donatrack.frontend.dto.vistas.RankingExistenteDto;
+import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
+import com.donatrack.frontend.services.CalculoRankingService;
 import com.donatrack.frontend.services.RankingService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.data.domain.Page;
 
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class RankingController {
 
     private final RankingService rankingService;
     private final StringToLongConverter stringToLongConverter;
+    private final CalculoRankingService calculoRankingService;
 
-    public RankingController(RankingService rankingService, StringToLongConverter stringToLongConverter) {
+    public RankingController(RankingService rankingService, StringToLongConverter stringToLongConverter,
+                             CalculoRankingService calculoRankingService) {
         this.rankingService = rankingService;
         this.stringToLongConverter = stringToLongConverter;
+        this.calculoRankingService = calculoRankingService;
+    }
+
+    @PostMapping("/rankings/calcular")
+    public String calcularRanking(HttpSession session, RedirectAttributes redirectAttributes) {
+        if (!SeguridadUtil.esAdmin(session)) {
+            return "redirect:/forbidden";
+        }
+
+        LocalDate hoy = LocalDate.now();
+        try {
+            calculoRankingService.calcular(hoy.getYear(), hoy.getMonthValue());
+            redirectAttributes.addFlashAttribute("mensajeExito",
+                "Ranking de " + hoy.getMonthValue() + "/" + hoy.getYear() + " calculado.");
+        } catch (BackendNoDisponibleException e) {
+            redirectAttributes.addFlashAttribute("mensajeError",
+                "No se pudo calcular el ranking en este momento. Probá de nuevo en unos minutos.");
+        }
+        redirectAttributes.addAttribute("anio", hoy.getYear());
+        redirectAttributes.addAttribute("mes", hoy.getMonthValue());
+        return "redirect:/rankings";
     }
 
     @GetMapping("/rankings")

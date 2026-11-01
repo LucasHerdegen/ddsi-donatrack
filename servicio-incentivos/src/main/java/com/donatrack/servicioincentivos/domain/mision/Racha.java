@@ -13,6 +13,9 @@ import java.util.List;
 public class Racha implements TipoMision  {
 
   public int estadoActual(Donante donante) {
+    if (donante.getInicioRacha() == null) {
+      return 0;
+    }
     LocalDate fechaActual = LocalDate.now();
     return (int) ChronoUnit.MONTHS.between(donante.getInicioRacha(), fechaActual);
   }

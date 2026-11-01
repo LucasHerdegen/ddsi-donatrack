@@ -11,6 +11,7 @@ import com.donatrack.servicionotificaciones.service.interfaces.IncentivosService
 import com.donatrack.servicionotificaciones.service.notificadores.Notificador;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @SuppressFBWarnings("EI_EXPOSE_REP2")
@@ -25,6 +26,7 @@ public class IncentivosServiceImpl implements IncentivosService {
 
 
     @Override
+    @Transactional
     public void notificarMisionCumplida(NotificacionMisionRequest notificacion){
         Usuario usuario=this.usuarioRepo.findById(TipoUser.DONANTE, notificacion.getIdUsuario()).orElseThrow(
                 () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getIdUsuario()
@@ -35,6 +37,7 @@ public class IncentivosServiceImpl implements IncentivosService {
     }
 
     @Override
+    @Transactional
     public void notificarCambioCategoria(NotificacionCategoriaRequest notificacion){
         Usuario usuario=this.usuarioRepo.findById(TipoUser.DONANTE, notificacion.getIdUsuario()).orElseThrow(
                 () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getIdUsuario()
@@ -45,6 +48,7 @@ public class IncentivosServiceImpl implements IncentivosService {
     }
 
     @Override
+    @Transactional
     public void notificarInsignia(NotificacionInsignia notificacion){
         Usuario usuario=this.usuarioRepo.findById(TipoUser.DONANTE, notificacion.getIdUsuario()).orElseThrow(
                 () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getIdUsuario()

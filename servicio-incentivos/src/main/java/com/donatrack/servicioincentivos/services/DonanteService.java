@@ -1,5 +1,6 @@
 package com.donatrack.servicioincentivos.services;
 
+import com.donatrack.servicioincentivos.dto.UsuarioRegistradoEvento;
 import com.donatrack.servicioincentivos.domain.donante.CategoriaDonante;
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
@@ -11,6 +12,8 @@ import com.donatrack.servicioincentivos.dto.MisionResponse;
 import java.util.List;
 
 public interface DonanteService {
+  void registrarDonante(UsuarioRegistradoEvento evento);
+
   void actualizarVisibilidadInsignias(Long id, InsigniaVisibilidadRequest request);
 
   List<CategoriaDonanteResponse> getCategoria(Long id);

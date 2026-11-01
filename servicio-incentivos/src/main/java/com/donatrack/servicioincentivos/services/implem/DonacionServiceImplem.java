@@ -4,30 +4,33 @@ import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
 import com.donatrack.servicioincentivos.domain.donante.CategoriaDonante;
 import com.donatrack.servicioincentivos.domain.donante.Donante;
-import com.donatrack.servicioincentivos.domain.donante.ResultadoDonacion;
+import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
+import com.donatrack.servicioincentivos.dto.CategoriaCambiadaEvento;
+import com.donatrack.servicioincentivos.dto.DonacionAsignadaEvento;
 import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
 import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
-import com.donatrack.servicioincentivos.dto.NotificationRequest;
-import com.donatrack.servicioincentivos.dto.TipoUser;
+import com.donatrack.servicioincentivos.dto.InsigniaObtenidaEvento;
+import com.donatrack.servicioincentivos.dto.MisionCumplidaEvento;
+import com.donatrack.servicioincentivos.exceptions.DonacionNotFoundException;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
-import com.donatrack.servicioincentivos.repositories.MisionJpaRepository;
 import com.donatrack.servicioincentivos.repositories.categoriaDonateJpaRepository;
 import com.donatrack.servicioincentivos.services.DonacionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import java.util.Optional;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 @RequiredArgsConstructor
 public class DonacionServiceImplem implements DonacionService {
 
   private final DonanteRepository donanteRepository;
-  private final MisionJpaRepository misionJpaRepository;
   private final AmqpTemplate rabbitTemplate;
   private final categoriaDonateJpaRepository categoriaDonateJpaRepository;
 
@@ -43,11 +46,10 @@ public class DonacionServiceImplem implements DonacionService {
   @Value("${donatrack.events.routing-keys.incentivos-categoria}")
   private String routingKeyCategoria;
 
-  //agregar colas aca
-
   @Override
+  @Transactional
   public DonacionResponse procesarEventoDonacion(DonacionEventoRequest request) {
-    var donante = donanteRepository.getDonante(request.donanteId());
+    Donante donante = donanteRepository.getDonante(request.donanteId());
 
     if (donante == null) {
       throw new DonanteNotFoundException(request.donanteId());
@@ -62,11 +64,11 @@ public class DonacionServiceImplem implements DonacionService {
         request.cantidadItems()
     );
 
-    Mision misionSuperada= donante.nuevaDonacion(donacion);
-    if (misionSuperada != null){
-      ResultadoDonacion resultado = procesarResultadoDonacion(misionSuperada, donante);
-      notificarResultado(resultado, request.donanteId());
+    Mision misionCumplida = donante.nuevaDonacion(donacion);
+    if (misionCumplida != null) {
+      aplicarMisionCumplida(misionCumplida, donante);
     }
+    donanteRepository.guardar(donante);
 
     return new DonacionResponse(
         donacion.getId(),
@@ -79,79 +81,87 @@ public class DonacionServiceImplem implements DonacionService {
   }
 
   @Override
+  @Transactional
   public void procesarDonacionEntregada(Long donacionId, DonacionEntregadaRequest request) {
-    var donante = donanteRepository.getDonante(request.donanteId());
+    Long id = donacionId != null ? donacionId : request.donacionId();
+    Donante donante = donanteDeLaDonacion(id, request.donanteId());
 
+    Mision misionCumplida = donante.donacionEntregada(id, request.entidadBeneficiariaId());
+    if (misionCumplida != null) {
+      aplicarMisionCumplida(misionCumplida, donante);
+    }
+    donanteRepository.guardar(donante);
+  }
+
+  @Override
+  @Transactional
+  public void procesarDonacionAsignada(DonacionAsignadaEvento evento) {
+    Donante donante = donanteDeLaDonacion(evento.donacionId(), evento.donanteId());
+    donante.asignarEntidadBeneficiaria(evento.donacionId(), evento.entidadBeneficiariaId());
+    donanteRepository.guardar(donante);
+  }
+
+  private Donante donanteDeLaDonacion(Long donacionId, Long donanteId) {
+    Donante donante = donanteRepository.getDonante(donanteId);
+    if (donante == null || !donante.tieneDonacion(donacionId)) {
+      donante = donanteRepository.getDonantePorDonacion(donacionId);
+    }
     if (donante == null) {
-      throw new DonanteNotFoundException(request.donanteId());
+      throw new DonacionNotFoundException(donacionId);
     }
-
-    Mision misionSuperada = donante.donacionEntregada(donacionId, request.entidadBeneficiariaId());
-    if (misionSuperada == null) return;
-    ResultadoDonacion resultado = procesarResultadoDonacion(misionSuperada, donante);
-    notificarResultado(resultado, request.donanteId());
+    return donante;
   }
 
-  public ResultadoDonacion procesarResultadoDonacion(Mision misionSuperada, Donante donante){
-    String misionNombre = null;
-    String categoriaNombre = null;
-    if (misionSuperada != null){
-      //si la mision se completa
-      donante.completarMision(misionSuperada);
-      this.notificarInsignea(donante.getId(), misionSuperada.getInsignia().getNombre());
-      misionNombre= misionSuperada.getNombre();
-      Mision Nuevamision = (misionSuperada.getSigMisionId() != null)
-          ? misionJpaRepository.findById(misionSuperada.getSigMisionId())
-              .orElseGet(() -> donanteRepository.getMision(misionSuperada.getSigMisionId()))
-          : null;
-      if (Nuevamision != null) {
-        if (donante.getCategoria() != null && Nuevamision.getCategoriaDonante() != null
-            && (donante.getCategoria().getIdCat() != Nuevamision.getCategoriaDonante().getIdCat()
-                || !donante.getCategoria().getNombre().equalsIgnoreCase(Nuevamision.getCategoriaDonante().getNombre()))) {
-          // Ascenso a la nueva categoría
-          Optional<CategoriaDonante> categoriaNueva = categoriaDonateJpaRepository.findById(Nuevamision.getCategoriaDonante().getIdCat());
-          CategoriaDonante cat = categoriaNueva.orElseGet(() -> new CategoriaDonante(Nuevamision.getCategoriaDonante()));
-          cat.setMisionActual(Nuevamision);
-          donante.setCategoria(cat);
-          categoriaNombre = cat.getNombre();
-        } else {
-          // Misma categoría: actualiza a la nueva misión
-          donante.setMisionActual(Nuevamision);
-        }
-      } else {
-        donante.setMisionActual(null);
+  private void aplicarMisionCumplida(Mision misionCumplida, Donante donante) {
+    donante.completarMision(misionCumplida);
+    notificarMision(donante, misionCumplida);
+    notificarInsignia(donante, misionCumplida.getInsignia());
+
+    Mision siguiente = donanteRepository.getMision(misionCumplida.getSigMisionId());
+    if (siguiente == null) {
+      donante.setMisionActual(null);
+      return;
+    }
+
+    CategoriaDonante categoriaActual = donante.getCategoria();
+    CategoriaDonante categoriaSiguiente = siguiente.getCategoriaDonante();
+    if (categoriaSiguiente != null
+        && (categoriaActual == null || categoriaActual.getIdCat() != categoriaSiguiente.getIdCat())) {
+      CategoriaDonante nueva = categoriaDonateJpaRepository.findById(categoriaSiguiente.getIdCat())
+          .orElse(categoriaSiguiente);
+      donante.setCategoria(nueva);
+      notificarCategoria(donante, nueva.getNombre());
+    }
+    donante.setMisionActual(siguiente);
+  }
+
+  private void notificarMision(Donante donante, Mision mision) {
+    publicarDespuesDelCommit(routingKeyMisionCumplida, new MisionCumplidaEvento(donante.getId(), mision.getNombre()));
+  }
+
+  private void notificarInsignia(Donante donante, Insignia insignia) {
+    if (insignia == null) {
+      return;
+    }
+    publicarDespuesDelCommit(routingKeyInsignia,
+        new InsigniaObtenidaEvento(donante.getId(), donante.getNombre(), insignia.getNombre(),
+            insignia.getDescripcion(), insignia.getFoto()));
+  }
+
+  private void notificarCategoria(Donante donante, String categoria) {
+    publicarDespuesDelCommit(routingKeyCategoria, new CategoriaCambiadaEvento(donante.getId(), categoria));
+  }
+
+  private void publicarDespuesDelCommit(String routingKey, Object evento) {
+    if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+      rabbitTemplate.convertAndSend(exchange, routingKey, evento);
+      return;
+    }
+    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+      @Override
+      public void afterCommit() {
+        rabbitTemplate.convertAndSend(exchange, routingKey, evento);
       }
-
-    }
-    return new ResultadoDonacion(misionNombre, categoriaNombre);
+    });
   }
-
-  public void notificarResultado(ResultadoDonacion resultado, long donanteId){
-    String mensaje;
-
-    if (resultado.misionCompletada() != null) {
-        mensaje= "¡Felicitaciones! Has cumplido la misión "+ resultado.misionCompletada();
-        this.enviarNotificacion(donanteId, mensaje, routingKeyMisionCumplida);
-    }
-    if (resultado.categoriaSuperada() != null) {
-      mensaje = "¡Felicitaciones! Ascendiste a categoría " + resultado.categoriaSuperada();
-      this.enviarNotificacion(donanteId, mensaje, routingKeyCategoria);
-    }
-    
-  }
-
-  public void notificarInsignea(long donanteId, String nombreInsignia){
-      String mensaje;
-      if (nombreInsignia != null) {
-        mensaje= "Has obtenido una nueva insignea: " + nombreInsignia;
-        this.enviarNotificacion(donanteId, mensaje, routingKeyInsignia);
-      }
-  }
-
-  private void enviarNotificacion(long donanteId, String mensaje, String routingKeyDestino) {
-    NotificationRequest notificationRequest = new NotificationRequest(donanteId, TipoUser.DONANTE, mensaje);
-    rabbitTemplate.convertAndSend(exchange, routingKeyDestino, notificationRequest);
-  }
-
-
 }
