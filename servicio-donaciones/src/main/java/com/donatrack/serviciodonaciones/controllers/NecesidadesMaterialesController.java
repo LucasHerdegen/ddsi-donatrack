@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @RequiredArgsConstructor
@@ -36,7 +37,7 @@ public class NecesidadesMaterialesController {
             @PathVariable Long idEntidad,
             @Valid @RequestBody NecesidadMaterialRequestDto dto
     ) {
-        if (user == null || user.getRol() == null || !ROLES_ALTA_NECESIDAD.contains(user.getRol().toUpperCase())) {
+        if (user == null || user.getRol() == null || !ROLES_ALTA_NECESIDAD.contains(user.getRol().toUpperCase(Locale.ROOT))) {
             throw new UnauthorizedAccessException("Sólo un administrador o una entidad beneficiaria puede registrar necesidades");
         }
         return ResponseEntity.ok(necesidadMaterialService.registrarNecesidad(idEntidad, dto));
