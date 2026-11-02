@@ -1,6 +1,7 @@
 package com.donatrack.serviciodonaciones.dtos.donacionEntrante;
 
 import com.donatrack.serviciodonaciones.dtos.bienes.BienPostDto;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -22,6 +23,7 @@ public class DonacionEntrantePostDto
 
   @NotEmpty(message = "La lista de bienes es requerida")
   @Size(min = 1, message = "Se requiere al menos un bien para donar")
+  @Valid
   private final List<BienPostDto> bienes;
 
   public DonacionEntrantePostDto(Long donanteId, String descripcion, List<BienPostDto> bienes)
@@ -35,4 +37,4 @@ public class DonacionEntrantePostDto
   {
     return bienes != null ? Collections.unmodifiableList(bienes) : null;
   }
-}
+}

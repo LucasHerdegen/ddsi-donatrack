@@ -15,12 +15,15 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -108,8 +111,8 @@ class NecesidadesMaterialesControllerTest {
     }
 
     @Test
-    @DisplayName("Failing/Security Path: POST registrar necesidad con rol ENTIDAD_BENEFICIARIA retorna 403 Forbidden")
-    void registrarNecesidad_ConRolEntidad_RetornaForbidden() throws Exception {
+    @DisplayName("Happy Path: POST registrar necesidad con rol ENTIDAD_BENEFICIARIA retorna 200 OK")
+    void registrarNecesidad_ConRolEntidad_RetornaOk() throws Exception {
         Long idEntidad = 1L;
         NecesidadMaterialRequestDto request = new NecesidadMaterialRequestDto(
                 null,
@@ -127,7 +130,9 @@ class NecesidadesMaterialesControllerTest {
                         .requestAttr("jwtClaims", createClaims("ENTIDAD_BENEFICIARIA"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
+
+        verify(necesidadMaterialService).registrarNecesidad(eq(idEntidad), any(NecesidadMaterialRequestDto.class));
     }
 
     @Test
@@ -194,5 +199,39 @@ class NecesidadesMaterialesControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].descripcion").value("Leche"));
+    }
+
+    @Test
+    @DisplayName("Failing Path: POST registrar necesidad con cantidad negativa retorna 400 y no se guarda")
+    void registrarNecesidad_ConCantidadNegativa_RetornaBadRequest() throws Exception {
+        NecesidadMaterialRequestDto request = new NecesidadMaterialRequestDto(
+                null, "Fideos secos", null, new SubcategoriaRefDto(1L, "Fideos"), -5, 0, false, true, null);
+
+        postearNecesidadComoEntidad(request)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.cantidadSolicitada").value("La cantidad tiene que ser mayor a 0"));
+
+        verify(necesidadMaterialService, never()).registrarNecesidad(any(), any());
+    }
+
+    @Test
+    @DisplayName("Failing Path: POST registrar necesidad sin descripcion, nombre ni subcategoria retorna 400 con cada campo")
+    void registrarNecesidad_ConCamposEnBlanco_RetornaBadRequest() throws Exception {
+        NecesidadMaterialRequestDto request = new NecesidadMaterialRequestDto(
+                null, "  ", "", null, 10, 0, false, false, null);
+
+        postearNecesidadComoEntidad(request)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.descripcionONombrePresente").exists())
+                .andExpect(jsonPath("$.subcategoria").value("La subcategoría es obligatoria"));
+
+        verify(necesidadMaterialService, never()).registrarNecesidad(any(), any());
+    }
+
+    private ResultActions postearNecesidadComoEntidad(NecesidadMaterialRequestDto request) throws Exception {
+        return mockMvc.perform(post("/api/entidades-beneficiarias/{idEntidad}/necesidades", 1L)
+                .requestAttr("jwtClaims", createClaims("ENTIDAD_BENEFICIARIA"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)));
     }
 }
