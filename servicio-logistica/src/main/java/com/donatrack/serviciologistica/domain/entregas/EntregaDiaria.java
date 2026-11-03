@@ -86,4 +86,9 @@ public class EntregaDiaria
   {
     return this.paradas != null ? Collections.unmodifiableList(this.paradas.stream().map(Parada::getEntrega).toList()) : Collections.emptyList();
   }
+
+  public List<Parada> getParadas()
+  {
+    return this.paradas != null ? Collections.unmodifiableList(this.paradas) : Collections.emptyList();
+  }
 }

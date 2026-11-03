@@ -3,6 +3,7 @@ package com.donatrack.serviciologistica.controllers;
 import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
+import com.donatrack.serviciologistica.dtos.rutas.RutaDiariaDto;
 import com.donatrack.serviciologistica.services.EntregasService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -11,12 +12,22 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.util.List;
+
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/entregas")
 public class EntregasController
 {
   private final EntregasService entregasService;
+
+  @GetMapping("/diarias/hoy")
+  public ResponseEntity<List<RutaDiariaDto>> obtenerRutasDiariasHoy()
+  {
+    var rutas = this.entregasService.obtenerRutasDiarias(LocalDate.now());
+    return ResponseEntity.status(HttpStatus.OK).body(rutas);
+  }
 
   @PostMapping("/diarias/{id}/traslado")
   public ResponseEntity<?> empezarTraslado(@PathVariable ObjectId id)

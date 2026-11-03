@@ -1,10 +1,14 @@
 package com.donatrack.serviciologistica.services;
 
+import com.donatrack.serviciologistica.config.Deposito;
 import com.donatrack.serviciologistica.domain.entregas.Entrega;
 import com.donatrack.serviciologistica.domain.entregas.EntregaDiaria;
+import com.donatrack.serviciologistica.domain.entregas.Parada;
 import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
+import com.donatrack.serviciologistica.domain.transportes.Camion;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
+import com.donatrack.serviciologistica.dtos.rutas.RutaDiariaDto;
 import com.donatrack.serviciologistica.events.EntregaConfirmadaEvent;
 import com.donatrack.serviciologistica.events.EntregaFallidaEvent;
 import com.donatrack.serviciologistica.events.EntregaIniciadaEvent;
@@ -21,6 +25,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import com.donatrack.serviciologistica.services.implem.PublicadorService;
 
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -134,6 +140,46 @@ class EntregasServiceTest
     assertThat(result).hasSize(2);
     assertThat(result).containsExactly(dtoMock1, dtoMock2);
     verify(entregasRepository, times(1)).getEntregas(any());
+  }
+
+  @Test
+  void obtenerRutasDiarias_ShouldMapAndSortStopsByNumber()
+  {
+    LocalDate hoy = LocalDate.of(2026, 11, 3);
+    ObjectId camionId = new ObjectId("6520a0000000000000000001");
+    Camion camion = new Camion(camionId, 20.0, 3.0, 2000.0, "AB 123 CD");
+
+    Entrega entrega2 = new Entrega(5L, 15L, List.of(), "Lujan", -34.57030, -59.10500, 240.0, 4.5, 2L);
+    Entrega entrega1 = new Entrega(11L, 14L, List.of(), "Escobar", -34.35115, -58.78980, 40.0, 0.8, 1L);
+
+    Parada parada2 = new Parada(2, entrega2, OffsetDateTime.now());
+    Parada parada1 = new Parada(1, entrega1, OffsetDateTime.now());
+
+    EntregaDiaria diaria = new EntregaDiaria(
+        hoy,
+        camion,
+        List.of(parada2, parada1),
+        OffsetDateTime.now(),
+        OffsetDateTime.now(),
+        120,
+        50
+    );
+
+    when(entregasRepository.getEntregasDiarias(hoy)).thenReturn(List.of(diaria));
+
+    List<RutaDiariaDto> resultado = entregasService.obtenerRutasDiarias(hoy);
+
+    assertThat(resultado).hasSize(1);
+    RutaDiariaDto ruta = resultado.get(0);
+    assertThat(ruta.camionId()).isEqualTo("6520a0000000000000000001");
+    assertThat(ruta.patente()).isEqualTo("AB 123 CD");
+    assertThat(ruta.deposito().latitud()).isEqualTo(Deposito.LATITUD);
+    assertThat(ruta.deposito().longitud()).isEqualTo(Deposito.LONGITUD);
+    assertThat(ruta.paradas()).hasSize(2);
+    assertThat(ruta.paradas().get(0).numero()).isEqualTo(1);
+    assertThat(ruta.paradas().get(0).direccion()).isEqualTo("Escobar");
+    assertThat(ruta.paradas().get(1).numero()).isEqualTo(2);
+    assertThat(ruta.paradas().get(1).direccion()).isEqualTo("Lujan");
   }
 
   @Test

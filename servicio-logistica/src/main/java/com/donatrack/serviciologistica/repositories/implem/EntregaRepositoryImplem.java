@@ -6,9 +6,11 @@ import com.donatrack.serviciologistica.repositories.EntregasRepository;
 import dev.morphia.Datastore;
 import dev.morphia.query.MorphiaCursor;
 import dev.morphia.query.filters.Filters;
+import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -31,9 +33,22 @@ public class EntregaRepositoryImplem implements EntregasRepository {
 
     @Override
     public EntregaDiaria getEntregaDiariaByEntregaId(Long entregaId) {
+        Document filtro = new Document("$or", List.of(
+                new Document("paradas.entrega.$id", entregaId),
+                new Document("entregas._id", entregaId)
+        ));
+        return datastore.find(EntregaDiaria.class, filtro).first();
+    }
+
+    @Override
+    public List<EntregaDiaria> getEntregasDiarias(LocalDate fecha) {
         return datastore.find(EntregaDiaria.class)
-                .filter(Filters.eq("entregas._id", entregaId))
-                .first();
+                .filter(
+                        Filters.gte("fechaEntrega", fecha),
+                        Filters.lt("fechaEntrega", fecha.plusDays(1))
+                )
+                .stream()
+                .toList();
     }
 
     @Override

@@ -1,11 +1,17 @@
 package com.donatrack.serviciologistica.services.implem;
 
+import com.donatrack.serviciologistica.config.Deposito;
 import com.donatrack.serviciologistica.domain.entregas.Bien;
 import com.donatrack.serviciologistica.domain.entregas.Entrega;
+import com.donatrack.serviciologistica.domain.entregas.EntregaDiaria;
+import com.donatrack.serviciologistica.domain.entregas.Parada;
 import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.dtos.donaciones.DonacionAsignadaRequest;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
+import com.donatrack.serviciologistica.dtos.rutas.ParadaRutaDto;
+import com.donatrack.serviciologistica.dtos.rutas.PuntoDto;
+import com.donatrack.serviciologistica.dtos.rutas.RutaDiariaDto;
 import com.donatrack.serviciologistica.events.EntregaConfirmadaEvent;
 import com.donatrack.serviciologistica.events.EntregaFallidaEvent;
 import com.donatrack.serviciologistica.events.EntregaIniciadaEvent;
@@ -18,6 +24,8 @@ import org.bson.types.ObjectId;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -88,6 +96,38 @@ public class EntregasServiceImplem implements EntregasService
         .stream()
         .map(this.entregasMapper::entregaToEntregaDto)
         .toList();
+  }
+
+  @Override
+  public List<RutaDiariaDto> obtenerRutasDiarias(LocalDate fecha)
+  {
+    PuntoDto deposito = new PuntoDto(Deposito.LATITUD, Deposito.LONGITUD);
+
+    return this.entregasRepository.getEntregasDiarias(fecha).stream()
+        .filter(ed -> ed != null && ed.getCamion() != null && ed.getCamion().getId() != null)
+        .map(ed -> toRutaDiariaDto(ed, deposito))
+        .toList();
+  }
+
+  private RutaDiariaDto toRutaDiariaDto(EntregaDiaria entregaDiaria, PuntoDto deposito)
+  {
+    List<ParadaRutaDto> paradas = entregaDiaria.getParadas().stream()
+        .filter(p -> p != null && p.getEntrega() != null)
+        .sorted(Comparator.comparingInt(Parada::getNumero))
+        .map(p -> new ParadaRutaDto(
+            p.getNumero(),
+            p.getEntrega().getDestino(),
+            p.getEntrega().getLatitud(),
+            p.getEntrega().getLongitud()
+        ))
+        .toList();
+
+    return new RutaDiariaDto(
+        entregaDiaria.getCamion().getId().toHexString(),
+        entregaDiaria.getCamion().getPatente(),
+        deposito,
+        paradas
+    );
   }
 
   @Override
