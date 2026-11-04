@@ -15,6 +15,7 @@ COPY servicio-donaciones/ servicio-donaciones/
 COPY servicio-incentivos/ servicio-incentivos/
 COPY servicio-logistica/ servicio-logistica/
 COPY servicio-notificaciones/ servicio-notificaciones/
+COPY script-camiones/ script-camiones/
 
 RUN mvn clean package -pl ${MODULE_NAME} -am -DskipTests
 

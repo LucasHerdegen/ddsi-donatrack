@@ -1,0 +1,225 @@
+{
+  "name": "Publicacion Insignia DonaTrack",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "insignia-obtenida",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e01",
+      "name": "Webhook Insignia Obtenida",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -880,
+        144
+      ],
+      "webhookId": "insignia-obtenida"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-id-usuario",
+              "leftValue": "={{ ($json.body ?? $json).idUsuario }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-nombre-donante",
+              "leftValue": "={{ ($json.body ?? $json).nombreDonante }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-nombre-insignia",
+              "leftValue": "={{ ($json.body ?? $json).nombreInsignia }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e02",
+      "name": "¿Payload válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -660,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $input.first().json.body ?? $input.first().json;\nconst usuario = (e.usuario && String(e.usuario).trim())\n  || String(e.nombreDonante).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '.').replace(/^\\.|\\.$/g, '');\nconst mencion = '@' + usuario;\nconst texto = `🏅 ¡${e.nombreDonante} (${mencion}) obtuvo la insignia \"${e.nombreInsignia}\" en DonaTrack!`\n  + (e.descripcion ? `\\n${e.descripcion}` : '')\n  + `\\nGracias por sumar a las entidades que más lo necesitan. #DonaTrack #DonarSuma`;\nreturn [{ json: {\n  idUsuario: e.idUsuario,\n  nombreDonante: e.nombreDonante,\n  nombreInsignia: e.nombreInsignia,\n  descripcion: e.descripcion ?? '',\n  fotoInsignia: e.fotoInsignia ?? 'https://api.dicebear.com/7.x/icons/svg?icon=award&backgroundColor=4f46e5',\n  mencion,\n  texto\n} }];"
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e03",
+      "name": "Armar Publicación",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -440,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $input.first().json;\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst svg = `<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"1200\" height=\"630\" viewBox=\"0 0 1200 630\">\n<rect width=\"1200\" height=\"630\" fill=\"#4f46e5\"/>\n<rect x=\"40\" y=\"40\" width=\"1120\" height=\"550\" rx=\"32\" fill=\"#ffffff\"/>\n<image x=\"90\" y=\"165\" width=\"300\" height=\"300\" xlink:href=\"${esc(p.fotoInsignia)}\"/>\n<text x=\"440\" y=\"200\" font-family=\"Arial, sans-serif\" font-size=\"34\" fill=\"#64748b\">Nueva insignia en DonaTrack</text>\n<text x=\"440\" y=\"290\" font-family=\"Arial, sans-serif\" font-size=\"64\" font-weight=\"bold\" fill=\"#1e293b\">${esc(p.nombreInsignia)}</text>\n<text x=\"440\" y=\"370\" font-family=\"Arial, sans-serif\" font-size=\"40\" fill=\"#4f46e5\">${esc(p.nombreDonante)} · ${esc(p.mencion)}</text>\n<text x=\"440\" y=\"440\" font-family=\"Arial, sans-serif\" font-size=\"28\" fill=\"#475569\">${esc(p.descripcion).slice(0, 60)}</text>\n<text x=\"440\" y=\"540\" font-family=\"Arial, sans-serif\" font-size=\"26\" fill=\"#f43f5e\">#DonaTrack</text>\n</svg>`;\nconst imagen = 'data:image/svg+xml;base64,' + Buffer.from(svg, 'utf8').toString('base64');\nreturn [{ json: { ...p, imagen } }];"
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e04",
+      "name": "Generar Imagen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -220,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $input.first().json;\nconst postId = 'mock-' + Date.now() + '-' + p.idUsuario;\nreturn [{ json: {\n  publicado: true,\n  red: 'mock',\n  postId,\n  url: 'https://social.mock.donatrack.org/posts/' + postId,\n  publicadoEn: new Date().toISOString(),\n  idUsuario: p.idUsuario,\n  mencion: p.mencion,\n  texto: p.texto,\n  imagen: p.imagen\n} }];"
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e05",
+      "name": "Publicar en Red Social (mock)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e06",
+      "name": "Responder OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: 'Faltan campos obligatorios: idUsuario, nombreDonante y nombreInsignia' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e07",
+      "name": "Responder Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -440,
+        240
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Insignia Obtenida": {
+      "main": [
+        [
+          {
+            "node": "¿Payload válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Payload válido?": {
+      "main": [
+        [
+          {
+            "node": "Armar Publicación",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar Publicación": {
+      "main": [
+        [
+          {
+            "node": "Generar Imagen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar Imagen": {
+      "main": [
+        [
+          {
+            "node": "Publicar en Red Social (mock)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicar en Red Social (mock)": {
+      "main": [
+        [
+          {
+            "node": "Responder OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8d0b6f3e-2c4a-4f7e-9b1d-5e6f7a8b9c01",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "PubInsigniaDT001",
+  "tags": []
+}

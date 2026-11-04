@@ -15,9 +15,15 @@ public class ServiceNotificacionN8n {
 
   public void enviar(EventoInsigniaGanada evento) {
     NotificacionInsignia dto = new NotificacionInsignia();
+    dto.setIdUsuario(evento.getIdUsuario());
     dto.setDescripcion(evento.getDescripcion());
     dto.setNombreDonante(evento.getNombreDonante());
     dto.setNombreInsignia(evento.getNombreInsignia());
+    dto.setFotoInsignia(evento.getFotoInsignia());
     n8nWebHook.enviarInsignia(dto);
+  }
+
+  public void publicar(NotificacionInsignia insignia) {
+    n8nWebHook.enviarInsignia(insignia);
   }
 }

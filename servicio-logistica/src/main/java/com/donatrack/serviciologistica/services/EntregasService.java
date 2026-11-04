@@ -4,8 +4,10 @@ import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.dtos.donaciones.DonacionAsignadaRequest;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
+import com.donatrack.serviciologistica.dtos.rutas.RutaDiariaDto;
 import org.bson.types.ObjectId;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface EntregasService
@@ -17,6 +19,8 @@ public interface EntregasService
   EntregaDto cargarFotos(Long entregaId, EntregaConfirmadaDto entregaConfirmadaDto);
 
   List<EntregaDto> obtenerEntregasPorEstado(TipoEstado tipoEstado);
+
+  List<RutaDiariaDto> obtenerRutasDiarias(LocalDate fecha);
 
   EntregaDto registrarFalla(Long entregaId);
 

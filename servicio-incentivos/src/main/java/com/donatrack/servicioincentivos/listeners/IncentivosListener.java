@@ -1,8 +1,11 @@
 package com.donatrack.servicioincentivos.listeners;
 
+import com.donatrack.servicioincentivos.dto.DonacionAsignadaEvento;
 import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
 import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
-import com.donatrack.servicioincentivos.services.implem.DonacionServiceImplem;
+import com.donatrack.servicioincentivos.dto.UsuarioRegistradoEvento;
+import com.donatrack.servicioincentivos.services.DonacionService;
+import com.donatrack.servicioincentivos.services.DonanteService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -13,18 +16,41 @@ public class IncentivosListener {
 
   private static final Logger log = LoggerFactory.getLogger(IncentivosListener.class);
 
-  private final DonacionServiceImplem donacionServiceImplem;
+  private final DonacionService donacionService;
+  private final DonanteService donanteService;
 
-  public IncentivosListener(DonacionServiceImplem donacionServiceImplem) {
-    this.donacionServiceImplem = donacionServiceImplem;
+  public IncentivosListener(DonacionService donacionService, DonanteService donanteService) {
+    this.donacionService = donacionService;
+    this.donanteService = donanteService;
   }
+
+  @RabbitListener(queues = "${donatrack.events.queues.usuario-registrado}")
+  public void onUsuarioRegistrado(UsuarioRegistradoEvento evento) {
+    log.info("Recibido evento de usuario registrado: {}", evento);
+    try {
+      donanteService.registrarDonante(evento);
+    } catch (Exception e) {
+      log.error("Error al registrar el donante en incentivos: {}", e.getMessage());
+    }
+  }
+
   @RabbitListener(queues = "${donatrack.events.queues.nueva-donacion}")
   public void onNuevaDonacion(DonacionEventoRequest request) {
     log.info("Recibido evento de nueva donación: {}", request);
     try {
-      donacionServiceImplem.procesarEventoDonacion(request);
+      donacionService.procesarEventoDonacion(request);
     } catch (Exception e) {
       log.error("Error al procesar nueva donación: {}", e.getMessage());
+    }
+  }
+
+  @RabbitListener(queues = "${donatrack.events.queues.donacion-asignada}")
+  public void onDonacionAsignada(DonacionAsignadaEvento evento) {
+    log.info("Recibido evento de donación asignada: {}", evento);
+    try {
+      donacionService.procesarDonacionAsignada(evento);
+    } catch (Exception e) {
+      log.error("Error al procesar donación asignada: {}", e.getMessage());
     }
   }
 
@@ -32,7 +58,7 @@ public class IncentivosListener {
   public void onDonacionEntregada(DonacionEntregadaRequest request) {
     log.info("Recibido evento de donación entregada: {}", request);
     try {
-      donacionServiceImplem.procesarDonacionEntregada(request.donacionId(), request);
+      donacionService.procesarDonacionEntregada(request.donacionId(), request);
     } catch (Exception e) {
       log.error("Error al procesar donación entregada: {}", e.getMessage());
     }

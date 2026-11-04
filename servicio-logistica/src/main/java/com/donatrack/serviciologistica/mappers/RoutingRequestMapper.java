@@ -1,5 +1,6 @@
 package com.donatrack.serviciologistica.mappers;
 
+import com.donatrack.serviciologistica.config.Deposito;
 import com.donatrack.serviciologistica.domain.entregas.Entrega;
 import com.donatrack.serviciologistica.domain.transportes.Camion;
 import com.donatrack.serviciologistica.dtos.camiones.TruckDto;
@@ -18,7 +19,11 @@ public class RoutingRequestMapper {
   public PlanRouteRequest crearRequest(String requestId, List<Entrega> entregas, List<Camion> camiones)
   {
     TimeWindowDto timeWindow = new TimeWindowDto("2025-09-21T09:00:00Z", "2025-09-21T18:00:00Z");
-    WarehouseDto warehouse = new WarehouseDto(-34.3556, -58.42015, "Av. Corrientes 1234, CABA");
+    WarehouseDto warehouse = new WarehouseDto(
+        Deposito.LATITUD,
+        Deposito.LONGITUD,
+        Deposito.DIRECCION
+    );
     List<DeliveryDto> deliveryDtos = entregas.stream()
         .map(e -> new DeliveryDto(
             e.getCodigo(),

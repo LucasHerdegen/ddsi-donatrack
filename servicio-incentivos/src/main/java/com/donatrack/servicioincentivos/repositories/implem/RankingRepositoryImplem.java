@@ -23,8 +23,12 @@ public class RankingRepositoryImplem implements RankingRepository {
   private final RankingJpaRepository rankingJpaRepository;
 
   @Override
+  @Transactional
   public void guardarRanking(Ranking ranking) {
-    rankingJpaRepository.save(ranking);
+    rankingJpaRepository.findByFecha(ranking.getFecha())
+        .ifPresentOrElse(
+            existente -> existente.reemplazarItems(ranking.getItems()),
+            () -> rankingJpaRepository.save(ranking));
   }
 
   @Override

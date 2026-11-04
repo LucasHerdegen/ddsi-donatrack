@@ -68,9 +68,15 @@ public class CamionRepositoryImplem implements CamionRepository {
 
     @Override
     public Page<Camion> getCamiones(CamionQuery query, Pageable pageable) {
-        Query<Camion> morphiaQuery = datastore.find(Camion.class);
+        FindOptions options = new FindOptions();
+        if (pageable != null && pageable.isPaged()) {
+            options.skip((int) pageable.getOffset())
+                    .limit(pageable.getPageSize());
+        }
+
+        Query<Camion> morphiaQuery = datastore.find(Camion.class, options);
         if (query != null && query.getPatente() != null && !query.getPatente().isBlank()) {
-            morphiaQuery = morphiaQuery.filter(Filters.regex("patente").pattern(query.getPatente()).caseInsensitive());
+            morphiaQuery = morphiaQuery.filter(Filters.regex("patente", query.getPatente()).caseInsensitive());
         }
 
         long total = morphiaQuery.count();
@@ -79,12 +85,8 @@ public class CamionRepositoryImplem implements CamionRepository {
             return new PageImpl<>(camiones, Pageable.unpaged(), total);
         }
 
-        FindOptions options = new FindOptions()
-                .skip((int) pageable.getOffset())
-                .limit(pageable.getPageSize());
-
         List<Camion> camiones = new ArrayList<>();
-        try (MorphiaCursor<Camion> cursor = morphiaQuery.iterator(options)) {
+        try (MorphiaCursor<Camion> cursor = morphiaQuery.iterator()) {
             while (cursor.hasNext()) {
                 camiones.add(cursor.next());
             }

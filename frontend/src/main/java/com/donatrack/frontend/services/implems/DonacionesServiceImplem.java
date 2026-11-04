@@ -401,11 +401,11 @@ public class DonacionesServiceImplem implements DonacionesService {
   }
 
   private ResultadoDonaciones entregadas() {
-    LocalDate hoy = LocalDate.now();
+    LocalDate mesAnterior = LocalDate.now().minusMonths(1);
 
     try {
       return new ResultadoDonaciones(
-          pedirEntregadas(hoy.getYear(), hoy.getMonthValue()), false);
+          pedirEntregadas(mesAnterior.getYear(), mesAnterior.getMonthValue()), false);
     } catch (BackendNoDisponibleException e) {
       return new ResultadoDonaciones(DatosDeEjemplo.entregadas(), true);
     }

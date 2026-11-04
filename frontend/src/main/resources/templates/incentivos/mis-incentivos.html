@@ -66,8 +66,13 @@
                             <span th:text="${mision.progresoActual()} + ' / ' + ${mision.meta()}"></span>
                         </div>
                         <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                            <div class="bg-primary h-2.5 rounded-full transition-all duration-500" th:style="'width: ' + (${mision.progresoActual()} * 100 / ${mision.meta()}) + '%'"></div>
+                            <div class="bg-primary h-2.5 rounded-full transition-all duration-500" th:style="'width: ' + ${mision.porcentaje()} + '%'"
+                                 role="progressbar" th:attr="aria-valuenow=${mision.porcentaje()},aria-valuemin=0,aria-valuemax=100"></div>
                         </div>
+                        <p class="mt-2 text-xs text-slate-500">
+                            <span th:if="${mision.restante() > 0}" th:text="'Te faltan ' + ${mision.restante()} + ' para completarla'"></span>
+                            <span th:unless="${mision.restante() > 0}" class="font-semibold text-green-600">¡Objetivo alcanzado!</span>
+                        </p>
                     </div>
                 </div>
             </div>

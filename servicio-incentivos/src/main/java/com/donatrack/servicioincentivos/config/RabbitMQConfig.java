@@ -23,13 +23,15 @@ public class RabbitMQConfig {
   @Value("${donatrack.events.exchange}")
   private String eventosExchangeName;
 
+  @Value("${donatrack.events.auth-exchange}")
+  private String authExchangeName;
+
   @Value("${donatrack.events.routing-keys.nueva-notificacion}")
   private String nuevaNotificacionRoutingKey;
 
   @Value("${donatrack.events.queues.nueva-notificacion}")
   private String nuevaNotificacionQueueName;
 
-  //subcripcion a Donaciones
   @Value("${donatrack.events.queues.nueva-donacion}")
   private String donacionCreadaQueueName;
 
@@ -42,23 +44,17 @@ public class RabbitMQConfig {
   @Value("${donatrack.events.routing-keys.nueva-entrega}")
   private String donacionEntregadaRoutingKey;
 
-  @Value("${donatrack.events.queues.incentivos-mision-cumplida}")
-  private String incentivosMisionCumplidaQueueName;
+  @Value("${donatrack.events.queues.donacion-asignada}")
+  private String donacionAsignadaQueueName;
 
-  @Value("${donatrack.events.routing-keys.incentivos-mision-cumplida}")
-  private String incentivosMisionCumplidaRoutingKey;
+  @Value("${donatrack.events.routing-keys.donacion-asignada}")
+  private String donacionAsignadaRoutingKey;
 
-  @Value("${donatrack.events.queues.incentivos-insignia}")
-  private String incentivosInsigniaQueueName;
+  @Value("${donatrack.events.queues.usuario-registrado}")
+  private String usuarioRegistradoQueueName;
 
-  @Value("${donatrack.events.routing-keys.incentivos-insignia}")
-  private String incentivosInsigniaRoutingKey;
-
-  @Value("${donatrack.events.queues.incentivos-categoria}")
-  private String incentivosCategoriaQueueName;
-
-  @Value("${donatrack.events.routing-keys.incentivos-categoria}")
-  private String incentivosCategoriaRoutingKey;
+  @Value("${donatrack.events.routing-keys.usuario-registrado}")
+  private String usuarioRegistradoRoutingKey;
 
   @Bean
   public DirectExchange eventosExchange() {
@@ -68,6 +64,11 @@ public class RabbitMQConfig {
   @Bean
   public TopicExchange donacionesTopicExchange() {
     return new TopicExchange("donaciones.topic");
+  }
+
+  @Bean
+  public TopicExchange authTopicExchange() {
+    return new TopicExchange(authExchangeName);
   }
 
   @Bean
@@ -91,37 +92,27 @@ public class RabbitMQConfig {
       TopicExchange donacionesTopicExchange) {
     return BindingBuilder.bind(entregaEntregadaQueue).to(donacionesTopicExchange).with(donacionEntregadaRoutingKey);
   }
-  // subcripcion a incentivos
 
   @Bean
-  public Queue incentivosMisionCumplidaQueue() {
-    return QueueBuilder.durable(incentivosMisionCumplidaQueueName).build();
+  public Queue donacionAsignadaQueue() {
+    return QueueBuilder.durable(donacionAsignadaQueueName).build();
   }
 
   @Bean
-  public Binding incentivosMisionCumplidaBinding(Queue incentivosMisionCumplidaQueue, DirectExchange eventosExchange) {
-    return BindingBuilder.bind(incentivosMisionCumplidaQueue).to(eventosExchange)
-        .with(incentivosMisionCumplidaRoutingKey);
+  public Binding donacionAsignadaBinding(Queue donacionAsignadaQueue,
+      TopicExchange donacionesTopicExchange) {
+    return BindingBuilder.bind(donacionAsignadaQueue).to(donacionesTopicExchange).with(donacionAsignadaRoutingKey);
   }
 
   @Bean
-  public Queue incentivosInsigniaQueue() {
-    return QueueBuilder.durable(incentivosInsigniaQueueName).build();
+  public Queue usuarioRegistradoQueue() {
+    return QueueBuilder.durable(usuarioRegistradoQueueName).build();
   }
 
   @Bean
-  public Binding incentivosInsigniaBinding(Queue incentivosInsigniaQueue, DirectExchange eventosExchange) {
-    return BindingBuilder.bind(incentivosInsigniaQueue).to(eventosExchange).with(incentivosInsigniaRoutingKey);
-  }
-
-  @Bean
-  public Queue incentivosCategoriaQueue() {
-    return QueueBuilder.durable(incentivosCategoriaQueueName).build();
-  }
-
-  @Bean
-  public Binding incentivosCategoriaBinding(Queue incentivosCategoriaQueue, DirectExchange eventosExchange) {
-    return BindingBuilder.bind(incentivosCategoriaQueue).to(eventosExchange).with(incentivosCategoriaRoutingKey);
+  public Binding usuarioRegistradoBinding(Queue usuarioRegistradoQueue,
+      TopicExchange authTopicExchange) {
+    return BindingBuilder.bind(usuarioRegistradoQueue).to(authTopicExchange).with(usuarioRegistradoRoutingKey);
   }
 
   @Bean

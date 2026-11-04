@@ -52,12 +52,11 @@ public class Insignia {
     this.fecha = fecha;
   }
 
-  // null en la insignia "molde" de una Mision; con valor en la copia que recibe un donante puntual
   public Insignia(Insignia otra, LocalDate fecha) {
-    this.id = otra.id;
-    this.nombre = otra.nombre;
-    this.descripcion = otra.descripcion;
-    this.foto = otra.foto;
+    this.id = null;
+    this.nombre = otra.getNombre();
+    this.descripcion = otra.getDescripcion();
+    this.foto = otra.getFoto();
     this.fecha = fecha;
   }
 }

@@ -1,0 +1,141 @@
+package com.donatrack.servicioincentivos.services;
+
+import com.donatrack.servicioincentivos.domain.donacion.Donacion;
+import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
+import com.donatrack.servicioincentivos.domain.donante.CategoriaDonante;
+import com.donatrack.servicioincentivos.domain.donante.Donante;
+import com.donatrack.servicioincentivos.domain.mision.DonacionesExitosas;
+import com.donatrack.servicioincentivos.domain.mision.HabilDonador;
+import com.donatrack.servicioincentivos.domain.mision.Insignia;
+import com.donatrack.servicioincentivos.domain.mision.Mision;
+import com.donatrack.servicioincentivos.domain.mision.Racha;
+import com.donatrack.servicioincentivos.dto.CategoriaCambiadaEvento;
+import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
+import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
+import com.donatrack.servicioincentivos.dto.InsigniaObtenidaEvento;
+import com.donatrack.servicioincentivos.dto.MisionCumplidaEvento;
+import com.donatrack.servicioincentivos.exceptions.DonacionNotFoundException;
+import com.donatrack.servicioincentivos.repositories.DonanteRepository;
+import com.donatrack.servicioincentivos.repositories.categoriaDonateJpaRepository;
+import com.donatrack.servicioincentivos.services.implem.DonacionServiceImplem;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.amqp.core.AmqpTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.LocalDate;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class DonacionServiceTest {
+
+  @Mock
+  private DonanteRepository donanteRepository;
+
+  @Mock
+  private AmqpTemplate rabbitTemplate;
+
+  @Mock
+  private categoriaDonateJpaRepository categoriaRepository;
+
+  @InjectMocks
+  private DonacionServiceImplem donacionService;
+
+  private CategoriaDonante sostenedor;
+  private Mision granAporte;
+  private Mision rachaConstante;
+
+  @BeforeEach
+  void setUp() {
+    ReflectionTestUtils.setField(donacionService, "exchange", "eventos");
+    ReflectionTestUtils.setField(donacionService, "routingKeyMisionCumplida", "mision.cumplida");
+    ReflectionTestUtils.setField(donacionService, "routingKeyInsignia", "insignia.cumplida");
+    ReflectionTestUtils.setField(donacionService, "routingKeyCategoria", "cambio.categoria");
+
+    CategoriaDonante colaborador = new CategoriaDonante("Colaborador", 1);
+    colaborador.setIdCat(1L);
+    sostenedor = new CategoriaDonante("Sostenedor", 2);
+    sostenedor.setIdCat(2L);
+
+    Insignia habil = new Insignia(3L, "Hábil Donador", "Más de 50 bienes", "habil.svg", null);
+    Insignia frecuente = new Insignia(2L, "Donante Frecuente", "3 meses seguidos", "frecuente.svg", null);
+    granAporte = new Mision(2L, "Gran Aporte", "Dona más de 50", habil, 50, new HabilDonador(), 3L, colaborador);
+    rachaConstante = new Mision(3L, "Racha Constante", "3 meses", frecuente, 3, new Racha(), 4L, sostenedor);
+  }
+
+  private Donante valentina() {
+    CategoriaDonante colaborador = new CategoriaDonante("Colaborador", 1);
+    colaborador.setIdCat(1L);
+    return new Donante(7L, "Valentina García", colaborador, granAporte);
+  }
+
+  @Test
+  void cumplirGranAporteOtorgaInsigniaAsciendeYNotificaTresVeces() {
+    Donante donante = valentina();
+    when(donanteRepository.getDonante(7L)).thenReturn(donante);
+    when(donanteRepository.getMision(3L)).thenReturn(rachaConstante);
+    when(categoriaRepository.findById(2L)).thenReturn(Optional.of(sostenedor));
+
+    donacionService.procesarEventoDonacion(new DonacionEventoRequest(500L, 7L, "Alimentos", 60, LocalDate.now()));
+
+    assertEquals("Sostenedor", donante.getCategoria().getNombre());
+    assertEquals(3L, donante.getMisionActual().getId());
+    assertEquals(1, donante.getInsigniasObtenidas().size());
+    assertEquals(0, donante.getMisionActual().estadoActual(donante));
+    verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("mision.cumplida"), any(MisionCumplidaEvento.class));
+    verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("insignia.cumplida"), any(InsigniaObtenidaEvento.class));
+    verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("cambio.categoria"), any(CategoriaCambiadaEvento.class));
+    verify(donanteRepository).guardar(donante);
+  }
+
+  @Test
+  void unaDonacionChicaNoCumpleNiNotifica() {
+    Donante donante = valentina();
+    when(donanteRepository.getDonante(7L)).thenReturn(donante);
+
+    donacionService.procesarEventoDonacion(new DonacionEventoRequest(501L, 7L, "Alimentos", 10, LocalDate.now()));
+
+    assertEquals("Colaborador", donante.getCategoria().getNombre());
+    assertEquals(2L, donante.getMisionActual().getId());
+    verify(rabbitTemplate, never()).convertAndSend(any(String.class), any(String.class), any(Object.class));
+    verify(donanteRepository).guardar(donante);
+  }
+
+  @Test
+  void laEntregaSinDonanteSeResuelvePorLaDonacion() {
+    CategoriaDonante colaborador = new CategoriaDonante("Colaborador", 1);
+    colaborador.setIdCat(1L);
+    Insignia primera = new Insignia(1L, "Primera Donación", "desc", "star.svg", null);
+    Mision primeraAyuda = new Mision(1L, "Primera Ayuda", "desc", primera, 1, new DonacionesExitosas(), null, colaborador);
+    Donante donante = new Donante(8L, "Diego", colaborador, primeraAyuda);
+    donante.nuevaDonacion(new Donacion(600L, null, "Alimentos", EstadoDonacion.EN_DEPOSITO, LocalDate.now(), 5));
+    when(donanteRepository.getDonantePorDonacion(600L)).thenReturn(donante);
+
+    donacionService.procesarDonacionEntregada(600L, new DonacionEntregadaRequest(600L, null, null, null, 0, null));
+
+    assertEquals(EstadoDonacion.ENTREGADA, donante.getHistorialDonaciones().getFirst().getEstado());
+    assertNull(donante.getMisionActual());
+    verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("insignia.cumplida"), any(InsigniaObtenidaEvento.class));
+    verify(donanteRepository).guardar(donante);
+  }
+
+  @Test
+  void unaEntregaDeUnaDonacionDesconocidaFallaSinGuardar() {
+    when(donanteRepository.getDonantePorDonacion(999L)).thenReturn(null);
+
+    assertThrows(DonacionNotFoundException.class, () ->
+        donacionService.procesarDonacionEntregada(999L, new DonacionEntregadaRequest(999L, null, null, null, 0, null)));
+    verify(donanteRepository, never()).guardar(any());
+  }
+}

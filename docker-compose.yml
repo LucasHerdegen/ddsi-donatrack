@@ -226,6 +226,7 @@ services:
     environment:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
+      - N8N_URL=http://n8n:5678
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:8084/api/health || exit 1"]
@@ -253,8 +254,6 @@ services:
     environment:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_servicio-incentivos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
-      - N8N_URL=http://n8n:5678
-      - N8N_INSIGNIA_WEBHOOK_PATH=/webhook/ee97e231-5504-4dad-bcda-c1d005921b8f
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:8082/api/health || exit 1"]
@@ -266,8 +265,6 @@ services:
       mysql-db:
         condition: service_healthy
       rabbitmq:
-        condition: service_healthy
-      n8n:
         condition: service_healthy
       service-registry:
         condition: service_healthy
@@ -283,6 +280,9 @@ services:
       - "8085:8085"
     environment:
       - API_BASE_URL=http://api-gateway:8086
+      - N8N_BASE_URL=http://host.docker.internal:5678
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       api-gateway:
         condition: service_healthy

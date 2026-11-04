@@ -3,6 +3,8 @@ package com.donatrack.frontend.controllers;
 import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.dto.api.donaciones.DonanteQuery;
 import com.donatrack.frontend.dto.api.donaciones.PaginaDeDonantes;
+import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
+import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.services.DonanteService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -15,6 +17,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.Optional;
 
 @Controller
 public class DonanteController {
@@ -102,6 +106,28 @@ public class DonanteController {
         model.addAttribute("datos_incentivos", donanteService.obtenerMetricasDeDonante(donanteId));
 
         return "donantes/perfil";
+    }
+
+    @GetMapping("/mi-impacto")
+    public String obtenerVistaMiImpacto(HttpSession session, Model model)
+    {
+        SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
+        if (sesion == null) {
+            return "redirect:/login";
+        }
+        if (!SeguridadUtil.esDonante(session)) {
+            return "redirect:/forbidden";
+        }
+
+        Optional<MetricasDonanteDto> metricas = donanteService.buscarMetricasDeDonante(sesion.id());
+
+        model.addAttribute("titulo", "Mi Impacto");
+        model.addAttribute("usuarioNombre", sesion.username());
+        model.addAttribute("metricasDisponibles", metricas.isPresent());
+        model.addAttribute("datos_incentivos", metricas.orElse(null));
+        model.addAttribute("contenido", "donantes/mi-impacto");
+
+        return "layout/base";
     }
 
 }

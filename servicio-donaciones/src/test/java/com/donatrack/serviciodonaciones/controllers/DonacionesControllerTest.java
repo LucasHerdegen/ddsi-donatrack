@@ -17,12 +17,15 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -79,6 +82,69 @@ class DonacionesControllerTest
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(postDto)))
         .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void registrarDonacion_ShouldReturnBadRequest_WhenBienEstaVencido() throws Exception
+  {
+    BienPostDto bienVencido = new BienPostDto("Leche", "url", "litros", 10, "Alimentos", true, true,
+        LocalDate.now().minusDays(1));
+
+    postearDonacionCon(bienVencido)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$['bienes[0].fechaVencimiento']")
+            .value("La fecha de vencimiento no puede ser anterior a hoy"));
+
+    verify(donacionService, never()).createDonacion(any());
+  }
+
+  @Test
+  void registrarDonacion_ShouldReturnBadRequest_WhenPerecederoSinFecha() throws Exception
+  {
+    BienPostDto bienSinFecha = new BienPostDto("Leche", "url", "litros", 10, "Alimentos", true, true, null);
+
+    postearDonacionCon(bienSinFecha)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$['bienes[0].fechaVencimientoPresenteSiPerecedero']").exists());
+
+    verify(donacionService, never()).createDonacion(any());
+  }
+
+  @Test
+  void registrarDonacion_ShouldReturnBadRequest_WhenBienIncompleto() throws Exception
+  {
+    BienPostDto bienIncompleto = new BienPostDto(" ", "url", "", 0, "", false, true, null);
+
+    postearDonacionCon(bienIncompleto)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$['bienes[0].descripcion']").exists())
+        .andExpect(jsonPath("$['bienes[0].magnitud']").exists())
+        .andExpect(jsonPath("$['bienes[0].cantidad']").exists())
+        .andExpect(jsonPath("$['bienes[0].subcategoria']").exists());
+
+    verify(donacionService, never()).createDonacion(any());
+  }
+
+  @Test
+  void registrarDonacion_ShouldReturnCreated_WhenBienVenceHoy() throws Exception
+  {
+    BienPostDto bienQueVenceHoy = new BienPostDto("Leche", "url", "litros", 10, "Alimentos", true, true,
+        LocalDate.now());
+    DonacionEntranteDto responseDto = new DonacionEntranteDto(2L, LocalDate.now(),
+        DonanteDto.builder().id(1L).build(), "Donacion de prueba", List.of());
+    when(donacionService.createDonacion(any(DonacionEntrantePostDto.class))).thenReturn(responseDto);
+
+    postearDonacionCon(bienQueVenceHoy)
+        .andExpect(status().isCreated());
+  }
+
+  private ResultActions postearDonacionCon(BienPostDto bien) throws Exception
+  {
+    DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(1L, "Donacion de prueba", List.of(bien));
+
+    return mockMvc.perform(post("/api/donaciones")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(objectMapper.writeValueAsString(postDto)));
   }
 
   // getDonacion

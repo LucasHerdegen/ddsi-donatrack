@@ -3,9 +3,34 @@
 <div th:fragment="contenido">
     <div class="max-w-4xl mx-auto space-y-8 py-8">
         
+        <div th:if="${mensajeExito}" class="p-4 text-sm text-green-800 rounded-xl bg-green-50 border border-green-200 flex items-center" role="alert">
+            <svg class="w-5 h-5 mr-2 text-green-600 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+            </svg>
+            <span th:text="${mensajeExito}"></span>
+        </div>
+        <div th:if="${mensajeError}" class="p-4 text-sm text-red-800 rounded-xl bg-red-50 border border-red-200 flex items-center" role="alert">
+            <svg class="w-5 h-5 mr-2 text-red-600 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+            </svg>
+            <span th:text="${mensajeError}"></span>
+        </div>
+
         <!-- Encabezado y Filtros -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-            <h1 class="text-3xl font-bold text-slate-900 tracking-tight mb-6">Ranking de Donantes</h1>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Ranking de Donantes</h1>
+                <form method="POST" th:action="@{/rankings/calcular}">
+                    <button type="submit" data-boton-carga
+                            title="Recalcula el ranking del mes en curso según las misiones cumplidas"
+                            class="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 text-sm font-medium text-primary bg-white border border-primary rounded-xl hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+                        <span data-spinner class="hidden">
+                            <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+                        </span>
+                        Calcular ranking del mes
+                    </button>
+                </form>
+            </div>
             
             <form id="rankingSearchForm" method="GET" th:action="@{/rankings}" class="flex flex-col sm:flex-row items-end gap-4" onsubmit="event.preventDefault(); buscarRanking();">
                 <div class="w-full sm:w-1/3">

@@ -23,10 +23,10 @@
     },
     {
       "parameters": {
-        "jsCode": "// El workflow corre el día 1 del mes actual.\n// Como queremos el ranking del mes anterior, restamos 1 mes.\nconst ahora = new Date();\nconst mesAnterior = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1);\nconst anio = mesAnterior.getFullYear();\nconst mes = mesAnterior.getMonth() + 1; // getMonth() es 0-indexed\n\nreturn [{ json: { anio, mes } }];"
+        "jsCode": "const entrada = $input.first().json;\nconst aDemanda = entrada.body !== undefined;\nconst ahora = new Date();\nlet anio;\nlet mes;\nif (aDemanda) {\n  anio = Number(entrada.body.anio) || ahora.getFullYear();\n  mes = Number(entrada.body.mes) || (ahora.getMonth() + 1);\n} else {\n  const mesAnterior = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1);\n  anio = mesAnterior.getFullYear();\n  mes = mesAnterior.getMonth() + 1;\n}\nif (mes < 1 || mes > 12) {\n  throw new Error('Mes inválido: ' + mes);\n}\nreturn [{ json: { anio, mes, origen: aDemanda ? 'a demanda' : 'programado' } }];"
       },
       "id": "417d4c5d-4c87-40ea-b078-2c44e9779421",
-      "name": "Calcular Mes Anterior",
+      "name": "Resolver Período",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -85,7 +85,7 @@
     },
     {
       "parameters": {
-        "errorMessage": "=Error al obtener donantes para el ranking ({{ $('Calcular Mes Anterior').first().json.anio }}/{{ $('Calcular Mes Anterior').first().json.mes }}): {{ $json.error }}"
+        "errorMessage": "=Error al obtener donantes para el ranking ({{ $('Resolver Período').first().json.anio }}/{{ $('Resolver Período').first().json.mes }}): {{ $json.error }}"
       },
       "id": "8fe27a4d-8c33-4f0f-8cf6-a0e0a47b5177",
       "name": "Error GET Donantes",
@@ -98,7 +98,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const anio = $('Calcular Mes Anterior').first().json.anio;\n  const mes = $('Calcular Mes Anterior').first().json.mes;\n\n  // n8n splitea el array en items separados, los juntamos todos\n  const donantes = $input.all().map(item => item.json);\n\n  const sorted = [...donantes].sort((a, b) => b.misionesCompletadas - a.misionesCompletadas);\n\n  const rankingDonantes = sorted.map((d, index) => ({\n    posicion: index + 1,\n    donanteId: d.id,\n    nombre: d.nombre,\n    misionesCompletadas: d.misionesCompletadas\n  }));\n\n  return [{ json: { anio, mes, donantes: rankingDonantes } }];"
+        "jsCode": "const anio = $('Resolver Período').first().json.anio;\n  const mes = $('Resolver Período').first().json.mes;\n\n  // n8n splitea el array en items separados, los juntamos todos\n  const donantes = $input.all().map(item => item.json);\n\n  const sorted = [...donantes].sort((a, b) => b.misionesCompletadas - a.misionesCompletadas);\n\n  const rankingDonantes = sorted.map((d, index) => ({\n    posicion: index + 1,\n    donanteId: d.id,\n    nombre: d.nombre,\n    misionesCompletadas: d.misionesCompletadas\n  }));\n\n  return [{ json: { anio, mes, donantes: rankingDonantes } }];"
       },
       "id": "9a51d59f-22b1-4747-bb0c-e25110904427",
       "name": "Armar Ranking",
@@ -164,7 +164,7 @@
     },
     {
       "parameters": {
-        "errorMessage": "=Error al guardar el ranking ({{ $('Calcular Mes Anterior').first().json.anio }}/{{ $('Calcular Mes Anterior').first().json.mes }}): {{ $json.error }}"
+        "errorMessage": "=Error al guardar el ranking ({{ $('Resolver Período').first().json.anio }}/{{ $('Resolver Período').first().json.mes }}): {{ $json.error }}"
       },
       "id": "7b98a261-92d5-48cd-9f9a-c4e59a18bed4",
       "name": "Error POST Ranking",
@@ -243,7 +243,7 @@
     },
     {
       "parameters": {
-        "errorMessage": "=Error al guardar el Top 3 ({{ $('Calcular Mes Anterior').first().json.anio }}/{{ $('Calcular Mes Anterior').first().json.mes }}): {{ $json.error }}"
+        "errorMessage": "=Error al guardar el Top 3 ({{ $('Resolver Período').first().json.anio }}/{{ $('Resolver Período').first().json.mes }}): {{ $json.error }}"
       },
       "id": "376d92ea-69d4-4c13-8974-93188376494f",
       "name": "Error POST Top 3",
@@ -253,6 +253,36 @@
         1328,
         272
       ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ranking-mensual",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "7a2e4c90-1b3d-4f5e-8a6b-9c0d1e2f3a01",
+      "name": "Calcular A Demanda",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -880,
+        336
+      ],
+      "webhookId": "ranking-mensual"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ranking = $('Armar Ranking').first().json;\nconst periodo = $('Resolver Período').first().json;\nreturn [{ json: {\n  calculado: true,\n  origen: periodo.origen,\n  anio: ranking.anio,\n  mes: ranking.mes,\n  donantes: ranking.donantes.length,\n  top3: ranking.donantes.slice(0, 3).map(d => d.nombre)\n} }];"
+      },
+      "id": "7a2e4c90-1b3d-4f5e-8a6b-9c0d1e2f3a02",
+      "name": "Resultado del Cálculo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        480
+      ]
     }
   ],
   "pinData": {},
@@ -261,14 +291,14 @@
       "main": [
         [
           {
-            "node": "Calcular Mes Anterior",
+            "node": "Resolver Período",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Calcular Mes Anterior": {
+    "Resolver Período": {
       "main": [
         [
           {
@@ -375,6 +405,24 @@
         [
           {
             "node": "Error POST Top 3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resultado del Cálculo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular A Demanda": {
+      "main": [
+        [
+          {
+            "node": "Resolver Período",
             "type": "main",
             "index": 0
           }

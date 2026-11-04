@@ -18,6 +18,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class DonanteServiceImplem implements DonanteService {
@@ -74,6 +75,21 @@ public class DonanteServiceImplem implements DonanteService {
             return metricas != null ? metricas : vacias;
         } catch (RestClientException e) {
             return vacias;
+        }
+    }
+
+    @Override
+    public Optional<MetricasDonanteDto> buscarMetricasDeDonante(Long donanteId) {
+        if (donanteId == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.ofNullable(this.restClient.get()
+                .uri("/api/donantes/{id}/metricas", donanteId)
+                .retrieve()
+                .body(MetricasDonanteDto.class));
+        } catch (RestClientException e) {
+            return Optional.empty();
         }
     }
 

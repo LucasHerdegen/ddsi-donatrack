@@ -1,6 +1,7 @@
 package com.donatrack.servicioincentivos.services.implem;
 
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
+import com.donatrack.servicioincentivos.domain.donante.Donante;
 import com.donatrack.servicioincentivos.domain.donante.CategoriaDonante;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
@@ -10,20 +11,24 @@ import com.donatrack.servicioincentivos.dto.InsigniaResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
 import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
 import com.donatrack.servicioincentivos.dto.MisionResponse;
+import com.donatrack.servicioincentivos.dto.UsuarioRegistradoEvento;
 import com.donatrack.servicioincentivos.exceptions.CategoriasNotFoundException;
 import com.donatrack.servicioincentivos.exceptions.DonanteNoMissionExeption;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
+import com.donatrack.servicioincentivos.repositories.MisionJpaRepository;
 import com.donatrack.servicioincentivos.repositories.categoriaDonateJpaRepository;
 import com.donatrack.servicioincentivos.services.DonanteService;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -31,8 +36,36 @@ public class DonanteServiceImplem implements DonanteService {
 
   private final categoriaDonateJpaRepository categoriaDonateJpaRepository;
   private final DonanteRepository donanteRepository;
+  private final MisionJpaRepository misionJpaRepository;
+
+  private static final int LARGO_MAXIMO_NOMBRE = 50;
 
   @Override
+  @Transactional
+  public void registrarDonante(UsuarioRegistradoEvento evento) {
+    if (evento == null || !"DONANTE".equalsIgnoreCase(evento.rol()) || donanteRepository.existe(evento.id())) {
+      return;
+    }
+
+    CategoriaDonante categoriaInicial = categoriaDonateJpaRepository.findAllByActivaTrueOrderByOrdenAsc().stream()
+        .findFirst()
+        .orElse(null);
+    Mision primeraMision = categoriaInicial == null ? null
+        : misionJpaRepository.findPrimerasDeCategoria(categoriaInicial.getIdCat()).stream()
+            .findFirst()
+            .orElse(null);
+
+    donanteRepository.guardar(new Donante(evento.id(), nombreDesdeEmail(evento), categoriaInicial, primeraMision));
+  }
+
+  private String nombreDesdeEmail(UsuarioRegistradoEvento evento) {
+    String email = evento.email() != null ? evento.email() : "donante-" + evento.id();
+    String nombre = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
+    return nombre.length() > LARGO_MAXIMO_NOMBRE ? nombre.substring(0, LARGO_MAXIMO_NOMBRE) : nombre;
+  }
+
+  @Override
+  @Transactional
   public void actualizarVisibilidadInsignias(Long id, InsigniaVisibilidadRequest request) {
     var donante = donanteRepository.getDonante(id);
 
@@ -41,9 +74,11 @@ public class DonanteServiceImplem implements DonanteService {
     }
 
     donante.actualizarVisibilidadInsignias(request.visible());
+    donanteRepository.guardar(donante);
   }
 
   @Override
+  @Transactional(readOnly = true)
   public List<DonanteParaRankingResponse> getDonantesParaRanking(int anio, int mes) {
     return donanteRepository.getAllDonantes().stream()
         .map(d -> new DonanteParaRankingResponse(d.getId(), d.getNombre(), d.cantidadMisionesCompletadasEn(anio, mes)))
@@ -51,6 +86,7 @@ public class DonanteServiceImplem implements DonanteService {
   }
 
   @Override
+  @Transactional(readOnly = true)
   public List<CategoriaDonanteResponse> getCategoria(Long id) {
     var donante = donanteRepository.getDonante(id);
     if (donante == null) {
@@ -87,6 +123,7 @@ public class DonanteServiceImplem implements DonanteService {
   }
 
   @Override
+  @Transactional(readOnly = true)
   public MetricasDonanteResponse getMetricas(Long id) {
     var donante = donanteRepository.getDonante(id);
 
@@ -100,6 +137,7 @@ public class DonanteServiceImplem implements DonanteService {
 
     long totalOrganizaciones = historial.stream()
         .map(DonacionResponse::entidadBeneficiariaId)
+        .filter(Objects::nonNull)
         .distinct()
         .count();
 
@@ -120,6 +158,7 @@ public class DonanteServiceImplem implements DonanteService {
   }
 
   @Override
+  @Transactional(readOnly = true)
   public List<DonacionResponse> getHistorial(Long id) {
     var donante = donanteRepository.getDonante(id);
 
@@ -143,16 +182,17 @@ public class DonanteServiceImplem implements DonanteService {
   }
 
   @Override
+  @Transactional(readOnly = true)
   public MisionResponse getMision(Long id) {
     var donante = donanteRepository.getDonante(id);
 
     if (donante == null) {
       throw new DonanteNotFoundException(id);
     }
-    if (donante.getCategoria().getMisionActual() == null) {
+    Mision misionActual = donante.getMisionActual();
+    if (misionActual == null) {
       throw new DonanteNoMissionExeption(id);
     }
-    Mision misionActual = donante.getCategoria().getMisionActual();
     InsigniaResponse insignea = new InsigniaResponse(misionActual.getInsignia().getNombre(),
         misionActual.getInsignia().getDescripcion(),
         misionActual.getInsignia().getFoto());
@@ -166,6 +206,7 @@ public class DonanteServiceImplem implements DonanteService {
   }
 
   @Override
+  @Transactional(readOnly = true)
   public List<InsigniaResponse> getInsignias(Long id) {
     var donante = donanteRepository.getDonante(id);
 

@@ -45,6 +45,6 @@ public class Bien
 
   public boolean esVigente()
   {
-    return !LocalDate.now().isBefore(this.fechaVencimiento);
+    return this.fechaVencimiento == null || !this.fechaVencimiento.isBefore(LocalDate.now());
   }
 }

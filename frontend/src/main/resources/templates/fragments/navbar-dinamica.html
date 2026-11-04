@@ -46,6 +46,11 @@
                    class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
                     Mis Donaciones
                 </a>
+                <a th:href="@{/mi-impacto}"
+                   th:classappend="${titulo == 'Mi Impacto'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Mi Impacto
+                </a>
                 <a th:href="@{/mis-incentivos}"
                    th:classappend="${titulo == 'Mis Incentivos' or titulo == 'Incentivos'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
                    class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">

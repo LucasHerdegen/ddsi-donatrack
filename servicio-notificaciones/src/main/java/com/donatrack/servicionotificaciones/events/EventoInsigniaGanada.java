@@ -10,4 +10,6 @@ public class EventoInsigniaGanada {
     private String nombreDonante;
     private String nombreInsignia;
     private String descripcion;
+    private Long idUsuario;
+    private String fotoInsignia;
 }

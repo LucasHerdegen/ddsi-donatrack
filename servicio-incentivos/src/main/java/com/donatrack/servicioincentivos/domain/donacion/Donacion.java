@@ -8,14 +8,12 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import java.time.LocalDate;
 
 @Getter
-@AllArgsConstructor
 @NoArgsConstructor
 @Entity
 @Table(name = "donacion")
@@ -34,4 +32,18 @@ public class Donacion {
   private LocalDate fecha;
   @Column(name = "cantidad_items")
   private int cantidadItems;
+  @Setter
+  @Column(name = "en_mision_actual", nullable = false)
+  private boolean enMisionActual;
+
+  public Donacion(Long id, Long entidadBeneficiariaId, String categoria, EstadoDonacion estado,
+      LocalDate fecha, int cantidadItems) {
+    this.id = id;
+    this.entidadBeneficiariaId = entidadBeneficiariaId;
+    this.categoria = categoria;
+    this.estado = estado;
+    this.fecha = fecha;
+    this.cantidadItems = cantidadItems;
+    this.enMisionActual = true;
+  }
 }
