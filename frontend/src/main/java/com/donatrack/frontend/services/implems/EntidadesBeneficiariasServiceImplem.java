@@ -1,5 +1,6 @@
 package com.donatrack.frontend.services.implems;
 
+import com.donatrack.frontend.dto.api.donaciones.NecesidadMaterialRequestDto;
 import com.donatrack.frontend.dto.vistas.*;
 import com.donatrack.frontend.dto.api.logistica.SeguimientoApiResponse;
 import com.donatrack.frontend.services.EntidadesBeneficiariasService;
@@ -62,14 +63,18 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     }
 
     @Override
-    public void crearNecesidad(NecesidadDto necesidad, Long idEntidad)
+    public void crearNecesidad(NecesidadMaterialRequestDto dto, Long idEntidad)
     {
-        /*restClientDonaciones.post()
-                .uri("/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", idEntidad)
-                .body(necesidad)
-                .retrieve()
-                .body(NecesidadDto.class);*/
-        //todo
+        try {
+            restClient.post()
+                    .uri("/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", idEntidad)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(dto)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException ex) {
+            log.warn("No se pudo crear la necesidad para la entidad {}", idEntidad, ex);
+        }
     }
 
     @Override
@@ -124,6 +129,23 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
                 .body(necesidad)
                 .retrieve()
                 .body(NecesidadDto.class);*/
+    }
+
+    @Override
+    public void aumentarCantidadNecesidad(Long idNecesidad, Long idEntidad, int nuevaCantidad)
+    {
+        try {
+            java.util.Map<String, Integer> body = new java.util.HashMap<>();
+            body.put("cantidadSolicitada", nuevaCantidad);
+            restClient.patch()
+                    .uri("/api/entidades-beneficiarias/{idEntidad}/necesidades/{idNecesidad}/aumentar-cantidad", idEntidad, idNecesidad)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException ex) {
+            log.warn("No se pudo aumentar la cantidad de la necesidad {} de la entidad {}", idNecesidad, idEntidad, ex);
+        }
     }
 
     @Override

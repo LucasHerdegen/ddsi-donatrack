@@ -148,6 +148,7 @@ public class DonacionServiceImplem implements DonacionService {
     publicarDespuesDelCommit(routingKeyInsignia,
         new InsigniaObtenidaEvento(donante.getId(), donante.getNombre(), insignia.getNombre(),
             insignia.getDescripcion(), insignia.getFoto()));
+    notificacionInsigniaN8nService.publicarInsignia(donante.getNombre(), insignia.getNombre(), insignia.getDescripcion());
   }
 
   private void notificarCategoria(Donante donante, String categoria) {

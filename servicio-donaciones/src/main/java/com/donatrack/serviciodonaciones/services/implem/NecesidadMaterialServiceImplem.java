@@ -28,6 +28,7 @@ public class NecesidadMaterialServiceImplem implements NecesidadMaterialService 
 
     private final EntidadBeneficiariaRepository entidadBeneficiariaRepository;
     private final SubcategoriaRepository subcategoriaRepository;
+    private final NecesidadMaterialRepository necesidadMaterialRepository;
     private final NecesidadMapper necesidadMapper;
 
     @Override
@@ -126,5 +127,22 @@ public class NecesidadMaterialServiceImplem implements NecesidadMaterialService 
         return filtered.stream()
                 .map(necesidadMapper::necesidadToNecesidadDto)
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    public void aumentarCantidadNecesidad(Long idEntidad, Long idNecesidad, int nuevaCantidad) {
+        entidadBeneficiariaRepository.findById(idEntidad)
+                .orElseThrow(() -> new EntidadBeneficiariaNullException("La entidad beneficiaria no fue encontrada"));
+
+        NecesidadMaterial necesidad = necesidadMaterialRepository.findById(idNecesidad)
+                .orElseThrow(() -> new RuntimeException("La necesidad con id " + idNecesidad + " no fue encontrada"));
+
+        if (nuevaCantidad <= necesidad.getCantidadSolicitada()) {
+            throw new IllegalArgumentException("La nueva cantidad debe ser mayor a la cantidad actual");
+        }
+
+        necesidad.setCantidadSolicitada(nuevaCantidad);
+        necesidadMaterialRepository.save(necesidad);
     }
 }

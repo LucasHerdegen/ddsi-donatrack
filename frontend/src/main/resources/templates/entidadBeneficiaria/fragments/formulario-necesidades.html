@@ -1,123 +1,189 @@
 <div th:fragment="formulario-necesidad">
-    <form th:action="${modo == 'editar'}
-        ? @{/entidad/necesidades/{id}/editar(id=${idNecesidad},idCat=${idCat})}
-        : @{/entidad/necesidades/nueva}"
-          th:object="${necesidad}"
-          method="post"
-          class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
+
+    <!-- Modo aumentar-cantidad: formulario simplificado -->
+    <div th:if="${modo == 'aumentar-cantidad'}">
+        <form th:action="@{/entidad/necesidades/{id}/aumentar-cantidad(id=${idNecesidad})}"
+              th:object="${necesidad}"
+              method="post"
+              class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
+
+            <div>
+                <p class="text-sm text-slate-500 mb-4">
+                    Ingresá la nueva cantidad solicitada para esta necesidad. El valor debe ser mayor al actual.
+                </p>
+
+                <label for="cantidadSolicitada"
+                       class="block text-sm font-medium text-slate-700 mb-2">
+                    Nueva cantidad solicitada
+                </label>
+
+                <input type="number"
+                       id="cantidadSolicitada"
+                       th:field="*{cantidadSolicitada}"
+                       min="1"
+                       required
+                       class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+
+                <p th:if="${#fields.hasErrors('cantidadSolicitada')}"
+                   th:errors="*{cantidadSolicitada}"
+                   class="mt-1 text-sm text-red-600"></p>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+                <a th:href="@{/entidad/necesidades}"
+                   class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
+                    Cancelar
+                </a>
+
+                <button type="submit"
+                        class="px-5 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                    Actualizar cantidad
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Modo crear y editar: formulario completo -->
+    <div th:unless="${modo == 'aumentar-cantidad'}">
+        <form th:action="${modo == 'editar'}
+            ? @{/entidad/necesidades/{id}/editar(id=${idNecesidad},idCat=${idCat})}
+            : @{/entidad/necesidades/nueva}"
+              th:object="${necesidad}"
+              method="post"
+              class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
 
 
-        <div>
-            <label for="nombre"
-                   class="block text-sm font-medium text-slate-700 mb-2">
-                Nombre
-            </label>
+            <div>
+                <label for="nombre"
+                       class="block text-sm font-medium text-slate-700 mb-2">
+                    Nombre
+                </label>
 
-            <input type="text"
-                   id="nombre"
-                   th:field="*{nombre}"
-                   placeholder="Ej: Alimentos no perecederos"
-                   required
-                   class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <input type="text"
+                       id="nombre"
+                       th:field="*{nombre}"
+                       placeholder="Ej: Alimentos no perecederos"
+                       required
+                       class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
 
-            <p th:if="${#fields.hasErrors('nombre')}"
-               th:errors="*{nombre}"
-               class="mt-1 text-sm text-red-600"></p>
-        </div>
-
-
-        <div>
-            <label for="descripcion"
-                   class="block text-sm font-medium text-slate-700 mb-2">
-                Descripción
-            </label>
-
-            <textarea id="descripcion"
-                      th:field="*{descripcion}"
-                      rows="4"
-                      placeholder="Describí qué necesita la entidad..."
-                      required
-                      class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
-
-            <p th:if="${#fields.hasErrors('descripcion')}"
-               th:errors="*{descripcion}"
-               class="mt-1 text-sm text-red-600"></p>
-        </div>
+                <p th:if="${#fields.hasErrors('nombre')}"
+                   th:errors="*{nombre}"
+                   class="mt-1 text-sm text-red-600"></p>
+            </div>
 
 
-        <div>
-            <label for="nombreCat"
-                   class="block text-sm font-medium text-slate-700 mb-2">
-                Categoría
-            </label>
+            <div>
+                <label for="descripcion"
+                       class="block text-sm font-medium text-slate-700 mb-2">
+                    Descripción
+                </label>
 
-            <select id="nombreCat"
-                    th:field="*{nombreCat}"
-                    required
-                    class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <textarea id="descripcion"
+                          th:field="*{descripcion}"
+                          rows="4"
+                          placeholder="Describí qué necesita la entidad..."
+                          required
+                          class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
 
-                <option value="">Seleccioná una categoría</option>
-                <option value="Alimentos">Alimentos</option>
-                <option value="Indumentaria">Indumentaria</option>
-                <option value="Mobiliario">Mobiliario</option>
-                <option value="Higiene Personal">Higiene Personal</option>
-                <option value="Educación y Librería">Educación y Librería</option>
-            </select>
-
-            <p th:if="${#fields.hasErrors('nombreCat')}"
-               th:errors="*{nombreCat}"
-               class="mt-1 text-sm text-red-600"></p>
-        </div>
+                <p th:if="${#fields.hasErrors('descripcion')}"
+                   th:errors="*{descripcion}"
+                   class="mt-1 text-sm text-red-600"></p>
+            </div>
 
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="nombreCat"
+                       class="block text-sm font-medium text-slate-700 mb-2">
+                    Categoría
+                </label>
 
-            <label class="flex items-center gap-3 p-4 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
-                <input type="checkbox"
-                       th:field="*{esUrgente}"
-                       class="w-4 h-4 text-indigo-600 rounded">
+                <select id="nombreCat"
+                        th:field="*{nombreCat}"
+                        required
+                        class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
 
-                <div>
-                    <p class="text-sm font-medium text-slate-800">
-                        Necesidad urgente
-                    </p>
-                    <p class="text-xs text-slate-500">
-                        Marcar si la necesidad requiere atención prioritaria.
-                    </p>
-                </div>
-            </label>
+                    <option value="">Seleccioná una categoría</option>
+                    <option value="Alimentos">Alimentos</option>
+                    <option value="Indumentaria">Indumentaria</option>
+                    <option value="Mobiliario">Mobiliario</option>
+                    <option value="Higiene Personal">Higiene Personal</option>
+                    <option value="Educación y Librería">Educación y Librería</option>
+                </select>
 
-            <label class="flex items-center gap-3 p-4 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
-                <input type="checkbox"
-                       th:field="*{esRecurrente}"
-                       class="w-4 h-4 text-indigo-600 rounded">
-
-                <div>
-                    <p class="text-sm font-medium text-slate-800">
-                        Necesidad recurrente
-                    </p>
-                    <p class="text-xs text-slate-500">
-                        Marcar si esta necesidad se repite periódicamente.
-                    </p>
-                </div>
-            </label>
-
-        </div>
+                <p th:if="${#fields.hasErrors('nombreCat')}"
+                   th:errors="*{nombreCat}"
+                   class="mt-1 text-sm text-red-600"></p>
+            </div>
 
 
-        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+            <div>
+                <label for="cantidadSolicitada"
+                       class="block text-sm font-medium text-slate-700 mb-2">
+                    Cantidad solicitada
+                </label>
 
-            <a th:href="@{/entidad/necesidades}"
-               class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
-                Cancelar
-            </a>
+                <input type="number"
+                       id="cantidadSolicitada"
+                       th:field="*{cantidadSolicitada}"
+                       min="1"
+                       value="1"
+                       required
+                       class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
 
-            <button type="submit"
-                    class="px-5 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition"
-                    th:text="${modo == 'editar'} ? 'Guardar cambios' : 'Agregar necesidad'">
-                Agregar necesidad
-            </button>
+                <p th:if="${#fields.hasErrors('cantidadSolicitada')}"
+                   th:errors="*{cantidadSolicitada}"
+                   class="mt-1 text-sm text-red-600"></p>
+            </div>
 
-        </div>
-    </form>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                <label class="flex items-center gap-3 p-4 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+                    <input type="checkbox"
+                           th:field="*{esUrgente}"
+                           class="w-4 h-4 text-indigo-600 rounded">
+
+                    <div>
+                        <p class="text-sm font-medium text-slate-800">
+                            Necesidad urgente
+                        </p>
+                        <p class="text-xs text-slate-500">
+                            Marcar si la necesidad requiere atención prioritaria.
+                        </p>
+                    </div>
+                </label>
+
+                <label class="flex items-center gap-3 p-4 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+                    <input type="checkbox"
+                           th:field="*{esRecurrente}"
+                           class="w-4 h-4 text-indigo-600 rounded">
+
+                    <div>
+                        <p class="text-sm font-medium text-slate-800">
+                            Necesidad recurrente
+                        </p>
+                        <p class="text-xs text-slate-500">
+                            Marcar si esta necesidad se repite periódicamente.
+                        </p>
+                    </div>
+                </label>
+
+            </div>
+
+
+            <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+
+                <a th:href="@{/entidad/necesidades}"
+                   class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
+                    Cancelar
+                </a>
+
+                <button type="submit"
+                        class="px-5 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition"
+                        th:text="${modo == 'editar'} ? 'Guardar cambios' : 'Agregar necesidad'">
+                    Agregar necesidad
+                </button>
+
+            </div>
+        </form>
+    </div>
 </div>

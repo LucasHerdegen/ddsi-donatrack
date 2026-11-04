@@ -7,6 +7,7 @@ public record NecesidadDto(
         String nombre,
         String descripcion,
         int cantidadRecibida,
+        int cantidadSolicitada,
         boolean esUrgente,
         LocalDate fechaCreacion,
         SubcategoriDto subCategoria,

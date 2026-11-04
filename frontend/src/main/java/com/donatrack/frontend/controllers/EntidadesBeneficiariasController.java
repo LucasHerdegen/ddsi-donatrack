@@ -1,5 +1,6 @@
 package com.donatrack.frontend.controllers;
 
+import com.donatrack.frontend.dto.api.donaciones.NecesidadMaterialRequestDto;
 import com.donatrack.frontend.dto.vistas.*;
 import com.donatrack.frontend.forms.NecesidadForm;
 import com.donatrack.frontend.services.EntidadesBeneficiariasService;
@@ -185,6 +186,7 @@ public class EntidadesBeneficiariasController{
                 form.getNombre(),
                 form.getDescripcion(),
                 0,
+                form.getCantidadSolicitada(),
                 form.isEsUrgente(),
                 LocalDate.now(),
                 subCategoria,
@@ -222,23 +224,74 @@ public class EntidadesBeneficiariasController{
             return "entidadBeneficiaria/entidadBeneficiaria";
         }
 
-        SubcategoriDto subCategoria = new SubcategoriDto(entidadesService.obtenerIdSubcategoria(form.getNombreCat()),form.getNombreCat());
+        Long idSubcategoria = entidadesService.obtenerIdSubcategoria(form.getNombreCat());
 
-        NecesidadDto necesidadDto = new NecesidadDto(
-                null,
-                form.getNombre(),
-                form.getDescripcion(),
-                0,
-                form.isEsUrgente(),
-                LocalDate.now(),
-                subCategoria,
-                form.isEsRecurrente()
-        );
+        NecesidadMaterialRequestDto.SubcategoriaRefDto subcategoriaRef =
+                new NecesidadMaterialRequestDto.SubcategoriaRefDto(idSubcategoria, form.getNombreCat());
 
-        entidadesService.crearNecesidad(necesidadDto,id);
+        NecesidadMaterialRequestDto requestDto = NecesidadMaterialRequestDto.builder()
+                .nombre(form.getNombre())
+                .descripcion(form.getDescripcion())
+                .subcategoria(subcategoriaRef)
+                .cantidadSolicitada(form.getCantidadSolicitada())
+                .esUrgente(form.isEsUrgente())
+                .esRecurrente(form.isEsRecurrente())
+                .fecha(LocalDate.now())
+                .build();
+
+        entidadesService.crearNecesidad(requestDto, id);
 
         return "redirect:/entidad/necesidades";
     }
+
+    @GetMapping("/entidad/necesidades/{id}/aumentar-cantidad")
+    public String mostrarFormularioAumentarCantidad(@PathVariable Long id, Model model, HttpSession session) {
+        Long idEntidad = idEntidadDe(session);
+
+        NecesidadDto necesidad = entidadesService.obtenerNecesidades(idEntidad)
+                .stream()
+                .filter(a -> a.id().equals(id))
+                .findFirst()
+                .orElse(null);
+
+        if (necesidad == null) {
+            return "redirect:/entidad/necesidades";
+        }
+
+        NecesidadForm form = new NecesidadForm();
+        form.setCantidadSolicitada(necesidad.cantidadSolicitada());
+
+        model.addAttribute("necesidad", form);
+        model.addAttribute("idEntidad", idEntidad);
+        model.addAttribute("idNecesidad", necesidad.id());
+        model.addAttribute("vista", "formulario");
+        model.addAttribute("modo", "aumentar-cantidad");
+        cargarNotificaciones(model, idEntidad);
+
+        return "entidadBeneficiaria/entidadBeneficiaria";
+    }
+
+    @PostMapping("/entidad/necesidades/{id}/aumentar-cantidad")
+    public String enviarAumentarCantidad(@Valid @ModelAttribute("necesidad") NecesidadForm form,
+                                         BindingResult result,
+                                         @PathVariable Long id,
+                                         Model model, HttpSession session) {
+        Long idEntidad = idEntidadDe(session);
+
+        if (result.hasErrors()) {
+            model.addAttribute("idNecesidad", id);
+            model.addAttribute("idEntidad", idEntidad);
+            model.addAttribute("vista", "formulario");
+            model.addAttribute("modo", "aumentar-cantidad");
+            cargarNotificaciones(model, idEntidad);
+            return "entidadBeneficiaria/entidadBeneficiaria";
+        }
+
+        entidadesService.aumentarCantidadNecesidad(id, idEntidad, form.getCantidadSolicitada());
+
+        return "redirect:/entidad/necesidades";
+    }
+
     //notificacion
     @GetMapping("/entidad/notificaciones")
     public String verNotificaciones(Model model, HttpSession session)

@@ -49,6 +49,9 @@ class DonacionServiceTest {
   @Mock
   private categoriaDonateJpaRepository categoriaRepository;
 
+  @Mock
+  private NotificacionInsigniaN8nService notificacionInsigniaN8nService;
+
   @InjectMocks
   private DonacionServiceImplem donacionService;
 
@@ -96,6 +99,7 @@ class DonacionServiceTest {
     verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("mision.cumplida"), any(MisionCumplidaEvento.class));
     verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("insignia.cumplida"), any(InsigniaObtenidaEvento.class));
     verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("cambio.categoria"), any(CategoriaCambiadaEvento.class));
+    verify(notificacionInsigniaN8nService).publicarInsignia("Valentina García", "Hábil Donador", "Más de 50 bienes");
     verify(donanteRepository).guardar(donante);
   }
 
@@ -109,6 +113,7 @@ class DonacionServiceTest {
     assertEquals("Colaborador", donante.getCategoria().getNombre());
     assertEquals(2L, donante.getMisionActual().getId());
     verify(rabbitTemplate, never()).convertAndSend(any(String.class), any(String.class), any(Object.class));
+    verify(notificacionInsigniaN8nService, never()).publicarInsignia(any(String.class), any(String.class), any(String.class));
     verify(donanteRepository).guardar(donante);
   }
 
@@ -127,6 +132,7 @@ class DonacionServiceTest {
     assertEquals(EstadoDonacion.ENTREGADA, donante.getHistorialDonaciones().getFirst().getEstado());
     assertNull(donante.getMisionActual());
     verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("insignia.cumplida"), any(InsigniaObtenidaEvento.class));
+    verify(notificacionInsigniaN8nService).publicarInsignia("Diego", "Primera Donación", "desc");
     verify(donanteRepository).guardar(donante);
   }
 
