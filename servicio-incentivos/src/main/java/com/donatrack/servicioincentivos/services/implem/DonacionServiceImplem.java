@@ -16,6 +16,7 @@ import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.repositories.MisionJpaRepository;
 import com.donatrack.servicioincentivos.repositories.categoriaDonateJpaRepository;
 import com.donatrack.servicioincentivos.services.DonacionService;
+import com.donatrack.servicioincentivos.services.NotificacionInsigniaN8nService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,6 +31,7 @@ public class DonacionServiceImplem implements DonacionService {
   private final MisionJpaRepository misionJpaRepository;
   private final AmqpTemplate rabbitTemplate;
   private final categoriaDonateJpaRepository categoriaDonateJpaRepository;
+  private final NotificacionInsigniaN8nService notificacionInsigniaN8nService;
 
   @Value("${donatrack.events.exchange}")
   private String exchange;
@@ -98,6 +100,10 @@ public class DonacionServiceImplem implements DonacionService {
     if (misionSuperada != null){
       //si la mision se completa
       donante.completarMision(misionSuperada);
+      notificacionInsigniaN8nService.publicarInsignia(
+          donante.getNombre(),
+          misionSuperada.getInsignia().getNombre(),
+          misionSuperada.getInsignia().getDescripcion());
       this.notificarInsignea(donante.getId(), misionSuperada.getInsignia().getNombre());
       misionNombre= misionSuperada.getNombre();
       Mision Nuevamision = (misionSuperada.getSigMisionId() != null)

@@ -7,10 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionCategoriaRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionDonacionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionInsignia;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionMisionRequest;
-import com.donatrack.servicionotificaciones.events.EventoInsigniaGanada;
-import com.donatrack.servicionotificaciones.service.ServiceNotificacionN8n;
 import com.donatrack.servicionotificaciones.service.interfaces.DonanteService;
+import com.donatrack.servicionotificaciones.service.interfaces.IncentivosService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,7 +36,7 @@ public class DonanteControllerTest
   private DonanteService donanteService;
 
   @MockitoBean
-  private ServiceNotificacionN8n serviceNotificacionN8n;
+  private IncentivosService incentivosService;
 
   @Test
   @DisplayName("Al realizar un POST al endpoint /donante/donaciones se debe devolver un codigo de estado ok y llamar a DonanteService")
@@ -120,10 +120,11 @@ public class DonanteControllerTest
   }
 
   @Test
-  @DisplayName("Al realizar un POST al endpoint /donante/insignia se debe devolver un codigo de estado ok y llamar a ServiceNotificacionN8n")
+  @DisplayName("Al realizar un POST al endpoint /donante/insignia se debe devolver un codigo de estado ok y llamar a IncentivosService")
   void postInsignia() throws Exception
   {
-    EventoInsigniaGanada insigniaRequest = new EventoInsigniaGanada();
+    NotificacionInsignia insigniaRequest = new NotificacionInsignia();
+    insigniaRequest.setIdUsuario(5501L);
     insigniaRequest.setNombreInsignia("Gran Protector de Merenderos");
 
     this.mockMvc.perform(
@@ -132,9 +133,10 @@ public class DonanteControllerTest
                 .content(this.mapper.writeValueAsString(insigniaRequest)))
         .andExpect(status().isOk());
 
-    ArgumentCaptor<EventoInsigniaGanada> captor = ArgumentCaptor.forClass(EventoInsigniaGanada.class);
-    verify(serviceNotificacionN8n).enviar(captor.capture());
+    ArgumentCaptor<NotificacionInsignia> captor = ArgumentCaptor.forClass(NotificacionInsignia.class);
+    verify(incentivosService).notificarInsignia(captor.capture());
 
+    Assertions.assertEquals(5501L, captor.getValue().getIdUsuario());
     Assertions.assertEquals("Gran Protector de Merenderos", captor.getValue().getNombreInsignia());
   }
 }

@@ -1,5 +1,11 @@
 # java-base-project
 
+## Levantar servicios con Docker Compose
+
+El workflow de publicación de insignias se importa y publica al iniciar n8n.
+Antes, configurar sus tokens en `.env` (ver `n8n.env.example`) y ejecutar
+`docker compose up --build`. n8n queda disponible en `http://localhost:5678`.
+
 Esta es una plantilla de proyecto diseñada para:
 
 * Java 21. :warning: Si bien el proyecto no lo limita explícitamente, el comando `mvn verify` no funcionará con versiones más antiguas de Java.

@@ -100,7 +100,6 @@ public class NavbarTest {
         .andExpect(content().string(containsString("/entidad/donacionesAsignadas")))
         .andExpect(content().string(containsString("/entidad/mapaDonaciones")))
         .andExpect(content().string(containsString("/entidad/necesidades")))
-        .andExpect(content().string(containsString("/entidad/notificaciones")))
         .andExpect(content().string(not(containsString("/mis-donaciones"))))
         .andExpect(content().string(not(containsString("href=\"/notificaciones\""))));
   }

@@ -4,10 +4,10 @@ package com.donatrack.servicionotificaciones.controllers;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionCategoriaRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionDonacionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionInsignia;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionMisionRequest;
-import com.donatrack.servicionotificaciones.events.EventoInsigniaGanada;
-import com.donatrack.servicionotificaciones.service.ServiceNotificacionN8n;
 import com.donatrack.servicionotificaciones.service.interfaces.DonanteService;
+import com.donatrack.servicionotificaciones.service.interfaces.IncentivosService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,11 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/notificaciones/donante")
 public class DonanteController {
   private final DonanteService service;
-  private final ServiceNotificacionN8n serviceNotificacionN8n;
+  private final IncentivosService incentivosService;
 
-  public DonanteController(DonanteService service, ServiceNotificacionN8n serviceNotificacionN8n) {
+  public DonanteController(DonanteService service, IncentivosService incentivosService) {
     this.service = service;
-    this.serviceNotificacionN8n = serviceNotificacionN8n;
+    this.incentivosService = incentivosService;
   }
   @PostMapping("/donaciones")
   public ResponseEntity<Void> postDonaciones(@RequestBody NotificacionDonacionRequest donacion) {
@@ -47,9 +47,10 @@ public class DonanteController {
     service.notificarCambioCategoria(categoria);
     return ResponseEntity.ok().build();
   }
+
   @PostMapping("/insignia")
-  public ResponseEntity<Void> postInsignia(@RequestBody EventoInsigniaGanada insignia) {
-    this.serviceNotificacionN8n.enviar(insignia);
+  public ResponseEntity<Void> postInsignia(@RequestBody NotificacionInsignia insignia) {
+    incentivosService.notificarInsignia(insignia);
     return ResponseEntity.ok().build();
   }
 }

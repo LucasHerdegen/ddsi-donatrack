@@ -26,7 +26,6 @@
 
     <script th:src="@{/js/entidadesBeneficiarias/tarjeta-donacion.js}" defer></script>
     <script th:src="@{/js/entidadesBeneficiarias/formulario-imagenes.js}" defer></script>
-    <script th:src="@{/js/entidadesBeneficiarias/boton-notificaciones.js}" defer></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"> </script>
     <script th:src="@{/js/entidadesBeneficiarias/loader.js}" ></script>
 
@@ -55,10 +54,11 @@
                 <div class="relative ">
 
 
-                    <button
-                            type="button"
-                            id="btn-notificaciones"
-                            class="text-slate-400 hover:text-slate-600 focus:outline-none relative">
+                    <a
+                            th:href="@{/entidad/notificaciones}"
+                            class="text-slate-400 hover:text-slate-600 focus:outline-none relative"
+                            title="Notificaciones"
+                            aria-label="Ver notificaciones">
 
                         <svg class="h-6 w-6"
                              fill="none"
@@ -80,52 +80,7 @@
                                 class="absolute top-0 right-0 block h-2 w-2 rounded-full bg-accent ring-2 ring-white">
                         </span>
 
-                    </button>
-
-
-                    <div
-                            id="panel-notificaciones"
-                            class="hidden absolute right-0 mt-3 w-80 bg-white rounded-xl shadow-lg border border-slate-200 z-50">
-
-                        <div class="px-4 py-3 border-b border-slate-200">
-                            <h3 class="font-semibold text-slate-800">
-                                Notificaciones
-                            </h3>
-                        </div>
-
-
-                        <div class="max-h-96 overflow-y-auto">
-
-
-                            <a
-                                    th:each="notificacion : ${notificacionesNoLeidas}"
-                                    th:href="@{/entidad/notificaciones}"
-                                    class="block px-4 py-3 border-b border-slate-100 hover:bg-slate-50 cursor-pointer transition">
-
-                                <p class="font-medium text-sm text-slate-800"
-                                   th:text="${notificacion.titulo}">
-                                    Título de notificación
-                                </p>
-
-                                <p class="text-sm text-slate-500 mt-1"
-                                   th:text="${notificacion.mensaje}">
-                                    Contenido de la notificación
-                                </p>
-
-                            </a>
-
-
-                            <div
-                                    th:if="${#lists.isEmpty(notificacionesNoLeidas)}"
-                                    class="px-4 py-6 text-center text-sm text-slate-500">
-
-                                No tenés notificaciones nuevas.
-
-                            </div>
-
-                        </div>
-
-                    </div>
+                    </a>
 
                 </div>
 
