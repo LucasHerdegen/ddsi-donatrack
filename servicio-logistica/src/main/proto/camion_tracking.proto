@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package com.donatrack.logistica.grpc;
+
+option java_multiple_files = true;
+option java_package = "com.donatrack.logistica.grpc";
+option java_outer_classname = "CamionTrackingProto";
+
+// Service for real-time truck tracking and location queries
+service CamionTrackingService {
+  // Server-streaming RPC: streams live coordinate updates for one or all trucks
+  rpc SeguirCamiones(SeguimientoCamionesRequest) returns (stream CoordenadaCamionResponse);
+
+  // Unary RPC: retrieves the latest known coordinate for a specific truck
+  rpc ObtenerUltimaUbicacion(CamionUbicacionRequest) returns (CoordenadaCamionResponse);
+
+  // Unary RPC: retrieves the current snapshot of latest coordinates for all active trucks
+  rpc ObtenerDashboardUbicaciones(DashboardRequest) returns (DashboardResponse);
+}
+
+// Request to start streaming truck coordinates
+message SeguimientoCamionesRequest {
+  // Optional truck identifier (MongoDB ObjectId hex string).
+  // If empty (""), streams coordinates for all trucks.
+  string camionId = 1;
+}
+
+// Request to query the latest location of a specific truck
+message CamionUbicacionRequest {
+  // Required truck identifier (MongoDB ObjectId hex string).
+  string camionId = 1;
+}
+
+// Coordinate frame containing truck telemetry data
+message CoordenadaCamionResponse {
+  // Truck identifier (MongoDB ObjectId hex string, 24 hex characters)
+  string camionId = 1;
+
+  // Latitude coordinate in degrees (WGS84)
+  double latitud = 2;
+
+  // Longitude coordinate in degrees (WGS84)
+  double longitud = 3;
+
+  // Vehicle license plate (e.g. "AB 123 CD")
+  string patente = 4;
+
+  // Timestamp of the position reading (ISO-8601 string, e.g. "2026-11-05T15:00:00")
+  string timestamp = 5;
+}
+
+// Request for dashboard snapshot of all truck locations
+message DashboardRequest {
+  // Empty request
+}
+
+// Response containing current snapshot of all truck coordinates
+message DashboardResponse {
+  // List of latest coordinates for each active truck
+  repeated CoordenadaCamionResponse ubicaciones = 1;
+}

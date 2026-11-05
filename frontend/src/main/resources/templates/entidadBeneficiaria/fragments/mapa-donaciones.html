@@ -55,6 +55,7 @@
                         </span>
 
                         <span class="font-medium text-slate-700"
+                              th:attr="data-donacion-lat=${donacion.id}"
                               th:text="${donacion.latitud}">
                             -34.6037
                         </span>
@@ -67,6 +68,7 @@
                         </span>
 
                         <span class="font-medium text-slate-700"
+                              th:attr="data-donacion-lng=${donacion.id}"
                               th:text="${donacion.longitud}">
                             -58.3816
                         </span>
@@ -79,6 +81,7 @@
                         </span>
 
                         <span class="font-medium text-slate-700"
+                              th:attr="data-donacion-ts=${donacion.id}"
                               th:text="${donacion.ultimaActualizacion != null ? #temporals.format(donacion.ultimaActualizacion, 'dd/MM/yyyy HH:mm') : 'Sin información'}">
                             07/10/2026
                         </span>

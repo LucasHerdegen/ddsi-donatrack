@@ -26,6 +26,7 @@ public class FiltroRateLimitGlobal implements GlobalFilter, Ordered {
   private static final String HEADER_RETRY_AFTER = "Retry-After";
   private static final String PREFIJO_ACTUATOR = "/actuator";
   private static final String PREFIJO_AUTH = "/api/auth";
+  private static final String PREFIJO_GRPC = "/com.donatrack.logistica.grpc";
 
   private final ServicioRateLimitRedis servicioRateLimit;
   private final ClienteKeyResolver keyResolver;
@@ -52,7 +53,7 @@ public class FiltroRateLimitGlobal implements GlobalFilter, Ordered {
     }
 
     String path = exchange.getRequest().getURI().getPath();
-    if (path != null && path.startsWith(PREFIJO_ACTUATOR)) {
+    if (path != null && (path.startsWith(PREFIJO_ACTUATOR) || path.startsWith(PREFIJO_GRPC))) {
       return chain.filter(exchange);
     }
 

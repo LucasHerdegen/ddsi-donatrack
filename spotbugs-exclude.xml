@@ -60,4 +60,9 @@
         <Bug pattern="EI_EXPOSE_REP" />
         <Class name="~com\.donatrack\.frontend\.dto\.api\..*" />
     </Match>
+
+    <!-- Excluir clases generadas por Protobuf y gRPC -->
+    <Match>
+        <Class name="~com\.donatrack\.logistica\.grpc\..*" />
+    </Match>
 </FindBugsFilter>

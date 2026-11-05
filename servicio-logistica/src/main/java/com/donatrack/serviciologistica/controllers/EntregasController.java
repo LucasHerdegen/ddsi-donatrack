@@ -18,20 +18,17 @@ import java.util.List;
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/entregas")
-public class EntregasController
-{
+public class EntregasController {
   private final EntregasService entregasService;
 
   @GetMapping("/diarias/hoy")
-  public ResponseEntity<List<RutaDiariaDto>> obtenerRutasDiariasHoy()
-  {
+  public ResponseEntity<List<RutaDiariaDto>> obtenerRutasDiariasHoy() {
     var rutas = this.entregasService.obtenerRutasDiarias(LocalDate.now());
     return ResponseEntity.status(HttpStatus.OK).body(rutas);
   }
 
   @PostMapping("/diarias/{id}/traslado")
-  public ResponseEntity<?> empezarTraslado(@PathVariable ObjectId id)
-  {
+  public ResponseEntity<?> empezarTraslado(@PathVariable ObjectId id) {
     this.entregasService.empezarTraslado(id);
 
     return ResponseEntity.status(HttpStatus.OK).body("Los estados de las entregas fueron actualizados con exito");
@@ -39,31 +36,27 @@ public class EntregasController
 
   @PostMapping("/{id}/fotos")
   public ResponseEntity<EntregaDto> cargarFotos(@PathVariable Long id,
-                                                @Valid @RequestBody EntregaConfirmadaDto entregaConfirmadaDto)
-  {
+      @Valid @RequestBody EntregaConfirmadaDto entregaConfirmadaDto) {
     var entregaDto = this.entregasService.cargarFotos(id, entregaConfirmadaDto);
     return ResponseEntity.status(HttpStatus.OK).body(entregaDto);
   }
 
   @GetMapping
-  public ResponseEntity<?> obtenerEntregasPorEstado(@RequestParam TipoEstado tipoEstado)
-  {
+  public ResponseEntity<?> obtenerEntregasPorEstado(@RequestParam TipoEstado tipoEstado) {
     var entregas = this.entregasService.obtenerEntregasPorEstado(tipoEstado);
 
     return ResponseEntity.status(HttpStatus.OK).body(entregas);
   }
 
   @PostMapping("/{id}/falla")
-  public ResponseEntity<?> registrarFalla(@PathVariable Long id)
-  {
+  public ResponseEntity<?> registrarFalla(@PathVariable Long id) {
     var entrega = this.entregasService.registrarFalla(id);
 
     return ResponseEntity.status(HttpStatus.OK).body(entrega);
   }
 
   @PostMapping("/{id}/deposito")
-  public ResponseEntity<?> regresarDeposito(@PathVariable Long id)
-  {
+  public ResponseEntity<?> regresarDeposito(@PathVariable Long id) {
     var entrega = this.entregasService.regresarDeposito(id);
 
     return ResponseEntity.status(HttpStatus.OK).body(entrega);

@@ -281,8 +281,15 @@ public class DonacionesServiceImplem implements DonacionesService {
             .retrieve()
             .body(SeguimientoApiResponse.class);
 
-        if (seguimiento != null && seguimiento.latitud() != null && seguimiento.longitud() != null) {
-          camionDto = new UbicacionCamionDto(seguimiento.patente(), seguimiento.latitud(), seguimiento.longitud());
+        if (seguimiento != null
+            && ((seguimiento.latitud() != null && seguimiento.longitud() != null)
+                || seguimiento.camionId() != null
+                || seguimiento.patente() != null)) {
+          camionDto = new UbicacionCamionDto(
+              seguimiento.camionId(),
+              seguimiento.patente(),
+              seguimiento.latitud(),
+              seguimiento.longitud());
         }
       } catch (RestClientException e) {
         // Silently ignore if no tracking info is available
