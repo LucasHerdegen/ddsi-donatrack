@@ -66,6 +66,7 @@ public class EntregasServiceImplem implements EntregasService
 
     entregaDiaria.getEntregas().forEach(e -> {
       e.pasarSiguienteEstado(TipoEstado.EN_TRASLADO);
+      this.entregasRepository.guardarEntrega(e);
       this.eventPublisher.publishEvent(new EntregaIniciadaEvent(e.getId()));
       publicadorService.publicarDonacionEnTraslado(e.getId());
     });
@@ -82,6 +83,9 @@ public class EntregasServiceImplem implements EntregasService
 
     entrega.pasarSiguienteEstado(TipoEstado.ENTREGADA);
     entrega.agregarFotos(entregaConfirmadaDto.getFotos());
+    entrega.setFechaEntregada(LocalDate.now());
+
+    this.entregasRepository.guardarEntrega(entrega);
 
     this.eventPublisher.publishEvent(new EntregaConfirmadaEvent(entregaId, entregaConfirmadaDto.getFotos()));
     this.publicadorService.publicarDonacionEntregada(entregaId);
@@ -140,6 +144,8 @@ public class EntregasServiceImplem implements EntregasService
 
     entrega.pasarSiguienteEstado(TipoEstado.NO_RECIBIDA);
 
+    this.entregasRepository.guardarEntrega(entrega);
+
     this.eventPublisher.publishEvent(new EntregaFallidaEvent(entregaId));
     this.publicadorService.publicarDonacionFallida(entregaId);
 
@@ -155,6 +161,8 @@ public class EntregasServiceImplem implements EntregasService
       throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
 
     entrega.pasarSiguienteEstado(TipoEstado.PENDIENTE);
+
+    this.entregasRepository.guardarEntrega(entrega);
 
     this.publicadorService.publicarDonacionEnDeposito(entregaId);
 

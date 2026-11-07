@@ -342,24 +342,27 @@ INSERT INTO `necesidad_material` (`id`, `id_entidad_beneficiaria`, `id_subcatego
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: DONACIONES Y SU TRAZABILIDAD (Cubre los 7 estados)
--- Uso dinámico de fechas para que las donaciones del mes actual siempre
--- aparezcan en la Landing Page, Mapa de Entregadas y Mis Donaciones.
+-- Uso dinámico de fechas: las donaciones entregadas usan el mes anterior
+-- (LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL X DAY) para que
+-- la Landing Page (pedirEntregadas para mesAnterior = LocalDate.now().minusMonths(1))
+-- las encuentre y muestre siempre en el mapa y en las donaciones destacadas.
+-- Las donaciones activas/en traslado usan el mes actual para seguimiento en vivo.
 -- --------------------------------------------------------------------
 -- Donaciones entrantes madre
 INSERT INTO `donacion_entrante` (`id`, `id_donante`, `fecha_ingreso`, `descripcion`) VALUES
 (1, 3, CURDATE() - INTERVAL 2 DAY, 'Donación de lácteos y alimentos frescos'),
-(2, 4, CURDATE() - INTERVAL 4 DAY, 'Mobiliario de oficina en desuso tras renovación'),
-(3, 13, CURDATE() - INTERVAL 5 DAY, 'Lote de abrigo corporativo donado por empleados'),
-(4, 14, CURDATE() - INTERVAL 6 DAY, 'Pallet de fideos secos de primera marca'),
+(2, 4, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 12 DAY, 'Mobiliario de oficina en desuso tras renovación'),
+(3, 13, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 15 DAY, 'Lote de abrigo corporativo donado por empleados'),
+(4, 14, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 10 DAY, 'Pallet de fideos secos de primera marca'),
 (5, 15, CURDATE() - INTERVAL 7 DAY, 'Mobiliario de comedor empresarial: pupitres y mesas'),
 (6, 5, CURDATE() - INTERVAL 16 DAY, 'Cajas de leche entera pasteurizada'),
 (7, 6, CURDATE() - INTERVAL 5 DAY, 'Lote de frazadas y abrigo para campaña solidaria'),
-(8, 7, CURDATE() - INTERVAL 8 DAY, 'Mochilas y útiles escolares completos'),
+(8, 7, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 22 DAY, 'Mochilas y útiles escolares completos'),
 (9, 8, CURDATE() - INTERVAL 10 DAY, 'Alimentos secos y legumbres varias'),
 (10, 3, CURDATE() - INTERVAL 3 DAY, 'Alimentos frescos: quesos cremosos y manteca'),
-(11, 3, CURDATE() - INTERVAL 6 DAY, 'Kits de higiene y desinfección familiar'),
+(11, 3, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 18 DAY, 'Kits de higiene y desinfección familiar'),
 (12, 4, CURDATE() - INTERVAL 3 DAY, 'Bancos individuales para aula escolar'),
-(13, 5, CURDATE() - INTERVAL 7 DAY, 'Legumbres secas: lentejas y garbanzos'),
+(13, 5, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 20 DAY, 'Legumbres secas: lentejas y garbanzos'),
 (14, 5, CURDATE() - INTERVAL 2 DAY, 'Prendas de abrigo infantil');
 
 -- Donaciones segmentadas hijas
@@ -379,14 +382,14 @@ INSERT INTO `donacion_segmentada` (`id`, `id_donacion_entrante`, `id_subcategori
 -- 5. EN_TRASLADO (Arcos Plateados - Donante 15 -> Escuela Rural 10, Camión 1)
 (5, 5, 31, 2, CURDATE() - INTERVAL 7 DAY, 'EN_TRASLADO', NULL),
 
--- 6. ENTREGADA (El Ahorro - Donante 14 -> Comedor Escobar) - DESTACADA EN LANDING
-(6, 4, 10, 1, CURDATE() - INTERVAL 6 DAY, 'ENTREGADA', NULL),
+-- 6. ENTREGADA (El Ahorro - Donante 14 -> Comedor Escobar) - DESTACADA EN LANDING #1
+(6, 4, 10, 1, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 10 DAY, 'ENTREGADA', NULL),
 
--- 7. ENTREGADA (Martín Rodríguez - Donante 4 -> Escuela Rural 10) - DESTACADA EN LANDING Y MIS DONACIONES
-(7, 2, 30, 2, CURDATE() - INTERVAL 5 DAY, 'ENTREGADA', NULL),
+-- 7. ENTREGADA (Martín Rodríguez - Donante 4 -> Escuela Rural 10) - DESTACADA EN LANDING #2 Y MIS DONACIONES
+(7, 2, 30, 2, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 12 DAY, 'ENTREGADA', NULL),
 
--- 8. ENTREGADA (TechCorp - Donante 13 -> Hospital Gandulfo) - DESTACADA EN LANDING
-(8, 3, 20, 3, CURDATE() - INTERVAL 5 DAY, 'ENTREGADA', NULL),
+-- 8. ENTREGADA (TechCorp - Donante 13 -> Hospital Gandulfo) - DESTACADA EN LANDING #3
+(8, 3, 20, 3, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 15 DAY, 'ENTREGADA', NULL),
 
 -- 9. VENCIDA (Sofía López - Donante 5)
 (9, 6, 11, NULL, CURDATE() - INTERVAL 16 DAY, 'VENCIDA', 'Fecha de vencimiento superada en depósito antes de poder ser distribuidos'),
@@ -398,16 +401,16 @@ INSERT INTO `donacion_segmentada` (`id`, `id_donacion_entrante`, `id_subcategori
 (11, 10, 11, 1, CURDATE() - INTERVAL 3 DAY, 'EN_TRASLADO', NULL),
 
 -- 12. ENTREGADA (Laura Gómez - Donante 3 -> Hogar San Martín) - DESTACADA EN LANDING Y MIS DONACIONES
-(12, 11, 40, 4, CURDATE() - INTERVAL 6 DAY, 'ENTREGADA', NULL),
+(12, 11, 40, 4, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 18 DAY, 'ENTREGADA', NULL),
 
 -- 13. EN_TRASLADO (Martín Rodríguez - Donante 4 -> Escuela Rural 10, Camión 2 EF 456 GH) - SEGUIMIENTO EN VIVO EN MIS DONACIONES
 (13, 12, 30, 2, CURDATE() - INTERVAL 3 DAY, 'EN_TRASLADO', NULL),
 
 -- 14. ENTREGADA (Sofía López - Donante 5 -> Centro Los Piletones) - DESTACADA EN LANDING Y MIS DONACIONES
-(14, 13, 12, 5, CURDATE() - INTERVAL 7 DAY, 'ENTREGADA', NULL),
+(14, 13, 12, 5, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 20 DAY, 'ENTREGADA', NULL),
 
 -- 15. ENTREGADA (Valentina García - Donante 7 -> Escuela Rural 10) - DESTACADA EN LANDING
-(15, 8, 50, 2, CURDATE() - INTERVAL 8 DAY, 'ENTREGADA', NULL),
+(15, 8, 50, 2, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 22 DAY, 'ENTREGADA', NULL),
 
 -- 16. EN_TRASLADO (Sofía López - Donante 5 -> Comedor Escobar, Camión 3 IJ 789 KL) - SEGUIMIENTO EN VIVO EN MIS DONACIONES
 (16, 14, 22, 1, CURDATE() - INTERVAL 2 DAY, 'EN_TRASLADO', NULL);
@@ -432,14 +435,14 @@ INSERT INTO `bien` (`id`, `id_donacion_segmentada`, `id_subcategoria`, `descripc
 -- Donación 5: En traslado (Pupitres Arcos Plateados)
 (6, 5, 31, 'Pupitres dobles de madera reforzada', 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?q=80&w=800', 'unidades', 12, FALSE, FALSE, NULL),
 
--- Donación 6: Entregada (Fideos El Ahorro -> Comedor Escobar)
-(7, 6, 10, 'Cajas de fideos secos guiseros', 'https://images.unsplash.com/photo-1612927601601-6638404737ce?q=80&w=800', 'paquetes', 100, FALSE, TRUE, CURDATE() + INTERVAL 150 DAY),
+-- Donación 6: Entregada (Fideos El Ahorro -> Comedor Escobar) -> DESTACADA EN LANDING #1
+(7, 6, 10, '100 paquetes de fideos', 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?q=80&w=800', 'paquetes', 100, FALSE, TRUE, CURDATE() + INTERVAL 150 DAY),
 
--- Donación 7: Entregada (Sillas Martín Rodríguez -> Escuela Rural 10)
-(8, 7, 30, 'Juego de sillas de aula apilables reforzadas', 'https://images.unsplash.com/photo-1503602642458-232111445657?q=80&w=800', 'unidades', 20, FALSE, FALSE, NULL),
+-- Donación 7: Entregada (Sillas Martín Rodríguez -> Escuela Rural 10) -> DESTACADA EN LANDING #2
+(8, 7, 30, 'Lote de mobiliario (mesas y sillas)', 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?q=80&w=800', 'unidades', 20, FALSE, FALSE, NULL),
 
--- Donación 8: Entregada (Camperas TechCorp -> Hospital Gandulfo)
-(9, 8, 20, 'Lote de camperas térmicas invernales de abrigo', 'https://images.unsplash.com/photo-1539533018447-63fcce2678e3?q=80&w=800', 'unidades', 50, FALSE, TRUE, NULL),
+-- Donación 8: Entregada (Camperas TechCorp -> Hospital Gandulfo) -> DESTACADA EN LANDING #3
+(9, 8, 20, '50 camperas de abrigo', 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?q=80&w=800', 'unidades', 50, FALSE, TRUE, NULL),
 
 -- Donación 9: Vencida
 (10, 9, 11, 'Yogures bebibles sabor frutilla', 'https://images.unsplash.com/photo-1488477181946-6428a0291777?q=80&w=800', 'unidades', 30, TRUE, TRUE, CURDATE() - INTERVAL 5 DAY),
@@ -472,16 +475,17 @@ INSERT INTO `bien` (`id`, `id_donacion_segmentada`, `id_subcategoria`, `descripc
 INSERT INTO `donacion_segmentada_fotos` (`id_donacion_segmentada`, `foto_url`) VALUES
 (6, 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?q=80&w=800'),
 (6, 'https://images.unsplash.com/photo-1612927601601-6638404737ce?q=80&w=800'),
-(7, 'https://images.unsplash.com/photo-1503602642458-232111445657?q=80&w=800'),
-(8, 'https://images.unsplash.com/photo-1539533018447-63fcce2678e3?q=80&w=800'),
+(7, 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?q=80&w=800'),
+(8, 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?q=80&w=800'),
 (12, 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?q=80&w=800'),
 (14, 'https://images.unsplash.com/photo-1515543237350-b3eea1ec8082?q=80&w=800'),
 (15, 'https://images.unsplash.com/photo-1546776310-eef45dd6d63c?q=80&w=800');
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: TRAZABILIDAD DE ESTADOS (Auditoría cronológica)
--- Las donaciones ENTREGADAS usan fechas del mes actual para que la query
--- de la Landing (YEAR(h.fecha) = :anio AND MONTH(h.fecha) = :mes) las encuentre.
+-- Las donaciones ENTREGADAS usan fechas del mes anterior (M-1) para que
+-- la query de la Landing Page (YEAR(h.fecha) = :anio AND MONTH(h.fecha) = :mes)
+-- solicitadas con LocalDate.now().minusMonths(1) las encuentre y despliegue en el mapa.
 -- --------------------------------------------------------------------
 INSERT INTO `registro_estado` (`id_donacion_segmentada`, `estado`, `fecha`) VALUES
 -- Donación 1 (EN_DEPOSITO - Laura Gómez)
@@ -506,25 +510,25 @@ INSERT INTO `registro_estado` (`id_donacion_segmentada`, `estado`, `fecha`) VALU
 (5, 'EN_TRASLADO', NOW() - INTERVAL 3 HOUR),
 
 -- Donación 6 (ENTREGADA - Comedor Escobar Sonrisas) -> DESTACADA #1
-(6, 'EN_DEPOSITO', NOW() - INTERVAL 6 DAY),
-(6, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 4 DAY),
-(6, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 2 DAY),
-(6, 'EN_TRASLADO', NOW() - INTERVAL 1 DAY),
-(6, 'ENTREGADA', NOW() - INTERVAL 1 DAY + INTERVAL 2 HOUR),
+(6, 'EN_DEPOSITO', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 10 DAY),
+(6, 'ASIGNACION_REALIZADA', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 8 DAY),
+(6, 'LISTA_PARA_ENTREGAR', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 4 DAY),
+(6, 'EN_TRASLADO', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 3 DAY),
+(6, 'ENTREGADA', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 2 DAY + INTERVAL 2 HOUR),
 
 -- Donación 7 (ENTREGADA - Escuela Rural N° 10 - Martín Rodríguez) -> DESTACADA #2
-(7, 'EN_DEPOSITO', NOW() - INTERVAL 5 DAY),
-(7, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 4 DAY),
-(7, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 3 DAY),
-(7, 'EN_TRASLADO', NOW() - INTERVAL 2 DAY),
-(7, 'ENTREGADA', NOW() - INTERVAL 2 DAY + INTERVAL 3 HOUR),
+(7, 'EN_DEPOSITO', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 12 DAY),
+(7, 'ASIGNACION_REALIZADA', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 9 DAY),
+(7, 'LISTA_PARA_ENTREGAR', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 6 DAY),
+(7, 'EN_TRASLADO', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 5 DAY),
+(7, 'ENTREGADA', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 4 DAY + INTERVAL 3 HOUR),
 
 -- Donación 8 (ENTREGADA - Hospital Gandulfo - TechCorp) -> DESTACADA #3
-(8, 'EN_DEPOSITO', NOW() - INTERVAL 5 DAY),
-(8, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 4 DAY),
-(8, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 4 DAY + INTERVAL 4 HOUR),
-(8, 'EN_TRASLADO', NOW() - INTERVAL 3 DAY),
-(8, 'ENTREGADA', NOW() - INTERVAL 3 DAY + INTERVAL 4 HOUR),
+(8, 'EN_DEPOSITO', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 15 DAY),
+(8, 'ASIGNACION_REALIZADA', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 12 DAY),
+(8, 'LISTA_PARA_ENTREGAR', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 9 DAY),
+(8, 'EN_TRASLADO', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 8 DAY),
+(8, 'ENTREGADA', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 7 DAY + INTERVAL 4 HOUR),
 
 -- Donación 9 (VENCIDA)
 (9, 'EN_DEPOSITO', NOW() - INTERVAL 16 DAY),
@@ -544,11 +548,11 @@ INSERT INTO `registro_estado` (`id_donacion_segmentada`, `estado`, `fecha`) VALU
 (11, 'EN_TRASLADO', NOW() - INTERVAL 2 HOUR),
 
 -- Donación 12 (ENTREGADA - Hogar San Martín - Laura Gómez) -> DESTACADA #4
-(12, 'EN_DEPOSITO', NOW() - INTERVAL 6 DAY),
-(12, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 5 DAY),
-(12, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 4 DAY),
-(12, 'EN_TRASLADO', NOW() - INTERVAL 4 DAY + INTERVAL 2 HOUR),
-(12, 'ENTREGADA', NOW() - INTERVAL 4 DAY + INTERVAL 5 HOUR),
+(12, 'EN_DEPOSITO', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 18 DAY),
+(12, 'ASIGNACION_REALIZADA', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 15 DAY),
+(12, 'LISTA_PARA_ENTREGAR', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 13 DAY),
+(12, 'EN_TRASLADO', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 12 DAY),
+(12, 'ENTREGADA', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 11 DAY + INTERVAL 5 HOUR),
 
 -- Donación 13 (EN_TRASLADO - Martín Rodríguez -> Escuela Rural 10 con Camión 2)
 (13, 'EN_DEPOSITO', NOW() - INTERVAL 3 DAY),
@@ -557,18 +561,18 @@ INSERT INTO `registro_estado` (`id_donacion_segmentada`, `estado`, `fecha`) VALU
 (13, 'EN_TRASLADO', NOW() - INTERVAL 1 HOUR),
 
 -- Donación 14 (ENTREGADA - Centro Los Piletones - Sofía López) -> DESTACADA #5
-(14, 'EN_DEPOSITO', NOW() - INTERVAL 7 DAY),
-(14, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 6 DAY),
-(14, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 5 DAY),
-(14, 'EN_TRASLADO', NOW() - INTERVAL 5 DAY + INTERVAL 1 HOUR),
-(14, 'ENTREGADA', NOW() - INTERVAL 5 DAY + INTERVAL 4 HOUR),
+(14, 'EN_DEPOSITO', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 20 DAY),
+(14, 'ASIGNACION_REALIZADA', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 17 DAY),
+(14, 'LISTA_PARA_ENTREGAR', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 16 DAY),
+(14, 'EN_TRASLADO', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 15 DAY),
+(14, 'ENTREGADA', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 14 DAY + INTERVAL 4 HOUR),
 
 -- Donación 15 (ENTREGADA - Escuela Rural N° 10 - Valentina García)
-(15, 'EN_DEPOSITO', NOW() - INTERVAL 8 DAY),
-(15, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 7 DAY),
-(15, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 6 DAY),
-(15, 'EN_TRASLADO', NOW() - INTERVAL 6 DAY + INTERVAL 2 HOUR),
-(15, 'ENTREGADA', NOW() - INTERVAL 6 DAY + INTERVAL 5 HOUR),
+(15, 'EN_DEPOSITO', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 22 DAY),
+(15, 'ASIGNACION_REALIZADA', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 20 DAY),
+(15, 'LISTA_PARA_ENTREGAR', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 19 DAY),
+(15, 'EN_TRASLADO', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 18 DAY),
+(15, 'ENTREGADA', LAST_DAY(NOW() - INTERVAL 1 MONTH) - INTERVAL 17 DAY + INTERVAL 5 HOUR),
 
 -- Donación 16 (EN_TRASLADO - Sofía López -> Comedor Escobar con Camión 3)
 (16, 'EN_DEPOSITO', NOW() - INTERVAL 2 DAY),
