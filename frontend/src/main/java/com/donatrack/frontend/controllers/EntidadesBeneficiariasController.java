@@ -1,5 +1,6 @@
 package com.donatrack.frontend.controllers;
 
+import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
 import com.donatrack.frontend.dto.api.donaciones.NecesidadMaterialRequestDto;
 import com.donatrack.frontend.dto.vistas.*;
 import com.donatrack.frontend.forms.NecesidadForm;
@@ -309,8 +310,11 @@ public class EntidadesBeneficiariasController{
     public String verMapa(Model model, HttpSession session)
     {
         Long id = idEntidadDe(session);
-        List<CoordenadasDto>coordenadas=entidadesService.obternerCoordenadas(id);
+        List<CoordenadasDto> coordenadas = entidadesService.obternerCoordenadas(id);
+        EntidadBeneficiariaDto entidad = entidadesService.obtenerEntidad(id);
         model.addAttribute("donacionesMapa", coordenadas);
+        model.addAttribute("entidad", entidad);
+        model.addAttribute("idEntidad", id);
         model.addAttribute("vista", "mapa-donaciones");
         cargarNotificaciones(model, id);
         return "entidadBeneficiaria/entidadBeneficiaria";

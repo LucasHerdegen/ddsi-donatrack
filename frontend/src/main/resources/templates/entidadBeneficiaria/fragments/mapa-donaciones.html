@@ -1,6 +1,23 @@
 <div th:fragment="mapa-donaciones"
      class="w-full h-full min-h-[600px]">
 
+    <!-- Cabecera informativa de la sede de la entidad -->
+    <div th:if="${entidad != null}" class="mb-6 bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="text-xl">📍</span>
+                <h2 class="text-lg font-bold text-slate-800" th:text="${entidad.razonSocial}">Sede Beneficiaria</h2>
+            </div>
+            <p class="text-sm text-slate-500 mt-1" th:if="${entidad.ubicacion != null}">
+                <span th:if="${entidad.ubicacion.barrio != null}" th:text="'Barrio: ' + ${entidad.ubicacion.barrio} + ' • '"></span>
+                <span th:text="${entidad.ubicacion.latitud + ', ' + entidad.ubicacion.longitud}"></span>
+            </p>
+        </div>
+        <div class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg border border-indigo-100 font-semibold tracking-wide uppercase">
+            Sede de Recepción
+        </div>
+    </div>
+
     <div id="mapa-donaciones"
          class="w-full h-[600px] rounded-xl overflow-hidden border border-slate-200 shadow-sm">
     </div>
@@ -114,6 +131,7 @@
     <script th:inline="javascript">
 
         const donaciones = /*[[${donacionesMapa}]]*/ [];
+        const entidad = /*[[${entidad}]]*/ null;
 
     </script>
 

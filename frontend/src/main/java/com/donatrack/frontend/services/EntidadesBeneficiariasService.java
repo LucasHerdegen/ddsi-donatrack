@@ -1,5 +1,6 @@
 package com.donatrack.frontend.services;
 
+import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
 import com.donatrack.frontend.dto.api.donaciones.NecesidadMaterialRequestDto;
 import com.donatrack.frontend.dto.vistas.CoordenadasDto;
 import com.donatrack.frontend.dto.vistas.DonacionesAsignadasDto;
@@ -10,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 public interface EntidadesBeneficiariasService {
+    EntidadBeneficiariaDto obtenerEntidad(Long id);
     List<NecesidadDto> obtenerNecesidades(Long id);
     void eliminarNecesidad(Long id, Long idEntidad);
     void crearNecesidad(NecesidadMaterialRequestDto dto, Long idEntidad);
