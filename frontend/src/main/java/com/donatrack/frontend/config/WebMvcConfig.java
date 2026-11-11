@@ -32,6 +32,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
         .addPathPatterns(
             "/camiones",
             "/camiones/**",
+            "/admin",
+            "/admin/**",
             "/donaciones/nuevo/**",
             "/donaciones",
             "/asignaciones",

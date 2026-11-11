@@ -24,7 +24,7 @@ public class CamionController {
         this.camionesService = camionesService;
     }
 
-    @GetMapping("/camiones")
+    @GetMapping({"/camiones", "/admin/camiones"})
     public String obtenerCamiones(HttpSession session,
                                   @RequestParam(defaultValue = "1") String page,
                                   @RequestParam(defaultValue = "6") String size,
