@@ -18,8 +18,12 @@ public class NecesidadMapper {
     NecesidadMaterialDto.NecesidadMaterialDtoBuilder builder = NecesidadMaterialDto.builder().id(necesidad.getId());
 
     String desc = necesidad.getDescripcion();
+    String nombre = necesidad.getNombre();
+    if (nombre == null || nombre.isBlank()) {
+      nombre = desc;
+    }
     builder.descripcion(desc)
-        .nombre(desc)
+        .nombre(nombre)
         .subcategoria(mapSubcategoria(necesidad.getSubcategoria()))
         .cantidadSolicitada(necesidad.getCantidadSolicitada())
         .cantidadRecibida(necesidad.getCantidadRecibida())

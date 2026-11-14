@@ -25,7 +25,9 @@
     </script>
 
     <script th:src="@{/js/entidadesBeneficiarias/tarjeta-donacion.js}" defer></script>
+    <script th:src="@{/js/entidadesBeneficiarias/necesidades.js}" defer></script>
     <script th:src="@{/js/entidadesBeneficiarias/formulario-imagenes.js}" defer></script>
+    <script th:src="@{/js/donaciones/bienes.js}" defer></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"> </script>
     <script th:src="@{/js/entidadesBeneficiarias/loader.js}" ></script>
     <script th:src="@{/js/camiones/grpc-camiones-client.js}"></script>
@@ -110,7 +112,7 @@
         </div>
     </div>
 
-    <div th:if="${vista == 'lista'}">
+    <div th:if="${vista == 'lista'}" id="vista-necesidades">
         <div th:replace="~{entidadBeneficiaria/fragments/necesidades :: listaNecesidades}">
         </div>
     </div>

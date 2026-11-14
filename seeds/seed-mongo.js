@@ -408,6 +408,62 @@ db.entregas.insertMany([
     fotos: [],
     fechaEntregada: null,
     className: "com.donatrack.serviciologistica.domain.entregas.Entrega"
+  },
+
+  // Donación #17 (EN_TRASLADO -> Hospital Gandulfo, Donante: Diego Ramírez ID 9, Camión 4 MN 012 OP)
+  {
+    _id: NumberLong("17"),
+    donanteId: NumberLong("9"),
+    entidadBeneficiariaId: NumberLong("3"),
+    destino: "Balcarce 351, Lomas de Zamora",
+    latitud: -34.76030,
+    longitud: -58.40640,
+    pesoKg: 40.0,
+    volumenM3: 1.0,
+    codigo: "ENT-017-GANDULFO",
+    estado: {
+      tipoEstado: "EN_TRASLADO",
+      className: "com.donatrack.serviciologistica.domain.entregas.estados.Estado"
+    },
+    bienes: [
+      {
+        descripcion: "Kits de insumos médicos e higiene hospitalaria",
+        foto: "https://images.unsplash.com/photo-1583947215259-38e31be8751f?q=80&w=800",
+        magnitud: "unidades",
+        cantidad: 30
+      }
+    ],
+    fotos: [],
+    fechaEntregada: null,
+    className: "com.donatrack.serviciologistica.domain.entregas.Entrega"
+  },
+
+  // Donación #18 (EN_TRASLADO -> Hogar de Niños San Martín, Donante: Diego Ramírez ID 9, Camión 4 MN 012 OP)
+  {
+    _id: NumberLong("18"),
+    donanteId: NumberLong("9"),
+    entidadBeneficiariaId: NumberLong("4"),
+    destino: "Calle 54 (Mitre) 3420, San Martín",
+    latitud: -34.57070,
+    longitud: -58.53700,
+    pesoKg: 25.0,
+    volumenM3: 0.7,
+    codigo: "ENT-018-SANMARTIN",
+    estado: {
+      tipoEstado: "EN_TRASLADO",
+      className: "com.donatrack.serviciologistica.domain.entregas.estados.Estado"
+    },
+    bienes: [
+      {
+        descripcion: "Jabones y productos de cuidado personal para abuelos",
+        foto: "https://images.unsplash.com/photo-1607611004199-6d9ff68ba973?q=80&w=800",
+        magnitud: "unidades",
+        cantidad: 20
+      }
+    ],
+    fotos: [],
+    fechaEntregada: null,
+    className: "com.donatrack.serviciologistica.domain.entregas.Entrega"
   }
 ]);
 
@@ -516,6 +572,43 @@ db.entregas_diarias.insertMany([
     tiempoFinal: new Date(Date.now() + 3 * 60 * 60 * 1000),
     duracion: 240,
     distancia: 45,
+    className: "com.donatrack.serviciologistica.domain.entregas.EntregaDiaria"
+  },
+
+  // Ruta activa del camión 4 (MN 012 OP): Entregas #17 (Hospital Gandulfo) y #18 (Hogar San Martín)
+  {
+    _id: ObjectId("6520b0000000000000000004"),
+    fechaEntrega: new Date(),
+    camion: {
+      $ref: "camiones",
+      $id: camion4Id
+    },
+    entregas: [
+      { _id: NumberLong("17"), $ref: "entregas", $id: NumberLong("17") },
+      { _id: NumberLong("18"), $ref: "entregas", $id: NumberLong("18") }
+    ],
+    paradas: [
+      {
+        numero: 1,
+        entrega: {
+          $ref: "entregas",
+          $id: NumberLong("17")
+        },
+        tiempoArribo: new Date(Date.now() + 30 * 60 * 1000)
+      },
+      {
+        numero: 2,
+        entrega: {
+          $ref: "entregas",
+          $id: NumberLong("18")
+        },
+        tiempoArribo: new Date(Date.now() + 90 * 60 * 1000)
+      }
+    ],
+    tiempoInicio: new Date(Date.now() - 3 * 60 * 60 * 1000),
+    tiempoFinal: new Date(Date.now() + 2 * 60 * 60 * 1000),
+    duracion: 300,
+    distancia: 55,
     className: "com.donatrack.serviciologistica.domain.entregas.EntregaDiaria"
   }
 ]);

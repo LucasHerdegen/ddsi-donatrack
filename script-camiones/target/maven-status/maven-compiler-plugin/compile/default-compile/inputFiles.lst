@@ -1,0 +1,16 @@
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/Main.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/cliente/ClienteRemotoException.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/cliente/OsrmClient.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/cliente/Pausa.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/cliente/RutasClient.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/config/Configuracion.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/dto/CoordenadaMensaje.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/dto/ParadaRutaDto.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/dto/PuntoDto.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/dto/RutaDiariaDto.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/modelo/CoordenadaGeo.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/modelo/Trayecto.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/publicador/CoordenadaPublisher.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/publicador/RabbitCoordenadaPublisher.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/simulacion/CamionSimulado.java
+/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/main/java/com/donatrack/scriptcamiones/simulacion/SimuladorFlota.java

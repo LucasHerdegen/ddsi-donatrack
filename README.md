@@ -4,7 +4,7 @@
 
 El workflow de publicación de insignias se importa y publica al iniciar n8n.
 Antes, configurar sus tokens en `.env` (ver `n8n.env.example`) y ejecutar
-`docker compose up --build`. n8n queda disponible en `http://localhost:5678`.
+`docker compose up --build`. n8n queda disponible en `http://localhost:5679`.
 
 Esta es una plantilla de proyecto diseñada para:
 

@@ -2,7 +2,9 @@ package com.donatrack.frontend.controllers;
 
 import com.donatrack.frontend.dto.api.donaciones.NecesidadMaterialRequestDto;
 import com.donatrack.frontend.dto.vistas.*;
+import com.donatrack.frontend.forms.AumentarCantidadForm;
 import com.donatrack.frontend.forms.NecesidadForm;
+import com.donatrack.frontend.services.DonacionesService;
 import com.donatrack.frontend.services.EntidadesBeneficiariasService;
 import com.donatrack.frontend.services.EntidadBeneficiariaIdResolver;
 import jakarta.servlet.http.HttpSession;
@@ -17,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 import static com.donatrack.frontend.controllers.AuthController.ATRIBUTO_SESION;
 
@@ -24,11 +27,14 @@ import static com.donatrack.frontend.controllers.AuthController.ATRIBUTO_SESION;
 public class EntidadesBeneficiariasController{
     private final EntidadesBeneficiariasService entidadesService;
     private final EntidadBeneficiariaIdResolver entidadIdResolver;
+    private final DonacionesService donacionesService;
 
     public EntidadesBeneficiariasController(EntidadesBeneficiariasService entidadesService,
-                                            EntidadBeneficiariaIdResolver entidadIdResolver) {
+                                            EntidadBeneficiariaIdResolver entidadIdResolver,
+                                            DonacionesService donacionesService) {
         this.entidadesService = entidadesService;
         this.entidadIdResolver = entidadIdResolver;
+        this.donacionesService = donacionesService;
     }
 
     private void cargarNotificaciones(Model model, Long idEntidad) {
@@ -45,6 +51,21 @@ public class EntidadesBeneficiariasController{
                 "hayNotificacionesNoLeidas",
                 !noLeidas.isEmpty()
         );
+    }
+
+    private void cargarSubcategorias(Model model) {
+        model.addAttribute("todasSubcategorias", donacionesService.obtenerTodasSubcategorias());
+    }
+
+    private SubcategoriaDto buscarSubcategoriaPorNombre(String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            return null;
+        }
+        String buscado = nombre.trim().toLowerCase(Locale.ROOT);
+        return donacionesService.obtenerTodasSubcategorias().stream()
+                .filter(s -> s.nombre() != null && s.nombre().trim().toLowerCase(Locale.ROOT).equals(buscado))
+                .findFirst()
+                .orElse(null);
     }
 
     //donaciones
@@ -141,16 +162,18 @@ public class EntidadesBeneficiariasController{
         NecesidadForm form = new NecesidadForm();
         form.setNombre(necesidad.nombre());
         form.setDescripcion(necesidad.descripcion());
-        form.setNombreCat(necesidad.subCategoria().nombre());
+        form.setSubcategoria(necesidad.subCategoria() != null ? necesidad.subCategoria().nombre() : null);
+        form.setCantidadSolicitada(necesidad.cantidadSolicitada());
         form.setEsUrgente(necesidad.esUrgente());
         form.setEsRecurrente(necesidad.esRecurrente());
 
         model.addAttribute("necesidad", form);
         model.addAttribute("idEntidad", idEntidad);
         model.addAttribute("idNecesidad", necesidad.id());
-        model.addAttribute("idCat", necesidad.subCategoria().id());
+        model.addAttribute("idCat", necesidad.subCategoria() != null ? necesidad.subCategoria().id() : null);
         model.addAttribute("vista", "formulario");
         model.addAttribute("modo", "editar");
+        cargarSubcategorias(model);
         cargarNotificaciones(model, idEntidad);
 
         return "entidadBeneficiaria/entidadBeneficiaria";
@@ -160,10 +183,14 @@ public class EntidadesBeneficiariasController{
     public String enviarNecesidadEdicion(@Valid @ModelAttribute("necesidad") NecesidadForm form,
                                          BindingResult result,
                                          @PathVariable Long id,
-                                         @RequestParam Long idCat,
+                                         @RequestParam(required = false) Long idCat,
                                          Model model, HttpSession session) {
         Long idEntidad = idEntidadDe(session);
 
+        SubcategoriaDto subcategoriaSeleccionada = buscarSubcategoriaPorNombre(form.getSubcategoria());
+        if (!result.hasErrors() && subcategoriaSeleccionada == null) {
+            result.rejectValue("subcategoria", "subcategoria.invalida", "Seleccioná una subcategoría válida de la lista");
+        }
 
         if (result.hasErrors()) {
             model.addAttribute("idNecesidad", id);
@@ -171,14 +198,19 @@ public class EntidadesBeneficiariasController{
             model.addAttribute("idCat", idCat);
             model.addAttribute("vista", "formulario");
             model.addAttribute("modo", "editar");
-
+            cargarSubcategorias(model);
             cargarNotificaciones(model, idEntidad);
 
             return "entidadBeneficiaria/entidadBeneficiaria";
         }
+
+        CategoriaDto categoriaDto = subcategoriaSeleccionada.categoriaNombre() != null
+                ? new CategoriaDto(subcategoriaSeleccionada.categoriaId(), subcategoriaSeleccionada.categoriaNombre())
+                : null;
         SubcategoriDto subCategoria = new SubcategoriDto(
-                idCat,
-                form.getNombreCat()
+                subcategoriaSeleccionada.id(),
+                subcategoriaSeleccionada.nombre(),
+                categoriaDto
         );
 
         NecesidadDto necesidadDto = new NecesidadDto(
@@ -205,6 +237,7 @@ public class EntidadesBeneficiariasController{
         model.addAttribute("idEntidad", id);
         model.addAttribute("vista", "formulario");
         model.addAttribute("modo", "crear");
+        cargarSubcategorias(model);
         cargarNotificaciones(model, id);
 
         return "entidadBeneficiaria/entidadBeneficiaria";
@@ -214,20 +247,25 @@ public class EntidadesBeneficiariasController{
     public String crearNecesidad(@Valid @ModelAttribute("necesidad") NecesidadForm form, BindingResult result,Model model, HttpSession session) {
         Long id = idEntidadDe(session);
 
+        SubcategoriaDto subcategoriaSeleccionada = buscarSubcategoriaPorNombre(form.getSubcategoria());
+        if (!result.hasErrors() && subcategoriaSeleccionada == null) {
+            result.rejectValue("subcategoria", "subcategoria.invalida", "Seleccioná una subcategoría válida de la lista");
+        }
+
         if (result.hasErrors()) {
             model.addAttribute("idEntidad", id);
             model.addAttribute("vista", "formulario");
             model.addAttribute("modo", "crear");
-
+            cargarSubcategorias(model);
             cargarNotificaciones(model, id);
 
             return "entidadBeneficiaria/entidadBeneficiaria";
         }
 
-        Long idSubcategoria = entidadesService.obtenerIdSubcategoria(form.getNombreCat());
-
         NecesidadMaterialRequestDto.SubcategoriaRefDto subcategoriaRef =
-                new NecesidadMaterialRequestDto.SubcategoriaRefDto(idSubcategoria, form.getNombreCat());
+                new NecesidadMaterialRequestDto.SubcategoriaRefDto(
+                        subcategoriaSeleccionada.id(),
+                        subcategoriaSeleccionada.nombre());
 
         NecesidadMaterialRequestDto requestDto = NecesidadMaterialRequestDto.builder()
                 .nombre(form.getNombre())
@@ -239,7 +277,17 @@ public class EntidadesBeneficiariasController{
                 .fecha(LocalDate.now())
                 .build();
 
-        entidadesService.crearNecesidad(requestDto, id);
+        try {
+            entidadesService.crearNecesidad(requestDto, id);
+        } catch (RuntimeException ex) {
+            result.reject("necesidad.crear.error", "No se pudo crear la necesidad. Intentá de nuevo.");
+            model.addAttribute("idEntidad", id);
+            model.addAttribute("vista", "formulario");
+            model.addAttribute("modo", "crear");
+            cargarSubcategorias(model);
+            cargarNotificaciones(model, id);
+            return "entidadBeneficiaria/entidadBeneficiaria";
+        }
 
         return "redirect:/entidad/necesidades";
     }
@@ -258,10 +306,11 @@ public class EntidadesBeneficiariasController{
             return "redirect:/entidad/necesidades";
         }
 
-        NecesidadForm form = new NecesidadForm();
-        form.setCantidadSolicitada(necesidad.cantidadSolicitada());
+        AumentarCantidadForm form = new AumentarCantidadForm();
+        form.setCantidadSolicitada(necesidad.cantidadSolicitada() + 1);
 
         model.addAttribute("necesidad", form);
+        model.addAttribute("cantidadActual", necesidad.cantidadSolicitada());
         model.addAttribute("idEntidad", idEntidad);
         model.addAttribute("idNecesidad", necesidad.id());
         model.addAttribute("vista", "formulario");
@@ -272,22 +321,52 @@ public class EntidadesBeneficiariasController{
     }
 
     @PostMapping("/entidad/necesidades/{id}/aumentar-cantidad")
-    public String enviarAumentarCantidad(@Valid @ModelAttribute("necesidad") NecesidadForm form,
+    public String enviarAumentarCantidad(@Valid @ModelAttribute("necesidad") AumentarCantidadForm form,
                                          BindingResult result,
                                          @PathVariable Long id,
                                          Model model, HttpSession session) {
         Long idEntidad = idEntidadDe(session);
 
+        NecesidadDto necesidadActual = entidadesService.obtenerNecesidades(idEntidad)
+                .stream()
+                .filter(a -> a.id().equals(id))
+                .findFirst()
+                .orElse(null);
+
+        if (necesidadActual == null) {
+            return "redirect:/entidad/necesidades";
+        }
+
+        int cantidadActual = necesidadActual.cantidadSolicitada();
+        if (!result.hasErrors() && form.getCantidadSolicitada() <= cantidadActual) {
+            result.rejectValue(
+                    "cantidadSolicitada",
+                    "aumentar.cantidad.invalida",
+                    "La nueva cantidad debe ser mayor a la actual (" + cantidadActual + ")");
+        }
+
         if (result.hasErrors()) {
             model.addAttribute("idNecesidad", id);
             model.addAttribute("idEntidad", idEntidad);
+            model.addAttribute("cantidadActual", cantidadActual);
             model.addAttribute("vista", "formulario");
             model.addAttribute("modo", "aumentar-cantidad");
             cargarNotificaciones(model, idEntidad);
             return "entidadBeneficiaria/entidadBeneficiaria";
         }
 
-        entidadesService.aumentarCantidadNecesidad(id, idEntidad, form.getCantidadSolicitada());
+        try {
+            entidadesService.aumentarCantidadNecesidad(id, idEntidad, form.getCantidadSolicitada());
+        } catch (RuntimeException ex) {
+            result.reject("aumentar.cantidad.error", "No se pudo actualizar la cantidad. Intentá de nuevo.");
+            model.addAttribute("idNecesidad", id);
+            model.addAttribute("idEntidad", idEntidad);
+            model.addAttribute("cantidadActual", cantidadActual);
+            model.addAttribute("vista", "formulario");
+            model.addAttribute("modo", "aumentar-cantidad");
+            cargarNotificaciones(model, idEntidad);
+            return "entidadBeneficiaria/entidadBeneficiaria";
+        }
 
         return "redirect:/entidad/necesidades";
     }

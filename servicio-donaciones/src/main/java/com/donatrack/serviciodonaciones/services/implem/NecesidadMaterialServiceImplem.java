@@ -38,9 +38,16 @@ public class NecesidadMaterialServiceImplem implements NecesidadMaterialService 
                 .orElseThrow(() -> new EntidadBeneficiariaNullException("La entidad beneficiaria no fue encontrada"));
 
         NecesidadMaterial necesidad = new NecesidadMaterial();
+        String nombre = dto.getNombre() != null && !dto.getNombre().trim().isEmpty()
+                ? dto.getNombre().trim()
+                : null;
         String descripcion = dto.getDescripcion() != null && !dto.getDescripcion().trim().isEmpty()
-                ? dto.getDescripcion()
-                : dto.getNombre();
+                ? dto.getDescripcion().trim()
+                : nombre;
+        if (nombre == null) {
+            nombre = descripcion;
+        }
+        necesidad.setNombre(nombre);
         necesidad.setDescripcion(descripcion);
         necesidad.setCantidadSolicitada(dto.getCantidadSolicitada());
         necesidad.setCantidadRecibida(dto.getCantidadRecibida());
@@ -53,14 +60,18 @@ public class NecesidadMaterialServiceImplem implements NecesidadMaterialService 
             if (dto.getSubcategoria().getId() != null) {
                 subcategoria = subcategoriaRepository.findById(dto.getSubcategoria().getId()).orElse(null);
             }
-            if (subcategoria == null && dto.getSubcategoria().getNombre() != null) {
-                subcategoria = subcategoriaRepository.findByNombre(dto.getSubcategoria().getNombre());
+            if (subcategoria == null && dto.getSubcategoria().getNombre() != null
+                    && !dto.getSubcategoria().getNombre().isBlank()) {
+                subcategoria = subcategoriaRepository.findByNombre(dto.getSubcategoria().getNombre().trim());
+            }
+            if (subcategoria == null) {
+                throw new IllegalArgumentException("La subcategoría indicada no existe");
             }
             necesidad.setSubcategoria(subcategoria);
         }
 
         entidad.agregarNecesidad(necesidad);
-        entidadBeneficiariaRepository.save(entidad);
+        entidadBeneficiariaRepository.saveAndFlush(entidad);
 
         return necesidadMapper.necesidadToNecesidadDto(necesidad);
     }

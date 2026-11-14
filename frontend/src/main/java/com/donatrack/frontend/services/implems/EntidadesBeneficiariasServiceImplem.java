@@ -74,6 +74,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
                     .toBodilessEntity();
         } catch (RestClientException ex) {
             log.warn("No se pudo crear la necesidad para la entidad {}", idEntidad, ex);
+            throw new RuntimeException("No se pudo crear la necesidad", ex);
         }
     }
 
@@ -145,6 +146,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
                     .toBodilessEntity();
         } catch (RestClientException ex) {
             log.warn("No se pudo aumentar la cantidad de la necesidad {} de la entidad {}", idNecesidad, idEntidad, ex);
+            throw new RuntimeException("No se pudo aumentar la cantidad de la necesidad", ex);
         }
     }
 
@@ -159,7 +161,8 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     {
         return obtenerDonaciones(idEntidad).stream()
                 .filter(donacion -> donacion.estado() != null
-                        && donacion.estado().equalsIgnoreCase("En traslado"))
+                        && (donacion.estado().equalsIgnoreCase("EN_TRASLADO")
+                                || donacion.estado().equalsIgnoreCase("En traslado")))
                 .map(donacion -> obtenerCoordenadas(donacion.id()))
                 .filter(Objects::nonNull)
                 .toList();

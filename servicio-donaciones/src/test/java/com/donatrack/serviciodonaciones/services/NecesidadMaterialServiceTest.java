@@ -77,7 +77,7 @@ class NecesidadMaterialServiceTest {
 
         when(entidadBeneficiariaRepository.findById(1L)).thenReturn(Optional.of(entidad));
         when(subcategoriaRepository.findById(10L)).thenReturn(Optional.of(subcategoria));
-        when(entidadBeneficiariaRepository.save(any(EntidadBeneficiaria.class))).thenReturn(entidad);
+        when(entidadBeneficiariaRepository.saveAndFlush(any(EntidadBeneficiaria.class))).thenReturn(entidad);
         when(necesidadMapper.necesidadToNecesidadDto(any(NecesidadMaterial.class))).thenReturn(dtoEsperado);
 
         NecesidadMaterialDto resultado = service.registrarNecesidad(1L, request);
@@ -87,7 +87,7 @@ class NecesidadMaterialServiceTest {
         assertEquals(50, resultado.cantidadSolicitada());
         assertEquals("Arroz y fideos", resultado.descripcion());
         assertEquals(1, entidad.getNecesidades().size());
-        verify(entidadBeneficiariaRepository, times(1)).save(entidad);
+        verify(entidadBeneficiariaRepository, times(1)).saveAndFlush(entidad);
     }
 
     @Test

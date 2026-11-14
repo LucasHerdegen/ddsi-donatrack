@@ -20,6 +20,9 @@ public class NecesidadMaterial
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
+  @Column(name = "nombre", columnDefinition = "VARCHAR(120)")
+  private String nombre;
+
   @Column(name = "descripcion", columnDefinition = "TEXT")
   private String descripcion;
 

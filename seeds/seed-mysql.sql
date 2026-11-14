@@ -107,6 +107,7 @@ CREATE TABLE `necesidad_material` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `id_entidad_beneficiaria` BIGINT DEFAULT NULL,
   `id_subcategoria` BIGINT DEFAULT NULL,
+  `nombre` VARCHAR(120) DEFAULT NULL,
   `descripcion` TEXT DEFAULT NULL,
   `cantidad_requerida` INT NOT NULL DEFAULT 0,
   `cantidad_recibida` INT NOT NULL DEFAULT 0,
@@ -360,7 +361,8 @@ INSERT INTO `donacion_entrante` (`id`, `id_donante`, `fecha_ingreso`, `descripci
 (11, 3, CURDATE() - INTERVAL 6 DAY, 'Kits de higiene y desinfección familiar'),
 (12, 4, CURDATE() - INTERVAL 3 DAY, 'Bancos individuales para aula escolar'),
 (13, 5, CURDATE() - INTERVAL 7 DAY, 'Legumbres secas: lentejas y garbanzos'),
-(14, 5, CURDATE() - INTERVAL 2 DAY, 'Prendas de abrigo infantil');
+(14, 5, CURDATE() - INTERVAL 2 DAY, 'Prendas de abrigo infantil'),
+(15, 9, CURDATE() - INTERVAL 4 DAY, 'Insumos médicos e higiene para hospitales');
 
 -- Donaciones segmentadas hijas
 INSERT INTO `donacion_segmentada` (`id`, `id_donacion_entrante`, `id_subcategoria`, `id_entidad_beneficiaria`, `fecha_ingreso`, `estado`, `justificacion`) VALUES
@@ -410,7 +412,13 @@ INSERT INTO `donacion_segmentada` (`id`, `id_donacion_entrante`, `id_subcategori
 (15, 8, 50, 2, CURDATE() - INTERVAL 8 DAY, 'ENTREGADA', NULL),
 
 -- 16. EN_TRASLADO (Sofía López - Donante 5 -> Comedor Escobar, Camión 3 IJ 789 KL) - SEGUIMIENTO EN VIVO EN MIS DONACIONES
-(16, 14, 22, 1, CURDATE() - INTERVAL 2 DAY, 'EN_TRASLADO', NULL);
+(16, 14, 22, 1, CURDATE() - INTERVAL 2 DAY, 'EN_TRASLADO', NULL),
+
+-- 17. EN_TRASLADO (Diego Ramírez - Donante 9 -> Hospital Gandulfo, Camión 4 MN 012 OP) - SEGUIMIENTO EN VIVO EN MAPA ENTIDADES
+(17, 15, 40, 3, CURDATE() - INTERVAL 4 DAY, 'EN_TRASLADO', NULL),
+
+-- 18. EN_TRASLADO (Diego Ramírez - Donante 9 -> Hogar San Martín, Camión 4 MN 012 OP) - SEGUIMIENTO EN VIVO EN MAPA ENTIDADES
+(18, 15, 41, 4, CURDATE() - INTERVAL 4 DAY, 'EN_TRASLADO', NULL);
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: BIENES DONADOS (Con fotos de Unsplash y magnitudes)
@@ -463,7 +471,13 @@ INSERT INTO `bien` (`id`, `id_donacion_segmentada`, `id_subcategoria`, `descripc
 (16, 15, 50, 'Mochilas escolares con kits de útiles y cuadernos', 'https://images.unsplash.com/photo-1546776310-eef45dd6d63c?q=80&w=800', 'unidades', 35, FALSE, TRUE, NULL),
 
 -- Donación 16: En traslado (Sofía López -> Comedor Escobar)
-(17, 16, 22, 'Lote de camperas y buzos infantiles de algodón', 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?q=80&w=800', 'unidades', 25, FALSE, TRUE, NULL);
+(17, 16, 22, 'Lote de camperas y buzos infantiles de algodón', 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?q=80&w=800', 'unidades', 25, FALSE, TRUE, NULL),
+
+-- Donación 17: En traslado (Diego Ramírez -> Hospital Gandulfo)
+(18, 17, 40, 'Kits de insumos médicos e higiene hospitalaria', 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?q=80&w=800', 'unidades', 30, FALSE, TRUE, NULL),
+
+-- Donación 18: En traslado (Diego Ramírez -> Hogar San Martín)
+(19, 18, 41, 'Jabones y productos de cuidado personal para abuelos', 'https://images.unsplash.com/photo-1607611004199-6d9ff68ba973?q=80&w=800', 'unidades', 20, FALSE, TRUE, NULL);
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: FOTOS DE DONACIONES ENTREGADAS (Para Landing Page)
@@ -574,7 +588,19 @@ INSERT INTO `registro_estado` (`id_donacion_segmentada`, `estado`, `fecha`) VALU
 (16, 'EN_DEPOSITO', NOW() - INTERVAL 2 DAY),
 (16, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 1 DAY),
 (16, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 12 HOUR),
-(16, 'EN_TRASLADO', NOW() - INTERVAL 45 MINUTE);
+(16, 'EN_TRASLADO', NOW() - INTERVAL 45 MINUTE),
+
+-- Donación 17 (EN_TRASLADO - Diego Ramírez -> Hospital Gandulfo con Camión 4)
+(17, 'EN_DEPOSITO', NOW() - INTERVAL 4 DAY),
+(17, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 3 DAY),
+(17, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 1 DAY),
+(17, 'EN_TRASLADO', NOW() - INTERVAL 3 HOUR),
+
+-- Donación 18 (EN_TRASLADO - Diego Ramírez -> Hogar San Martín con Camión 4)
+(18, 'EN_DEPOSITO', NOW() - INTERVAL 4 DAY),
+(18, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 3 DAY),
+(18, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 1 DAY),
+(18, 'EN_TRASLADO', NOW() - INTERVAL 3 HOUR);
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: MEDIOS DE CONTACTO Y NOTIFICACIONES
@@ -638,6 +664,8 @@ INSERT INTO `notificacion` (`id`, `id_usuario`, `id_medio`, `titulo_mensaje`, `c
 (19, 18, 18, 'Donación recibida confirmada', 'Se ha registrado la entrega exitosa de 20 sillas para aula en la Escuela Rural N° 10.', b'1', NOW() - INTERVAL 2 DAY),
 (20, 19, 19, 'Donación asignada a tu institución', 'Se han asignado 30 camperas invernales donadas por TechCorp S.A.', b'0', NOW() - INTERVAL 3 DAY),
 (21, 20, 20, 'Donación entregada con fotos', 'La donación #12 de kits familiares de higiene ha sido recibida satisfactoriamente.', b'1', NOW() - INTERVAL 4 DAY),
+(28, 19, 19, 'Nuevo envío en camino', 'El camión patente MN 012 OP está en viaje hacia tu sede con insumos médicos e higiene hospitalaria.', b'0', NOW() - INTERVAL 3 HOUR),
+(29, 20, 20, 'Nuevo envío en camino', 'El camión patente MN 012 OP está en viaje hacia tu sede con productos de cuidado personal.', b'0', NOW() - INTERVAL 3 HOUR),
 
 -- Nuevas notificaciones para Laura Gómez (ID 3) para pruebas de scroll y paginación
 (22, 3, 1, '¡Ascenso a categoría Transformador!', '¡Enhorabuena Laura! Gracias a tu dedicación y consistencia has ascendido al nivel máximo de donante.', b'1', NOW() - INTERVAL 30 MINUTE),

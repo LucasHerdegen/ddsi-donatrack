@@ -8,14 +8,16 @@ if (vistaDonaciones) {
     if (input) {
         input.addEventListener("input", function () {
 
-            const numeroBuscado = this.value.trim().toLowerCase();
+            const busqueda = this.value.trim().toLowerCase();
 
             tarjetas.forEach(function (tarjeta) {
 
                 const numeroDonacion =
                     tarjeta.dataset.numeroDonacion?.toLowerCase() || "";
+                const descripcionDonacion =
+                    tarjeta.dataset.descripcion?.toLowerCase() || "";
 
-                if (numeroDonacion.includes(numeroBuscado)) {
+                if (numeroDonacion.includes(busqueda) || descripcionDonacion.includes(busqueda)) {
                     tarjeta.style.display = "";
                 } else {
                     tarjeta.style.display = "none";

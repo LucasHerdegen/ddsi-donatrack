@@ -251,7 +251,7 @@ public final class DatosDeEjemplo {
                    50,
                    true,
                    LocalDate.of(2026, 9, 15),
-                   new SubcategoriDto(1L, "Alimentos"),
+                   new SubcategoriDto(1L, "Alimentos", new CategoriaDto(1L, "Alimentos")),
                    true
            ),
 
@@ -263,7 +263,7 @@ public final class DatosDeEjemplo {
                    30,
                    false,
                    LocalDate.of(2026, 9, 20),
-                   new SubcategoriDto(2L, "Indumentaria"),
+                   new SubcategoriDto(2L, "Indumentaria", new CategoriaDto(2L, "Indumentaria")),
                    false
            ),
 
@@ -275,7 +275,7 @@ public final class DatosDeEjemplo {
                    60,
                    true,
                    LocalDate.of(2026, 9, 22),
-                   new SubcategoriDto(3L, "Higiene"),
+                   new SubcategoriDto(3L, "Higiene", new CategoriaDto(3L, "Higiene")),
                    true
            ),
 
@@ -287,7 +287,7 @@ public final class DatosDeEjemplo {
                    40,
                    false,
                    LocalDate.of(2026, 9, 28),
-                   new SubcategoriDto(4L, "Educación"),
+                   new SubcategoriDto(4L, "Educación", new CategoriaDto(4L, "Educación")),
                    false
            ),
 
@@ -299,7 +299,7 @@ public final class DatosDeEjemplo {
                    20,
                    true,
                    LocalDate.of(2026, 10, 1),
-                   new SubcategoriDto(5L, "Salud"),
+                   new SubcategoriDto(5L, "Salud", new CategoriaDto(5L, "Salud")),
                    true
            ));
   }

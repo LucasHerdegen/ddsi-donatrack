@@ -13,7 +13,7 @@ public class NecesidadForm {
     @Min(value = 1, message = "La cantidad debe ser al menos 1")
     private int cantidadSolicitada = 1;
     private boolean esUrgente;
-    @NotBlank(message = "Ingresá la categoria")
-    private String nombreCat;
+    @NotBlank(message = "Ingresá la subcategoría")
+    private String subcategoria;
     private boolean esRecurrente;
 }

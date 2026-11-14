@@ -336,15 +336,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Validación al enviar el formulario
-    const donacionForm = document.getElementById('donacionForm');
-    if (donacionForm) {
-        donacionForm.addEventListener('submit', (e) => {
+    // Validación al enviar formularios con dropdowns (donación / necesidad)
+    document.querySelectorAll('form').forEach(form => {
+        if (!form.querySelector('.custom-dropdown-container')) {
+            return;
+        }
+
+        form.addEventListener('submit', (e) => {
             let hasError = false;
             let firstErrorInput = null;
 
             // Validar fechas de vencimiento
-            const dateInputs = donacionForm.querySelectorAll('input[type="date"]');
+            const dateInputs = form.querySelectorAll('input[type="date"]');
             const today = obtenerFechaHoy();
             dateInputs.forEach(input => {
                 if (input.value && input.value < today) {
@@ -362,7 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
 
-            const dropdownContainers = donacionForm.querySelectorAll('.custom-dropdown-container');
+            const dropdownContainers = form.querySelectorAll('.custom-dropdown-container');
             dropdownContainers.forEach(container => {
                 const input = container.querySelector('.dropdown-input');
                 const menu = container.querySelector('.dropdown-menu');
@@ -401,5 +404,5 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         });
-    }
+    });
 });
