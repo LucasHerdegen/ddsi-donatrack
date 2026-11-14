@@ -1,5 +1,6 @@
 package com.donatrack.frontend.services.implems;
 
+import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
 import com.donatrack.frontend.dto.api.donaciones.NecesidadMaterialRequestDto;
 import com.donatrack.frontend.dto.vistas.*;
 import com.donatrack.frontend.dto.api.logistica.SeguimientoApiResponse;
@@ -74,7 +75,6 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
                     .toBodilessEntity();
         } catch (RestClientException ex) {
             log.warn("No se pudo crear la necesidad para la entidad {}", idEntidad, ex);
-            throw new RuntimeException("No se pudo crear la necesidad", ex);
         }
     }
 
@@ -146,7 +146,6 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
                     .toBodilessEntity();
         } catch (RestClientException ex) {
             log.warn("No se pudo aumentar la cantidad de la necesidad {} de la entidad {}", idNecesidad, idEntidad, ex);
-            throw new RuntimeException("No se pudo aumentar la cantidad de la necesidad", ex);
         }
     }
 
@@ -157,12 +156,26 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     }
 
     @Override
+    public EntidadBeneficiariaDto obtenerEntidad(Long id)
+    {
+        try {
+            return restClient.get()
+                    .uri("/api/entidades-beneficiarias/{id}", id)
+                    .retrieve()
+                    .body(EntidadBeneficiariaDto.class);
+        } catch (RestClientException ex) {
+            log.warn("No se pudo obtener la entidad {}", id, ex);
+            return null;
+        }
+    }
+
+    @Override
     public List<CoordenadasDto> obternerCoordenadas(Long idEntidad)
     {
         return obtenerDonaciones(idEntidad).stream()
                 .filter(donacion -> donacion.estado() != null
-                        && (donacion.estado().equalsIgnoreCase("EN_TRASLADO")
-                                || donacion.estado().equalsIgnoreCase("En traslado")))
+                        && ("EN_TRASLADO".equalsIgnoreCase(donacion.estado())
+                            || "En traslado".equalsIgnoreCase(donacion.estado())))
                 .map(donacion -> obtenerCoordenadas(donacion.id()))
                 .filter(Objects::nonNull)
                 .toList();
