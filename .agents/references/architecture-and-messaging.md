@@ -25,16 +25,18 @@ Referencia técnica de consulta bajo demanda para evitar errores de integración
 
 ## 2. Tabla de Rutas del API Gateway (`api-gateway`, puerto `8086`)
 
-El orden importa (las rutas específicas de `servicio-incentivos` preceden a `/api/donantes/**`):
+El orden importa (`discovery.locator.enabled=false`, rutas `-uploads` de `50MB` preceden a sus rutas generales de `2MB`, y las rutas específicas de `servicio-incentivos` preceden a `/api/donantes/**`):
 
-| Prioridad | Destino Eureka | Predicados `Path` |
-| :--- | :--- | :--- |
-| `routes[0]` | `lb://servicio-autenticacion` | `/api/auth/**` |
-| `routes[1]` | `lb://servicio-notificaciones` | `/api/notificaciones/**` |
-| `routes[2]` | `lb://servicio-logistica` | `/api/camiones/**`, `/api/entregas/**`, `/api/telemetria/**`, `/api/webhook/rutas/**` |
-| `routes[3]` | `lb://servicio-incentivos` | `/api/ranking`, `/api/ranking/**`, `/api/donantes/para-ranking/**`, `/api/donantes/categoria`, `/api/donantes/*/metricas`, `/api/donantes/*/historial`, `/api/donantes/*/categoria`, `/api/donantes/*/mision`, `/api/donantes/*/insignias`, `/api/donantes/*/insignias/**` |
-| `routes[4]` | `lb://servicio-donaciones` | `/api/donaciones`, `/api/donaciones/**`, `/api/donantes`, `/api/donantes/**`, `/api/categorias`, `/api/categorias/**`, `/api/subcategorias`, `/api/subcategorias/**`, `/api/entidades-beneficiarias`, `/api/entidades-beneficiarias/**`, `/api/rankings`, `/api/rankings/**` |
-| `routes[5]` | `lb://servicio-logistica-grpc` | `/com.donatrack.logistica.grpc.**`, `/com.donatrack.logistica.grpc.*/**` |
+| Prioridad | ID de Ruta | Destino Eureka | Predicados `Path` / `Method` | Políticas de Borde |
+| :--- | :--- | :--- | :--- | :--- |
+| `routes[0]` | `servicio-autenticacion` | `lb://servicio-autenticacion` | `/api/auth/**` | `RequestSize(2MB)`, `CircuitBreaker(cb-autenticacion)`, `Retry(GET)` |
+| `routes[1]` | `servicio-notificaciones` | `lb://servicio-notificaciones` | `/api/notificaciones/**` | `RequestSize(2MB)`, `CircuitBreaker(cb-notificaciones)`, `Retry(GET)` |
+| `routes[2]` | `servicio-logistica-uploads` | `lb://servicio-logistica` | `POST /api/entregas/*/fotos` | `RequestSize(50MB)`, `CircuitBreaker(cb-logistica)` |
+| `routes[3]` | `servicio-logistica` | `lb://servicio-logistica` | `/api/camiones/**`, `/api/entregas/**`, `/api/telemetria/**`, `/api/webhook/rutas/**` | `RequestSize(2MB)`, `CircuitBreaker(cb-logistica)`, `Retry(GET)` |
+| `routes[4]` | `servicio-incentivos` | `lb://servicio-incentivos` | `/api/ranking`, `/api/ranking/**`, `/api/donantes/para-ranking/**`, `/api/donantes/categoria`, `/api/donantes/*/metricas`, `/api/donantes/*/historial`, `/api/donantes/*/categoria`, `/api/donantes/*/mision`, `/api/donantes/*/insignias`, `/api/donantes/*/insignias/**` | `RequestSize(2MB)`, `CircuitBreaker(cb-incentivos)`, `Retry(GET)` |
+| `routes[5]` | `servicio-donaciones-uploads` | `lb://servicio-donaciones` | `POST /api/donantes/csv`, `POST /api/donaciones` | `RequestSize(50MB)`, `CircuitBreaker(cb-donaciones)` |
+| `routes[6]` | `servicio-donaciones` | `lb://servicio-donaciones` | `/api/donaciones`, `/api/donaciones/**`, `/api/donantes`, `/api/donantes/**`, `/api/categorias`, `/api/categorias/**`, `/api/subcategorias`, `/api/subcategorias/**`, `/api/entidades-beneficiarias`, `/api/entidades-beneficiarias/**`, `/api/rankings`, `/api/rankings/**` | `RequestSize(2MB)`, `CircuitBreaker(cb-donaciones)`, `Retry(GET)` |
+| `routes[7]` | `servicio-logistica-grpc` | `lb://servicio-logistica-grpc` | `/com.donatrack.logistica.grpc.**`, `/com.donatrack.logistica.grpc.*/**` | Streaming sin buffering (sin CB/Retry/RequestSize) |
 
 ---
 
@@ -97,7 +99,11 @@ Telemetría en tiempo real:
    - Guarda `SesionUsuario` (incluyendo JWT y rol) en `HttpSession`.
    - `RestClientConfig` inyecta automáticamente `Authorization: Bearer <token>` y `X-Forwarded-For` hacia `api-gateway`.
    - Interceptores de rol en `WebMvcConfig`: `AdminAuthInterceptor` (rutas admin → `/forbidden`), `ChoferAuthInterceptor` (`/chofer/**` → `CHOFER`/`ADMIN`) y `EntidadAuthInterceptor` (`/entidad/**` → `ENTIDAD_BENEFICIARIA`/`ADMIN`), más validación `esDonante` en `/mis-donaciones`, `/mis-incentivos`, `/mi-impacto` y `/notificaciones`.
-3. **Validación en Microservicios:**
+3. **Validación Perimetral en API Gateway (Defensa en Profundidad — `ADR-001`):**
+   - `FiltroAutenticacionJwt` + `ValidadorJwtGateway` validan firma HMAC (`JWT_SECRET`), expiración y rechazan `token_type=REFRESH` en todas las rutas protegidas (`401` JSON *fail-fast* + `WWW-Authenticate: Bearer`), manteniendo intacto `Authorization` hacia los microservicios.
+   - `PoliticaRutasPublicas` exime únicamente `OPTIONS`, `/actuator/**`, `/fallback/**`, streams gRPC (`/com.donatrack.logistica.grpc.**`), `POST /api/auth/{login,register,social-login,refresh}`, `GET` públicos (`/api/categorias/**`, `/api/subcategorias/**`, `/api/donaciones/segmentadas/**`, `/api/entidades-beneficiarias/**`, `/api/entregas/diarias/hoy`) y webhooks (`/api/webhook/rutas/**`, `/api/notificaciones/estados/**`).
+   - `ClienteKeyResolver` reutiliza la validación cacheada para limitar tráfico general por `usr:<userId/sub>` real y hace fallback a `ip:<clientIp>` ante tokens ausentes o forjados.
+4. **Validación y Autorización Fina en Microservicios:**
    - `servicio-donaciones`: `JwtAuthenticationFilter` (excluye `/v3/api-docs`, `/swagger-ui`, `/actuator`, `/api/categorias`, `/api/subcategorias`, y `GET /api/donaciones/segmentadas` + `GET /api/entidades-beneficiarias`), `@JwtUser` + `@SoloAdmin` (`AdminAuthorizationInterceptor` → 403 en alta/baja de donaciones, transiciones, listado/baja/CSV de donantes, ranking/matchmaking y baja de entidades).
    - `servicio-notificaciones`: `JwtAuthenticationFilter` + `@JwtUser`.
    - `servicio-incentivos`: `JwtAuthenticationFilter` (excluye `/v3/api-docs`, `/swagger-ui`, `/actuator`, `/api/health`) + `@SoloAdmin` (`AdminAuthorizationInterceptor` → 403) en `RankingController`, `DonacionController` y endpoints administrativos de `DonanteController`.

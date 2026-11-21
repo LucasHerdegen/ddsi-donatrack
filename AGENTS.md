@@ -9,6 +9,7 @@ El proyecto cursa la **Entrega 6 / Entrega Final** (arquitectura de microservici
 
 - **Preguntar antes de asumir:** Antes de empezar a editar código o ejecutar cambios con impacto arquitectónico, de seguridad, de alcance o con múltiples opciones válidas, **si tenés dudas o decisiones abiertas, preguntale primero al usuario** (de forma concreta y con opciones recomendadas) en lugar de asumir silenciosamente.
 - **Investigar primero el código:** No preguntar lo que se puede verificar leyendo el repositorio; usar las preguntas únicamente para decisiones reales de producto, diseño, seguridad o alcance.
+- **Documentar decisiones arquitectónicas (ADRs obligatorio):** Cada vez que se tome, modifique o reemplace una decisión de arquitectura (límites de microservicios, autenticación/autorización, API Gateway, resiliencia, mensajería RabbitMQ, persistencia políglota, gRPC o despliegue), **debe quedar registrada como un ADR numerado secuencialmente en `docs/ADRs.md`** (con Contexto, Decisión, Alternativas Consideradas, Consecuencias y Referencias) antes de dar por terminada la tarea.
 
 ---
 
@@ -17,7 +18,7 @@ El proyecto cursa la **Entrega 6 / Entrega Final** (arquitectura de microservici
 | Módulo | Puerto | Persistencia / Infra | Responsabilidad | Healthcheck |
 | :--- | :--- | :--- | :--- | :--- |
 | `service-registry` | `8761` | — | Netflix Eureka Server (service discovery) | `/actuator/health` |
-| `api-gateway` | `8086` | Redis 7 (`6379`) | Spring Cloud Gateway (WebFlux), Rate Limiting, proxy H2C/gRPC-Web | `/actuator/health` |
+| `api-gateway` | `8086` | Redis 7 (`6379`) | Spring Cloud Gateway (WebFlux), validación JWT perimetral, Rate Limiting, Circuit Breaker/Fallbacks, Hardening y proxy H2C/gRPC-Web | `/actuator/health` |
 | `frontend` | `8085` | HttpSession | Cliente liviano SSR (Thymeleaf + Tailwind + Leaflet + gRPC-Web), OAuth2 SSO | `/` |
 | `servicio-autenticacion` | `8080` | MySQL (`donatrack_db`) | Registro, login, OAuth2, emisión/refresh de JWT, auditoría de sesiones | `/api/health` |
 | `servicio-donaciones` | `8081` | MySQL (`donatrack_db`) | Donantes, donaciones, segmentación, estados, entidades, necesidades, matchmaking, import CSV | `/actuator/health` |
@@ -78,7 +79,7 @@ El pipeline de CI (`.github/workflows/ci.yml`) ejecuta `mvn clean verify` con **
 3. **Control de Accesos (Flujo de Error 1):**
    - Petición sin credenciales válidas o expiradas → **HTTP 401 Unauthorized** (o redirect a `/login` en vistas web).
    - Usuario autenticado con rol insuficiente → **HTTP 403 Forbidden** (o vista `/forbidden` en frontend).
-   - Nunca deshabilitar `JwtAuthenticationFilter`, `AdminAuthorizationInterceptor`, `AdminAuthInterceptor` ni `FiltroRateLimitGlobal` para "destrabar" un test o endpoint.
+   - Nunca deshabilitar `FiltroAutenticacionJwt`, `JwtAuthenticationFilter`, `AdminAuthorizationInterceptor`, `AdminAuthInterceptor` ni `FiltroRateLimitGlobal` para "destrabar" un test o endpoint.
 
 ---
 

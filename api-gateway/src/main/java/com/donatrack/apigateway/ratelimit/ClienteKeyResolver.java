@@ -1,27 +1,38 @@
 package com.donatrack.apigateway.ratelimit;
 
+import com.donatrack.apigateway.security.ResultadoValidacionJwt;
+import com.donatrack.apigateway.security.ValidadorJwtGateway;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 
+/**
+ * Resuelve la clave de Rate Limiting por usuario verificado ({@code usr:<id/sub>}) cuando la
+ * petición trae un JWT con firma válida, y por IP cliente ({@code ip:<ip>}) para tráfico anónimo,
+ * rutas de autenticación o tokens inválidos/forjados.
+ */
 @Component
 public class ClienteKeyResolver {
 
   private static final String PREFIJO_BEARER = "Bearer ";
   private static final String HEADER_FORWARDED = "X-Forwarded-For";
 
+  private final ValidadorJwtGateway validadorJwt;
+
+  public ClienteKeyResolver(ValidadorJwtGateway validadorJwt) {
+    this.validadorJwt = validadorJwt;
+  }
+
   public String resolverClaveGeneral(ServerWebExchange exchange) {
     String authHeader = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
     if (authHeader != null && authHeader.startsWith(PREFIJO_BEARER)) {
-      String token = authHeader.substring(PREFIJO_BEARER.length()).trim();
-      if (!token.isEmpty()) {
-        return "usr:" + resumirToken(token);
+      ResultadoValidacionJwt resultado = this.validadorJwt.validarExchange(exchange);
+      if (resultado.valido()
+          && resultado.identificadorUsuario() != null
+          && !resultado.identificadorUsuario().isBlank()) {
+        return "usr:" + resultado.identificadorUsuario();
       }
     }
     return resolverClaveAuth(exchange);
@@ -49,15 +60,5 @@ public class ClienteKeyResolver {
     }
 
     return "desconocido";
-  }
-
-  private String resumirToken(String token) {
-    try {
-      MessageDigest digest = MessageDigest.getInstance("SHA-256");
-      byte[] hash = digest.digest(token.getBytes(StandardCharsets.UTF_8));
-      return HexFormat.of().formatHex(hash, 0, 16);
-    } catch (NoSuchAlgorithmException e) {
-      return Integer.toHexString(token.hashCode());
-    }
   }
 }

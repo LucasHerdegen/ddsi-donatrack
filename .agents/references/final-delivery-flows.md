@@ -57,6 +57,6 @@ Mapa operativo de los 12 flujos oficiales definidos en `docs/[DDSI UTN] TPA 2026
 ## Parte IV — Ejes de Defensa Oral (Referencia Arquitectónica)
 
 Al diseñar cambios o refactorizaciones, preservar claridad explicativa en estos 3 ejes:
-1. **Autenticación y Autorización:** recorrido de identidad `Navegador (HttpSession)` → `Frontend (RestClient Bearer + X-Forwarded-For)` → `API Gateway (Rate Limit Redis)` → `Microservicios (JwtAuthenticationFilter + @SoloAdmin)`.
+1. **Autenticación y Autorización (Defensa en Profundidad — ADR-001):** recorrido de identidad `Navegador (HttpSession)` → `Frontend (RestClient Bearer + X-Forwarded-For)` → `API Gateway (Rate Limit Redis por userId verificado + FiltroAutenticacionJwt fail-fast 401 + Circuit Breaker/Hardening)` → `Microservicios (JwtAuthenticationFilter + @SoloAdmin / @RolesPermitidos / @JwtUser)`.
 2. **Integraciones Asincrónicas (≥2 casos):** (a) Eventos de dominio hacia `servicio-notificaciones` vía exchange `eventos` (desacoplamiento + resiliencia), (b) Ciclo de vida de donaciones (`donaciones.topic`) entre Donaciones, Logística e Incentivos, (c) Alta masiva CSV (`auth.topic`) y telemetría GPS (`coordenadas.exchange`).
 3. **Geolocalización en Tiempo Real:** `script-camiones` (OSRM) → RabbitMQ `coordenadas.exchange` → `servicio-logistica` (MongoDB + `CamionStreamDispatcher` + gRPC `SeguirCamiones` en `9090`) → `api-gateway` (proxy H2C/gRPC-Web sin buffering) → `frontend` (`grpc-camiones-client.js` + Leaflet).

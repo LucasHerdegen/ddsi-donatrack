@@ -29,6 +29,9 @@ Evita generar código apresurado asegurando alineación sobre arquitectura de mi
      - **Resiliencia:** ¿Qué pasa si el servicio dependiente está caído?
      - **Testing y SpotBugs:** ¿Qué tests JUnit 5 (Happy + Failing Path) se agregarán y qué riesgo de `EI_EXPOSE_REP` existe?
 
+5. **Registrar ADRs en `docs/ADRs.md` (obligatorio ante decisiones arquitectónicas):**
+   - Toda decisión de arquitectura acordada durante el plan o la implementación (seguridad/AuthN/AuthZ, gateway, resiliencia, mensajería, persistencia, protocolos o despliegue) debe documentarse como un nuevo ADR numerado en [docs/ADRs.md](../../../docs/ADRs.md) (o actualizar el estado del ADR previo si lo reemplaza), incluyendo Contexto, Decisión, Alternativas Consideradas, Consecuencias y Referencias.
+
 ## Formato de Salida
 
 Responder de forma concisa con esta estructura:
@@ -37,4 +40,5 @@ Responder de forma concisa con esta estructura:
 - **Opciones arquitectónicas:** 2–3 alternativas con pros y contras concretos.
 - **Impacto transversal:** Seguridad/RBAC, rutas Gateway, RabbitMQ/gRPC, seeds y resiliencia.
 - **Dudas clave (si hay):** Preguntas concretas antes de implementar.
+- **ADR a registrar:** Título/alcance del ADR que se documentará en `docs/ADRs.md` si implica una decisión arquitectónica.
 - **Recomendación:** Camino sugerido y pasos de ejecución propuestos.
