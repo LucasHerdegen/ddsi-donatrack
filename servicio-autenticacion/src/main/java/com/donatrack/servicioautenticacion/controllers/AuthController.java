@@ -1,5 +1,6 @@
 package com.donatrack.servicioautenticacion.controllers;
 
+import com.donatrack.servicioautenticacion.domain.Rol;
 import com.donatrack.servicioautenticacion.domain.Usuario;
 import com.donatrack.servicioautenticacion.dtos.AuthDto;
 import com.donatrack.servicioautenticacion.dtos.RefreshTokenRequestDto;
@@ -9,8 +10,11 @@ import com.donatrack.servicioautenticacion.dtos.UsuarioLoginDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioPostDto;
 import com.donatrack.servicioautenticacion.services.AuthService;
 import jakarta.validation.Valid;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,39 +25,52 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/auth")
-class AuthController
-{
+class AuthController {
+
+  private static final Set<Rol> ROLES_PRIVILEGIADOS = Set.of(Rol.ADMIN, Rol.CHOFER);
+
   private final AuthService authService;
 
   @PostMapping("/register")
-  public ResponseEntity<AuthDto> register(@Valid @RequestBody UsuarioPostDto usuarioPostDto)
-  {
+  public ResponseEntity<AuthDto> register(
+      @Valid @RequestBody UsuarioPostDto usuarioPostDto,
+      @AuthenticationPrincipal Usuario solicitante) {
+    if (ROLES_PRIVILEGIADOS.contains(usuarioPostDto.rol())) {
+      if (solicitante == null) {
+        throw new InsufficientAuthenticationException(
+            "Se requiere autenticacion de administrador para registrar el rol "
+                + usuarioPostDto.rol());
+      }
+      if (solicitante.getRol() != Rol.ADMIN) {
+        throw new AccessDeniedException(
+            "Solo un administrador puede registrar usuarios con rol " + usuarioPostDto.rol());
+      }
+    }
     return ResponseEntity.ok(this.authService.register(usuarioPostDto));
   }
 
   @PostMapping("/login")
-  public ResponseEntity<AuthDto> login(@Valid @RequestBody UsuarioLoginDto usuarioLoginDto) throws Exception
-  {
+  public ResponseEntity<AuthDto> login(@Valid @RequestBody UsuarioLoginDto usuarioLoginDto)
+      throws Exception {
     return ResponseEntity.ok(this.authService.login(usuarioLoginDto));
   }
 
   @PostMapping("/social-login")
-  public ResponseEntity<AuthDto> socialLogin(@Valid @RequestBody SocialLoginDto socialLoginDto)
-  {
+  public ResponseEntity<AuthDto> socialLogin(@Valid @RequestBody SocialLoginDto socialLoginDto) {
     return ResponseEntity.ok(this.authService.socialLogin(socialLoginDto));
   }
 
   @PostMapping("/refresh")
-  public ResponseEntity<AuthDto> refresh(@Valid @RequestBody RefreshTokenRequestDto refreshTokenRequestDto)
-  {
+  public ResponseEntity<AuthDto> refresh(
+      @Valid @RequestBody RefreshTokenRequestDto refreshTokenRequestDto) {
     return ResponseEntity.ok(this.authService.refreshToken(refreshTokenRequestDto));
   }
 
   @GetMapping("/me")
-  public ResponseEntity<UsuarioDto> getUser(@AuthenticationPrincipal Usuario usuario)
-  {
+  public ResponseEntity<UsuarioDto> getUser(@AuthenticationPrincipal Usuario usuario) {
     return ResponseEntity.ok(
-        new UsuarioDto(usuario.getId(), usuario.getUsername(), usuario.getEmail(), usuario.getRol().toString())
+        new UsuarioDto(
+            usuario.getId(), usuario.getUsername(), usuario.getEmail(), usuario.getRol().toString())
     );
   }
 }

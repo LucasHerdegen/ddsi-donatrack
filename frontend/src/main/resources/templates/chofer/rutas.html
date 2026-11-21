@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="contenido" class="space-y-8">
+
+    <section class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800 mb-2">
+                Panel de Logística — Chofer
+            </span>
+            <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">
+                Mis Rutas de Reparto
+            </h1>
+            <p class="text-slate-600 mt-2 text-base">
+                Iniciá el recorrido de las rutas planificadas y reportá incidencias en destino cuando una entrega no pueda concretarse.
+            </p>
+        </div>
+    </section>
+
+    <div th:if="${mensajeExito}" role="status"
+         class="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900 flex items-start gap-3">
+        <span class="font-semibold" th:text="${mensajeExito}">Acción realizada con éxito.</span>
+    </div>
+
+    <div th:if="${mensajeError}" role="alert"
+         class="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-900 flex items-start gap-3">
+        <span class="font-semibold" th:text="${mensajeError}">Ocurrió un error.</span>
+    </div>
+
+    <div th:if="${errorServicio}" role="alert"
+         class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900 flex items-start gap-3">
+        <span class="font-medium" th:text="${errorServicio}">Servicio de logística temporalmente no disponible.</span>
+    </div>
+
+    <section th:if="${rutas != null and !rutas.isEmpty()}" class="space-y-6" aria-label="Rutas asignadas">
+        <article th:each="ruta : ${rutas}"
+                 class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+
+            <div class="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h2 class="text-xl font-bold text-slate-900">
+                            Camión <span th:text="${ruta.patente}">AB 123 CD</span>
+                        </h2>
+                        <span th:if="${ruta.tieneEntregasPendientes}"
+                              class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900">
+                            Lista para iniciar
+                        </span>
+                        <span th:unless="${ruta.tieneEntregasPendientes}"
+                              class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-900">
+                            Recorrido iniciado
+                        </span>
+                    </div>
+                    <p class="text-sm text-slate-600">
+                        <span th:if="${ruta.fechaEntrega != null}" th:text="'Fecha: ' + ${ruta.fechaEntrega} + ' · '"></span>
+                        <span th:text="${ruta.distancia} + ' km estimados'">80 km estimados</span>
+                        ·
+                        <span th:text="${ruta.duracion} + ' min'">360 min</span>
+                        ·
+                        <span th:text="${#lists.size(ruta.paradas)} + ' parada(s)'">2 parada(s)</span>
+                    </p>
+                </div>
+
+                <div th:if="${ruta.tieneEntregasPendientes and ruta.entregaDiariaId != null and !ruta.entregaDiariaId.isEmpty()}">
+                    <form th:action="@{/chofer/rutas/{id}/iniciar(id=${ruta.entregaDiariaId})}" method="post">
+                        <button type="submit" data-boton-carga
+                                class="min-h-[48px] w-full md:w-auto inline-flex items-center justify-center gap-2 bg-primary text-white font-semibold rounded-xl px-6 py-3 hover:bg-primary-hover transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-60">
+                            <span data-spinner class="hidden">
+                                <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+                            </span>
+                            Iniciar recorrido
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="p-6">
+                <h3 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-4">
+                    Paradas ordenadas del recorrido
+                </h3>
+
+                <ol th:if="${ruta.paradas != null and !ruta.paradas.isEmpty()}" class="space-y-4">
+                    <li th:each="parada : ${ruta.paradas}"
+                        class="rounded-2xl border border-slate-200 p-5 bg-slate-50/60 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-white text-xs font-bold"
+                                          th:text="${parada.numero}">1</span>
+                                    <span class="font-semibold text-slate-900" th:text="${parada.destino}">Destino</span>
+                                    <span th:if="${parada.codigo != null}"
+                                          class="text-xs font-mono text-slate-500 bg-white border border-slate-200 rounded-md px-2 py-0.5"
+                                          th:text="${parada.codigo}">ENT-001</span>
+                                </div>
+                                <p class="text-xs text-slate-500"
+                                   th:text="'Entrega #' + ${parada.entregaId}">Entrega #1</p>
+                            </div>
+
+                            <div>
+                                <span th:if="${parada.estado == 'PENDIENTE'}"
+                                      class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900">
+                                    Lista para entregar
+                                </span>
+                                <span th:if="${parada.estado == 'EN_TRASLADO'}"
+                                      class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-900">
+                                    En traslado
+                                </span>
+                                <span th:if="${parada.estado == 'ENTREGADA'}"
+                                      class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-900">
+                                    Entregada
+                                </span>
+                                <span th:if="${parada.estado == 'NO_RECIBIDA'}"
+                                      class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-900">
+                                    Entrega fallida
+                                </span>
+                            </div>
+                        </div>
+
+                        <ul th:if="${parada.bienes != null and !parada.bienes.isEmpty()}"
+                            class="list-disc list-inside text-sm text-slate-700 space-y-1">
+                            <li th:each="bien : ${parada.bienes}" th:text="${bien}">80 paquetes - Fideos</li>
+                        </ul>
+
+                        <div th:if="${parada.estado == 'NO_RECIBIDA' and parada.motivoFalla != null}"
+                             class="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-900">
+                            <span class="font-semibold">Motivo registrado:</span>
+                            <span th:text="${parada.motivoFalla}">Motivo</span>
+                        </div>
+
+                        <details th:if="${parada.estado == 'EN_TRASLADO'}"
+                                 class="pt-2 border-t border-slate-200">
+                            <summary class="cursor-pointer inline-flex items-center min-h-[44px] text-sm font-semibold text-rose-700 hover:text-rose-900 focus:outline-none focus:ring-2 focus:ring-rose-500 rounded-lg px-2">
+                                Reportar entrega fallida
+                            </summary>
+
+                            <form th:action="@{/chofer/entregas/{id}/falla(id=${parada.entregaId})}"
+                                  method="post"
+                                  class="mt-3 space-y-3 bg-white rounded-xl border border-rose-200 p-4">
+                                <div>
+                                    <label th:for="'motivo-' + ${parada.entregaId}"
+                                           class="block text-sm font-medium text-slate-800 mb-1">
+                                        Motivo de la incidencia (obligatorio)
+                                    </label>
+                                    <textarea th:id="'motivo-' + ${parada.entregaId}"
+                                              name="motivo"
+                                              rows="3"
+                                              required
+                                              maxlength="500"
+                                              placeholder="Ej.: Se tocó timbre reiteradas veces y no hubo respuesta"
+                                              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"></textarea>
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="submit" data-boton-carga
+                                            class="min-h-[48px] inline-flex items-center justify-center gap-2 bg-rose-600 text-white font-semibold rounded-xl px-5 py-2.5 text-sm hover:bg-rose-700 transition-colors focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 disabled:opacity-60">
+                                        <span data-spinner class="hidden">
+                                            <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+                                        </span>
+                                        Confirmar entrega fallida
+                                    </button>
+                                </div>
+                            </form>
+                        </details>
+                    </li>
+                </ol>
+
+                <p th:if="${ruta.paradas == null or ruta.paradas.isEmpty()}"
+                   class="text-sm text-slate-500">
+                    Esta ruta no tiene paradas asignadas.
+                </p>
+            </div>
+        </article>
+    </section>
+
+    <section th:if="${(rutas == null or rutas.isEmpty()) and errorServicio == null}"
+             class="text-center py-16 px-6 bg-white rounded-3xl border border-slate-200 shadow-sm">
+        <h2 class="text-xl font-bold text-slate-900 mb-2">No hay rutas planificadas por el momento</h2>
+        <p class="text-slate-600 max-w-md mx-auto text-sm">
+            Cuando el planificador logístico genere los recorridos del día, aparecerán aquí para que puedas iniciarlos.
+        </p>
+    </section>
+
+</div>
+</body>
+</html>

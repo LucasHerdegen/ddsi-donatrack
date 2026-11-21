@@ -186,4 +186,42 @@
 
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <id>lint</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <version>3.13.0</version>
+            <configuration>
+              <release>21</release>
+              <showWarnings>true</showWarnings>
+              <showDeprecation>true</showDeprecation>
+              <compilerArgs>
+                <arg>-Xlint:all,-processing,-serial</arg>
+              </compilerArgs>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-pmd-plugin</artifactId>
+            <version>3.26.0</version>
+            <configuration>
+              <targetJdk>21</targetJdk>
+              <includeTests>true</includeTests>
+              <failOnViolation>false</failOnViolation>
+              <skipEmptyReport>false</skipEmptyReport>
+              <linkXRef>false</linkXRef>
+              <rulesets>
+                <ruleset>${maven.multiModuleProjectDirectory}/.agents/skills/ide-warnings-audit/resources/pmd-ide-ruleset.xml</ruleset>
+              </rulesets>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

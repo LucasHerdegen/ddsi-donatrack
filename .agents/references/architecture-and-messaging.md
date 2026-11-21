@@ -91,16 +91,17 @@ Telemetría en tiempo real:
 
 1. **Emisión (`servicio-autenticacion`):**
    - Login clásico o SSO (Google/GitHub vía OAuth2 en `frontend` → callback `/login/oauth2/callback/*` → exchange con `servicio-autenticacion`).
-   - Emite JWT firmado con HMAC (`security.jwt.secret`), expiración 3600s y refresh token 604800s. Claims incluyen `sub` (userId) y `rol` (`DONANTE`, `ENTIDAD_BENEFICIARIA`, `ADMIN`).
+   - Emite JWT firmado con HMAC (`security.jwt.secret`), expiración 3600s y refresh token 604800s. Claims incluyen `sub` (userId) y `rol` (`DONANTE`, `ENTIDAD_BENEFICIARIA`, `ADMIN`, `CHOFER`).
+   - El auto-registro público (`POST /api/auth/register`) solo admite `DONANTE` y `ENTIDAD_BENEFICIARIA`; registrar `CHOFER` o `ADMIN` requiere JWT válido de `ADMIN` (401 sin token / 403 con otro rol).
 2. **Sesión en Frontend (`frontend`):**
    - Guarda `SesionUsuario` (incluyendo JWT y rol) en `HttpSession`.
    - `RestClientConfig` inyecta automáticamente `Authorization: Bearer <token>` y `X-Forwarded-For` hacia `api-gateway`.
-   - `AdminAuthInterceptor` bloquea rutas de admin devolviendo `/forbidden` (403).
+   - Interceptores de rol en `WebMvcConfig`: `AdminAuthInterceptor` (rutas admin → `/forbidden`), `ChoferAuthInterceptor` (`/chofer/**` → `CHOFER`/`ADMIN`) y `EntidadAuthInterceptor` (`/entidad/**` → `ENTIDAD_BENEFICIARIA`/`ADMIN`), más validación `esDonante` en `/mis-donaciones`, `/mis-incentivos`, `/mi-impacto` y `/notificaciones`.
 3. **Validación en Microservicios:**
-   - `servicio-donaciones`: `JwtAuthenticationFilter` (excluye `/v3/api-docs`, `/swagger-ui`, `/actuator`, `/api/categorias`, `/api/subcategorias`, `/api/donantes/csv`, y `GET /api/donaciones/segmentadas` + `GET /api/entidades-beneficiarias`), `@JwtUser` + `@SoloAdmin` (`AdminAuthorizationInterceptor` → 403).
+   - `servicio-donaciones`: `JwtAuthenticationFilter` (excluye `/v3/api-docs`, `/swagger-ui`, `/actuator`, `/api/categorias`, `/api/subcategorias`, y `GET /api/donaciones/segmentadas` + `GET /api/entidades-beneficiarias`), `@JwtUser` + `@SoloAdmin` (`AdminAuthorizationInterceptor` → 403 en alta/baja de donaciones, transiciones, listado/baja/CSV de donantes, ranking/matchmaking y baja de entidades).
    - `servicio-notificaciones`: `JwtAuthenticationFilter` + `@JwtUser`.
    - `servicio-incentivos`: `JwtAuthenticationFilter` (excluye `/v3/api-docs`, `/swagger-ui`, `/actuator`, `/api/health`) + `@SoloAdmin` (`AdminAuthorizationInterceptor` → 403) en `RankingController`, `DonacionController` y endpoints administrativos de `DonanteController`.
-   - `servicio-logistica`: `JwtAuthenticationFilter` (excluye `/v3/api-docs`, `/swagger-ui`, `/actuator`, `/api/health`, `/api/hello`, `/api/webhook/rutas` y `GET /api/entregas/diarias/hoy` usado por `script-camiones`) + `@SoloAdmin` (`AdminAuthorizationInterceptor` → 403) en `CamionController`, dashboard/ingesta de telemetría y operaciones administrativas de `EntregasController`.
+   - `servicio-logistica`: `JwtAuthenticationFilter` (excluye `/v3/api-docs`, `/swagger-ui`, `/actuator`, `/api/health`, `/api/hello`, `/api/webhook/rutas` y `GET /api/entregas/diarias/hoy` usado por `script-camiones`) + `AdminAuthorizationInterceptor` (`@SoloAdmin` y `@RolesPermitidos` → 403): `@SoloAdmin` en `CamionController`, dashboard/ingesta de telemetría, `GET /api/entregas` y `POST /api/entregas/{id}/deposito`; `@RolesPermitidos({"CHOFER", "ADMIN"})` en `GET /api/entregas/diarias/panel` y `POST /api/entregas/diarias/{id}/traslado`; `@RolesPermitidos({"CHOFER", "ENTIDAD_BENEFICIARIA", "ADMIN"})` en `POST /api/entregas/{id}/falla` (con `motivo` obligatorio); `@RolesPermitidos({"ENTIDAD_BENEFICIARIA", "ADMIN"})` en `POST /api/entregas/{id}/fotos`.
 
 ---
 

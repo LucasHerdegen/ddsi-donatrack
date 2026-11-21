@@ -151,6 +151,24 @@ public class ControllersTest {
   }
 
   @Test
+  void testGetExistentesConRolChoferRetorna403() throws Exception {
+    mockMvc.perform(get("/api/ranking/existentes")
+            .requestAttr("jwtClaims", createClaims("CHOFER")))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void testRecibirEventoDonacionConRolChoferRetorna403() throws Exception {
+    DonacionEventoRequest request =
+        new DonacionEventoRequest(1L, 1L, "categoria", 1, LocalDate.now());
+    mockMvc.perform(post("/api/donaciones")
+            .requestAttr("jwtClaims", createClaims("CHOFER"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(mapper.writeValueAsString(request)))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
   void testGetRanking() throws Exception {
     when(rankingService.getRanking(eq(2024), eq(5), any(RankingQuery.class)))
         .thenReturn(new PageImpl<>(Collections.emptyList()));

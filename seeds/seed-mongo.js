@@ -219,6 +219,7 @@ db.entregas.insertMany([
     pesoKg: 35.0,
     volumenM3: 1.5,
     codigo: "ENT-010-SANMARTIN",
+    motivoFalla: "El móvil se presentó en el horario pactado (14:30 hs) pero la institución se encontraba cerrada",
     estado: {
       tipoEstado: "NO_RECIBIDA",
       className: "com.donatrack.serviciologistica.domain.entregas.estados.Estado"

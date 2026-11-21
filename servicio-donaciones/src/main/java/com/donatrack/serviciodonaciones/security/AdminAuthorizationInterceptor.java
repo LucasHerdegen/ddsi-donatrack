@@ -40,8 +40,12 @@ public class AdminAuthorizationInterceptor implements HandlerInterceptor {
     }
 
     String rol = claims.get("rol", String.class);
-    if (rol == null || (!"ADMIN".equalsIgnoreCase(rol) && !"ADMINISTRADOR".equalsIgnoreCase(rol))) {
-      response.sendError(HttpServletResponse.SC_FORBIDDEN, "Acceso denegado: se requiere rol de administrador");
+    String rolNormalizado = rol == null ? "" : rol.trim().replaceFirst("^ROLE_", "");
+    if (!"ADMIN".equalsIgnoreCase(rolNormalizado)
+        && !"ADMINISTRADOR".equalsIgnoreCase(rolNormalizado)) {
+      response.sendError(
+          HttpServletResponse.SC_FORBIDDEN,
+          "Acceso denegado: se requiere rol de administrador");
       return false;
     }
 

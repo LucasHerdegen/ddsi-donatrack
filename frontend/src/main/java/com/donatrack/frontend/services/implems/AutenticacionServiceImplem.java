@@ -97,6 +97,9 @@ public class AutenticacionServiceImplem implements AutenticacionService {
           .body(AuthDto.class));
     } catch (HttpClientErrorException.TooManyRequests e) {
       throw convertirTooManyRequests(e);
+    } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+      throw new CredencialesInvalidasException(
+          "No tenés permisos de administrador para registrar ese tipo de cuenta");
     } catch (HttpClientErrorException.Conflict e) {
       throw new UsuarioDuplicadoException("Ya existe una cuenta con ese usuario o correo");
     } catch (RestClientException e) {

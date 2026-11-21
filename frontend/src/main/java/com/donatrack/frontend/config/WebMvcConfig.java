@@ -8,11 +8,18 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebMvcConfig implements WebMvcConfigurer {
 
   private final AdminAuthInterceptor adminAuthInterceptor;
+  private final ChoferAuthInterceptor choferAuthInterceptor;
+  private final EntidadAuthInterceptor entidadAuthInterceptor;
   private final RegistroPendienteInterceptor registroPendienteInterceptor;
 
-  public WebMvcConfig(AdminAuthInterceptor adminAuthInterceptor,
-                      RegistroPendienteInterceptor registroPendienteInterceptor) {
+  public WebMvcConfig(
+      AdminAuthInterceptor adminAuthInterceptor,
+      ChoferAuthInterceptor choferAuthInterceptor,
+      EntidadAuthInterceptor entidadAuthInterceptor,
+      RegistroPendienteInterceptor registroPendienteInterceptor) {
     this.adminAuthInterceptor = adminAuthInterceptor;
+    this.choferAuthInterceptor = choferAuthInterceptor;
+    this.entidadAuthInterceptor = entidadAuthInterceptor;
     this.registroPendienteInterceptor = registroPendienteInterceptor;
   }
 
@@ -48,5 +55,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
             "/rankings/**"
         )
         .excludePathPatterns("/donaciones/mapa");
+
+    registry.addInterceptor(choferAuthInterceptor)
+        .addPathPatterns("/chofer", "/chofer/**");
+
+    registry.addInterceptor(entidadAuthInterceptor)
+        .addPathPatterns("/entidad", "/entidad/**");
   }
 }

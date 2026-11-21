@@ -1,5 +1,6 @@
 package com.donatrack.frontend.controllers;
 
+import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.services.IncentivosService;
 import jakarta.servlet.http.HttpSession;
@@ -22,6 +23,9 @@ public class IncentivosController {
 
     if (sesion == null) {
       return "redirect:/login";
+    }
+    if (!SeguridadUtil.esDonante(session)) {
+      return "redirect:/forbidden";
     }
 
     model.addAttribute("usuarioNombre", sesion.username());

@@ -42,7 +42,7 @@ CREATE TABLE `usuario` (
   `username` VARCHAR(255) NOT NULL UNIQUE,
   `email` VARCHAR(255) NOT NULL UNIQUE,
   `password` VARCHAR(255) DEFAULT NULL,
-  `rol` ENUM('ADMIN','DONANTE','ENTIDAD_BENEFICIARIA') NOT NULL,
+  `rol` ENUM('ADMIN','DONANTE','ENTIDAD_BENEFICIARIA','CHOFER') NOT NULL,
   `cuenta_bloqueada` BOOLEAN DEFAULT FALSE,
   `intentos_fallidos` INT DEFAULT 0,
   `fecha_desbloqueo` TIMESTAMP NULL DEFAULT NULL,
@@ -227,7 +227,7 @@ INSERT INTO `subcategoria` (`id`, `nombre`, `id_categoria`) VALUES
 (50, 'Útiles escolares y libros', 5);
 
 -- --------------------------------------------------------------------
--- INSERCIÓN: 20 USUARIOS (Auth Service)
+-- INSERCIÓN: 22 USUARIOS (Auth Service)
 -- Password para admin: admin123  ($2a$10$XVpVkPFMy1xdQXKVW0SpNOGuMfsccPNnGvMgkVDYNx8Q65n3ESXo6)
 -- Password para otros: password123 ($2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC)
 -- --------------------------------------------------------------------
@@ -258,7 +258,11 @@ INSERT INTO `usuario` (`id`, `username`, `email`, `password`, `rol`, `cuenta_blo
 (17, 'comedor.escobar', 'contacto@escobarsonrisas.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
 (18, 'escuela.rural10', 'direccion@escuelarural10.edu.ar', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
 (19, 'hospital.gandulfo', 'donaciones@hospitalgandulfo.gob.ar', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
-(20, 'hogar.sanmartin', 'hogarsanmartin@solidaridad.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL);
+(20, 'hogar.sanmartin', 'hogarsanmartin@solidaridad.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
+
+-- 2 Choferes de flota logística (Flujo 5 y Flujo de Error 3)
+(21, 'carlos.chofer', 'carlos.chofer@donatrack.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'CHOFER', 0, 0, NULL),
+(22, 'maria.chofer', 'maria.chofer@donatrack.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'CHOFER', 0, 0, NULL);
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: PERFILES DE DONANTES (Servicio de Donaciones)

@@ -1,42 +1,50 @@
 package com.donatrack.serviciologistica.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.donatrack.serviciologistica.config.Deposito;
+import com.donatrack.serviciologistica.domain.entregas.Bien;
 import com.donatrack.serviciologistica.domain.entregas.Entrega;
 import com.donatrack.serviciologistica.domain.entregas.EntregaDiaria;
 import com.donatrack.serviciologistica.domain.entregas.Parada;
+import com.donatrack.serviciologistica.domain.entregas.estados.Estados;
 import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.domain.transportes.Camion;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
+import com.donatrack.serviciologistica.dtos.rutas.RutaChoferDto;
 import com.donatrack.serviciologistica.dtos.rutas.RutaDiariaDto;
 import com.donatrack.serviciologistica.events.EntregaConfirmadaEvent;
 import com.donatrack.serviciologistica.events.EntregaFallidaEvent;
 import com.donatrack.serviciologistica.events.EntregaIniciadaEvent;
 import com.donatrack.serviciologistica.exceptions.EntregaNullException;
+import com.donatrack.serviciologistica.exceptions.InvalidTransitionException;
 import com.donatrack.serviciologistica.mappers.EntregasMapper;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
 import com.donatrack.serviciologistica.services.implem.EntregasServiceImplem;
+import com.donatrack.serviciologistica.services.implem.PublicadorService;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
 import org.bson.types.ObjectId;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
-import com.donatrack.serviciologistica.services.implem.PublicadorService;
-
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class EntregasServiceTest
-{
+class EntregasServiceTest {
 
   @Mock
   private EntregasRepository entregasRepository;
@@ -54,8 +62,7 @@ class EntregasServiceTest
   private EntregasServiceImplem entregasService;
 
   @Test
-  void empezarTraslado_ShouldThrowEntregaNullException_IfEntregaDiariaWasNotFound()
-  {
+  void empezarTraslado_ShouldThrowEntregaNullException_IfEntregaDiariaWasNotFound() {
     ObjectId entregaDiariaId = new ObjectId();
     when(entregasRepository.getEntregaDiaria(entregaDiariaId)).thenReturn(null);
 
@@ -65,8 +72,7 @@ class EntregasServiceTest
   }
 
   @Test
-  void empezarTraslado_ShouldUpdateStateAndPublishEvents_WhenEntregaDiariaExists()
-  {
+  void empezarTraslado_ShouldUpdateStateAndPublishEvents_WhenEntregaDiariaExists() {
     ObjectId entregaDiariaId = new ObjectId();
     EntregaDiaria entregaDiariaMock = mock(EntregaDiaria.class);
     Entrega entregaMock1 = mock(Entrega.class);
@@ -87,8 +93,25 @@ class EntregasServiceTest
   }
 
   @Test
-  void cargarFotos_ShouldThrowEntregaNullException_IfEntregaWasNotFound()
-  {
+  @DisplayName("Failing Path: empezarTraslado lanza InvalidTransitionException si ya inició toda la ruta")
+  void empezarTraslado_ShouldThrowInvalidTransition_WhenNoPendingDeliveries() {
+    ObjectId entregaDiariaId = new ObjectId();
+    EntregaDiaria entregaDiariaMock = mock(EntregaDiaria.class);
+    Entrega entregaEnTraslado = mock(Entrega.class);
+
+    when(entregaEnTraslado.getTipoEstado()).thenReturn(TipoEstado.EN_TRASLADO);
+    when(entregaDiariaMock.getEntregas()).thenReturn(List.of(entregaEnTraslado));
+    when(entregasRepository.getEntregaDiaria(entregaDiariaId)).thenReturn(entregaDiariaMock);
+
+    assertThatThrownBy(() -> entregasService.empezarTraslado(entregaDiariaId))
+        .isInstanceOf(InvalidTransitionException.class)
+        .hasMessageContaining("pendientes");
+
+    verify(entregasRepository, never()).guardarEntrega(any());
+  }
+
+  @Test
+  void cargarFotos_ShouldThrowEntregaNullException_IfEntregaWasNotFound() {
     Long entregaId = 1L;
     EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("foto1.jpg"));
     when(entregasRepository.getEntrega(entregaId)).thenReturn(null);
@@ -99,8 +122,7 @@ class EntregasServiceTest
   }
 
   @Test
-  void cargarFotos_ShouldUpdateStateAddFotosAndPublishEvent_WhenEntregaExists()
-  {
+  void cargarFotos_ShouldUpdateStateAddFotosAndPublishEvent_WhenEntregaExists() {
     Long entregaId = 1L;
     Entrega entregaMock = mock(Entrega.class);
     List<String> fotos = List.of("foto1.jpg", "foto2.jpg");
@@ -121,8 +143,7 @@ class EntregasServiceTest
   }
 
   @Test
-  void obtenerEntregasPorEstado_ShouldReturnListOfEntregaDto_WhenEntregasExist()
-  {
+  void obtenerEntregasPorEstado_ShouldReturnListOfEntregaDto_WhenEntregasExist() {
     TipoEstado tipoEstado = TipoEstado.NO_RECIBIDA;
     Entrega entregaMock1 = mock(Entrega.class);
     Entrega entregaMock2 = mock(Entrega.class);
@@ -143,14 +164,15 @@ class EntregasServiceTest
   }
 
   @Test
-  void obtenerRutasDiarias_ShouldMapAndSortStopsByNumber()
-  {
+  void obtenerRutasDiarias_ShouldMapAndSortStopsByNumber() {
     LocalDate hoy = LocalDate.of(2026, 11, 3);
     ObjectId camionId = new ObjectId("6520a0000000000000000001");
     Camion camion = new Camion(camionId, 20.0, 3.0, 2000.0, "AB 123 CD");
 
-    Entrega entrega2 = new Entrega(5L, 15L, List.of(), "Lujan", -34.57030, -59.10500, 240.0, 4.5, 2L);
-    Entrega entrega1 = new Entrega(11L, 14L, List.of(), "Escobar", -34.35115, -58.78980, 40.0, 0.8, 1L);
+    Entrega entrega2 = new Entrega(
+        5L, 15L, List.of(), "Lujan", -34.57030, -59.10500, 240.0, 4.5, 2L);
+    Entrega entrega1 = new Entrega(
+        11L, 14L, List.of(), "Escobar", -34.35115, -58.78980, 40.0, 0.8, 1L);
 
     Parada parada2 = new Parada(2, entrega2, OffsetDateTime.now());
     Parada parada1 = new Parada(1, entrega1, OffsetDateTime.now());
@@ -183,37 +205,88 @@ class EntregasServiceTest
   }
 
   @Test
-  void registrarFalla_ShouldThrowEntregaNullException_IfEntregaWasNotFound()
-  {
+  @DisplayName("Happy Path: obtenerRutasChofer mapea IDs, estados, bienes y flag de pendientes")
+  void obtenerRutasChofer_ShouldMapDriverPanelRoutes() {
+    ObjectId entregaDiariaId = new ObjectId("6520b0000000000000000002");
+    ObjectId camionId = new ObjectId("6520a0000000000000000002");
+    Camion camion = new Camion(camionId, 15.0, 2.8, 3500.0, "EF 456 GH");
+
+    Entrega entregaPendiente = new Entrega(
+        4L, 14L, List.of(new Bien("Fideos", "", "paquetes", 80)),
+        "Escobar", -34.35115, -58.78980, 40.0, 0.8, 1L);
+    entregaPendiente.setCodigo("ENT-004");
+    entregaPendiente.setEstado(Estados.getEstado(TipoEstado.PENDIENTE));
+
+    EntregaDiaria diaria = new EntregaDiaria(
+        LocalDate.now(),
+        camion,
+        List.of(new Parada(1, entregaPendiente, OffsetDateTime.now())),
+        OffsetDateTime.now(),
+        OffsetDateTime.now(),
+        360,
+        80
+    );
+    diaria.setId(entregaDiariaId);
+
+    when(entregasRepository.getEntregasDiarias(any(LocalDate.class))).thenReturn(List.of(diaria));
+
+    List<RutaChoferDto> rutas = entregasService.obtenerRutasChofer();
+
+    assertThat(rutas).hasSize(1);
+    RutaChoferDto ruta = rutas.get(0);
+    assertThat(ruta.entregaDiariaId()).isEqualTo("6520b0000000000000000002");
+    assertThat(ruta.patente()).isEqualTo("EF 456 GH");
+    assertThat(ruta.tieneEntregasPendientes()).isTrue();
+    assertThat(ruta.paradas()).hasSize(1);
+    assertThat(ruta.paradas().get(0).entregaId()).isEqualTo(4L);
+    assertThat(ruta.paradas().get(0).estado()).isEqualTo("PENDIENTE");
+    assertThat(ruta.paradas().get(0).bienes()).containsExactly("80 paquetes - Fideos");
+  }
+
+  @Test
+  void registrarFalla_ShouldThrowIllegalArgument_WhenMotivoIsBlank() {
+    assertThatThrownBy(() -> entregasService.registrarFalla(1L, "   "))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("motivo");
+
+    verify(entregasRepository, never()).guardarEntrega(any());
+  }
+
+  @Test
+  void registrarFalla_ShouldThrowEntregaNullException_IfEntregaWasNotFound() {
     Long entregaId = 1L;
     when(entregasRepository.getEntrega(entregaId)).thenReturn(null);
 
-    assertThatThrownBy(() -> entregasService.registrarFalla(entregaId))
+    assertThatThrownBy(() -> entregasService.registrarFalla(entregaId, "Sede cerrada"))
         .isInstanceOf(EntregaNullException.class)
         .hasMessageContaining("The Entrega with ID " + entregaId + " was not found");
   }
 
   @Test
-  void registrarFalla_ShouldUpdateStateAndPublishEvent_WhenEntregaExists()
-  {
+  void registrarFalla_ShouldUpdateStateMotivoAndPublishEvent_WhenEntregaExists() {
     Long entregaId = 1L;
+    String motivo = "Se tocó timbre y nadie respondió";
     Entrega entregaMock = mock(Entrega.class);
     when(entregasRepository.getEntrega(entregaId)).thenReturn(entregaMock);
 
     EntregaDto expectedDto = mock(EntregaDto.class);
     when(entregasMapper.entregaToEntregaDto(entregaMock)).thenReturn(expectedDto);
 
-    EntregaDto result = entregasService.registrarFalla(entregaId);
+    EntregaDto result = entregasService.registrarFalla(entregaId, " " + motivo + " ");
 
     assertThat(result).isEqualTo(expectedDto);
     verify(entregaMock, times(1)).pasarSiguienteEstado(TipoEstado.NO_RECIBIDA);
-    verify(eventPublisher, times(1)).publishEvent(any(EntregaFallidaEvent.class));
-    verify(publicadorService, times(1)).publicarDonacionFallida(entregaId);
+    verify(entregaMock, times(1)).setMotivoFalla(motivo);
+    ArgumentCaptor<EntregaFallidaEvent> eventCaptor =
+        ArgumentCaptor.forClass(EntregaFallidaEvent.class);
+    verify(eventPublisher, times(1)).publishEvent(eventCaptor.capture());
+    assertThat(eventCaptor.getValue().getEntregaId()).isEqualTo(entregaId);
+    assertThat(eventCaptor.getValue().getMotivo()).isEqualTo(motivo);
+    verify(publicadorService, times(1)).publicarDonacionFallida(entregaId, motivo);
   }
 
   @Test
-  void regresarDeposito_ShouldThrowEntregaNullException_IfEntregaWasNotFound()
-  {
+  void regresarDeposito_ShouldThrowEntregaNullException_IfEntregaWasNotFound() {
     Long entregaId = 1L;
     when(entregasRepository.getEntrega(entregaId)).thenReturn(null);
 
@@ -223,8 +296,7 @@ class EntregasServiceTest
   }
 
   @Test
-  void regresarDeposito_ShouldUpdateState_WhenEntregaExists()
-  {
+  void regresarDeposito_ShouldUpdateState_WhenEntregaExists() {
     Long entregaId = 1L;
     Entrega entregaMock = mock(Entrega.class);
     when(entregasRepository.getEntrega(entregaId)).thenReturn(entregaMock);
@@ -236,6 +308,7 @@ class EntregasServiceTest
 
     assertThat(result).isEqualTo(expectedDto);
     verify(entregaMock, times(1)).pasarSiguienteEstado(TipoEstado.PENDIENTE);
+    verify(entregaMock, times(1)).setMotivoFalla(null);
     verify(eventPublisher, never()).publishEvent(any());
     verify(publicadorService, times(1)).publicarDonacionEnDeposito(entregaId);
   }

@@ -1,5 +1,17 @@
 package com.donatrack.serviciodonaciones.controllers;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.donatrack.serviciodonaciones.dtos.bienes.BienPostDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
@@ -9,30 +21,22 @@ import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import java.time.LocalDate;
-import java.util.List;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
 @WebMvcTest(DonacionesController.class)
-class DonacionesControllerTest
-{
+class DonacionesControllerTest {
   @Autowired
   private MockMvc mockMvc;
 
@@ -42,13 +46,16 @@ class DonacionesControllerTest
   @Autowired
   private ObjectMapper objectMapper;
 
-  // registrarDonacion
+  private Claims claimsConRol(String rol) {
+    return Jwts.claims().add("id", 1L).add("rol", rol).build();
+  }
+
   @Test
-  void registrarDonacion_ShouldReturnCreated_WhenValidDto() throws Exception
-  {
-    BienPostDto bienPost = new BienPostDto("Arroz", "url", "kg", 10, "Alimentos", true, true,
-        LocalDate.now().plusMonths(1));
-    DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(1L, "Donacion de prueba", List.of(bienPost));
+  void registrarDonacion_ShouldReturnCreated_WhenValidDto() throws Exception {
+    BienPostDto bienPost = new BienPostDto(
+        "Arroz", "url", "kg", 10, "Alimentos", true, true, LocalDate.now().plusMonths(1));
+    DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(
+        1L, "Donacion de prueba", List.of(bienPost));
 
     DonanteDto donanteDto = DonanteDto.builder()
         .id(1L)
@@ -57,12 +64,14 @@ class DonacionesControllerTest
         .documento(12345678L)
         .build();
 
-    DonacionEntranteDto responseDto = new DonacionEntranteDto(1L, LocalDate.now(), donanteDto, "Donacion de prueba",
-        List.of());
+    DonacionEntranteDto responseDto = new DonacionEntranteDto(
+        1L, LocalDate.now(), donanteDto, "Donacion de prueba", List.of());
 
-    when(donacionService.createDonacion(any(DonacionEntrantePostDto.class))).thenReturn(responseDto);
+    when(donacionService.createDonacion(any(DonacionEntrantePostDto.class)))
+        .thenReturn(responseDto);
 
     mockMvc.perform(post("/api/donaciones")
+            .requestAttr("jwtClaims", claimsConRol("ADMIN"))
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(postDto)))
         .andExpect(status().isCreated())
@@ -72,23 +81,40 @@ class DonacionesControllerTest
   }
 
   @Test
-  void registrarDonacion_ShouldReturnBadRequest_WhenDonanteIdIsNull() throws Exception
-  {
-    BienPostDto bienPost = new BienPostDto("Arroz", "url", "kg", 10, "Alimentos", true, true,
-        LocalDate.now().plusMonths(1));
-    DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(null, "Donacion de prueba", List.of(bienPost));
+  @DisplayName("Failing Path: POST /api/donaciones con rol CHOFER retorna 403 Forbidden")
+  void registrarDonacion_ShouldReturnForbidden_WhenChofer() throws Exception {
+    BienPostDto bienPost = new BienPostDto(
+        "Arroz", "url", "kg", 10, "Alimentos", false, true, null);
+    DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(
+        1L, "Donacion de prueba", List.of(bienPost));
 
     mockMvc.perform(post("/api/donaciones")
+            .requestAttr("jwtClaims", claimsConRol("CHOFER"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(postDto)))
+        .andExpect(status().isForbidden());
+
+    verify(donacionService, never()).createDonacion(any());
+  }
+
+  @Test
+  void registrarDonacion_ShouldReturnBadRequest_WhenDonanteIdIsNull() throws Exception {
+    BienPostDto bienPost = new BienPostDto(
+        "Arroz", "url", "kg", 10, "Alimentos", true, true, LocalDate.now().plusMonths(1));
+    DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(
+        null, "Donacion de prueba", List.of(bienPost));
+
+    mockMvc.perform(post("/api/donaciones")
+            .requestAttr("jwtClaims", claimsConRol("ADMIN"))
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(postDto)))
         .andExpect(status().isBadRequest());
   }
 
   @Test
-  void registrarDonacion_ShouldReturnBadRequest_WhenBienEstaVencido() throws Exception
-  {
-    BienPostDto bienVencido = new BienPostDto("Leche", "url", "litros", 10, "Alimentos", true, true,
-        LocalDate.now().minusDays(1));
+  void registrarDonacion_ShouldReturnBadRequest_WhenBienEstaVencido() throws Exception {
+    BienPostDto bienVencido = new BienPostDto(
+        "Leche", "url", "litros", 10, "Alimentos", true, true, LocalDate.now().minusDays(1));
 
     postearDonacionCon(bienVencido)
         .andExpect(status().isBadRequest())
@@ -99,9 +125,9 @@ class DonacionesControllerTest
   }
 
   @Test
-  void registrarDonacion_ShouldReturnBadRequest_WhenPerecederoSinFecha() throws Exception
-  {
-    BienPostDto bienSinFecha = new BienPostDto("Leche", "url", "litros", 10, "Alimentos", true, true, null);
+  void registrarDonacion_ShouldReturnBadRequest_WhenPerecederoSinFecha() throws Exception {
+    BienPostDto bienSinFecha = new BienPostDto(
+        "Leche", "url", "litros", 10, "Alimentos", true, true, null);
 
     postearDonacionCon(bienSinFecha)
         .andExpect(status().isBadRequest())
@@ -111,8 +137,7 @@ class DonacionesControllerTest
   }
 
   @Test
-  void registrarDonacion_ShouldReturnBadRequest_WhenBienIncompleto() throws Exception
-  {
+  void registrarDonacion_ShouldReturnBadRequest_WhenBienIncompleto() throws Exception {
     BienPostDto bienIncompleto = new BienPostDto(" ", "url", "", 0, "", false, true, null);
 
     postearDonacionCon(bienIncompleto)
@@ -126,35 +151,34 @@ class DonacionesControllerTest
   }
 
   @Test
-  void registrarDonacion_ShouldReturnCreated_WhenBienVenceHoy() throws Exception
-  {
-    BienPostDto bienQueVenceHoy = new BienPostDto("Leche", "url", "litros", 10, "Alimentos", true, true,
-        LocalDate.now());
-    DonacionEntranteDto responseDto = new DonacionEntranteDto(2L, LocalDate.now(),
-        DonanteDto.builder().id(1L).build(), "Donacion de prueba", List.of());
-    when(donacionService.createDonacion(any(DonacionEntrantePostDto.class))).thenReturn(responseDto);
+  void registrarDonacion_ShouldReturnCreated_WhenBienVenceHoy() throws Exception {
+    BienPostDto bienQueVenceHoy = new BienPostDto(
+        "Leche", "url", "litros", 10, "Alimentos", true, true, LocalDate.now());
+    DonacionEntranteDto responseDto = new DonacionEntranteDto(
+        2L, LocalDate.now(), DonanteDto.builder().id(1L).build(), "Donacion de prueba", List.of());
+    when(donacionService.createDonacion(any(DonacionEntrantePostDto.class)))
+        .thenReturn(responseDto);
 
     postearDonacionCon(bienQueVenceHoy)
         .andExpect(status().isCreated());
   }
 
-  private ResultActions postearDonacionCon(BienPostDto bien) throws Exception
-  {
-    DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(1L, "Donacion de prueba", List.of(bien));
+  private ResultActions postearDonacionCon(BienPostDto bien) throws Exception {
+    DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(
+        1L, "Donacion de prueba", List.of(bien));
 
     return mockMvc.perform(post("/api/donaciones")
+        .requestAttr("jwtClaims", claimsConRol("ADMIN"))
         .contentType(MediaType.APPLICATION_JSON)
         .content(objectMapper.writeValueAsString(postDto)));
   }
 
-  // getDonacion
   @Test
-  void getDonacion_ShouldReturnOk_WhenDonacionExists() throws Exception
-  {
+  void getDonacion_ShouldReturnOk_WhenDonacionExists() throws Exception {
     Long donacionId = 1L;
     DonanteDto donanteDto = DonanteDto.builder().id(1L).build();
-    DonacionEntranteDto responseDto = new DonacionEntranteDto(donacionId, LocalDate.now(), donanteDto,
-        "Donacion de prueba", List.of());
+    DonacionEntranteDto responseDto = new DonacionEntranteDto(
+        donacionId, LocalDate.now(), donanteDto, "Donacion de prueba", List.of());
 
     when(donacionService.getDonacion(donacionId)).thenReturn(responseDto);
 
@@ -164,20 +188,20 @@ class DonacionesControllerTest
         .andExpect(jsonPath("$.descripcion").value("Donacion de prueba"));
   }
 
-  // changeDonacionState
   @Test
-  void changeDonacionState_ShouldReturnOk_WhenValidTransition() throws Exception
-  {
+  void changeDonacionState_ShouldReturnOk_WhenValidTransition() throws Exception {
     Long segmentadaId = 1L;
-    ComandoTransicionDto comandoDto = new ComandoTransicionDto(ComandoTransicion.ENTREGAR, "Entrega exitosa", 2L, null);
-    DonacionSegmentadaDto responseDto = new DonacionSegmentadaDto(LocalDate.now(), null, "Arroz", null, null, null, 0,
+    ComandoTransicionDto comandoDto = new ComandoTransicionDto(
+        ComandoTransicion.ENTREGAR, "Entrega exitosa", 2L, null);
+    DonacionSegmentadaDto responseDto = new DonacionSegmentadaDto(
+        LocalDate.now(), null, "Arroz", null, null, null, 0,
         segmentadaId, "ENTREGADA", null, List.of(), null);
 
-    when(donacionService.changeDonacionState(eq(segmentadaId), any(ComandoTransicionDto.class))).thenReturn(
-        responseDto);
+    when(donacionService.changeDonacionState(eq(segmentadaId), any(ComandoTransicionDto.class)))
+        .thenReturn(responseDto);
 
     mockMvc.perform(post("/api/donaciones/segmentadas/{id}/transiciones", segmentadaId)
-            .requestAttr("jwtClaims", Jwts.claims().add("id", 1L).add("rol", "ADMIN").build())
+            .requestAttr("jwtClaims", claimsConRol("ADMIN"))
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(comandoDto)))
         .andExpect(status().isOk())
@@ -186,23 +210,35 @@ class DonacionesControllerTest
   }
 
   @Test
-  void changeDonacionState_ShouldReturnForbidden_WhenNotAdmin() throws Exception
-  {
+  void changeDonacionState_ShouldReturnForbidden_WhenNotAdmin() throws Exception {
     Long segmentadaId = 1L;
-    ComandoTransicionDto comandoDto = new ComandoTransicionDto(ComandoTransicion.ENTREGAR, "Entrega exitosa", 2L, null);
+    ComandoTransicionDto comandoDto = new ComandoTransicionDto(
+        ComandoTransicion.ENTREGAR, "Entrega exitosa", 2L, null);
 
     mockMvc.perform(post("/api/donaciones/segmentadas/{id}/transiciones", segmentadaId)
-            .requestAttr("jwtClaims", Jwts.claims().add("id", 1L).add("rol", "DONANTE").build())
+            .requestAttr("jwtClaims", claimsConRol("DONANTE"))
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(comandoDto)))
         .andExpect(status().isForbidden());
   }
 
-  // getDonacionesSegmentada
   @Test
-  void getDonacionesSegmentada_ShouldReturnList() throws Exception
-  {
-    DonacionSegmentadaDto donacion1 = new DonacionSegmentadaDto(LocalDate.now(), null, "Arroz", null, null, null, 0, 1L,
+  @DisplayName("Failing Path: POST transiciones con rol CHOFER retorna 403 Forbidden")
+  void changeDonacionState_ShouldReturnForbidden_WhenChofer() throws Exception {
+    ComandoTransicionDto comandoDto = new ComandoTransicionDto(
+        ComandoTransicion.VENCER, "Motivo", null, null);
+
+    mockMvc.perform(post("/api/donaciones/segmentadas/{id}/transiciones", 1L)
+            .requestAttr("jwtClaims", claimsConRol("CHOFER"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(comandoDto)))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void getDonacionesSegmentada_ShouldReturnList() throws Exception {
+    DonacionSegmentadaDto donacion1 = new DonacionSegmentadaDto(
+        LocalDate.now(), null, "Arroz", null, null, null, 0, 1L,
         "EN_DEPOSITO", null, List.of(), null);
     List<DonacionSegmentadaDto> list = List.of(donacion1);
 
@@ -215,25 +251,33 @@ class DonacionesControllerTest
   }
 
   @Test
-  void getDonacionesSegmentada_ShouldReturnBadRequest_WhenInvalidEstado() throws Exception
-  {
+  void getDonacionesSegmentada_ShouldReturnBadRequest_WhenInvalidEstado() throws Exception {
     mockMvc.perform(get("/api/donaciones/segmentadas?estado=ESTADO_INVALIDO"))
         .andExpect(status().isBadRequest());
   }
 
-  // deleteDonacionEntrante
   @Test
-  void deleteDonacionEntrante_ShouldReturnOk() throws Exception
-  {
+  void deleteDonacionEntrante_ShouldReturnOk() throws Exception {
     Long donacionId = 1L;
     DonanteDto donanteDto = DonanteDto.builder().id(1L).build();
-    DonacionEntranteDto responseDto = new DonacionEntranteDto(donacionId, LocalDate.now(), donanteDto,
-        "Donacion eliminada", List.of());
+    DonacionEntranteDto responseDto = new DonacionEntranteDto(
+        donacionId, LocalDate.now(), donanteDto, "Donacion eliminada", List.of());
 
     when(donacionService.deleteDonacionEntrante(donacionId)).thenReturn(responseDto);
 
-    mockMvc.perform(delete("/api/donaciones/{id}", donacionId))
+    mockMvc.perform(delete("/api/donaciones/{id}", donacionId)
+            .requestAttr("jwtClaims", claimsConRol("ADMIN")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(donacionId));
+  }
+
+  @Test
+  @DisplayName("Failing Path: DELETE /api/donaciones/{id} con rol CHOFER retorna 403 Forbidden")
+  void deleteDonacionEntrante_ShouldReturnForbidden_WhenChofer() throws Exception {
+    mockMvc.perform(delete("/api/donaciones/{id}", 1L)
+            .requestAttr("jwtClaims", claimsConRol("CHOFER")))
+        .andExpect(status().isForbidden());
+
+    verify(donacionService, never()).deleteDonacionEntrante(any());
   }
 }

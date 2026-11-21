@@ -63,7 +63,7 @@ El pipeline de CI (`.github/workflows/ci.yml`) ejecuta `mvn clean verify` con **
    - Nunca inventar nombres ni tipos de exchanges ad-hoc (evitar colisiones de declaración en RabbitMQ). Respetar estrictamente: `donaciones.topic` (Topic), `auth.topic` (Topic), `eventos` (Direct), `coordenadas.exchange` (Direct). Ver `.agents/references/architecture-and-messaging.md`.
 3. **Estados y Reglas de Negocio Clave:**
    - Estados de donación (`TipoEstadoDonacion`): `EN_DEPOSITO`, `ASIGNACION_REALIZADA`, `LISTA_PARA_ENTREGAR`, `EN_TRASLADO`, `ENTREGADA`, `VENCIDA`, `ENTREGA_FALLIDA`.
-   - Roles (`Rol`): `DONANTE`, `ENTIDAD_BENEFICIARIA`, `ADMIN`.
+   - Roles (`Rol`): `DONANTE`, `ENTIDAD_BENEFICIARIA`, `ADMIN`, `CHOFER`.
    - Bienes perecederos no pueden registrarse con fecha de vencimiento pasada; necesidades no admiten cantidad <= 0 ni campos obligatorios vacíos (Flujo de Error 2).
    - Necesidad extraordinaria se cierra al cubrir `cantidadSolicitada`; necesidad recurrente renueva demanda por período.
 4. **Resiliencia y Modo Degradado (Flujo de Resiliencia):**
@@ -117,6 +117,7 @@ Antes de encarar tareas especializadas, activar la skill correspondiente en `.ag
 | :--- | :--- |
 | `implementation-plan` | Antes de codificar una nueva feature, endpoint o integración entre servicios |
 | `java-backend-standards` | Al escribir/refactorizar Java, resolver Checkstyle o errores de SpotBugs |
+| `ide-warnings-audit` | Para auditar warnings del IDE (`javac -Xlint`, PMD, SpotBugs, Checkstyle, IntelliJ/Qodana) |
 | `feature-testing` | Al implementar features/endpoints con tests JUnit 5 (Happy + Failing Paths) |
 | `verify-build` | Después de cambios de código para validar compilación, tests, SpotBugs y JaCoCo |
 | `docker-verify` | Al tocar `Dockerfile`, `docker-compose.yml`, propiedades o conectividad entre contenedores |

@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.services.EntidadesService;
 import com.donatrack.frontend.services.NotificacionesService;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,8 +20,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.List;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -101,6 +100,25 @@ public class NavbarTest {
         .andExpect(content().string(containsString("/entidad/mapaDonaciones")))
         .andExpect(content().string(containsString("/entidad/necesidades")))
         .andExpect(content().string(not(containsString("/mis-donaciones"))))
+        .andExpect(content().string(not(containsString("href=\"/notificaciones\""))));
+  }
+
+  @Test
+  @DisplayName("Happy Path: Rol CHOFER renderiza enlace Mis Rutas y oculta enlaces de otros roles")
+  void navbarRolChoferRenderizaSoloMisRutas() throws Exception {
+    when(entidadesService.obtenerEntidades(any())).thenReturn(List.of());
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute(
+        AuthController.ATRIBUTO_SESION, new SesionUsuario(21L, "carlos.chofer", "CHOFER", "token"));
+
+    mockMvc.perform(get("/busqueda-entidades").session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("/chofer/rutas")))
+        .andExpect(content().string(containsString("Mis Rutas")))
+        .andExpect(content().string(not(containsString("/disponibles"))))
+        .andExpect(content().string(not(containsString("/mis-donaciones"))))
+        .andExpect(content().string(not(containsString("/entidad/donacionesAsignadas"))))
         .andExpect(content().string(not(containsString("href=\"/notificaciones\""))));
   }
 

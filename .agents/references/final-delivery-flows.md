@@ -14,6 +14,7 @@ Mapa operativo de los 12 flujos oficiales definidos en `docs/[DDSI UTN] TPA 2026
   - `lucas.fernandez` (Sostenedor Top 3 — Donación #10 `ENTREGA_FALLIDA`)
   - `arcos.plateados`, `techcorp.sa`, `supermercados.elahorro` (Personas jurídicas)
 - **Entidades Beneficiarias (`password123`):** `comedor.escobar`, `escuela.rural10`, `hospital.gandulfo`, `hogar.sanmartin`
+- **Choferes (`password123`):** `carlos.chofer` (`carlos.chofer@donatrack.org`), `maria.chofer` (`maria.chofer@donatrack.org`)
 
 ---
 

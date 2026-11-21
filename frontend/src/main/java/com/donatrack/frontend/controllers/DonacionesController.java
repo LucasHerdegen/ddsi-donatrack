@@ -18,6 +18,13 @@ import com.donatrack.frontend.services.DonacionesService;
 import com.donatrack.frontend.services.DonanteService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import java.text.Normalizer;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -32,14 +39,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-import java.text.Normalizer;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Controller
 public class DonacionesController {
@@ -93,6 +92,9 @@ public class DonacionesController {
 
     if (sesion == null) {
       return "redirect:/login";
+    }
+    if (!SeguridadUtil.esDonante(session)) {
+      return "redirect:/forbidden";
     }
 
     Long pageParsed = stringToLongConverter.convert(page);
