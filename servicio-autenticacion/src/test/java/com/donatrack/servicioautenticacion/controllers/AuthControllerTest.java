@@ -1,16 +1,19 @@
 package com.donatrack.servicioautenticacion.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.donatrack.servicioautenticacion.domain.Rol;
 import com.donatrack.servicioautenticacion.domain.Usuario;
 import com.donatrack.servicioautenticacion.dtos.AuthDto;
+import com.donatrack.servicioautenticacion.dtos.CambiarPasswordRequestDto;
 import com.donatrack.servicioautenticacion.dtos.RefreshTokenRequestDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioPostDto;
 import com.donatrack.servicioautenticacion.handlers.GlobalExceptionHandler;
@@ -246,5 +249,92 @@ class AuthControllerTest {
             .content(this.objectMapper.writeValueAsString(request)))
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.detail").value("Token JWT invalido o expirado"));
+  }
+
+  @Test
+  @DisplayName("Happy Path: PUT /api/auth/password autenticado retorna 200 y nuevos tokens")
+  void cambiarPasswordAutenticadoRetorna200YNuevosTokens() throws Exception {
+    autenticarComo(Rol.DONANTE);
+    CambiarPasswordRequestDto request =
+        new CambiarPasswordRequestDto("tempCsv1", "NuevaClave2026");
+    AuthDto authDto = new AuthDto("renewed-access", "renewed-refresh", "Bearer", 3600L);
+
+    when(this.authService.cambiarPassword(eq(1L), any(CambiarPasswordRequestDto.class)))
+        .thenReturn(authDto);
+
+    this.mockMvc.perform(put("/api/auth/password")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(this.objectMapper.writeValueAsString(request)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.token").value("renewed-access"))
+        .andExpect(jsonPath("$.refreshToken").value("renewed-refresh"))
+        .andExpect(jsonPath("$.tokenType").value("Bearer"))
+        .andExpect(jsonPath("$.expiresIn").value(3600L));
+
+    verify(this.authService).cambiarPassword(eq(1L), any(CambiarPasswordRequestDto.class));
+  }
+
+  @Test
+  @DisplayName("Failing Path: PUT /api/auth/password sin autenticacion retorna 401")
+  void cambiarPasswordSinAutenticacionRetorna401() throws Exception {
+    CambiarPasswordRequestDto request =
+        new CambiarPasswordRequestDto("tempCsv1", "NuevaClave2026");
+
+    this.mockMvc.perform(put("/api/auth/password")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(this.objectMapper.writeValueAsString(request)))
+        .andExpect(status().isUnauthorized());
+
+    verify(this.authService, never())
+        .cambiarPassword(any(), any(CambiarPasswordRequestDto.class));
+  }
+
+  @Test
+  @DisplayName("Failing Path: PUT /api/auth/password con nueva contraseña corta retorna 400")
+  void cambiarPasswordConNuevaPasswordCortaRetorna400() throws Exception {
+    autenticarComo(Rol.DONANTE);
+    CambiarPasswordRequestDto request = new CambiarPasswordRequestDto("tempCsv1", "corta");
+
+    this.mockMvc.perform(put("/api/auth/password")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(this.objectMapper.writeValueAsString(request)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errores.nuevaPassword").exists());
+
+    verify(this.authService, never())
+        .cambiarPassword(any(), any(CambiarPasswordRequestDto.class));
+  }
+
+  @Test
+  @DisplayName("Failing Path: PUT /api/auth/password con contraseña actual vacia retorna 400")
+  void cambiarPasswordConPasswordActualVaciaRetorna400() throws Exception {
+    autenticarComo(Rol.DONANTE);
+    CambiarPasswordRequestDto request = new CambiarPasswordRequestDto("   ", "NuevaClave2026");
+
+    this.mockMvc.perform(put("/api/auth/password")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(this.objectMapper.writeValueAsString(request)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errores.passwordActual").exists());
+
+    verify(this.authService, never())
+        .cambiarPassword(any(), any(CambiarPasswordRequestDto.class));
+  }
+
+  @Test
+  @DisplayName("Failing Path: PUT /api/auth/password con regla de negocio incumplida retorna 400")
+  void cambiarPasswordConErrorDeNegocioRetorna400ConDetalle() throws Exception {
+    autenticarComo(Rol.DONANTE);
+    CambiarPasswordRequestDto request =
+        new CambiarPasswordRequestDto("claveIncorrecta", "NuevaClave2026");
+
+    when(this.authService.cambiarPassword(eq(1L), any(CambiarPasswordRequestDto.class)))
+        .thenThrow(new IllegalArgumentException("La contraseña actual es incorrecta"));
+
+    this.mockMvc.perform(put("/api/auth/password")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(this.objectMapper.writeValueAsString(request)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value("La contraseña actual es incorrecta"));
   }
 }

@@ -3,6 +3,7 @@ package com.donatrack.servicioautenticacion.controllers;
 import com.donatrack.servicioautenticacion.domain.Rol;
 import com.donatrack.servicioautenticacion.domain.Usuario;
 import com.donatrack.servicioautenticacion.dtos.AuthDto;
+import com.donatrack.servicioautenticacion.dtos.CambiarPasswordRequestDto;
 import com.donatrack.servicioautenticacion.dtos.RefreshTokenRequestDto;
 import com.donatrack.servicioautenticacion.dtos.SocialLoginDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioDto;
@@ -18,6 +19,7 @@ import org.springframework.security.authentication.InsufficientAuthenticationExc
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -64,6 +66,17 @@ class AuthController {
   public ResponseEntity<AuthDto> refresh(
       @Valid @RequestBody RefreshTokenRequestDto refreshTokenRequestDto) {
     return ResponseEntity.ok(this.authService.refreshToken(refreshTokenRequestDto));
+  }
+
+  @PutMapping("/password")
+  public ResponseEntity<AuthDto> cambiarPassword(
+      @Valid @RequestBody CambiarPasswordRequestDto request,
+      @AuthenticationPrincipal Usuario usuario) {
+    if (usuario == null) {
+      throw new InsufficientAuthenticationException(
+          "Se requiere autenticacion para cambiar la contraseña");
+    }
+    return ResponseEntity.ok(this.authService.cambiarPassword(usuario.getId(), request));
   }
 
   @GetMapping("/me")

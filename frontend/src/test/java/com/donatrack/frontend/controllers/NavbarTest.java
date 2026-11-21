@@ -49,6 +49,7 @@ public class NavbarTest {
         .andExpect(content().string(containsString("/mis-incentivos")))
         .andExpect(content().string(containsString("/busqueda-entidades")))
         .andExpect(content().string(containsString("href=\"/notificaciones\"")))
+        .andExpect(content().string(containsString("href=\"/cambiar-password\"")))
         .andExpect(content().string(not(containsString("bg-accent ring-2 ring-white"))))
         .andExpect(content().string(not(containsString("/disponibles"))));
   }
@@ -116,6 +117,7 @@ public class NavbarTest {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("/chofer/rutas")))
         .andExpect(content().string(containsString("Mis Rutas")))
+        .andExpect(content().string(containsString("href=\"/cambiar-password\"")))
         .andExpect(content().string(not(containsString("/disponibles"))))
         .andExpect(content().string(not(containsString("/mis-donaciones"))))
         .andExpect(content().string(not(containsString("/entidad/donacionesAsignadas"))))
@@ -132,6 +134,7 @@ public class NavbarTest {
         .andExpect(content().string(not(containsString("/mis-donaciones"))))
         .andExpect(content().string(not(containsString("/disponibles"))))
         .andExpect(content().string(not(containsString("/entidad/donacionesAsignadas"))))
+        .andExpect(content().string(not(containsString("href=\"/cambiar-password\""))))
         .andExpect(content().string(not(containsString("href=\"/notificaciones\""))));
   }
 }

@@ -3,10 +3,12 @@ package com.donatrack.frontend.controllers;
 import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
+import com.donatrack.frontend.exceptions.CambioPasswordInvalidoException;
 import com.donatrack.frontend.exceptions.CredencialesInvalidasException;
 import com.donatrack.frontend.exceptions.DemasiadasSolicitudesException;
 import com.donatrack.frontend.exceptions.PerfilNoCompletadoException;
 import com.donatrack.frontend.exceptions.UsuarioDuplicadoException;
+import com.donatrack.frontend.forms.CambiarPasswordForm;
 import com.donatrack.frontend.forms.LoginForm;
 import com.donatrack.frontend.forms.Provincia;
 import com.donatrack.frontend.forms.RegistroCuentaForm;
@@ -279,6 +281,73 @@ public class AuthController {
     }
 
     return finalizarRegistro(session, redirectAttributes);
+  }
+
+  @GetMapping("/cambiar-password")
+  public String mostrarCambiarPassword(HttpSession session, Model model) {
+    if (sesionDe(session) == null) {
+      return "redirect:/login";
+    }
+
+    model.addAttribute("titulo", "Cambiar contraseña");
+    model.addAttribute("cambiarPasswordForm", new CambiarPasswordForm());
+    model.addAttribute("contenido", "auth/cambiar-password");
+
+    return "layout/base";
+  }
+
+  @PostMapping("/cambiar-password")
+  public String cambiarPassword(
+      @Valid @ModelAttribute("cambiarPasswordForm") CambiarPasswordForm form,
+      BindingResult bindingResult,
+      HttpSession session,
+      Model model,
+      RedirectAttributes redirectAttributes) {
+    if (sesionDe(session) == null) {
+      return "redirect:/login";
+    }
+
+    model.addAttribute("titulo", "Cambiar contraseña");
+    model.addAttribute("contenido", "auth/cambiar-password");
+
+    if (!form.passwordsCoinciden()) {
+      bindingResult.rejectValue("confirmacionPassword", "error.confirmacionPassword",
+          "Las contraseñas no coinciden");
+    }
+
+    if (!bindingResult.hasFieldErrors("passwordActual")
+        && !bindingResult.hasFieldErrors("nuevaPassword")
+        && !form.nuevaEsDistintaALaActual()) {
+      bindingResult.rejectValue("nuevaPassword", "error.nuevaPassword",
+          "La nueva contraseña debe ser distinta a la actual");
+    }
+
+    if (bindingResult.hasErrors()) {
+      return "layout/base";
+    }
+
+    try {
+      SesionUsuario sesionRenovada = this.autenticacionService.cambiarPassword(
+          form.getPasswordActual(), form.getNuevaPassword());
+      session.setAttribute(ATRIBUTO_SESION, sesionRenovada);
+      redirectAttributes.addFlashAttribute(
+          "mensajeExito", "Tu contraseña se actualizó correctamente.");
+
+      return "redirect:/cambiar-password";
+    } catch (DemasiadasSolicitudesException | CambioPasswordInvalidoException e) {
+      model.addAttribute("error", e.getMessage());
+
+      return "layout/base";
+    } catch (CredencialesInvalidasException e) {
+      session.invalidate();
+      redirectAttributes.addFlashAttribute("error", e.getMessage());
+
+      return "redirect:/login";
+    } catch (BackendNoDisponibleException e) {
+      model.addAttribute("error", SERVICIO_CAIDO);
+
+      return "layout/base";
+    }
   }
 
   @PostMapping("/logout")

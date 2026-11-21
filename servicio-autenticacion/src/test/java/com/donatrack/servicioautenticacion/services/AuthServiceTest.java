@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.donatrack.servicioautenticacion.domain.Rol;
 import com.donatrack.servicioautenticacion.domain.Usuario;
 import com.donatrack.servicioautenticacion.dtos.AuthDto;
+import com.donatrack.servicioautenticacion.dtos.CambiarPasswordRequestDto;
 import com.donatrack.servicioautenticacion.dtos.RefreshTokenRequestDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioPostDto;
 import com.donatrack.servicioautenticacion.events.UsuarioRegistradoEvent;
@@ -165,5 +167,110 @@ class AuthServiceTest {
     assertThatThrownBy(() -> this.authService.refreshToken(request))
         .isInstanceOf(BadCredentialsException.class)
         .hasMessageContaining("bloqueada");
+  }
+
+  @Test
+  @DisplayName("Happy Path: cambiarPassword valida clave actual, guarda nuevo hash y renueva JWT")
+  void cambiarPasswordExitosoCodificaGuardaYRetornaNuevosTokens() {
+    CambiarPasswordRequestDto request =
+        new CambiarPasswordRequestDto("tempCsv1", "MiNuevaClave2026");
+
+    when(this.usuariosRepository.findById(1L)).thenReturn(Optional.of(this.usuario));
+    when(this.passwordEncoder.matches("tempCsv1", "encoded-pass")).thenReturn(true);
+    when(this.passwordEncoder.encode("MiNuevaClave2026")).thenReturn("new-encoded-pass");
+    when(this.jwtService.generateToken(any(), eq(this.usuario))).thenReturn("fresh-access");
+    when(this.jwtService.generateRefreshToken(this.usuario)).thenReturn("fresh-refresh");
+    when(this.jwtService.getJwtExpiration()).thenReturn(3600L);
+
+    AuthDto resultado = this.authService.cambiarPassword(1L, request);
+
+    assertThat(resultado.token()).isEqualTo("fresh-access");
+    assertThat(resultado.refreshToken()).isEqualTo("fresh-refresh");
+    assertThat(resultado.tokenType()).isEqualTo("Bearer");
+    assertThat(resultado.expiresIn()).isEqualTo(3600L);
+    assertThat(this.usuario.getPassword()).isEqualTo("new-encoded-pass");
+
+    verify(this.usuariosRepository).save(this.usuario);
+    verify(this.jwtService).generateToken(any(), eq(this.usuario));
+    verify(this.jwtService).generateRefreshToken(this.usuario);
+  }
+
+  @Test
+  @DisplayName("Failing Path: cambiarPassword con clave actual incorrecta lanza error y no guarda")
+  void cambiarPasswordConClaveActualIncorrectaLanzaErrorYNoGuarda() {
+    CambiarPasswordRequestDto request =
+        new CambiarPasswordRequestDto("claveErronea", "MiNuevaClave2026");
+
+    when(this.usuariosRepository.findById(1L)).thenReturn(Optional.of(this.usuario));
+    when(this.passwordEncoder.matches("claveErronea", "encoded-pass")).thenReturn(false);
+
+    assertThatThrownBy(() -> this.authService.cambiarPassword(1L, request))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("actual es incorrecta");
+
+    verify(this.usuariosRepository, never()).save(any(Usuario.class));
+  }
+
+  @Test
+  @DisplayName("Failing Path: cambiarPassword con nueva clave igual a la actual lanza error")
+  void cambiarPasswordConNuevaIgualALaActualLanzaErrorYNoGuarda() {
+    CambiarPasswordRequestDto request =
+        new CambiarPasswordRequestDto("ClaveIgual123", "ClaveIgual123");
+
+    when(this.usuariosRepository.findById(1L)).thenReturn(Optional.of(this.usuario));
+    when(this.passwordEncoder.matches("ClaveIgual123", "encoded-pass")).thenReturn(true);
+
+    assertThatThrownBy(() -> this.authService.cambiarPassword(1L, request))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("distinta a la actual");
+
+    verify(this.usuariosRepository, never()).save(any(Usuario.class));
+  }
+
+  @Test
+  @DisplayName("Failing Path: cambiarPassword en cuenta OAuth2 sin clave local lanza error")
+  void cambiarPasswordCuentaOAuthSinPasswordLocalLanzaErrorYNoGuarda() {
+    this.usuario.setPassword(null);
+    CambiarPasswordRequestDto request =
+        new CambiarPasswordRequestDto("cualquier1", "MiNuevaClave2026");
+
+    when(this.usuariosRepository.findById(1L)).thenReturn(Optional.of(this.usuario));
+
+    assertThatThrownBy(() -> this.authService.cambiarPassword(1L, request))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("inicio de sesión externo");
+
+    verify(this.usuariosRepository, never()).save(any(Usuario.class));
+  }
+
+  @Test
+  @DisplayName("Failing Path: cambiarPassword con usuario inexistente lanza BadCredentials")
+  void cambiarPasswordUsuarioNoEncontradoLanzaBadCredentials() {
+    CambiarPasswordRequestDto request =
+        new CambiarPasswordRequestDto("tempCsv1", "MiNuevaClave2026");
+
+    when(this.usuariosRepository.findById(99L)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> this.authService.cambiarPassword(99L, request))
+        .isInstanceOf(BadCredentialsException.class)
+        .hasMessageContaining("Usuario no encontrado");
+
+    verify(this.usuariosRepository, never()).save(any(Usuario.class));
+  }
+
+  @Test
+  @DisplayName("Failing Path: cambiarPassword con cuenta bloqueada lanza BadCredentials")
+  void cambiarPasswordCuentaBloqueadaLanzaBadCredentials() {
+    this.usuario.setCuentaBloqueada(true);
+    CambiarPasswordRequestDto request =
+        new CambiarPasswordRequestDto("tempCsv1", "MiNuevaClave2026");
+
+    when(this.usuariosRepository.findById(1L)).thenReturn(Optional.of(this.usuario));
+
+    assertThatThrownBy(() -> this.authService.cambiarPassword(1L, request))
+        .isInstanceOf(BadCredentialsException.class)
+        .hasMessageContaining("bloqueada");
+
+    verify(this.usuariosRepository, never()).save(any(Usuario.class));
   }
 }
