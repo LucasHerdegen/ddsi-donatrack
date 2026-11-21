@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.cloud.gateway.support.ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR;
 
 import com.donatrack.apigateway.config.GrpcWebH2cRoutingFilter;
@@ -26,6 +27,7 @@ import org.springframework.cloud.gateway.route.Route;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.core.io.buffer.DefaultDataBufferFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
@@ -35,6 +37,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.netty.DisposableServer;
 import reactor.netty.http.HttpProtocol;
+import reactor.netty.http.client.HttpClient;
 import reactor.netty.http.server.HttpServer;
 
 @SpringBootTest(properties = {
@@ -134,7 +137,7 @@ class GrpcGatewayRoutingTest {
     MockServerWebExchange exchange = MockServerWebExchange.from(request);
 
     GatewayFilterChain chain = mock(GatewayFilterChain.class);
-    org.mockito.Mockito.when(chain.filter(exchange)).thenReturn(Mono.empty());
+    when(chain.filter(exchange)).thenReturn(Mono.empty());
 
     filtro.filter(exchange, chain).block();
 
@@ -169,7 +172,7 @@ class GrpcGatewayRoutingTest {
           .post("/com.donatrack.logistica.grpc.CamionTrackingService/SeguirCamiones")
           .header(HttpHeaders.CONTENT_TYPE, "application/grpc-web+proto")
           .header("x-grpc-web", "1")
-          .body(Flux.just(new org.springframework.core.io.buffer.DefaultDataBufferFactory()
+          .body(Flux.just(new DefaultDataBufferFactory()
               .wrap(emptyGrpcRequest)));
 
       MockServerWebExchange exchange = MockServerWebExchange.from(webRequest);
@@ -233,8 +236,8 @@ class GrpcGatewayRoutingTest {
   @Test
   @DisplayName("Cliente HttpClient por defecto de Spring Cloud Gateway sigue usando HTTP/1.1 para rutas REST")
   void testClienteHttpPorDefectoSigueUsandoHttp11ParaRest() {
-    reactor.netty.http.client.HttpClient defaultHttpClient =
-        this.context.getBean(reactor.netty.http.client.HttpClient.class);
+    HttpClient defaultHttpClient =
+        this.context.getBean(HttpClient.class);
     assertThat(defaultHttpClient).isNotNull();
 
     DisposableServer mockHttp11Backend = HttpServer.create()

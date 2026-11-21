@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const FQN_REGEX =
-  /\b(?:java|javax|jakarta|org\.springframework|org\.junit|org\.mockito|org\.assertj|com\.donatrack|io\.jsonwebtoken|reactor\.core)\.[a-zA-Z_][a-zA-Z0-9_.]*\.[A-Z][a-zA-Z0-9_]*\b/;
+  /\b(?:java|javax|jakarta|org\.springframework|org\.junit|org\.mockito|org\.assertj|com\.donatrack|io\.jsonwebtoken|reactor)\.[a-zA-Z_][a-zA-Z0-9_.]*\.[A-Z][a-zA-Z0-9_]*\b/;
 
 function collectJavaFiles(targetPath) {
   const results = [];

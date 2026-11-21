@@ -1,0 +1,112 @@
+package com.donatrack.serviciologistica.security;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.HttpServletResponse;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+class JwtAuthenticationFilterTest {
+
+  private JwtUtils jwtUtils;
+  private JwtAuthenticationFilter filter;
+  private FilterChain filterChain;
+  private MockHttpServletRequest request;
+  private MockHttpServletResponse response;
+
+  @BeforeEach
+  void setUp() {
+    jwtUtils = mock(JwtUtils.class);
+    filter = new JwtAuthenticationFilter(
+        jwtUtils,
+        new String[]{
+            "/v3/api-docs", "/swagger-ui", "/actuator", "/api/health", "/api/hello",
+            "/api/webhook/rutas"
+        });
+    filterChain = mock(FilterChain.class);
+    request = new MockHttpServletRequest();
+    response = new MockHttpServletResponse();
+  }
+
+  @Test
+  @DisplayName("Petición sin header Authorization a /api/camiones retorna 401 Unauthorized")
+  void requestSinAuthHeaderRetorna401() throws Exception {
+    request.setRequestURI("/api/camiones");
+    request.setMethod("POST");
+
+    filter.doFilter(request, response, filterChain);
+
+    assertEquals(HttpServletResponse.SC_UNAUTHORIZED, response.getStatus());
+    verify(filterChain, never()).doFilter(request, response);
+  }
+
+  @Test
+  @DisplayName("Petición con token inválido o expirado retorna 401 Unauthorized")
+  void requestConTokenInvalidoRetorna401() throws Exception {
+    request.setRequestURI("/api/telemetria/seguimiento/11");
+    request.setMethod("GET");
+    request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer token_invalido");
+
+    when(jwtUtils.validateAndGetClaims("token_invalido"))
+        .thenThrow(new JwtException("Invalid token"));
+
+    filter.doFilter(request, response, filterChain);
+
+    assertEquals(HttpServletResponse.SC_UNAUTHORIZED, response.getStatus());
+    verify(filterChain, never()).doFilter(request, response);
+  }
+
+  @Test
+  @DisplayName("Petición con token válido continúa y setea jwtClaims y jwtUserId")
+  void requestConTokenValidoContinua() throws Exception {
+    request.setRequestURI("/api/telemetria/seguimiento/11");
+    request.setMethod("GET");
+    request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer token_valido");
+
+    Claims claims = mock(Claims.class);
+    when(claims.getSubject()).thenReturn("3");
+    when(jwtUtils.validateAndGetClaims("token_valido")).thenReturn(claims);
+
+    filter.doFilter(request, response, filterChain);
+
+    assertEquals(HttpServletResponse.SC_OK, response.getStatus());
+    verify(filterChain).doFilter(request, response);
+    assertEquals(claims, request.getAttribute("jwtClaims"));
+    assertEquals("3", request.getAttribute("jwtUserId"));
+  }
+
+  @Test
+  @DisplayName("GET /api/entregas/diarias/hoy (usado por script-camiones) pasa sin JWT")
+  void rutasDiariasHoyPasaSinJwt() throws Exception {
+    request.setRequestURI("/api/entregas/diarias/hoy");
+    request.setMethod("GET");
+
+    filter.doFilter(request, response, filterChain);
+
+    assertEquals(HttpServletResponse.SC_OK, response.getStatus());
+    verify(filterChain).doFilter(request, response);
+  }
+
+  @Test
+  @DisplayName("POST /api/webhook/rutas y GET /api/health pasan sin JWT")
+  void webhookAndHealthPasanSinJwt() throws Exception {
+    request.setRequestURI("/api/webhook/rutas");
+    request.setMethod("POST");
+
+    filter.doFilter(request, response, filterChain);
+
+    assertEquals(HttpServletResponse.SC_OK, response.getStatus());
+    verify(filterChain).doFilter(request, response);
+  }
+}

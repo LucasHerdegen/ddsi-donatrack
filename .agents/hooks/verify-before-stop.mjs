@@ -4,8 +4,13 @@ import { readSessionState, readStdinJson, writeJson } from './_common.mjs';
 try {
   const payload = await readStdinJson();
 
-  // Solo intervenir al cierre normal del turno y nunca re-disparar si ya estamos en una continuación
-  if (payload.terminationReason !== 'NO_TOOL_CALL' || payload.continuationActive === true) {
+  // Solo intervenir al cierre normal del turno, cuando no hay tareas en segundo plano corriendo
+  // y nunca re-disparar si ya estamos en una continuación
+  if (
+    payload.terminationReason !== 'NO_TOOL_CALL' ||
+    payload.continuationActive === true ||
+    payload.fullyIdle === false
+  ) {
     writeJson({ decision: 'allow' });
     process.exit(0);
   }

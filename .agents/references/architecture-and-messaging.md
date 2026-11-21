@@ -99,7 +99,8 @@ Telemetría en tiempo real:
 3. **Validación en Microservicios:**
    - `servicio-donaciones`: `JwtAuthenticationFilter` (excluye `/v3/api-docs`, `/swagger-ui`, `/actuator`, `/api/categorias`, `/api/subcategorias`, `/api/donantes/csv`, y `GET /api/donaciones/segmentadas` + `GET /api/entidades-beneficiarias`), `@JwtUser` + `@SoloAdmin` (`AdminAuthorizationInterceptor` → 403).
    - `servicio-notificaciones`: `JwtAuthenticationFilter` + `@JwtUser`.
-   - **Brecha conocida a auditar en seguridad:** verificar la cobertura de validación JWT/RBAC en `servicio-incentivos` y `servicio-logistica` (especialmente mutaciones de camiones, rutas y triggers manuales de ranking).
+   - `servicio-incentivos`: `JwtAuthenticationFilter` (excluye `/v3/api-docs`, `/swagger-ui`, `/actuator`, `/api/health`) + `@SoloAdmin` (`AdminAuthorizationInterceptor` → 403) en `RankingController`, `DonacionController` y endpoints administrativos de `DonanteController`.
+   - `servicio-logistica`: `JwtAuthenticationFilter` (excluye `/v3/api-docs`, `/swagger-ui`, `/actuator`, `/api/health`, `/api/hello`, `/api/webhook/rutas` y `GET /api/entregas/diarias/hoy` usado por `script-camiones`) + `@SoloAdmin` (`AdminAuthorizationInterceptor` → 403) en `CamionController`, dashboard/ingesta de telemetría y operaciones administrativas de `EntregasController`.
 
 ---
 

@@ -142,6 +142,9 @@ services:
     container_name: donatrack-autenticacion
     ports:
       - "8080:8080"
+    env_file:
+      - path: .env
+        required: false
     environment:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
@@ -169,6 +172,9 @@ services:
     container_name: donatrack-donaciones
     ports:
       - "8081:8081"
+    env_file:
+      - path: .env
+        required: false
     environment:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
@@ -196,6 +202,9 @@ services:
     container_name: donatrack-logistica
     ports:
       - "8083:8083"
+    env_file:
+      - path: .env
+        required: false
     environment:
       - SPRING_DATA_MONGODB_URI=mongodb://admin:SangucheDePaltaConTomateYQueso@mongodb:27017/?authSource=admin
       - SPRING_RABBITMQ_HOST=rabbitmq
@@ -223,11 +232,20 @@ services:
     container_name: donatrack-notificaciones
     ports:
       - "8084:8084"
+    env_file:
+      - path: .env
+        required: false
     environment:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
       - N8N_URL=http://n8n:5678
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID:-dummy-twilio-account-sid}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN:-dummy-twilio-auth-token}
+      - TWILIO_PHONE_NUMBER=${TWILIO_PHONE_NUMBER:-+123456789}
+      - TWILIO_WHATSAPP_NUMBER=${TWILIO_WHATSAPP_NUMBER:-+14155238886}
+      - SENDGRID_API_KEY=${SENDGRID_API_KEY:-dummy-sendgrid-api-key}
+      - SENDGRID_FROM_EMAIL=${SENDGRID_FROM_EMAIL:-notificaciones@donatrack.org}
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:8084/api/health || exit 1"]
       interval: 5s
@@ -251,6 +269,9 @@ services:
     container_name: donatrack-incentivos
     ports:
       - "8082:8082"
+    env_file:
+      - path: .env
+        required: false
     environment:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_servicio-incentivos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq

@@ -1,0 +1,16 @@
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\cliente\ClienteRemotoException.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\cliente\OsrmClient.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\cliente\Pausa.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\cliente\RutasClient.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\config\Configuracion.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\dto\CoordenadaMensaje.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\dto\ParadaRutaDto.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\dto\PuntoDto.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\dto\RutaDiariaDto.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\Main.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\modelo\CoordenadaGeo.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\modelo\Trayecto.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\publicador\CoordenadaPublisher.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\publicador\RabbitCoordenadaPublisher.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\simulacion\CamionSimulado.java
+C:\Users\Lucas\disenioTp\2026-tpa-mi-no-grupo-04-1\script-camiones\src\main\java\com\donatrack\scriptcamiones\simulacion\SimuladorFlota.java

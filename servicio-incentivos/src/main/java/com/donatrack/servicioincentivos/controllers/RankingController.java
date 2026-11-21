@@ -6,6 +6,7 @@ import com.donatrack.servicioincentivos.dto.RankingQuery;
 import com.donatrack.servicioincentivos.dto.RankingResponse;
 import com.donatrack.servicioincentivos.dto.Top3Request;
 import com.donatrack.servicioincentivos.dto.Top3Response;
+import com.donatrack.servicioincentivos.security.SoloAdmin;
 import com.donatrack.servicioincentivos.services.RankingService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@SoloAdmin
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/ranking")

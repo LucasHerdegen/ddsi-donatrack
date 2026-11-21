@@ -20,12 +20,14 @@ Evita generar código apresurado asegurando alineación sobre arquitectura de mi
 3. **Evaluar alternativas (2 a 3 opciones):**
    - Si el usuario propuso un enfoque técnico, evaluarlo críticamente contra el stack real (Spring Boot 3.4, WebFlux en Gateway, Morphia en Logística, RabbitMQ async vs REST sync, gRPC).
    - Comparar pros y contras (acoplamiento, resiliencia ante caídas de servicios, impacto en `api-gateway`, impacto en `seeds/`).
-4. **Identificar riesgos y puntos ciegos:**
-   - **Seguridad/RBAC:** ¿Requiere JWT, `@SoloAdmin`, `AdminAuthInterceptor` o ruta nueva en `api-gateway`?
-   - **Mensajería:** ¿Exchanges/routing keys ya existentes en `donaciones.topic`, `auth.topic`, `eventos` o `coordenadas.exchange`?
-   - **Validación y errores:** ¿Cumple Flujo de Error 1 (401/403) y 2 (400 en front y back)?
-   - **Resiliencia:** ¿Qué pasa si el servicio dependiente está caído?
-   - **Testing y SpotBugs:** ¿Qué tests JUnit 5 (Happy + Failing Path) se agregarán y qué riesgo de `EI_EXPOSE_REP` existe?
+4. **Clarificar dudas antes de empezar (obligatorio):**
+   - Si existen ambigüedades de diseño, alcance, seguridad o trade-offs, **preguntarle explícitamente al usuario antes de empezar a codificar** (usando preguntas claras con una opción recomendada y sin inventar preferencias).
+   - Identificar "puntos ciegos":
+     - **Seguridad/RBAC:** ¿Requiere JWT, `@SoloAdmin`, `AdminAuthInterceptor` o ruta nueva en `api-gateway`?
+     - **Mensajería:** ¿Exchanges/routing keys ya existentes en `donaciones.topic`, `auth.topic`, `eventos` o `coordenadas.exchange`?
+     - **Validación y errores:** ¿Cumple Flujo de Error 1 (401/403) y 2 (400 en front y back)?
+     - **Resiliencia:** ¿Qué pasa si el servicio dependiente está caído?
+     - **Testing y SpotBugs:** ¿Qué tests JUnit 5 (Happy + Failing Path) se agregarán y qué riesgo de `EI_EXPOSE_REP` existe?
 
 ## Formato de Salida
 

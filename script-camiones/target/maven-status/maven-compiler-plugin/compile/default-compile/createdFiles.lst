@@ -1,0 +1,17 @@
+com\donatrack\scriptcamiones\publicador\RabbitCoordenadaPublisher.class
+com\donatrack\scriptcamiones\cliente\OsrmClient.class
+com\donatrack\scriptcamiones\Main.class
+com\donatrack\scriptcamiones\dto\RutaDiariaDto.class
+com\donatrack\scriptcamiones\modelo\Trayecto.class
+com\donatrack\scriptcamiones\dto\ParadaRutaDto.class
+com\donatrack\scriptcamiones\cliente\Pausa.class
+com\donatrack\scriptcamiones\simulacion\CamionSimulado.class
+com\donatrack\scriptcamiones\config\Configuracion.class
+com\donatrack\scriptcamiones\modelo\CoordenadaGeo.class
+com\donatrack\scriptcamiones\dto\CoordenadaMensaje.class
+com\donatrack\scriptcamiones\simulacion\SimuladorFlota.class
+com\donatrack\scriptcamiones\cliente\RutasClient.class
+com\donatrack\scriptcamiones\dto\PuntoDto.class
+com\donatrack\scriptcamiones\cliente\ClienteRemotoException.class
+com\donatrack\scriptcamiones\cliente\RutasClient$1.class
+com\donatrack\scriptcamiones\publicador\CoordenadaPublisher.class

@@ -1,0 +1,9 @@
+com\donatrack\scriptcamiones\cliente\RutasClientTest.class
+com\donatrack\scriptcamiones\simulacion\SimuladorFlotaTest$1.class
+com\donatrack\scriptcamiones\simulacion\CamionSimuladoTest$1.class
+com\donatrack\scriptcamiones\simulacion\CamionSimuladoTest.class
+com\donatrack\scriptcamiones\publicador\RabbitCoordenadaPublisherTest.class
+com\donatrack\scriptcamiones\simulacion\SimuladorFlotaTest.class
+com\donatrack\scriptcamiones\cliente\OsrmClientTest.class
+com\donatrack\scriptcamiones\modelo\TrayectoTest.class
+com\donatrack\scriptcamiones\config\ConfiguracionTest.class

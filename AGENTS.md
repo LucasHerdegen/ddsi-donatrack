@@ -5,6 +5,13 @@ El proyecto cursa la **Entrega 6 / Entrega Final** (arquitectura de microservici
 
 ---
 
+## 0. Protocolo de Trabajo y Clarificación
+
+- **Preguntar antes de asumir:** Antes de empezar a editar código o ejecutar cambios con impacto arquitectónico, de seguridad, de alcance o con múltiples opciones válidas, **si tenés dudas o decisiones abiertas, preguntale primero al usuario** (de forma concreta y con opciones recomendadas) en lugar de asumir silenciosamente.
+- **Investigar primero el código:** No preguntar lo que se puede verificar leyendo el repositorio; usar las preguntas únicamente para decisiones reales de producto, diseño, seguridad o alcance.
+
+---
+
 ## 1. Mapa del Monorepo (Maven Multimódulo — Java 21 / Spring Boot 3.4.4 / Spring Cloud 2024.0.1)
 
 | Módulo | Puerto | Persistencia / Infra | Responsabilidad | Healthcheck |

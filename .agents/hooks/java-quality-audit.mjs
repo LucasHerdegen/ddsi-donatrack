@@ -13,7 +13,7 @@ import {
 } from './_common.mjs';
 
 const FQN_REGEX =
-  /\b(?:java|javax|jakarta|org\.springframework|org\.junit|org\.mockito|org\.assertj|com\.donatrack|io\.jsonwebtoken|reactor\.core)\.[a-zA-Z_][a-zA-Z0-9_.]*\.[A-Z][a-zA-Z0-9_]*\b/;
+  /\b(?:java|javax|jakarta|org\.springframework|org\.junit|org\.mockito|org\.assertj|com\.donatrack|io\.jsonwebtoken|reactor)\.[a-zA-Z_][a-zA-Z0-9_.]*\.[A-Z][a-zA-Z0-9_]*\b/;
 
 function stripStringsAndLineComment(line) {
   return line
@@ -73,7 +73,11 @@ function parseVerifiedModules(cmd) {
   if (!plMatch) return 'ALL';
   return plMatch[1]
     .split(',')
-    .map((s) => s.trim().replace(/^[./\\]+/, ''))
+    .map((s) => {
+      const trimmed = s.trim();
+      if (trimmed === '.' || trimmed === './' || trimmed === '.\\') return 'root';
+      return trimmed.replace(/^[./\\]+/, '');
+    })
     .filter(Boolean);
 }
 

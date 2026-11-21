@@ -1,26 +1,27 @@
 package com.donatrack.servicioincentivos.controllers;
 
+import com.donatrack.servicioincentivos.domain.donante.CategoriaDonante;
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
+import com.donatrack.servicioincentivos.dto.CrearCategoriaRequest;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
 import com.donatrack.servicioincentivos.dto.DonanteParaRankingResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaVisibilidadRequest;
 import com.donatrack.servicioincentivos.dto.MetricasDonanteResponse;
 import com.donatrack.servicioincentivos.dto.MisionResponse;
+import com.donatrack.servicioincentivos.security.SoloAdmin;
+import com.donatrack.servicioincentivos.services.DonanteService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import com.donatrack.servicioincentivos.domain.donante.CategoriaDonante;
-import com.donatrack.servicioincentivos.dto.CrearCategoriaRequest;
-import com.donatrack.servicioincentivos.services.DonanteService;
 
 @RequiredArgsConstructor
 @RestController
@@ -29,6 +30,7 @@ public class DonanteController {
 
   private final DonanteService donanteService;
 
+  @SoloAdmin
   @GetMapping("/para-ranking/{anio}/{mes}")
   public List<DonanteParaRankingResponse> getDonantesParaRanking(
       @PathVariable int anio,
@@ -51,6 +53,7 @@ public class DonanteController {
     return ResponseEntity.ok(donanteService.getCategoria(id));
   }
 
+  @SoloAdmin
   @PostMapping("/categoria")
   public ResponseEntity<CategoriaDonante> crearCategoria(
       @RequestBody CrearCategoriaRequest request,
