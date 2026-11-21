@@ -1,0 +1,69 @@
+{
+  "donatrack-session-context": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./hooks/session-context.mjs",
+        "timeout": 10
+      }
+    ]
+  },
+  "donatrack-command-safety": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/command-safety-guard.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "donatrack-file-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/file-guard.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "donatrack-java-audit": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/java-quality-audit.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./hooks/inject-audit-feedback.mjs",
+        "timeout": 10
+      }
+    ]
+  },
+  "donatrack-verify-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./hooks/verify-before-stop.mjs",
+        "timeout": 10
+      }
+    ]
+  }
+}

@@ -1,0 +1,120 @@
+# Arquitectura, Mensajería y Contratos — DonaTrack
+
+Referencia técnica de consulta bajo demanda para evitar errores de integración entre los 9 módulos de DonaTrack.
+
+---
+
+## 1. Topología de Servicios, Puertos y Bases de Datos
+
+| Servicio (Eureka ID) | Puerto | Base de Datos / Tecnología | Health Endpoint |
+| :--- | :--- | :--- | :--- |
+| `service-registry` | `8761` | Eureka Server | `/actuator/health` |
+| `api-gateway` | `8086` | Redis 7 (`6379`) — Spring Cloud Gateway (WebFlux) | `/actuator/health` |
+| `frontend` | `8085` | `HttpSession` — Spring MVC + Thymeleaf + OAuth2 Client | `/` |
+| `servicio-autenticacion` | `8080` | MySQL `donatrack_db` (JPA/Hibernate) | `/api/health` |
+| `servicio-donaciones` | `8081` | MySQL `donatrack_db` (JPA/Hibernate) | `/actuator/health` |
+| `servicio-incentivos` | `8082` | MySQL `donatrack_servicio-incentivos` (JPA/Hibernate) | `/api/health` |
+| `servicio-logistica` | `8083` | MongoDB `ServicioLogisticaDB` (**Morphia ODM**) | `/api/health` |
+| `servicio-logistica-grpc` | `9090` | Netty gRPC Server (mismo proceso que `servicio-logistica`) | Eureka metadata |
+| `servicio-notificaciones` | `8084` | MySQL `donatrack_db` (JPA/Hibernate) | `/api/health` |
+| `script-camiones` | CLI | Java puro + RabbitMQ AMQP + OSRM | — |
+
+> **Atención `servicio-incentivos`:** En local `application.properties` apunta a MySQL puerto `3307`; en Docker Compose se sobreescribe vía `SPRING_DATASOURCE_URL` a `mysql-db:3306`.
+
+---
+
+## 2. Tabla de Rutas del API Gateway (`api-gateway`, puerto `8086`)
+
+El orden importa (las rutas específicas de `servicio-incentivos` preceden a `/api/donantes/**`):
+
+| Prioridad | Destino Eureka | Predicados `Path` |
+| :--- | :--- | :--- |
+| `routes[0]` | `lb://servicio-autenticacion` | `/api/auth/**` |
+| `routes[1]` | `lb://servicio-notificaciones` | `/api/notificaciones/**` |
+| `routes[2]` | `lb://servicio-logistica` | `/api/camiones/**`, `/api/entregas/**`, `/api/telemetria/**`, `/api/webhook/rutas/**` |
+| `routes[3]` | `lb://servicio-incentivos` | `/api/ranking`, `/api/ranking/**`, `/api/donantes/para-ranking/**`, `/api/donantes/categoria`, `/api/donantes/*/metricas`, `/api/donantes/*/historial`, `/api/donantes/*/categoria`, `/api/donantes/*/mision`, `/api/donantes/*/insignias`, `/api/donantes/*/insignias/**` |
+| `routes[4]` | `lb://servicio-donaciones` | `/api/donaciones`, `/api/donaciones/**`, `/api/donantes`, `/api/donantes/**`, `/api/categorias`, `/api/categorias/**`, `/api/subcategorias`, `/api/subcategorias/**`, `/api/entidades-beneficiarias`, `/api/entidades-beneficiarias/**`, `/api/rankings`, `/api/rankings/**` |
+| `routes[5]` | `lb://servicio-logistica-grpc` | `/com.donatrack.logistica.grpc.**`, `/com.donatrack.logistica.grpc.*/**` |
+
+---
+
+## 3. Topología Completa de RabbitMQ (`5672` / UI `15672`)
+
+> **Regla crítica:** Nunca redeclarar un exchange existente con un tipo distinto (`Topic` vs `Direct`) ni con propiedades de durabilidad incompatibles — RabbitMQ rechaza la conexión con `PRECONDITION_FAILED`.
+
+### Exchange 1: `donaciones.topic` (`TopicExchange`)
+Eventos de ciclo de vida de donaciones y entregas:
+
+| Routing Key | Cola(s) Consumidora(s) | Consumidor |
+| :--- | :--- | :--- |
+| `donacion.creada` | `sd.donacion.creada.queue` | `servicio-incentivos` |
+| `donacion.asignada` | `incentivos.donacion.asignada.queue`, `donaciones_asignada_queue` | `servicio-incentivos`, `servicio-logistica` |
+| `donacion.planificada` | `sd.donacion.planificada.queue` | `servicio-donaciones` |
+| `donacion.en_traslado` | `sd.donacion.en_traslado.queue` | `servicio-donaciones` |
+| `donacion.entregada` | `sd.donacion.entregada.queue`, `incentivos.donacion.entregada.queue` | `servicio-donaciones`, `servicio-incentivos` |
+| `donacion.fallida` | `sd.donacion.fallida.queue` | `servicio-donaciones` |
+| `donacion.devuelta` | `sd.donacion.devuelta.queue` | `servicio-donaciones` |
+| `donante.inactivo` | *(publicado por `servicio-donaciones`)* | — |
+
+### Exchange 2: `auth.topic` (`TopicExchange`)
+Sincronización de altas de usuarios y migración CSV:
+
+| Routing Key | Cola(s) Consumidora(s) | Consumidor |
+| :--- | :--- | :--- |
+| `usuario.registrado` | `sd.usuario.registrado.queue`, `incentivos.usuario.registrado.queue` | `servicio-donaciones`, `servicio-incentivos` |
+| `usuario.crear` | `auth.crear.usuario.queue` | `servicio-autenticacion` |
+
+### Exchange 3: `eventos` (`DirectExchange`, durable=`true`, autoDelete=`false`)
+Eventos consumidos por `servicio-notificaciones` (`Jackson2JavaTypeMapper.TypePrecedence.INFERRED`):
+
+| Routing Key | Cola en `servicio-notificaciones` |
+| :--- | :--- |
+| `nueva.notificacion` | `notificaciones.nueva-notificacion.queue` |
+| `donacion.asignacion` | `notificaciones.donacion.asignacion.queue` |
+| `donacion.traslado` | `notificaciones.donacion.traslado.queue` |
+| `donacion.entregada` | `notificaciones.donacion.entregada.queue` |
+| `donacion.fallida` | `notificaciones.donacion.fallida.queue` |
+| `mision.cumplida` | `notificaciones.mision.cumplida.queue` |
+| `insignia.cumplida` | `notificaciones.insignia.cumplida.queue` |
+| `cambio.categoria` | `notificaciones.cambio.categoria.queue` |
+
+### Exchange 4: `coordenadas.exchange` (`DirectExchange`)
+Telemetría en tiempo real:
+
+| Routing Key | Cola | Productor → Consumidor |
+| :--- | :--- | :--- |
+| `coordenadas.key` | `coordenadas.queue` | `script-camiones` → `servicio-logistica` (persiste en MongoDB + emite stream gRPC) |
+
+---
+
+## 4. Estrategia de Autenticación y Autorización (JWT + OAuth2 + Roles)
+
+1. **Emisión (`servicio-autenticacion`):**
+   - Login clásico o SSO (Google/GitHub vía OAuth2 en `frontend` → callback `/login/oauth2/callback/*` → exchange con `servicio-autenticacion`).
+   - Emite JWT firmado con HMAC (`security.jwt.secret`), expiración 3600s y refresh token 604800s. Claims incluyen `sub` (userId) y `rol` (`DONANTE`, `ENTIDAD_BENEFICIARIA`, `ADMIN`).
+2. **Sesión en Frontend (`frontend`):**
+   - Guarda `SesionUsuario` (incluyendo JWT y rol) en `HttpSession`.
+   - `RestClientConfig` inyecta automáticamente `Authorization: Bearer <token>` y `X-Forwarded-For` hacia `api-gateway`.
+   - `AdminAuthInterceptor` bloquea rutas de admin devolviendo `/forbidden` (403).
+3. **Validación en Microservicios:**
+   - `servicio-donaciones`: `JwtAuthenticationFilter` (excluye `/v3/api-docs`, `/swagger-ui`, `/actuator`, `/api/categorias`, `/api/subcategorias`, `/api/donantes/csv`, y `GET /api/donaciones/segmentadas` + `GET /api/entidades-beneficiarias`), `@JwtUser` + `@SoloAdmin` (`AdminAuthorizationInterceptor` → 403).
+   - `servicio-notificaciones`: `JwtAuthenticationFilter` + `@JwtUser`.
+   - **Brecha conocida a auditar en seguridad:** verificar la cobertura de validación JWT/RBAC en `servicio-incentivos` y `servicio-logistica` (especialmente mutaciones de camiones, rutas y triggers manuales de ranking).
+
+---
+
+## 5. Reglas de Dominio Clave
+
+### Máquina de Estados de Donación (`TipoEstadoDonacion`)
+- `EN_DEPOSITO` → `ASIGNACION_REALIZADA` | `VENCIDA`
+- `ASIGNACION_REALIZADA` → `LISTA_PARA_ENTREGAR`
+- `LISTA_PARA_ENTREGAR` → `EN_TRASLADO`
+- `EN_TRASLADO` → `ENTREGADA` | `ENTREGA_FALLIDA` (con justificación obligatoria; puede volver a depósito para replanificar)
+
+### Algoritmos de Matchmaking (Top 10 por subcategoría idéntica)
+- **Compatibilidad Semántica:** $S_{sem} = a_1 \chi_1^2 + a_2 \chi_2 + a_3 \chi_3$ con $a_1 + a_2 + a_3 = 1$, donde $\chi_1$ es similitud de Levenshtein normalizada, $\chi_2 = \min(R, 1/R)$ con $R = \text{CantDonada}/\text{CantRequerida}$, y $\chi_3 = 1$ (Extraordinaria) o $0.5$ (Recurrente).
+- **Prioridad a Sub-atendidos:** $S_{sub} = \frac{1}{1 + \alpha \cdot \text{CantDonacionesTrimestre}}$.
+
+### Difusión de Insignias (n8n)
+- `servicio-incentivos` llama al webhook de n8n (`${N8N_URL}${N8N_INSIGNIA_WEBHOOK_PATH}`).
+- El workflow `n8n/workflows/insignia-publicacion.json` (ID `iGgo2suX9plBPznh`) genera la imagen de la insignia y publica en Mastodon usando `BROWSERLESS_TOKEN` y `MASTODON_ACCESS_TOKEN` desde `.env`.
