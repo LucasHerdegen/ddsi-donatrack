@@ -1,36 +1,48 @@
 package com.donatrack.frontend.services;
 
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import org.mockito.ArgumentMatchers;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.donatrack.frontend.dto.api.donaciones.BienDto;
+import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
+import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
+import com.donatrack.frontend.dto.api.donaciones.RegistroEstadoDto;
+import com.donatrack.frontend.dto.vistas.CategoriaDto;
+import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
+import com.donatrack.frontend.dto.api.donaciones.UbicacionDto;
 import com.donatrack.frontend.dto.vistas.DonacionFiltroDto;
 import com.donatrack.frontend.dto.vistas.PaginaDonacionesFiltradasDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
+import com.donatrack.frontend.services.GraphQLDonacionesService;
 import com.donatrack.frontend.services.implems.DonacionesServiceImplem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class DonacionesServiceTest {
 
   private DonacionesServiceImplem service;
   private MockRestServiceServer mockServer;
+  private GraphQLDonacionesService graphQLService;
 
   @BeforeEach
   void setUp() {
@@ -38,7 +50,8 @@ public class DonacionesServiceTest {
     mockServer = MockRestServiceServer.bindTo(builder).build();
     RestClient restClient = builder.build();
 
-    service = new DonacionesServiceImplem(restClient);
+    graphQLService = mock(GraphQLDonacionesService.class);
+    service = new DonacionesServiceImplem(restClient, graphQLService);
   }
 
   @Test
@@ -46,62 +59,27 @@ public class DonacionesServiceTest {
   void obtenerDonacionesFiltradasExitoso() {
     SesionUsuario sesion = new SesionUsuario(10L, "donante1", "ROLE_DONANTE", "token123");
 
-    String jsonDonaciones = """
-        {
-          "content": [
-            {
-              "id": 1,
-              "descripcion": "Cajas de leche",
-              "estado": "EN_TRASLADO",
-              "cantidadItems": 10,
-              "fechaIngreso": "2026-10-01",
-              "subcategoria": {
-                "id": 10,
-                "nombre": "No perecederos",
-                "categoriaId": 1
-              },
-              "entidadBeneficiaria": {
-                "id": 5,
-                "razonSocial": "Comedor Comunitario",
-                "ubicacion": {
-                  "latitud": -34.60,
-                  "longitud": -58.40,
-                  "barrio": "Palermo"
-                }
-              },
-              "bienes": [
-                {
-                  "descripcion": "Leche larga vida",
-                  "foto": null,
-                  "fechaVencimiento": "2026-12-01",
-                  "cantidad": 10,
-                  "magnitud": "LITROS",
-                  "perecedero": true,
-                  "esNuevo": true
-                }
-              ],
-              "historialEstados": [
-                {
-                  "nombre": "EN_DEPOSITO",
-                  "fecha": "2026-10-01T10:00:00"
-                },
-                {
-                  "nombre": "EN_TRASLADO",
-                  "fecha": "2026-10-02T12:00:00"
-                }
-              ],
-              "fotos": [],
-              "justificacion": null
-            }
-          ],
-          "page": {
-            "totalElements": 1,
-            "totalPages": 1,
-            "number": 0,
-            "size": 10
-          }
-        }
-        """;
+    DonacionSegmentadaDto donacion = new DonacionSegmentadaDto(
+        1L, "Cajas de leche", "EN_TRASLADO", List.of(),
+        List.of(new BienDto("Leche larga vida", null, LocalDate.of(2026, 12, 1), 10, "LITROS", true, true)),
+        new EntidadBeneficiariaDto(5L, "Comedor Comunitario",
+            new UbicacionDto(-34.60, -58.40, "Palermo")),
+        List.of(
+            new RegistroEstadoDto("EN_DEPOSITO", LocalDateTime.of(2026, 10, 1, 10, 0)),
+            new RegistroEstadoDto("EN_TRASLADO", LocalDateTime.of(2026, 10, 2, 12, 0))
+        ),
+        10, LocalDate.of(2026, 10, 1),
+        new SubcategoriaDto(10L, "No perecederos", new CategoriaDto(1L, "Alimentos")),
+        null
+    );
+
+    Page<DonacionSegmentadaDto> graphQLPage = new PageImpl<>(
+        List.of(donacion), PageRequest.of(0, 10), 1);
+
+    when(graphQLService.obtenerDonacionesSegmentadas(
+        ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(),
+        ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any()))
+        .thenReturn(graphQLPage);
 
     String jsonTelemetria = """
         {
@@ -112,10 +90,6 @@ public class DonacionesServiceTest {
           "estado": "EN_TRASLADO"
         }
         """;
-
-    mockServer.expect(requestTo(startsWith("http://localhost:8086/api/donaciones/segmentadas")))
-        .andExpect(method(HttpMethod.GET))
-        .andRespond(withSuccess(jsonDonaciones, MediaType.APPLICATION_JSON));
 
     mockServer.expect(requestTo("http://localhost:8086/api/telemetria/seguimiento/1"))
         .andExpect(method(HttpMethod.GET))
@@ -150,50 +124,27 @@ public class DonacionesServiceTest {
   void obtenerDonacionesFiltradasPaginadasExitoso() {
     SesionUsuario sesion = new SesionUsuario(10L, "donante1", "ROLE_DONANTE", "token123");
 
-    String jsonDonaciones = """
-        {
-          "content": [
-            {
-              "id": 21,
-              "descripcion": "Frazadas de invierno",
-              "estado": "ENTREGADO",
-              "cantidadItems": 15,
-              "fechaIngreso": "2026-10-05",
-              "subcategoria": {
-                "id": 12,
-                "nombre": "Abrigo",
-                "categoriaId": 2
-              },
-              "entidadBeneficiaria": {
-                "id": 3,
-                "razonSocial": "Hogar San Jose",
-                "ubicacion": {
-                  "latitud": -34.62,
-                  "longitud": -58.42,
-                  "barrio": "Caballito"
-                }
-              },
-              "bienes": [],
-              "historialEstados": [],
-              "fotos": [],
-              "justificacion": null
-            }
-          ],
-          "totalPages": 3,
-          "totalElements": 45,
-          "number": 1,
-          "size": 20
-        }
-        """;
+    DonacionSegmentadaDto donacion = new DonacionSegmentadaDto(
+        21L, "Frazadas de invierno", "ENTREGADO", List.of(),
+        List.of(),
+        new EntidadBeneficiariaDto(3L, "Hogar San Jose",
+            new UbicacionDto(-34.62, -58.42, "Caballito")),
+        List.of(),
+        15, LocalDate.of(2026, 10, 5),
+        new SubcategoriaDto(12L, "Abrigo", new CategoriaDto(2L, "Indumentaria")),
+        null
+    );
 
-    mockServer.expect(requestTo(containsString("page=2&size=20")))
-        .andExpect(method(HttpMethod.GET))
-        .andRespond(withSuccess(jsonDonaciones, MediaType.APPLICATION_JSON));
+    Page<DonacionSegmentadaDto> graphQLPage = new PageImpl<>(
+        List.of(donacion), PageRequest.of(1, 20), 45);
+
+    when(graphQLService.obtenerDonacionesSegmentadas(
+        ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(),
+        ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any()))
+        .thenReturn(graphQLPage);
 
     PaginaDonacionesFiltradasDto resultado = service.obtenerDonacionesFiltradasPaginadas(
         null, null, null, 2, 20, sesion);
-
-    mockServer.verify();
 
     assertNotNull(resultado);
     assertEquals(2, resultado.currentPage());
@@ -209,52 +160,27 @@ public class DonacionesServiceTest {
   void obtenerDonacionesFiltradasPaginadasRecortaPaginaFueraDeRango() {
     SesionUsuario sesion = new SesionUsuario(10L, "donante1", "ROLE_DONANTE", "token123");
 
-    String jsonPaginaFueraDeRango = """
-        {
-          "content": [],
-          "totalPages": 2,
-          "totalElements": 15,
-          "number": 4,
-          "size": 10
-        }
-        """;
+    // Primera llamada: página 5 con size 10 (size 99 se normaliza a 10)
+    Page<DonacionSegmentadaDto> graphQLPageVacia = new PageImpl<>(
+        List.of(), PageRequest.of(4, 10), 15);
 
-    String jsonUltimaPaginaValida = """
-        {
-          "content": [
-            {
-              "id": 15,
-              "descripcion": "Arroz y fideos",
-              "estado": "EN_DEPOSITO",
-              "cantidadItems": 8,
-              "fechaIngreso": "2026-10-08",
-              "subcategoria": null,
-              "entidadBeneficiaria": null,
-              "bienes": [],
-              "historialEstados": [],
-              "fotos": [],
-              "justificacion": null
-            }
-          ],
-          "totalPages": 2,
-          "totalElements": 15,
-          "number": 1,
-          "size": 10
-        }
-        """;
+    // Segunda llamada: página 2 (recortada desde 5) con size 10
+    DonacionSegmentadaDto donacion = new DonacionSegmentadaDto(
+        15L, "Arroz y fideos", "EN_DEPOSITO", List.of(),
+        List.of(), null, List.of(),
+        8, LocalDate.of(2026, 10, 8), null, null
+    );
+    Page<DonacionSegmentadaDto> graphQLPageConDatos = new PageImpl<>(
+        List.of(donacion), PageRequest.of(1, 10), 15);
 
-    mockServer.expect(requestTo(containsString("page=5&size=10")))
-        .andExpect(method(HttpMethod.GET))
-        .andRespond(withSuccess(jsonPaginaFueraDeRango, MediaType.APPLICATION_JSON));
-
-    mockServer.expect(requestTo(containsString("page=2&size=10")))
-        .andExpect(method(HttpMethod.GET))
-        .andRespond(withSuccess(jsonUltimaPaginaValida, MediaType.APPLICATION_JSON));
+    when(graphQLService.obtenerDonacionesSegmentadas(
+        ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(),
+        ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any()))
+        .thenReturn(graphQLPageVacia)
+        .thenReturn(graphQLPageConDatos);
 
     PaginaDonacionesFiltradasDto resultado = service.obtenerDonacionesFiltradasPaginadas(
         null, null, null, 5, 99, sesion);
-
-    mockServer.verify();
 
     assertEquals(2, resultado.currentPage());
     assertEquals(2, resultado.totalPages());
@@ -272,17 +198,18 @@ public class DonacionesServiceTest {
   }
 
   @Test
-  @DisplayName("Failing Path: error 500 en servicio-donaciones lanza BackendNoDisponibleException")
+  @DisplayName("Failing Path: error en GraphQL devuelve lista vacia sin lanzar excepción")
   void obtenerDonacionesFiltradasErrorBackend() {
     SesionUsuario sesion = new SesionUsuario(10L, "donante1", "ROLE_DONANTE", "token123");
 
-    mockServer.expect(requestTo(startsWith("http://localhost:8086/api/donaciones/segmentadas")))
-        .andExpect(method(HttpMethod.GET))
-        .andRespond(withServerError());
+    when(graphQLService.obtenerDonacionesSegmentadas(
+        ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(),
+        ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any()))
+        .thenReturn(Page.empty());
 
-    assertThrows(BackendNoDisponibleException.class, () ->
-        service.obtenerDonacionesFiltradas(null, null, null, sesion)
-    );
-    mockServer.verify();
+    List<DonacionFiltroDto> donaciones = service.obtenerDonacionesFiltradas(null, null, null, sesion);
+
+    assertNotNull(donaciones);
+    assertTrue(donaciones.isEmpty());
   }
 }

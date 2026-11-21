@@ -22,6 +22,18 @@ public class NecesidadMapper {
     if (nombre == null || nombre.isBlank()) {
       nombre = desc;
     }
+    String periodicidad = null;
+    java.time.LocalDate fechaProximoPeriodo = necesidad.getFechaProximoPeriodo();
+    if (necesidad.isEsRecurrente()) {
+      var per = necesidad.getPeriodicidad() != null
+          ? necesidad.getPeriodicidad()
+          : com.donatrack.serviciodonaciones.domain.necesidadmaterial.PeriodicidadNecesidad.SEMANAL;
+      periodicidad = per.name();
+      if (fechaProximoPeriodo == null) {
+        fechaProximoPeriodo = per.calcularSiguienteFecha(necesidad.getFecha());
+      }
+    }
+
     builder.descripcion(desc)
         .nombre(nombre)
         .subcategoria(mapSubcategoria(necesidad.getSubcategoria()))
@@ -29,7 +41,9 @@ public class NecesidadMapper {
         .cantidadRecibida(necesidad.getCantidadRecibida())
         .esUrgente(necesidad.isEsUrgente())
         .esRecurrente(necesidad.isEsRecurrente())
-        .fecha(necesidad.getFecha());
+        .fecha(necesidad.getFecha())
+        .periodicidad(periodicidad)
+        .fechaProximoPeriodo(fechaProximoPeriodo);
 
     return builder.build();
   }

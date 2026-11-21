@@ -114,4 +114,34 @@ if (inputFotos && preview) {
 
         inputFotos.files = dataTransfer.files;
     }
+
+    // Intercepta el envío del formulario para mostrar el loader
+    const form = document.getElementById("form-confirmar-recepcion");
+    const loader = document.getElementById("loader-confirmacion");
+
+    if (form && loader) {
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            loader.classList.remove("hidden");
+
+            const formData = new FormData(form);
+
+            fetch(form.action, {
+                method: "POST",
+                body: formData
+            })
+            .then(function (response) {
+                // Marcar que viene de una confirmación para que la página de destino
+                // muestre el loader y recargue para obtener los datos actualizados
+                sessionStorage.setItem("confirmacion-pendiente", "true");
+
+                // Redirigir al listado de donaciones asignadas
+                window.location.href = "/entidad/donacionesAsignadas";
+            })
+            .catch(function () {
+                // En caso de error, igualmente redirigir al listado
+                window.location.href = "/entidad/donacionesAsignadas";
+            });
+        });
+    }
 }

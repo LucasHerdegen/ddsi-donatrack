@@ -5,6 +5,7 @@ import com.donatrack.frontend.dto.vistas.BienDto;
 import com.donatrack.frontend.dto.vistas.DonacionDto;
 import com.donatrack.frontend.forms.DonacionForm;
 import com.donatrack.frontend.services.DonacionService;
+import com.donatrack.frontend.services.GraphQLDonacionesService;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -24,9 +25,11 @@ import org.springframework.web.client.RestClientException;
 public class DonacionServiceImplem implements DonacionService {
 
     private final RestClient restClient;
+    private final GraphQLDonacionesService graphQLDonacionesService;
 
-    public DonacionServiceImplem(RestClient restClient) {
+    public DonacionServiceImplem(RestClient restClient, GraphQLDonacionesService graphQLDonacionesService) {
         this.restClient = restClient;
+        this.graphQLDonacionesService = graphQLDonacionesService;
     }
 
     @Override
@@ -73,23 +76,19 @@ public class DonacionServiceImplem implements DonacionService {
             numPag = 1L;
         }
 
-        DonacionSegmentadaQuery query = DonacionSegmentadaQuery.builder()
-            .page(numPag.intValue())
-            .size(PAGE_SIZE)
-            .estado(TipoEstadoDonacion.EN_DEPOSITO)
-            .build();
-
+        // Usar GraphQL para consultar donaciones en depósito
         try {
-            Page<DonacionSegmentadaDto> response = this.restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                    .path("/api/donaciones/segmentadas")
-                    .queryParams(query.toQueryParams())
-                    .build())
-                .retrieve()
-                .body(new ParameterizedTypeReference<RestPage<DonacionSegmentadaDto>>() {});
-
-            return response != null ? response : Page.empty();
-        } catch (RestClientException e) {
+            return graphQLDonacionesService.obtenerDonacionesSegmentadas(
+                    "EN_DEPOSITO",
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    numPag.intValue(),
+                    PAGE_SIZE
+            );
+        } catch (Exception e) {
             return Page.empty();
         }
     }
@@ -100,14 +99,12 @@ public class DonacionServiceImplem implements DonacionService {
             return List.of();
         }
 
+        // Usar GraphQL para consultar rankings por donación
         try {
-            List<RankingNecesidadesDto> response = this.restClient.get()
-                .uri("/api/rankings/{id}", donacionSegmentadaId)
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<RankingNecesidadesDto>>() {});
-
+            List<RankingNecesidadesDto> response = graphQLDonacionesService.obtenerRankingsPorDonacion(
+                    donacionSegmentadaId);
             return response != null ? response : List.of();
-        } catch (RestClientException e) {
+        } catch (Exception e) {
             return List.of();
         }
     }

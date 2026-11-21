@@ -30,6 +30,10 @@ import com.donatrack.frontend.forms.RegistroPersonaDonanteForm;
 import com.donatrack.frontend.forms.UbicacionForm;
 import com.donatrack.frontend.mocks.DatosDeEjemplo;
 import com.donatrack.frontend.services.DonacionesService;
+import com.donatrack.frontend.services.GraphQLDonacionesService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -51,6 +55,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class DonacionesServiceImplem implements DonacionesService {
+
+  private static final Logger log = LoggerFactory.getLogger(DonacionesServiceImplem.class);
 
   private static final String RUTA_SEGMENTADAS = "/api/donaciones/segmentadas";
   private static final String RUTA_DONANTES = "/api/donantes";
@@ -74,9 +80,11 @@ public class DonacionesServiceImplem implements DonacionesService {
           + "probá de nuevo en unos minutos.";
 
   private final RestClient restClient;
+  private final GraphQLDonacionesService graphQLDonacionesService;
 
-  public DonacionesServiceImplem(RestClient restClient) {
+  public DonacionesServiceImplem(RestClient restClient, GraphQLDonacionesService graphQLDonacionesService) {
     this.restClient = restClient;
+    this.graphQLDonacionesService = graphQLDonacionesService;
   }
 
   public List<EstadoDto> obtenerEstados() {
@@ -113,8 +121,7 @@ public class DonacionesServiceImplem implements DonacionesService {
           .map(s -> new SubcategoriaDto(
               s.id(),
               s.nombre(),
-              s.categoria() != null ? s.categoria().id() : categoriaId,
-              s.categoria() != null ? s.categoria().nombre() : null))
+              s.categoria() != null ? new CategoriaDto(s.categoria().id(), s.categoria().nombre()) : null))
           .sorted(Comparator.comparing(SubcategoriaDto::nombre))
           .toList() : List.of();
     } catch (RestClientException e) {
@@ -132,9 +139,8 @@ public class DonacionesServiceImplem implements DonacionesService {
           .map(s -> new SubcategoriaDto(
               s.id(),
               s.nombre(),
-              s.categoria() != null ? s.categoria().id() : null,
-              s.categoria() != null ? s.categoria().nombre() : null))
-          .sorted(Comparator.comparing((SubcategoriaDto s) -> s.categoriaNombre() != null ? s.categoriaNombre() : "")
+              s.categoria() != null ? new CategoriaDto(s.categoria().id(), s.categoria().nombre()) : null))
+          .sorted(Comparator.comparing((SubcategoriaDto s) -> s.categoria() != null ? s.categoria().nombre() : "")
               .thenComparing(SubcategoriaDto::nombre))
           .toList() : List.of();
     } catch (RestClientException e) {
@@ -147,9 +153,8 @@ public class DonacionesServiceImplem implements DonacionesService {
             .map(s -> new SubcategoriaDto(
                 s.id(),
                 s.nombre(),
-                s.categoria() != null ? s.categoria().id() : null,
-                s.categoria() != null ? s.categoria().nombre() : null))
-            .sorted(Comparator.comparing((SubcategoriaDto s) -> s.categoriaNombre() != null ? s.categoriaNombre() : "")
+                s.categoria() != null ? new CategoriaDto(s.categoria().id(), s.categoria().nombre()) : null))
+            .sorted(Comparator.comparing((SubcategoriaDto s) -> s.categoria() != null ? s.categoria().nombre() : "")
                 .thenComparing(SubcategoriaDto::nombre))
             .toList() : List.of();
       } catch (RestClientException ex) {
@@ -236,8 +241,9 @@ public class DonacionesServiceImplem implements DonacionesService {
           tamanoValido
       );
 
-    } catch (RestClientException e) {
-      throw new BackendNoDisponibleException("No se pudo consultar servicio-donaciones para mis-donaciones");
+    } catch (Exception e) {
+      log.warn("Error al consultar donaciones del donante {}: {}", sesion.id(), e.getMessage(), e);
+      return new PaginaDonacionesFiltradasDto(List.of(), PRIMERA_PAGINA, 1, 0L, tamanoValido);
     }
   }
 
@@ -249,6 +255,40 @@ public class DonacionesServiceImplem implements DonacionesService {
       Long categoriaId,
       List<Long> subcategoriaIds) {
 
+    // 1. Intentar vía GraphQL
+    try {
+      Page<DonacionSegmentadaDto> graphQLPage = graphQLDonacionesService.obtenerDonacionesSegmentadas(
+          estadoNombre,
+          sesion.id(),
+          null,
+          null,
+          categoriaId,
+          subcategoriaIds,
+          page,
+          size
+      );
+
+      if (graphQLPage != null) {
+        return new PaginaDeDonaciones(
+            graphQLPage.getContent(),
+            graphQLPage.getTotalPages(),
+            graphQLPage.getTotalElements(),
+            graphQLPage.getNumber() + 1,
+            graphQLPage.getSize(),
+            new PaginaDeDonaciones.MetadatosPagina(
+                graphQLPage.getTotalPages(),
+                graphQLPage.getTotalElements(),
+                graphQLPage.getNumber() + 1,
+                graphQLPage.getSize()
+            )
+        );
+      }
+    } catch (Exception ex) {
+      log.warn("Error consultando donaciones vía GraphQL para donante {}, usando REST como fallback: {}",
+          sesion.id(), ex.getMessage());
+    }
+
+    // 2. Fallback a REST
     return this.restClient.get()
         .uri(builder -> {
           var uriBuilder = builder.path(RUTA_SEGMENTADAS)

@@ -7,16 +7,22 @@ import org.springframework.stereotype.Component;
 @Component
 public class BatchScheduler {
   private final AsignacionDonacionesJob asignacionJob;
+  private final RenovarNecesidadesRecurrentesJob renovarNecesidadesJob;
   private final BatchJobLogger logger;
 
-
   public BatchScheduler(
-  AsignacionDonacionesJob asignacionJob,
-  BatchJobLogger logger
-
+      AsignacionDonacionesJob asignacionJob,
+      RenovarNecesidadesRecurrentesJob renovarNecesidadesJob,
+      BatchJobLogger logger
   ) {
     this.asignacionJob = asignacionJob;
+    this.renovarNecesidadesJob = renovarNecesidadesJob;
     this.logger = logger;
+  }
+
+  @Scheduled(cron = "0 0 1 * * *")
+  public void ejecutarRenovacionNecesidades() {
+    ejecutarJob(renovarNecesidadesJob);
   }
 
   @Scheduled(cron = "0 0 2 * * *")

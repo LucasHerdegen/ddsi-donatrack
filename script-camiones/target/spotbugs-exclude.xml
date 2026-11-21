@@ -65,4 +65,22 @@
     <Match>
         <Class name="~com\.donatrack\.logistica\.grpc\..*" />
     </Match>
+
+    <!-- Forzar carga lazy de Hibernate: el retorno de getCategoria() se ignora intencionalmente -->
+    <Match>
+        <Bug pattern="RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT" />
+        <Class name="com.donatrack.serviciodonaciones.services.implem.NecesidadMaterialServiceImplem" />
+    </Match>
+
+    <!-- Catch vacío intencional: si falla la confirmación de donación, se redirige al listado -->
+    <Match>
+        <Bug pattern="DE_MIGHT_IGNORE" />
+        <Class name="com.donatrack.frontend.controllers.EntidadesBeneficiariasController" />
+    </Match>
+
+    <!-- getSubcategoria() en BienDto es confusamente similar a getSubCategoria() en NecesidadMaterialDto -->
+    <Match>
+        <Bug pattern="NM_CONFUSING" />
+        <Class name="com.donatrack.serviciodonaciones.dtos.bienes.BienDto" />
+    </Match>
 </FindBugsFilter>

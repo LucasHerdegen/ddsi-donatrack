@@ -92,5 +92,19 @@ class JwtAuthenticationFilterTest {
     assertEquals(claims, request.getAttribute("jwtClaims"));
     assertEquals("123", request.getAttribute("jwtUserId"));
   }
+
+  @Test
+  @DisplayName("Petición a /graphql está excluida y continúa sin header Authorization")
+  void requestAGraphqlContinuaSinToken() throws Exception {
+    JwtAuthenticationFilter filterConGraphql = new JwtAuthenticationFilter(jwtUtils,
+        new String[]{"/v3/api-docs", "/swagger-ui", "/actuator", "/graphql", "/graphiql"});
+    request.setRequestURI("/graphql");
+    request.setMethod("POST");
+
+    filterConGraphql.doFilter(request, response, filterChain);
+
+    assertEquals(HttpServletResponse.SC_OK, response.getStatus());
+    verify(filterChain).doFilter(request, response);
+  }
 }
 

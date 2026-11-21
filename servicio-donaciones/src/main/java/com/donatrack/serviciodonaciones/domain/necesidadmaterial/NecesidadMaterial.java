@@ -39,15 +39,65 @@ public class NecesidadMaterial
   @Column(name = "es_recurrente")
   private boolean esRecurrente;
 
+  @Enumerated(EnumType.STRING)
+  @Column(name = "periodicidad", length = 20)
+  private PeriodicidadNecesidad periodicidad;
+
+  @Column(name = "fecha_proximo_periodo")
+  private LocalDate fechaProximoPeriodo;
+
   @Column(name = "fecha")
   private LocalDate fecha;
 
   @Column(name = "es_urgente")
   private boolean esUrgente;
 
-  public boolean esSatisfecha(NecesidadMaterial necesidad, DonacionSegmentada donacion)
+  public boolean esSatisfecha()
   {
-    return cantidadSolicitada >= cantidadRecibida;
+    return cantidadSolicitada > 0 && cantidadRecibida >= cantidadSolicitada;
+  }
+
+  public int cantidadRestante()
+  {
+    return Math.max(0, cantidadSolicitada - cantidadRecibida);
+  }
+
+  public void inicializarPeriodicidad()
+  {
+    if (!esRecurrente) {
+      this.periodicidad = null;
+      this.fechaProximoPeriodo = null;
+      return;
+    }
+    if (this.periodicidad == null) {
+      this.periodicidad = PeriodicidadNecesidad.SEMANAL;
+    }
+    if (this.fechaProximoPeriodo == null) {
+      LocalDate base = this.fecha != null ? this.fecha : LocalDate.now();
+      this.fechaProximoPeriodo = this.periodicidad.calcularSiguienteFecha(base);
+    }
+  }
+
+  public boolean renovarSiCorresponde(LocalDate hoy)
+  {
+    if (!esRecurrente || hoy == null) {
+      return false;
+    }
+    if (this.periodicidad == null) {
+      this.periodicidad = PeriodicidadNecesidad.SEMANAL;
+    }
+    if (this.fechaProximoPeriodo == null) {
+      LocalDate base = this.fecha != null ? this.fecha : hoy;
+      this.fechaProximoPeriodo = this.periodicidad.calcularSiguienteFecha(base);
+    }
+    if (hoy.isBefore(this.fechaProximoPeriodo)) {
+      return false;
+    }
+    this.cantidadRecibida = 0;
+    while (!this.fechaProximoPeriodo.isAfter(hoy)) {
+      this.fechaProximoPeriodo = this.periodicidad.calcularSiguienteFecha(this.fechaProximoPeriodo);
+    }
+    return true;
   }
 
   public void asignarDonacion(DonacionSegmentada donacionSegmentada)

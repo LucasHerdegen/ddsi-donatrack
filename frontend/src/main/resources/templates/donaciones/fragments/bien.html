@@ -38,10 +38,10 @@
                 <ul class="dropdown-menu absolute z-50 left-0 right-0 bg-white border border-slate-200 mt-1 rounded-xl shadow-xl max-h-72 overflow-y-auto hidden divide-y divide-slate-100">
                     <li th:each="subcat : ${todasSubcategorias}"
                         th:data-nombre="${subcat.nombre()}"
-                        th:data-categoria="${subcat.categoriaNombre() != null ? subcat.categoriaNombre() : ''}"
+                        th:data-categoria="${subcat.categoria() != null ? subcat.categoria().nombre() : ''}"
                         class="dropdown-item px-4 py-3 hover:bg-indigo-50 cursor-pointer text-sm font-medium text-slate-700 transition-colors flex items-center justify-between">
                         <span class="subcat-name" th:text="${subcat.nombre()}"></span>
-                        <span th:if="${subcat.categoriaNombre() != null}" th:text="${subcat.categoriaNombre()}" class="subcat-categoria text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full font-normal"></span>
+                        <span th:if="${subcat.categoria() != null}" th:text="${subcat.categoria().nombre()}" class="subcat-categoria text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full font-normal"></span>
                     </li>
                     <li class="no-results hidden px-4 py-4 text-center text-sm text-slate-400 italic">
                         No se encontraron subcategorías

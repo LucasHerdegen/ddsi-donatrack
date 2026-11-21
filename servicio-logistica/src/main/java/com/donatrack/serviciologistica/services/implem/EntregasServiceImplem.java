@@ -135,7 +135,7 @@ public class EntregasServiceImplem implements EntregasService
   }
 
   @Override
-  public EntregaDto registrarFalla(Long entregaId)
+  public EntregaDto registrarFalla(Long entregaId, String motivo)
   {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
@@ -146,8 +146,8 @@ public class EntregasServiceImplem implements EntregasService
 
     this.entregasRepository.guardarEntrega(entrega);
 
-    this.eventPublisher.publishEvent(new EntregaFallidaEvent(entregaId));
-    this.publicadorService.publicarDonacionFallida(entregaId);
+    this.eventPublisher.publishEvent(new EntregaFallidaEvent(entregaId, motivo));
+    this.publicadorService.publicarDonacionFallida(entregaId, motivo);
 
     return this.entregasMapper.entregaToEntregaDto(entrega);
   }

@@ -46,7 +46,9 @@ public class DonacionSegmentadaMapper
         donacion.getTipoEstado() != null ? donacion.getTipoEstado().name() : null,
         donacion.getJustificacion(),
         donacion.getHistorialEstados().stream()
-            .map(r -> new RegistroEstadoDto(r.getNombre().name(), r.getFecha()))
+            .map(r -> new RegistroEstadoDto(
+                r.getNombre() != null ? r.getNombre().name() : null,
+                r.getFecha()))
             .toList(),
         donacion.getFotos()
     );

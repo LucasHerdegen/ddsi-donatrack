@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -27,11 +27,13 @@
     <script th:src="@{/js/entidadesBeneficiarias/tarjeta-donacion.js}" defer></script>
     <script th:src="@{/js/entidadesBeneficiarias/necesidades.js}" defer></script>
     <script th:src="@{/js/entidadesBeneficiarias/formulario-imagenes.js}" defer></script>
+    <script th:src="@{/js/entidadesBeneficiarias/menu-entidad.js}" defer></script>
     <script th:src="@{/js/donaciones/bienes.js}" defer></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"> </script>
     <script th:src="@{/js/entidadesBeneficiarias/loader.js}" ></script>
     <script th:src="@{/js/camiones/grpc-camiones-client.js}"></script>
     <script th:src="@{/js/entidadesBeneficiarias/mapa-donaciones.js}"> </script>
+    <script th:src="@{/js/modales.js}" defer></script>
 
     <link rel="stylesheet" th:href="@{/css/styles.css}">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
@@ -87,10 +89,22 @@
                 </div>
 
                 <div class="relative">
-                    <button class="flex items-center space-x-2 border border-slate-300 rounded-lg px-3 py-1.5 text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none">
-                        <span class="font-medium text-sm">ENTIDAD</span>
+                    <button id="menu-entidad-btn"
+                            class="flex items-center space-x-2 border border-slate-300 rounded-lg px-3 py-1.5 text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none">
+                        <span class="font-medium text-sm" th:text="${razonSocial != null ? razonSocial : 'ENTIDAD'}">
+                            ENTIDAD
+                        </span>
                         <svg class="h-5 w-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
                     </button>
+
+                    <div id="menu-entidad"
+                         class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-slate-200 py-1 z-50">
+                        <button type="button"
+                                data-abre-modal="modal-cerrar-sesion"
+                                class="block w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 transition-colors">
+                            Cerrar sesión
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -138,15 +152,28 @@
     </div>
 
     <div id="page-loader"
-         class="hidden fixed inset-0 z-50 items-center justify-center bg-white/70"
+         class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/70"
          aria-live="polite"
          aria-label="Cargando">
         <div class="h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-indigo-600"></div>
+        <p id="page-loader-text" class="text-slate-600 font-medium text-sm">Cargando...</p>
     </div>
 
 </main>
 
-
+<th:block th:if="${session.sesion != null}">
+    <div th:replace="~{fragments/modal-confirmacion :: modal(
+             modalId='modal-cerrar-sesion',
+             titulo='¿Cerrás sesión?',
+             mensaje='Vas a tener que iniciar sesión de nuevo para volver a entrar. Si estabas completando un formulario, se pierde lo que no hayas enviado.',
+             textoConfirmar='Cerrar sesión',
+             accion=@{/logout},
+             tipo='normal',
+             icono=null,
+             httpMethod='post',
+             mensajeHtml=null
+         )}"></div>
+</th:block>
 
 </body>
 </html>

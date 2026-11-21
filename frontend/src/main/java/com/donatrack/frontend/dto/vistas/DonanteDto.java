@@ -11,7 +11,7 @@ public record DonanteDto(
         String apellido,
         @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
         LocalDateTime fechaNacimiento,
-        Long documento,
+        Integer documento,
         String genero,
         UbicacionDto ubicacion,
         String razonSocial,

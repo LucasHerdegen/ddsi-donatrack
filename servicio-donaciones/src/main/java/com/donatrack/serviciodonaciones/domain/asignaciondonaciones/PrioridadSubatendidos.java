@@ -33,7 +33,8 @@ public class PrioridadSubatendidos implements AlgoritmoAsignacion {
       double score = 1.0 / (1.0 + (ALPHA * cantDonacionesTrimestre));
 
       for (NecesidadMaterial necesidad : entidad.getNecesidades()) {
-        if (necesidad.getSubcategoria().getId().equals(donacion.getSubcategoria().getId())) {
+        if (!necesidad.esSatisfecha()
+            && necesidad.getSubcategoria().getId().equals(donacion.getSubcategoria().getId())) {
 
           puntajes.put(necesidad, score);
         }

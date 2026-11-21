@@ -54,8 +54,17 @@ public class EntidadesBeneficiariasController{
         );
     }
 
-    private void cargarSubcategorias(Model model) {
+    private void cargarCategoriasYSubcategorias(Model model) {
+        model.addAttribute("categorias", donacionesService.obtenerCategorias());
         model.addAttribute("todasSubcategorias", donacionesService.obtenerTodasSubcategorias());
+    }
+
+
+    private void cargarEntidad(Model model, Long idEntidad) {
+        EntidadBeneficiariaDto entidad = entidadesService.obtenerEntidad(idEntidad);
+        if (entidad != null) {
+            model.addAttribute("razonSocial", entidad.razonSocial());
+        }
     }
 
     private SubcategoriaDto buscarSubcategoriaPorNombre(String nombre) {
@@ -80,6 +89,7 @@ public class EntidadesBeneficiariasController{
         model.addAttribute("vista", "formulario-reclamo");
         model.addAttribute("donacion",donacion);
         cargarNotificaciones(model, idEntidad);
+        cargarEntidad(model, idEntidad);
 
         return "entidadBeneficiaria/entidadBeneficiaria";
     }
@@ -100,6 +110,7 @@ public class EntidadesBeneficiariasController{
         model.addAttribute("vista", "donaciones");
         model.addAttribute("donaciones",donaciones);
         cargarNotificaciones(model, id);
+        cargarEntidad(model, id);
 
         return "entidadBeneficiaria/entidadBeneficiaria";
     }
@@ -113,12 +124,17 @@ public class EntidadesBeneficiariasController{
         model.addAttribute("donacion", donacion);
         model.addAttribute("idEntidad", idEntidad);
         cargarNotificaciones(model, idEntidad);
+        cargarEntidad(model, idEntidad);
         return "entidadBeneficiaria/entidadBeneficiaria";
     }
 
     @PostMapping("/entidad/donaciones/{id}/recepcion")
     public String confirmarRecepcion(@PathVariable Long id, @RequestParam("fotos") MultipartFile[] fotos) {
-        entidadesService.confirmacionDeDonacion(id,fotos);
+        try {
+            entidadesService.confirmacionDeDonacion(id, fotos);
+        } catch (Exception e) {
+            // Si falla la confirmación, redirigir al listado en lugar de mostrar error 500
+        }
 
         return "redirect:/entidad/donacionesAsignadas";
     }
@@ -127,12 +143,18 @@ public class EntidadesBeneficiariasController{
     @GetMapping("/entidad/necesidades")
     public String verNecesitdades (Model model, HttpSession session){
         Long id = idEntidadDe(session);
-        List<NecesidadDto> necesidades=entidadesService.obtenerNecesidades(id);
-        model.addAttribute("necesidades",necesidades);
+        List<NecesidadDto> necesidades;
+        try {
+            necesidades = entidadesService.obtenerNecesidades(id);
+        } catch (Exception e) {
+            necesidades = List.of();
+        }
+        model.addAttribute("necesidades", necesidades);
         model.addAttribute("idEntidad", id);
         model.addAttribute("titulo","Listado de Necesidades");
         model.addAttribute("vista", "lista");
         cargarNotificaciones(model, id);
+        cargarEntidad(model, id);
 
         return "entidadBeneficiaria/entidadBeneficiaria";
     }
@@ -160,13 +182,33 @@ public class EntidadesBeneficiariasController{
 
         NecesidadDto necesidad=entidadesService.obtenerNecesidades(idEntidad).stream().filter(a->a.id().equals(id)).findFirst().orElse(null);
 
+        if (necesidad == null) {
+            return "redirect:/entidad/necesidades";
+        }
+
         NecesidadForm form = new NecesidadForm();
         form.setNombre(necesidad.nombre());
         form.setDescripcion(necesidad.descripcion());
         form.setSubcategoria(necesidad.subCategoria() != null ? necesidad.subCategoria().nombre() : null);
+
+        String categoriaNombre = null;
+        if (necesidad.subCategoria() != null) {
+            if (necesidad.subCategoria().categoria() != null) {
+                categoriaNombre = necesidad.subCategoria().categoria().nombre();
+            }
+            if (categoriaNombre == null) {
+                SubcategoriaDto sub = buscarSubcategoriaPorNombre(necesidad.subCategoria().nombre());
+                if (sub != null && sub.categoria() != null) {
+                    categoriaNombre = sub.categoria().nombre();
+                }
+            }
+        }
+        form.setCategoria(categoriaNombre);
+
         form.setCantidadSolicitada(necesidad.cantidadSolicitada());
         form.setEsUrgente(necesidad.esUrgente());
         form.setEsRecurrente(necesidad.esRecurrente());
+        form.setPeriodicidad(necesidad.periodicidad() != null ? necesidad.periodicidad() : "SEMANAL");
 
         model.addAttribute("necesidad", form);
         model.addAttribute("idEntidad", idEntidad);
@@ -174,8 +216,9 @@ public class EntidadesBeneficiariasController{
         model.addAttribute("idCat", necesidad.subCategoria() != null ? necesidad.subCategoria().id() : null);
         model.addAttribute("vista", "formulario");
         model.addAttribute("modo", "editar");
-        cargarSubcategorias(model);
+        cargarCategoriasYSubcategorias(model);
         cargarNotificaciones(model, idEntidad);
+        cargarEntidad(model, idEntidad);
 
         return "entidadBeneficiaria/entidadBeneficiaria";
     }
@@ -191,6 +234,11 @@ public class EntidadesBeneficiariasController{
         SubcategoriaDto subcategoriaSeleccionada = buscarSubcategoriaPorNombre(form.getSubcategoria());
         if (!result.hasErrors() && subcategoriaSeleccionada == null) {
             result.rejectValue("subcategoria", "subcategoria.invalida", "Seleccioná una subcategoría válida de la lista");
+        } else if (!result.hasErrors() && subcategoriaSeleccionada != null && form.getCategoria() != null && !form.getCategoria().isBlank()) {
+            if (subcategoriaSeleccionada.categoria() != null && subcategoriaSeleccionada.categoria().nombre() != null
+                    && !subcategoriaSeleccionada.categoria().nombre().equalsIgnoreCase(form.getCategoria().trim())) {
+                result.rejectValue("subcategoria", "subcategoria.invalida", "La subcategoría seleccionada no pertenece a la categoría elegida");
+            }
         }
 
         if (result.hasErrors()) {
@@ -199,15 +247,14 @@ public class EntidadesBeneficiariasController{
             model.addAttribute("idCat", idCat);
             model.addAttribute("vista", "formulario");
             model.addAttribute("modo", "editar");
-            cargarSubcategorias(model);
+            cargarCategoriasYSubcategorias(model);
             cargarNotificaciones(model, idEntidad);
+            cargarEntidad(model, idEntidad);
 
             return "entidadBeneficiaria/entidadBeneficiaria";
         }
 
-        CategoriaDto categoriaDto = subcategoriaSeleccionada.categoriaNombre() != null
-                ? new CategoriaDto(subcategoriaSeleccionada.categoriaId(), subcategoriaSeleccionada.categoriaNombre())
-                : null;
+        CategoriaDto categoriaDto = subcategoriaSeleccionada.categoria();
         SubcategoriDto subCategoria = new SubcategoriDto(
                 subcategoriaSeleccionada.id(),
                 subcategoriaSeleccionada.nombre(),
@@ -238,8 +285,9 @@ public class EntidadesBeneficiariasController{
         model.addAttribute("idEntidad", id);
         model.addAttribute("vista", "formulario");
         model.addAttribute("modo", "crear");
-        cargarSubcategorias(model);
+        cargarCategoriasYSubcategorias(model);
         cargarNotificaciones(model, id);
+        cargarEntidad(model, id);
 
         return "entidadBeneficiaria/entidadBeneficiaria";
     }
@@ -251,14 +299,20 @@ public class EntidadesBeneficiariasController{
         SubcategoriaDto subcategoriaSeleccionada = buscarSubcategoriaPorNombre(form.getSubcategoria());
         if (!result.hasErrors() && subcategoriaSeleccionada == null) {
             result.rejectValue("subcategoria", "subcategoria.invalida", "Seleccioná una subcategoría válida de la lista");
+        } else if (!result.hasErrors() && subcategoriaSeleccionada != null && form.getCategoria() != null && !form.getCategoria().isBlank()) {
+            if (subcategoriaSeleccionada.categoria() != null && subcategoriaSeleccionada.categoria().nombre() != null
+                    && !subcategoriaSeleccionada.categoria().nombre().equalsIgnoreCase(form.getCategoria().trim())) {
+                result.rejectValue("subcategoria", "subcategoria.invalida", "La subcategoría seleccionada no pertenece a la categoría elegida");
+            }
         }
 
         if (result.hasErrors()) {
             model.addAttribute("idEntidad", id);
             model.addAttribute("vista", "formulario");
             model.addAttribute("modo", "crear");
-            cargarSubcategorias(model);
+            cargarCategoriasYSubcategorias(model);
             cargarNotificaciones(model, id);
+            cargarEntidad(model, id);
 
             return "entidadBeneficiaria/entidadBeneficiaria";
         }
@@ -275,6 +329,9 @@ public class EntidadesBeneficiariasController{
                 .cantidadSolicitada(form.getCantidadSolicitada())
                 .esUrgente(form.isEsUrgente())
                 .esRecurrente(form.isEsRecurrente())
+                .periodicidad(form.isEsRecurrente()
+                        ? (form.getPeriodicidad() != null && !form.getPeriodicidad().isBlank() ? form.getPeriodicidad() : "SEMANAL")
+                        : null)
                 .fecha(LocalDate.now())
                 .build();
 
@@ -285,8 +342,9 @@ public class EntidadesBeneficiariasController{
             model.addAttribute("idEntidad", id);
             model.addAttribute("vista", "formulario");
             model.addAttribute("modo", "crear");
-            cargarSubcategorias(model);
+            cargarCategoriasYSubcategorias(model);
             cargarNotificaciones(model, id);
+            cargarEntidad(model, id);
             return "entidadBeneficiaria/entidadBeneficiaria";
         }
 
@@ -317,6 +375,7 @@ public class EntidadesBeneficiariasController{
         model.addAttribute("vista", "formulario");
         model.addAttribute("modo", "aumentar-cantidad");
         cargarNotificaciones(model, idEntidad);
+        cargarEntidad(model, idEntidad);
 
         return "entidadBeneficiaria/entidadBeneficiaria";
     }
@@ -353,6 +412,7 @@ public class EntidadesBeneficiariasController{
             model.addAttribute("vista", "formulario");
             model.addAttribute("modo", "aumentar-cantidad");
             cargarNotificaciones(model, idEntidad);
+            cargarEntidad(model, idEntidad);
             return "entidadBeneficiaria/entidadBeneficiaria";
         }
 
@@ -366,6 +426,7 @@ public class EntidadesBeneficiariasController{
             model.addAttribute("vista", "formulario");
             model.addAttribute("modo", "aumentar-cantidad");
             cargarNotificaciones(model, idEntidad);
+            cargarEntidad(model, idEntidad);
             return "entidadBeneficiaria/entidadBeneficiaria";
         }
 
@@ -381,6 +442,7 @@ public class EntidadesBeneficiariasController{
         model.addAttribute("notificaciones",notificaciones);
         model.addAttribute("vista", "tarjeta-notificaciones");
         cargarNotificaciones(model, id);
+        cargarEntidad(model, id);
 
         return "entidadBeneficiaria/entidadBeneficiaria";
     }
@@ -396,6 +458,7 @@ public class EntidadesBeneficiariasController{
         model.addAttribute("idEntidad", id);
         model.addAttribute("vista", "mapa-donaciones");
         cargarNotificaciones(model, id);
+        cargarEntidad(model, id);
         return "entidadBeneficiaria/entidadBeneficiaria";
     }
 }

@@ -36,9 +36,10 @@ class NotificacionesListenerTest
   void notificarFalla_ShouldCallClient()
   {
     Long id = 1L;
-    EntregaFallidaEvent event = new EntregaFallidaEvent(id);
+    String motivo = "Sede cerrada";
+    EntregaFallidaEvent event = new EntregaFallidaEvent(id, motivo);
     notificacionesListener.notificarFalla(event);
-    verify(notificacionesClient).notificarFallaEntrega(id);
+    verify(notificacionesClient).notificarFallaEntrega(id, motivo);
   }
 
   @Test

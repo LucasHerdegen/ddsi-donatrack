@@ -3,6 +3,7 @@ package com.donatrack.serviciologistica.controllers;
 import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
+import com.donatrack.serviciologistica.dtos.entregas.EntregaFallidaRequestDto;
 import com.donatrack.serviciologistica.dtos.rutas.RutaDiariaDto;
 import com.donatrack.serviciologistica.services.EntregasService;
 import jakarta.validation.Valid;
@@ -49,8 +50,10 @@ public class EntregasController {
   }
 
   @PostMapping("/{id}/falla")
-  public ResponseEntity<?> registrarFalla(@PathVariable Long id) {
-    var entrega = this.entregasService.registrarFalla(id);
+  public ResponseEntity<?> registrarFalla(@PathVariable Long id,
+      @RequestBody(required = false) EntregaFallidaRequestDto request) {
+    String motivo = request != null ? request.getMotivo() : null;
+    var entrega = this.entregasService.registrarFalla(id, motivo);
 
     return ResponseEntity.status(HttpStatus.OK).body(entrega);
   }

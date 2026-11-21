@@ -22,7 +22,12 @@ public interface EntregasService
 
   List<RutaDiariaDto> obtenerRutasDiarias(LocalDate fecha);
 
-  EntregaDto registrarFalla(Long entregaId);
+  default EntregaDto registrarFalla(Long entregaId)
+  {
+    return registrarFalla(entregaId, null);
+  }
+
+  EntregaDto registrarFalla(Long entregaId, String motivo);
 
   EntregaDto regresarDeposito(Long entregaId);
 }

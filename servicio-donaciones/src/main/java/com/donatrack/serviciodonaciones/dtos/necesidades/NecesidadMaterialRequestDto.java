@@ -1,5 +1,6 @@
 package com.donatrack.serviciodonaciones.dtos.necesidades;
 
+import com.donatrack.serviciodonaciones.domain.necesidadmaterial.PeriodicidadNecesidad;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
@@ -45,7 +46,23 @@ public class NecesidadMaterialRequestDto {
   @JsonAlias({"es_recurrente", "recurrente"})
   private boolean esRecurrente;
 
+  private PeriodicidadNecesidad periodicidad;
+
   private LocalDate fecha;
+
+  public NecesidadMaterialRequestDto(
+      Long id,
+      String descripcion,
+      String nombre,
+      SubcategoriaRefDto subcategoria,
+      int cantidadSolicitada,
+      int cantidadRecibida,
+      boolean esUrgente,
+      boolean esRecurrente,
+      LocalDate fecha) {
+    this(id, descripcion, nombre, subcategoria, cantidadSolicitada, cantidadRecibida,
+        esUrgente, esRecurrente, null, fecha);
+  }
 
   @JsonIgnore
   @AssertTrue(message = "Ingresá una descripción o un nombre para la necesidad")

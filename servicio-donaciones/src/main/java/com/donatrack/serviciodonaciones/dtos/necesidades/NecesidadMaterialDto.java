@@ -4,6 +4,7 @@ import com.donatrack.serviciodonaciones.dtos.categorias.SubcategoriaDto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
+import org.springframework.graphql.data.method.annotation.SchemaMapping;
 
 import java.time.LocalDate;
 
@@ -13,19 +14,37 @@ public record NecesidadMaterialDto(
     Long id,
     String nombre,
     String descripcion,
-    SubcategoriaDto subcategoria,
+    @JsonProperty("subCategoria") SubcategoriaDto subcategoria,
     int cantidadSolicitada,
     int cantidadRecibida,
     boolean esRecurrente,
     boolean esUrgente,
-    LocalDate fecha
+    @JsonProperty("fechaCreacion") LocalDate fecha,
+    String periodicidad,
+    LocalDate fechaProximoPeriodo
 ) {
-    @JsonProperty("subCategoria")
-    public SubcategoriaDto getSubcategoria() {
+
+    public NecesidadMaterialDto(
+        Long id,
+        String nombre,
+        String descripcion,
+        SubcategoriaDto subcategoria,
+        int cantidadSolicitada,
+        int cantidadRecibida,
+        boolean esRecurrente,
+        boolean esUrgente,
+        LocalDate fecha
+    ) {
+        this(id, nombre, descripcion, subcategoria, cantidadSolicitada, cantidadRecibida,
+            esRecurrente, esUrgente, fecha, null, null);
+    }
+
+    @SchemaMapping(typeName = "NecesidadMaterial", field = "subCategoria")
+    public SubcategoriaDto getSubCategoria() {
         return subcategoria;
     }
 
-    @JsonProperty("fechaCreacion")
+    @SchemaMapping(typeName = "NecesidadMaterial", field = "fechaCreacion")
     public LocalDate getFechaCreacion() {
         return fecha;
     }

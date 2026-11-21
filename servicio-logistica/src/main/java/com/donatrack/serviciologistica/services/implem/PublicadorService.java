@@ -47,8 +47,16 @@ public class PublicadorService {
 
     public void publicarDonacionFallida(Long donacionId)
     {
+        publicarDonacionFallida(donacionId, null);
+    }
+
+    public void publicarDonacionFallida(Long donacionId, String motivo)
+    {
         Map<String, Object> payload = new HashMap<>();
         payload.put("donacionId", donacionId);
+        if (motivo != null && !motivo.isBlank()) {
+            payload.put("motivo", motivo.trim());
+        }
 
         this.rabbitTemplate.convertAndSend(exchange, "donacion.fallida", payload);
     }

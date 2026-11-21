@@ -105,7 +105,31 @@
             </div>
 
 
-            <div class="relative custom-dropdown-container">
+            <div>
+                <label for="categoria"
+                       class="block text-sm font-medium text-slate-700 mb-2">
+                    Categoría
+                </label>
+
+                <select id="categoria"
+                        th:field="*{categoria}"
+                        required
+                        class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                    <option value="" disabled th:selected="${necesidad.categoria == null || necesidad.categoria == ''}">Seleccioná una categoría</option>
+                    <option th:each="cat : ${categorias}"
+                            th:value="${cat.nombre()}"
+                            th:text="${cat.nombre()}"
+                            th:selected="${necesidad.categoria == cat.nombre()}">
+                    </option>
+                </select>
+
+                <p th:if="${#fields.hasErrors('categoria')}"
+                   th:errors="*{categoria}"
+                   class="mt-1 text-sm text-red-600"></p>
+            </div>
+
+
+            <div class="relative custom-dropdown-container" id="subcategoria-dropdown-container">
                 <label for="subcategoria"
                        class="block text-sm font-medium text-slate-700 mb-2">
                     Subcategoría
@@ -116,8 +140,9 @@
                            th:field="*{subcategoria}"
                            required
                            autocomplete="off"
-                           placeholder="Buscar o seleccionar..."
-                           class="dropdown-input w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white pr-10 cursor-pointer">
+                           th:placeholder="${necesidad.categoria != null && !necesidad.categoria.isEmpty()} ? 'Buscar o seleccionar subcategoría...' : 'Primero seleccioná una categoría'"
+                           th:disabled="${necesidad.categoria == null || necesidad.categoria.isEmpty()}"
+                           class="dropdown-input w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white pr-10 cursor-pointer disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
 
                     <button type="button"
                             tabindex="-1"
@@ -131,11 +156,11 @@
                 <ul class="dropdown-menu absolute z-50 left-0 right-0 bg-white border border-slate-200 mt-1 rounded-xl shadow-xl max-h-72 overflow-y-auto hidden divide-y divide-slate-100">
                     <li th:each="subcat : ${todasSubcategorias}"
                         th:data-nombre="${subcat.nombre()}"
-                        th:data-categoria="${subcat.categoriaNombre() != null ? subcat.categoriaNombre() : ''}"
+                        th:data-categoria="${subcat.categoria() != null ? subcat.categoria().nombre() : ''}"
                         class="dropdown-item px-4 py-3 hover:bg-indigo-50 cursor-pointer text-sm font-medium text-slate-700 transition-colors flex items-center justify-between">
                         <span class="subcat-name" th:text="${subcat.nombre()}"></span>
-                        <span th:if="${subcat.categoriaNombre() != null}"
-                              th:text="${subcat.categoriaNombre()}"
+                        <span th:if="${subcat.categoria() != null}"
+                              th:text="${subcat.categoria().nombre()}"
                               class="subcat-categoria text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full font-normal"></span>
                     </li>
                     <li class="no-results hidden px-4 py-4 text-center text-sm text-slate-400 italic">
@@ -187,7 +212,9 @@
 
                 <label class="flex items-center gap-3 p-4 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
                     <input type="checkbox"
+                           id="chk-es-recurrente"
                            th:field="*{esRecurrente}"
+                           onchange="document.getElementById('bloque-periodicidad').classList.toggle('hidden', !this.checked)"
                            class="w-4 h-4 text-indigo-600 rounded">
 
                     <div>
@@ -200,6 +227,24 @@
                     </div>
                 </label>
 
+            </div>
+
+            <div id="bloque-periodicidad"
+                 th:classappend="${necesidad.esRecurrente} ? '' : 'hidden'"
+                 class="p-4 rounded-lg bg-blue-50/60 border border-blue-200">
+                <label for="select-periodicidad" class="block text-sm font-medium text-slate-700 mb-2">
+                    Periodicidad de renovación
+                </label>
+                <select id="select-periodicidad"
+                        th:field="*{periodicidad}"
+                        class="w-full sm:w-64 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="SEMANAL">Semanal (cada 7 días)</option>
+                    <option value="QUINCENAL">Quincenal (cada 14 días)</option>
+                    <option value="MENSUAL">Mensual (cada mes)</option>
+                </select>
+                <p class="text-xs text-slate-500 mt-1">
+                    Al iniciar cada nuevo período la demanda se renueva automáticamente por la cantidad solicitada.
+                </p>
             </div>
 
 

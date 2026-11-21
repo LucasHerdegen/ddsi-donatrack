@@ -25,10 +25,17 @@
             </div>
         </div>
 
+        <div th:if="${#lists.isEmpty(necesidades)}" class="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">
+            <p class="text-base font-medium">No tenés necesidades registradas actualmente.</p>
+            <p class="text-sm text-slate-400 mt-1">Podés publicar una nueva necesidad con el botón "+ Agregar necesidad".</p>
+        </div>
+
 <div th:each="necesidad : ${necesidades}"
      th:data-categoria="${necesidad.subCategoria != null && necesidad.subCategoria.categoria != null ? necesidad.subCategoria.categoria.nombre : ''}"
      th:data-subcategoria="${necesidad.subCategoria != null ? necesidad.subCategoria.nombre : ''}"
-     class="necesidad-card w-full bg-white rounded-xl border border-slate-200 p-5 shadow-sm cursor-pointer hover:border-primary hover:shadow-md transition-all duration-200">
+     th:class="${necesidad.cantidadRecibida >= necesidad.cantidadSolicitada && necesidad.cantidadSolicitada > 0}
+               ? 'necesidad-card w-full bg-white rounded-xl border-2 border-green-400 p-5 shadow-sm cursor-pointer hover:shadow-md transition-all duration-200 relative'
+               : 'necesidad-card w-full bg-white rounded-xl border border-slate-200 p-5 shadow-sm cursor-pointer hover:border-primary hover:shadow-md transition-all duration-200 relative'">
 
     <div class="flex items-start justify-between mb-4 gap-4">
 
@@ -82,9 +89,14 @@
 
         <div class="bg-slate-50 rounded-lg p-3">
             <p class="text-xs text-slate-500">Creada</p>
-            <p th:text="${#temporals.format(necesidad.fechaCreacion, 'dd/MM/yyyy')}"
+            <p th:if="${necesidad.fechaCreacion != null}"
+               th:text="${#temporals.format(necesidad.fechaCreacion, 'dd/MM/yyyy')}"
                class="text-sm font-semibold text-slate-800">
                 15/09/2026
+            </p>
+            <p th:unless="${necesidad.fechaCreacion != null}"
+               class="text-sm font-semibold text-slate-800">
+                Sin fecha
             </p>
         </div>
 
@@ -93,7 +105,7 @@
 
             <p th:if="${necesidad.esRecurrente}"
                class="text-sm font-semibold text-blue-600">
-                Recurrente
+                Recurrente (<span th:text="${necesidad.periodicidadLegible()}">Semanal</span>)
             </p>
 
             <p th:unless="${necesidad.esRecurrente}"
@@ -102,6 +114,19 @@
             </p>
         </div>
 
+    </div>
+
+    <!-- Demanda vigente para el próximo período en necesidades recurrentes -->
+    <div th:if="${necesidad.esRecurrente}"
+         class="mb-4 rounded-lg bg-blue-50 border border-blue-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-800">
+        <span class="font-medium">
+            Demanda vigente próximo período
+            (<span th:text="${#temporals.format(necesidad.proximoPeriodoEfectivo(), 'dd/MM/yyyy')}">27/11/2026</span>):
+        </span>
+        <span class="font-semibold">
+            <span th:text="${necesidad.cantidadSolicitada}">100</span> unidades
+            (<span th:text="${necesidad.periodicidadLegible()}">Semanal</span>)
+        </span>
     </div>
 
     <!-- Barra de progreso -->
@@ -113,8 +138,8 @@
             </p>
         </div>
         <div class="w-full bg-slate-200 rounded-full h-2.5">
-            <div class="bg-indigo-600 h-2.5 rounded-full"
-                 th:style="${necesidad.cantidadSolicitada > 0 ? 'width: ' + (necesidad.cantidadRecibida * 100 / necesidad.cantidadSolicitada) + '%' : 'width: 0%'}">
+            <div th:class="${necesidad.cantidadRecibida >= necesidad.cantidadSolicitada && necesidad.cantidadSolicitada > 0} ? 'bg-green-500 h-2.5 rounded-full' : 'bg-indigo-600 h-2.5 rounded-full'"
+                 th:style="${necesidad.cantidadSolicitada > 0 ? 'width: ' + (necesidad.cantidadRecibida >= necesidad.cantidadSolicitada ? 100 : (necesidad.cantidadRecibida * 100 / necesidad.cantidadSolicitada)) + '%' : 'width: 0%'}">
             </div>
         </div>
         <p class="text-xs text-slate-500 mt-1">
@@ -125,10 +150,28 @@
     <div class="flex flex-wrap gap-3">
 
         <a th:href="@{/entidad/necesidades/{id}/aumentar-cantidad(id=${necesidad.id})}"
+           th:if="${!(necesidad.cantidadRecibida >= necesidad.cantidadSolicitada && necesidad.cantidadSolicitada > 0)}"
            class="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">
             Aumentar cantidad
         </a>
 
+    </div>
+
+    <!-- Badge estado en borde inferior derecho -->
+    <div th:if="${necesidad.cantidadRecibida >= necesidad.cantidadSolicitada && necesidad.cantidadSolicitada > 0}"
+         class="absolute bottom-0 right-0 flex items-center gap-1.5 bg-green-500 text-white text-xs font-semibold px-3 py-1.5 rounded-tl-xl rounded-br-xl shadow">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+        </svg>
+        Satisfecha
+    </div>
+
+    <div th:if="${necesidad.cantidadRecibida > 0 && necesidad.cantidadRecibida < necesidad.cantidadSolicitada}"
+         class="absolute bottom-0 right-0 flex items-center gap-1.5 bg-amber-500 text-white text-xs font-semibold px-3 py-1.5 rounded-tl-xl rounded-br-xl shadow">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        Parcial — faltan <span th:text="${necesidad.cantidadSolicitada - necesidad.cantidadRecibida}" class="font-bold ml-1">0</span>
     </div>
 
 </div>

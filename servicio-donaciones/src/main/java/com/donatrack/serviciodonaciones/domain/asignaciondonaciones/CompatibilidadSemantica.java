@@ -30,10 +30,11 @@ public class CompatibilidadSemantica implements AlgoritmoAsignacion {
 
     for (EntidadBeneficiaria entidad : entidades) {
       for (NecesidadMaterial necesidad : entidad.getNecesidades()) {
-        if (necesidad.getSubcategoria().getId().equals(donacion.getSubcategoria().getId())) {
+        if (!necesidad.esSatisfecha()
+            && necesidad.getSubcategoria().getId().equals(donacion.getSubcategoria().getId())) {
 
           double x1 = calcularSimilitudTextual(descripcionDonacion, necesidad.getDescripcion());
-          double x2 = calcularCoberturaVolumen(cantDonada, necesidad.getCantidadSolicitada());
+          double x2 = calcularCoberturaVolumen(cantDonada, necesidad.cantidadRestante());
           double x3 = calcularTipoNecesidad(necesidad.isEsRecurrente());
 
           double score = (A1 * Math.pow(x1, 2)) + (A2 * x2) + (A3 * x3);

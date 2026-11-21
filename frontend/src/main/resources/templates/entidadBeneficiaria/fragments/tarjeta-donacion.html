@@ -105,12 +105,19 @@
                                 Confirmar recepción
                             </button>
 
-                            <a
-                                    th:href="@{/entidad/mapaDonaciones}"
-                                    onclick="event.stopPropagation()"
-                                    class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-700 text-white hover:bg-slate-800 transition">
+                            <a th:if="${donacion.estado == 'EN_TRASLADO'}"
+                               th:href="@{/entidad/mapaDonaciones}"
+                               onclick="event.stopPropagation()"
+                               class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-700 text-white hover:bg-slate-800 transition">
                                 Ver mapa
                             </a>
+
+                            <button th:unless="${donacion.estado == 'EN_TRASLADO'}"
+                                    type="button"
+                                    disabled
+                                    class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-200 text-slate-400 cursor-not-allowed">
+                                Ver mapa
+                            </button>
 
                         </div>
 

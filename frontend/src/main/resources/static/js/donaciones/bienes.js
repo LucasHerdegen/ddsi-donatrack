@@ -26,8 +26,10 @@ function obtenerCategoriaSubcategoria(item) {
 }
 
 function abrirDropdown(container, mostrarTodos = false) {
-    const menu = container.querySelector('.dropdown-menu');
     const input = container.querySelector('.dropdown-input');
+    if (input && input.disabled) return;
+
+    const menu = container.querySelector('.dropdown-menu');
     const icon = container.querySelector('.dropdown-icon');
     const bienItem = container.closest('.bien-item');
 
@@ -76,13 +78,20 @@ function filtrarOpciones(container, filtroTexto) {
     const noResults = menu.querySelector('.no-results');
     const busqueda = normalizarTexto(filtroTexto);
 
+    const form = container.closest('form');
+    const categoriaSelect = form ? form.querySelector('#categoria') : null;
+    const categoriaFiltro = categoriaSelect && categoriaSelect.value ? normalizarTexto(categoriaSelect.value) : '';
+
     let visibles = 0;
     items.forEach(item => {
         const nombre = normalizarTexto(obtenerNombreSubcategoria(item));
         const categoria = normalizarTexto(obtenerCategoriaSubcategoria(item));
         const alias = normalizarTexto(item.getAttribute('data-alias') || '');
 
-        if (!busqueda || nombre.includes(busqueda) || categoria.includes(busqueda) || alias.includes(busqueda)) {
+        const coincideCategoria = !categoriaFiltro || categoria === categoriaFiltro;
+        const coincideBusqueda = !busqueda || nombre.includes(busqueda) || (!categoriaFiltro && categoria.includes(busqueda)) || alias.includes(busqueda);
+
+        if (coincideCategoria && coincideBusqueda) {
             item.style.display = 'flex';
             visibles++;
         } else {
@@ -246,10 +255,11 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             e.stopPropagation();
             const container = toggleBtn.closest('.custom-dropdown-container');
+            const input = container.querySelector('.dropdown-input');
+            if (input && input.disabled) return;
             const menu = container.querySelector('.dropdown-menu');
             if (menu && menu.classList.contains('hidden')) {
                 abrirDropdown(container, true);
-                const input = container.querySelector('.dropdown-input');
                 if (input) input.focus();
             } else if (container) {
                 cerrarDropdown(container);
@@ -260,6 +270,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Abrir al hacer clic en el input
     document.addEventListener('click', (e) => {
         if (e.target.classList.contains('dropdown-input')) {
+            if (e.target.disabled) return;
             const container = e.target.closest('.custom-dropdown-container');
             abrirDropdown(container, true);
         }
@@ -268,6 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Mostrar menú con todas las opciones al hacer focus
     document.addEventListener('focusin', (e) => {
         if (e.target.classList.contains('dropdown-input')) {
+            if (e.target.disabled) return;
             const container = e.target.closest('.custom-dropdown-container');
             abrirDropdown(container, true);
         }
@@ -374,6 +386,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const isSubcat = input && input.name && input.name.includes('subcategoria');
                 const labelText = isSubcat ? 'subcategoría' : 'magnitud';
 
+                const categoriaSelect = form.querySelector('#categoria');
+                const categoriaFiltro = categoriaSelect && categoriaSelect.value ? normalizarTexto(categoriaSelect.value) : '';
+
                 if (!val) {
                     hasError = true;
                     mostrarErrorDropdown(container, `La ${labelText} es obligatoria.`);
@@ -383,8 +398,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const matchedItem = items.find(item => {
                     const nombre = normalizarTexto(obtenerNombreSubcategoria(item));
+                    const categoria = normalizarTexto(obtenerCategoriaSubcategoria(item));
                     const aliasList = (item.getAttribute('data-alias') || '').split(',').map(s => normalizarTexto(s)).filter(Boolean);
-                    return nombre === val || aliasList.includes(val);
+                    const coincideCategoria = !categoriaFiltro || categoria === categoriaFiltro;
+                    return coincideCategoria && (nombre === val || aliasList.includes(val));
                 });
 
                 if (matchedItem) {
@@ -392,7 +409,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     limpiarErrorDropdown(container);
                 } else {
                     hasError = true;
-                    mostrarErrorDropdown(container, `Selecciona una ${labelText} válida de la lista.`);
+                    const mensaje = categoriaFiltro
+                        ? `Selecciona una ${labelText} válida que pertenezca a la categoría seleccionada.`
+                        : `Selecciona una ${labelText} válida de la lista.`;
+                    mostrarErrorDropdown(container, mensaje);
                     if (!firstErrorInput) firstErrorInput = input;
                 }
             });

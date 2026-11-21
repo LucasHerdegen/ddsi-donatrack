@@ -25,6 +25,7 @@ public class NecesidadMaterialRequestDto {
     private int cantidadSolicitada;
     private boolean esUrgente;
     private boolean esRecurrente;
+    private String periodicidad;
     private LocalDate fecha;
 
     @Data

@@ -16,8 +16,9 @@ if (vistaDonaciones) {
                     tarjeta.dataset.numeroDonacion?.toLowerCase() || "";
                 const descripcionDonacion =
                     tarjeta.dataset.descripcion?.toLowerCase() || "";
+                const nombreDonacion = "donacion " + numeroDonacion;
 
-                if (numeroDonacion.includes(busqueda) || descripcionDonacion.includes(busqueda)) {
+                if (numeroDonacion.includes(busqueda) || descripcionDonacion.includes(busqueda) || nombreDonacion.includes(busqueda)) {
                     tarjeta.style.display = "";
                 } else {
                     tarjeta.style.display = "none";

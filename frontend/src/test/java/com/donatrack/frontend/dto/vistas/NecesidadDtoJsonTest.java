@@ -19,7 +19,7 @@ class NecesidadDtoJsonTest {
           "cantidadRecibida":0,
           "esRecurrente":false,
           "esUrgente":true,
-          "fecha":"2026-11-09"
+          "fechaCreacion":"2026-11-09"
         }
         """;
     ObjectMapper om = new ObjectMapper().registerModule(new JavaTimeModule());

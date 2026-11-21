@@ -117,14 +117,21 @@ public class DonacionesController {
       model.addAttribute("subcategorias", donacionesService.obtenerSubcategorias(categoriaId));
     }
 
-    PaginaDonacionesFiltradasDto paginaDonaciones = donacionesService.obtenerDonacionesFiltradasPaginadas(
-        estadoId,
-        categoriaId,
-        subcategoriaIds,
-        paginaSolicitada,
-        tamanoValido,
-        sesion
-    );
+    PaginaDonacionesFiltradasDto paginaDonaciones;
+    try {
+      paginaDonaciones = donacionesService.obtenerDonacionesFiltradasPaginadas(
+          estadoId,
+          categoriaId,
+          subcategoriaIds,
+          paginaSolicitada,
+          tamanoValido,
+          sesion
+      );
+    } catch (Exception e) {
+      log.warn("Error al obtener mis-donaciones para el donante {}: {}", sesion.id(), e.getMessage(), e);
+      paginaDonaciones = new PaginaDonacionesFiltradasDto(
+          List.of(), DEFAULT_MIS_DONACIONES_PAGE, 1, 0L, tamanoValido);
+    }
 
     String filtrosQuery = construirQueryFiltrosMisDonaciones(estadoId, categoriaId, subcategoriaIds);
     String urlTemplate = "/mis-donaciones?size=" + paginaDonaciones.size() + filtrosQuery + "&page=__PAGE__";

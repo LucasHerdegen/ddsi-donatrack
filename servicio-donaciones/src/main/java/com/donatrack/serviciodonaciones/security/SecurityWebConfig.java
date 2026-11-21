@@ -30,7 +30,7 @@ public class SecurityWebConfig implements WebMvcConfigurer
 
   @Bean
   public JwtAuthenticationFilter jwtAuthenticationFilter(JwtUtils jwtUtils, 
-        @Value("${jwt.excluded-paths:/v3/api-docs,/swagger-ui,/actuator}") String[] excludedPaths) {
+        @Value("${jwt.excluded-paths:/v3/api-docs,/swagger-ui,/actuator,/graphql,/graphiql}") String[] excludedPaths) {
     return new JwtAuthenticationFilter(jwtUtils, excludedPaths);
   }
 

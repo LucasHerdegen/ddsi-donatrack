@@ -23,7 +23,7 @@ public class NotificacionesListener
   @EventListener
   public void notificarFalla(EntregaFallidaEvent event)
   {
-    this.notificacionesClient.notificarFallaEntrega(event.getEntregaId());
+    this.notificacionesClient.notificarFallaEntrega(event.getEntregaId(), event.getMotivo());
   }
 
   @EventListener

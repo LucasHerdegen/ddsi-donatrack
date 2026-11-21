@@ -38,14 +38,21 @@ public class NotificacionesClient
 
   public void notificarFallaEntrega(Long entregaId)
   {
+    notificarFallaEntrega(entregaId, null);
+  }
+
+  public void notificarFallaEntrega(Long entregaId, String motivo)
+  {
     var entrega = this.entregasRepository.getEntrega(entregaId);
 
     if (entrega == null) return;
 
-    String mensajeDonante = "Hubo un problema con la entrega de tu donación";
+    String sufijoMotivo = (motivo != null && !motivo.isBlank()) ? ". Motivo: " + motivo.trim() : "";
+
+    String mensajeDonante = "Hubo un problema con la entrega de tu donación" + sufijoMotivo;
     this.enviarNotificacion(entrega.getDonanteId(), TipoUser.DONANTE, mensajeDonante);
 
-    String mensajeEntidad = "No se pudo completar la entrega programada";
+    String mensajeEntidad = "No se pudo completar la entrega programada" + sufijoMotivo;
     this.enviarNotificacion(entrega.getEntidadBeneficiariaId(), TipoUser.ENTIDAD_BENEFICIARIA, mensajeEntidad);
   }
 

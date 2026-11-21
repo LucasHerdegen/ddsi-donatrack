@@ -1,5 +1,13 @@
 <div th:fragment="formulario-imagenes">
 
+    <!-- Loader overlay -->
+    <div id="loader-confirmacion"
+         class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl shadow-xl p-8 flex flex-col items-center gap-4">
+            <div class="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-slate-700 font-medium">Confirmando recepción...</p>
+        </div>
+    </div>
 
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-slate-800">
@@ -11,7 +19,8 @@
         </p>
     </div>
 
-    <form th:action="@{/entidad/donaciones/{id}/recepcion(id=${donacion.id})}"
+    <form id="form-confirmar-recepcion"
+          th:action="@{/entidad/donaciones/{id}/recepcion(id=${donacion.id})}"
           method="post"
           enctype="multipart/form-data">
 
@@ -143,22 +152,18 @@
                             items-center justify-between gap-4">
 
                     <div>
-                        <p class="font-medium text-slate-700">
-                            ¿Qué querés hacer?
-                        </p>
-
-                        <p class="text-sm text-slate-400 mt-1">
-                            Confirmá la recepción si todo llegó correctamente o realizá un reclamo si hubo algún inconveniente.
+                        <p class="text-sm text-slate-400">
+                            Confirmá la recepción una vez que hayas verificado que todo llegó correctamente.
                         </p>
                     </div>
 
                     <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
 
-                        <a th:href="@{/entidad/donacionesAsignadas/{id}/confirmar-recepcion/reclamo(id=${donacion.id})}"
-                           class="w-full sm:w-auto px-8 py-4 bg-red-500 text-white
-                                  font-semibold rounded-xl shadow-sm
-                                  hover:bg-red-600 transition-all text-center">
-                            Realizar reclamo
+                        <a th:href="@{/entidad/donacionesAsignadas}"
+                           class="w-full sm:w-auto px-8 py-4 bg-slate-300
+                                  text-slate-700 font-semibold rounded-xl
+                                  shadow-sm hover:bg-slate-400 transition-all text-center">
+                            Cancelar
                         </a>
 
                         <button type="submit"

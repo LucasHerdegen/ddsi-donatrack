@@ -5,6 +5,7 @@ import com.donatrack.frontend.dto.api.donaciones.NecesidadMaterialRequestDto;
 import com.donatrack.frontend.dto.vistas.*;
 import com.donatrack.frontend.dto.api.logistica.SeguimientoApiResponse;
 import com.donatrack.frontend.services.EntidadesBeneficiariasService;
+import com.donatrack.frontend.services.GraphQLDonacionesService;
 import com.donatrack.frontend.services.NotificacionesService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,18 +30,33 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
 
     private final RestClient restClient;
     private final NotificacionesService notificacionesService;
+    private final GraphQLDonacionesService graphQLDonacionesService;
 
     public EntidadesBeneficiariasServiceImplem(
             RestClient restClient,
-            NotificacionesService notificacionesService)
+            NotificacionesService notificacionesService,
+            GraphQLDonacionesService graphQLDonacionesService)
     {
         this.restClient = restClient;
         this.notificacionesService = notificacionesService;
+        this.graphQLDonacionesService = graphQLDonacionesService;
     }
 
     @Override
     public List<NecesidadDto> obtenerNecesidades(Long id)
     {
+        // 1. Intentar vía GraphQL
+        try {
+            List<NecesidadDto> necesidades = graphQLDonacionesService.obtenerNecesidadesPorEntidad(
+                    id, null, null);
+            if (necesidades != null && !necesidades.isEmpty()) {
+                return necesidades;
+            }
+        } catch (Exception ex) {
+            log.warn("No se pudieron obtener las necesidades de la entidad {} vía GraphQL, intentando REST", id, ex);
+        }
+
+        // 2. Fallback a REST
         try {
             List<NecesidadDto> necesidades = restClient.get()
                     .uri("/api/entidades-beneficiarias/{idEntidad}/necesidades", id)
@@ -48,7 +64,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
                     .body(new ParameterizedTypeReference<List<NecesidadDto>>() {});
             return necesidades != null ? necesidades : List.of();
         } catch (RestClientException ex) {
-            log.warn("No se pudieron obtener las necesidades de la entidad {}", id, ex);
+            log.warn("No se pudieron obtener las necesidades de la entidad {} vía REST", id, ex);
             return List.of();
         }
     }

@@ -53,7 +53,9 @@ public class NecesidadMaterialServiceImplem implements NecesidadMaterialService 
         necesidad.setCantidadRecibida(dto.getCantidadRecibida());
         necesidad.setEsUrgente(dto.isEsUrgente());
         necesidad.setEsRecurrente(dto.isEsRecurrente());
+        necesidad.setPeriodicidad(dto.getPeriodicidad());
         necesidad.setFecha(dto.getFecha() != null ? dto.getFecha() : LocalDate.now());
+        necesidad.inicializarPeriodicidad();
 
         if (dto.getSubcategoria() != null) {
             Subcategoria subcategoria = null;
@@ -119,6 +121,13 @@ public class NecesidadMaterialServiceImplem implements NecesidadMaterialService 
         }
 
         List<NecesidadMaterial> filtered = new ArrayList<>(stream.toList());
+
+        // Forzar la carga de las relaciones lazy (subcategoria y categoria) dentro del contexto transaccional
+        for (NecesidadMaterial n : filtered) {
+            if (n.getSubcategoria() != null) {
+                n.getSubcategoria().getCategoria();
+            }
+        }
 
         if (query != null && query.getSize() != null && query.getSize() > 0) {
             int pageIndex = 0;

@@ -11,6 +11,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
 import com.donatrack.frontend.dto.vistas.CoordenadasDto;
+import com.donatrack.frontend.services.GraphQLDonacionesService;
 import com.donatrack.frontend.services.implems.EntidadesBeneficiariasServiceImplem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,7 +34,8 @@ class EntidadesBeneficiariasServiceTest {
     mockServer = MockRestServiceServer.bindTo(builder).build();
     RestClient restClient = builder.build();
     NotificacionesService notificacionesService = mock(NotificacionesService.class);
-    service = new EntidadesBeneficiariasServiceImplem(restClient, notificacionesService);
+    GraphQLDonacionesService graphQLService = mock(GraphQLDonacionesService.class);
+    service = new EntidadesBeneficiariasServiceImplem(restClient, notificacionesService, graphQLService);
   }
 
   @Test

@@ -197,18 +197,19 @@ class EntregasServiceTest
   void registrarFalla_ShouldUpdateStateAndPublishEvent_WhenEntregaExists()
   {
     Long entregaId = 1L;
+    String motivo = "Nadie respondió el timbre";
     Entrega entregaMock = mock(Entrega.class);
     when(entregasRepository.getEntrega(entregaId)).thenReturn(entregaMock);
 
     EntregaDto expectedDto = mock(EntregaDto.class);
     when(entregasMapper.entregaToEntregaDto(entregaMock)).thenReturn(expectedDto);
 
-    EntregaDto result = entregasService.registrarFalla(entregaId);
+    EntregaDto result = entregasService.registrarFalla(entregaId, motivo);
 
     assertThat(result).isEqualTo(expectedDto);
     verify(entregaMock, times(1)).pasarSiguienteEstado(TipoEstado.NO_RECIBIDA);
     verify(eventPublisher, times(1)).publishEvent(any(EntregaFallidaEvent.class));
-    verify(publicadorService, times(1)).publicarDonacionFallida(entregaId);
+    verify(publicadorService, times(1)).publicarDonacionFallida(entregaId, motivo);
   }
 
   @Test

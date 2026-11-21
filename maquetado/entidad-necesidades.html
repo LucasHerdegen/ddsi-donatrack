@@ -115,10 +115,24 @@
                         </select>
                     </div>
 
-                    <!-- Producto -->
+                    <!-- Categoría -->
                     <div>
-                        <label for="producto" class="sr-only">Producto</label>
-                        <input type="text" id="producto" placeholder="Producto (Categoría)" class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700">
+                        <label for="categoria" class="sr-only">Categoría</label>
+                        <select id="categoria" class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700 bg-white">
+                            <option value="" disabled selected>Categoría</option>
+                            <option value="alimentos">Alimentos</option>
+                            <option value="ropa">Ropa</option>
+                            <option value="higiene">Higiene</option>
+                            <option value="salud">Salud</option>
+                        </select>
+                    </div>
+
+                    <!-- Subcategoría -->
+                    <div>
+                        <label for="subcategoria" class="sr-only">Subcategoría</label>
+                        <select id="subcategoria" class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700 bg-white" disabled>
+                            <option value="" disabled selected>Subcategoría (según categoría)</option>
+                        </select>
                     </div>
 
                     <!-- Descripción -->

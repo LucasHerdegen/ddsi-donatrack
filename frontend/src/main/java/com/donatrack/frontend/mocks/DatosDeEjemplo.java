@@ -98,11 +98,11 @@ public final class DatosDeEjemplo {
 
   public static List<SubcategoriaDto> subcategorias() {
     return List.of(
-        new SubcategoriaDto(10L, "No perecederos", 1L),
-        new SubcategoriaDto(11L, "Frescos", 1L),
-        new SubcategoriaDto(20L, "Ropa de invierno", 2L),
-        new SubcategoriaDto(21L, "Calzado", 2L),
-        new SubcategoriaDto(30L, "Escolar", 3L)
+        new SubcategoriaDto(10L, "No perecederos", new CategoriaDto(1L, "Alimentos")),
+        new SubcategoriaDto(11L, "Frescos", new CategoriaDto(1L, "Alimentos")),
+        new SubcategoriaDto(20L, "Ropa de invierno", new CategoriaDto(2L, "Indumentaria")),
+        new SubcategoriaDto(21L, "Calzado", new CategoriaDto(2L, "Indumentaria")),
+        new SubcategoriaDto(30L, "Escolar", new CategoriaDto(3L, "Mobiliario"))
     );
   }
 
@@ -188,20 +188,20 @@ public final class DatosDeEjemplo {
 
   public static List<DonanteDto> donantes() {
     return List.of(
-        new DonanteDto(1L, "Laura", "Gómez", null, 30123456L, "Femenino", null, null, null, TipoDonante.PERSONA),
-        new DonanteDto(2L, "Martín", "Rodríguez", null, 25987654L, "Masculino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(1L, "Laura", "Gómez", null, 30123456, "Femenino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(2L, "Martín", "Rodríguez", null, 25987654, "Masculino", null, null, null, TipoDonante.PERSONA),
         new DonanteDto(3L, null, null, null, null, null, null, "Fundación Solidaria", "Asistencia", TipoDonante.ONG),
-        new DonanteDto(4L, "Sofía", "López", null, 40111222L, "Femenino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(4L, "Sofía", "López", null, 40111222, "Femenino", null, null, null, TipoDonante.PERSONA),
         new DonanteDto(5L, null, null, null, null, null, null, "TechCorp S.A.", "Tecnología", TipoDonante.EMPRESA),
-        new DonanteDto(6L, "Lucas", "Fernández", null, 32333444L, "Masculino", null, null, null, TipoDonante.PERSONA),
-        new DonanteDto(7L, "Valentina", "García", null, 28777888L, "Femenino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(6L, "Lucas", "Fernández", null, 32333444, "Masculino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(7L, "Valentina", "García", null, 28777888, "Femenino", null, null, null, TipoDonante.PERSONA),
         new DonanteDto(8L, null, null, null, null, null, null, "Ministerio de Desarrollo", "Gobierno", TipoDonante.GUBERNAMENTAL),
-        new DonanteDto(9L, "Diego", "Ramírez", null, 35666777L, "Masculino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(9L, "Diego", "Ramírez", null, 35666777, "Masculino", null, null, null, TipoDonante.PERSONA),
         new DonanteDto(10L, null, null, null, null, null, null, "Comedor Los Pibes", "Alimentación", TipoDonante.ONG),
-        new DonanteDto(11L, "Camila", "Torres", null, 41222333L, "Femenino", null, null, null, TipoDonante.PERSONA),
-        new DonanteDto(12L, "Facundo", "Díaz", null, 29444555L, "Masculino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(11L, "Camila", "Torres", null, 41222333, "Femenino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(12L, "Facundo", "Díaz", null, 29444555, "Masculino", null, null, null, TipoDonante.PERSONA),
         new DonanteDto(13L, null, null, null, null, null, null, "Supermercados El Ahorro", "Retail", TipoDonante.EMPRESA),
-        new DonanteDto(14L, "Florencia", "Ruiz", null, 38555666L, "Femenino", null, null, null, TipoDonante.PERSONA)
+        new DonanteDto(14L, "Florencia", "Ruiz", null, 38555666, "Femenino", null, null, null, TipoDonante.PERSONA)
     );
   }
 
@@ -447,10 +447,10 @@ public final class DatosDeEjemplo {
         new DonacionSegmentadaDto(8L, "Lote de alimentos frescos", "EN_DEPOSITO", null, List.of(
             new BienDto("Fideos", null, LocalDate.now().plusDays(10)),
             new BienDto("Salsa", null, LocalDate.now().plusDays(5))
-        ), null, null, 10, LocalDate.now().minusDays(2), new SubcategoriaDto(11L, "Frescos", 1L)),
+        ), null, null, 10, LocalDate.now().minusDays(2), new SubcategoriaDto(11L, "Frescos", new CategoriaDto(1L, "Alimentos"))),
         new DonacionSegmentadaDto(9L, "Cajas de alfajores", "EN_DEPOSITO", null, List.of(
             new BienDto("Alfajores", null, LocalDate.now().plusDays(30))
-        ), null, null, 5, LocalDate.now().minusDays(1), new SubcategoriaDto(10L, "No perecederos", 1L))
+        ), null, null, 5, LocalDate.now().minusDays(1), new SubcategoriaDto(10L, "No perecederos", new CategoriaDto(1L, "Alimentos")))
   ));
 
   public static List<DonacionSegmentadaDto> donacionesSegmentadasEnDeposito() {

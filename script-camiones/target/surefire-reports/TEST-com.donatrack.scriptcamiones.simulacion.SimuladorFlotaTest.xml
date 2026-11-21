@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.donatrack.scriptcamiones.simulacion.SimuladorFlotaTest" time="2.441" tests="1" errors="0" skipped="0" failures="0">
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.donatrack.scriptcamiones.simulacion.SimuladorFlotaTest" time="2.307" tests="1" errors="0" skipped="0" failures="0">
   <properties>
     <property name="java.specification.version" value="21"/>
     <property name="sun.jnu.encoding" value="UTF-8"/>
@@ -13,14 +13,14 @@
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
     <property name="user.country" value="ES"/>
     <property name="sun.boot.library.path" value="/usr/lib/jvm/java-21-openjdk-amd64/lib"/>
-    <property name="sun.java.command" value="/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/surefire/surefirebooter-20261109225020871_73.jar /home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/surefire 2026-11-09T22-45-18_364-jvmRun1 surefire-20261109225020871_71tmp surefire_7-20261109225020871_72tmp"/>
+    <property name="sun.java.command" value="/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/surefire/surefirebooter-20261120232659235_81.jar /home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/surefire 2026-11-20T23-21-57_657-jvmRun1 surefire-20261120232659235_79tmp surefire_7-20261120232659235_80tmp"/>
     <property name="jdk.debug" value="release"/>
     <property name="surefire.test.class.path" value="/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/test-classes:/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/classes:/home/lucas/.m2/repository/com/rabbitmq/amqp-client/5.22.0/amqp-client-5.22.0.jar:/home/lucas/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.18.3/jackson-databind-2.18.3.jar:/home/lucas/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.18.3/jackson-annotations-2.18.3.jar:/home/lucas/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.18.3/jackson-core-2.18.3.jar:/home/lucas/.m2/repository/com/fasterxml/jackson/datatype/jackson-datatype-jsr310/2.18.3/jackson-datatype-jsr310-2.18.3.jar:/home/lucas/.m2/repository/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar:/home/lucas/.m2/repository/org/slf4j/slf4j-simple/2.0.17/slf4j-simple-2.0.17.jar:/home/lucas/.m2/repository/com/github/spotbugs/spotbugs-annotations/4.8.6/spotbugs-annotations-4.8.6.jar:/home/lucas/.m2/repository/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar:/home/lucas/.m2/repository/org/mockito/mockito-core/5.14.2/mockito-core-5.14.2.jar:/home/lucas/.m2/repository/net/bytebuddy/byte-buddy/1.15.11/byte-buddy-1.15.11.jar:/home/lucas/.m2/repository/net/bytebuddy/byte-buddy-agent/1.15.11/byte-buddy-agent-1.15.11.jar:/home/lucas/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/home/lucas/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.11.4/junit-jupiter-engine-5.11.4.jar:/home/lucas/.m2/repository/org/junit/platform/junit-platform-engine/1.11.4/junit-platform-engine-1.11.4.jar:/home/lucas/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/lucas/.m2/repository/org/junit/platform/junit-platform-commons/1.11.4/junit-platform-commons-1.11.4.jar:/home/lucas/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.11.4/junit-jupiter-api-5.11.4.jar:/home/lucas/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/lucas/.m2/repository/org/assertj/assertj-core/3.27.7/assertj-core-3.27.7.jar:/home/lucas/.m2/repository/com/h2database/h2/2.3.232/h2-2.3.232.jar:"/>
     <property name="sun.cpu.endian" value="little"/>
     <property name="user.home" value="/home/lucas"/>
     <property name="user.language" value="es"/>
     <property name="java.specification.vendor" value="Oracle Corporation"/>
-    <property name="java.version.date" value="2026-08-18"/>
+    <property name="java.version.date" value="2026-10-24"/>
     <property name="java.home" value="/usr/lib/jvm/java-21-openjdk-amd64"/>
     <property name="file.separator" value="/"/>
     <property name="basedir" value="/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones"/>
@@ -28,9 +28,9 @@
     <property name="line.separator" value="&#10;"/>
     <property name="java.specification.name" value="Java Platform API Specification"/>
     <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
-    <property name="surefire.real.class.path" value="/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/surefire/surefirebooter-20261109225020871_73.jar"/>
+    <property name="surefire.real.class.path" value="/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/surefire/surefirebooter-20261120232659235_81.jar"/>
     <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
-    <property name="java.runtime.version" value="21.0.12.1+1-1-24.04.4-Ubuntu"/>
+    <property name="java.runtime.version" value="21.0.13.0.3+1-1-24.04.1-Ubuntu"/>
     <property name="user.name" value="lucas"/>
     <property name="stdout.encoding" value="UTF-8"/>
     <property name="path.separator" value=":"/>
@@ -41,35 +41,35 @@
     <property name="localRepository" value="/home/lucas/.m2/repository"/>
     <property name="java.vendor.url.bug" value="https://bugs.launchpad.net/ubuntu/+source/openjdk-21"/>
     <property name="java.io.tmpdir" value="/tmp"/>
-    <property name="java.version" value="21.0.12.1"/>
+    <property name="java.version" value="21.0.13.0.3"/>
     <property name="user.dir" value="/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones"/>
     <property name="os.arch" value="amd64"/>
     <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
     <property name="native.encoding" value="UTF-8"/>
-    <property name="java.library.path" value=":/home/lucas/.cache/JetBrains/IntelliJIdea2026.2/acp-agents/junie/3959.5.0/junie-app/lib/app:/usr/java/packages/lib:/usr/lib/x86_64-linux-gnu/jni:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/usr/lib/jni:/lib:/usr/lib"/>
+    <property name="java.library.path" value="/usr/java/packages/lib:/usr/lib/x86_64-linux-gnu/jni:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/usr/lib/jni:/lib:/usr/lib"/>
     <property name="java.vm.info" value="mixed mode, sharing"/>
     <property name="stderr.encoding" value="UTF-8"/>
     <property name="java.vendor" value="Ubuntu"/>
-    <property name="java.vm.version" value="21.0.12.1+1-1-24.04.4-Ubuntu"/>
+    <property name="java.vm.version" value="21.0.13.0.3+1-1-24.04.1-Ubuntu"/>
     <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
     <property name="java.class.version" value="65.0"/>
   </properties>
-  <testcase name="simulaMultiplesCamionesEnParaleloYOmiteElQueFallaEnOsrmSinDegradarALineaRecta" classname="com.donatrack.scriptcamiones.simulacion.SimuladorFlotaTest" time="2.439">
+  <testcase name="simulaMultiplesCamionesEnParaleloYOmiteElQueFallaEnOsrmSinDegradarALineaRecta" classname="com.donatrack.scriptcamiones.simulacion.SimuladorFlotaTest" time="2.303">
     <system-err><![CDATA[Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build what is described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org/mockito/Mockito.html#0.3
-22:50:27.090 [main] INFO SimuladorFlota - Ruta vial lista para camion AB 123 CD (6520a0000000000000000001): 1 paradas, 3 vertices
-22:50:27.092 [main] ERROR SimuladorFlota - Omitiendo camion EF 456 GH (6520a0000000000000000002) — OSRM fallo y no se degrada a linea recta: OSRM NoRoute
-22:50:27.092 [main] INFO SimuladorFlota - Ruta vial lista para camion IJ 789 KL (6520a0000000000000000003): 1 paradas, 3 vertices
-22:50:27.093 [main] WARN SimuladorFlota - Omitiendo camion MN 012 OP (6520a0000000000000000004): no tiene paradas asignadas
-22:50:27.099 [simulador-camion-34] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.600000, lon=-58.380000 [salida del deposito]
-22:50:27.103 [simulador-camion-35] INFO CamionSimulado - Camion IJ 789 KL (6520a0000000000000000003) -> lat=-34.600000, lon=-58.380000 [salida del deposito]
-22:50:27.105 [simulador-camion-34] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) arribo a parada 1/1 (espera real: 0.0 s)
-22:50:27.105 [simulador-camion-34] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.599500, lon=-58.380000 [avance 56/111 m]
-22:50:27.108 [simulador-camion-35] INFO CamionSimulado - Camion IJ 789 KL (6520a0000000000000000003) arribo a parada 1/1 (espera real: 0.0 s)
-22:50:27.109 [simulador-camion-35] INFO CamionSimulado - Camion IJ 789 KL (6520a0000000000000000003) -> lat=-34.599500, lon=-58.380000 [avance 56/111 m]
-22:50:27.111 [simulador-camion-34] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.600000, lon=-58.380000 [en deposito (finalizado)]
-22:50:27.111 [simulador-camion-34] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) regreso al deposito y completo su ruta (0.11 km)
-22:50:27.114 [simulador-camion-35] INFO CamionSimulado - Camion IJ 789 KL (6520a0000000000000000003) -> lat=-34.600000, lon=-58.380000 [en deposito (finalizado)]
-22:50:27.115 [simulador-camion-35] INFO CamionSimulado - Camion IJ 789 KL (6520a0000000000000000003) regreso al deposito y completo su ruta (0.11 km)
+23:27:03.260 [main] INFO SimuladorFlota - Ruta vial lista para camion AB 123 CD (6520a0000000000000000001): 1 paradas, 3 vertices
+23:27:03.263 [main] ERROR SimuladorFlota - Omitiendo camion EF 456 GH (6520a0000000000000000002) — OSRM fallo y no se degrada a linea recta: OSRM NoRoute
+23:27:03.264 [main] INFO SimuladorFlota - Ruta vial lista para camion IJ 789 KL (6520a0000000000000000003): 1 paradas, 3 vertices
+23:27:03.265 [main] WARN SimuladorFlota - Omitiendo camion MN 012 OP (6520a0000000000000000004): no tiene paradas asignadas
+23:27:03.273 [simulador-camion-34] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.600000, lon=-58.380000 [salida del deposito]
+23:27:03.278 [simulador-camion-35] INFO CamionSimulado - Camion IJ 789 KL (6520a0000000000000000003) -> lat=-34.600000, lon=-58.380000 [salida del deposito]
+23:27:03.279 [simulador-camion-34] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) arribo a parada 1/1 (espera real: 0.0 s)
+23:27:03.279 [simulador-camion-34] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.599500, lon=-58.380000 [avance 56/111 m]
+23:27:03.284 [simulador-camion-35] INFO CamionSimulado - Camion IJ 789 KL (6520a0000000000000000003) arribo a parada 1/1 (espera real: 0.0 s)
+23:27:03.284 [simulador-camion-34] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.600000, lon=-58.380000 [en deposito (finalizado)]
+23:27:03.285 [simulador-camion-35] INFO CamionSimulado - Camion IJ 789 KL (6520a0000000000000000003) -> lat=-34.599500, lon=-58.380000 [avance 56/111 m]
+23:27:03.285 [simulador-camion-34] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) regreso al deposito y completo su ruta (0.11 km)
+23:27:03.290 [simulador-camion-35] INFO CamionSimulado - Camion IJ 789 KL (6520a0000000000000000003) -> lat=-34.600000, lon=-58.380000 [en deposito (finalizado)]
+23:27:03.291 [simulador-camion-35] INFO CamionSimulado - Camion IJ 789 KL (6520a0000000000000000003) regreso al deposito y completo su ruta (0.11 km)
 ]]></system-err>
   </testcase>
 </testsuite>

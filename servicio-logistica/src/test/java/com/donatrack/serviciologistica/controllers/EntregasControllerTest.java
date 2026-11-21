@@ -103,9 +103,24 @@ class EntregasControllerTest
     Long entregaId = 1L;
     EntregaDto responseDto = new EntregaDto();
 
-    when(entregasService.registrarFalla(entregaId)).thenReturn(responseDto);
+    when(entregasService.registrarFalla(entregaId, null)).thenReturn(responseDto);
 
     mockMvc.perform(post("/api/entregas/{id}/falla", entregaId))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  void registrarFalla_ShouldPassMotivo_WhenBodyProvided() throws Exception
+  {
+    Long entregaId = 1L;
+    String motivo = "Se tocó timbre reiteradas veces y no hubo respuesta";
+    EntregaDto responseDto = new EntregaDto();
+
+    when(entregasService.registrarFalla(entregaId, motivo)).thenReturn(responseDto);
+
+    mockMvc.perform(post("/api/entregas/{id}/falla", entregaId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"motivo\":\"" + motivo + "\"}"))
         .andExpect(status().isOk());
   }
 

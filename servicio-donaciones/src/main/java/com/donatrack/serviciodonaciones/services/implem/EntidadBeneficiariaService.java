@@ -13,6 +13,7 @@ import com.donatrack.serviciodonaciones.repositories.DonacionSegmentadaRepositor
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,12 +39,14 @@ public class EntidadBeneficiariaService {
         return mapper.entidadToEntidadDto(saved);
     }
 
+    @Transactional(readOnly = true)
     public EntidadBeneficiariaDto getById(Long id) {
         EntidadBeneficiaria entidad = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Entidad no encontrada"));
         return mapper.entidadToEntidadDto(entidad);
     }
 
+    @Transactional(readOnly = true)
     public List<EntidadBeneficiariaDto> getAll(String razonSocial) {
         List<EntidadBeneficiaria> entidades;
 

@@ -5,7 +5,9 @@ import com.donatrack.frontend.dto.api.donaciones.PaginaDeDonantes;
 import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
 import com.donatrack.frontend.services.DonanteService;
+import com.donatrack.frontend.services.GraphQLDonacionesService;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
@@ -24,26 +26,38 @@ import java.util.Optional;
 public class DonanteServiceImplem implements DonanteService {
 
     private final RestClient restClient;
+    private final GraphQLDonacionesService graphQLDonacionesService;
 
-    public DonanteServiceImplem(RestClient restClient) {
+    public DonanteServiceImplem(RestClient restClient, GraphQLDonacionesService graphQLDonacionesService) {
         this.restClient = restClient;
+        this.graphQLDonacionesService = graphQLDonacionesService;
     }
 
     @Override
     public PaginaDeDonantes obtenerDontantes(DonanteQuery query) {
         DonanteQuery queryFinal = query != null ? query : new DonanteQuery();
 
-        try {
-            return this.restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                    .path("/api/donantes")
-                    .queryParams(queryFinal.toQueryParams())
-                    .build())
-                .retrieve()
-                .body(PaginaDeDonantes.class);
-        } catch (RestClientException e) {
+        // Usar GraphQL para consultar donantes
+        Page<DonanteDto> graphQLPage =
+            graphQLDonacionesService.obtenerDonantes(
+                queryFinal.getNombre(),
+                queryFinal.getApellido(),
+                queryFinal.getTipoDonante() != null ? queryFinal.getTipoDonante().name() : null,
+                queryFinal.getPage(),
+                queryFinal.getSize()
+            );
+
+        if (graphQLPage == null) {
             return new PaginaDeDonantes(List.of(), 0, 0, 0, 0);
         }
+
+        return new PaginaDeDonantes(
+            graphQLPage.getContent(),
+            graphQLPage.getTotalPages(),
+            graphQLPage.getTotalElements(),
+            graphQLPage.getSize(),
+            graphQLPage.getNumber() + 1
+        );
     }
 
     @Override
@@ -51,14 +65,8 @@ public class DonanteServiceImplem implements DonanteService {
         if (id == null) {
             return null;
         }
-        try {
-            return this.restClient.get()
-                .uri("/api/donantes/{id}", id)
-                .retrieve()
-                .body(DonanteDto.class);
-        } catch (HttpClientErrorException.NotFound e) {
-            return null;
-        }
+        // Usar GraphQL para consultar donante por ID
+        return graphQLDonacionesService.obtenerDonantePorId(id);
     }
 
     @Override

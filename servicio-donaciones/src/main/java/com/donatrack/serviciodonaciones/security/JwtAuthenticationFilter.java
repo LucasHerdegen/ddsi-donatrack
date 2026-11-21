@@ -22,7 +22,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter
   private final List<String> excludedPaths;
 
   public JwtAuthenticationFilter(JwtUtils jwtUtils,
-                                 @Value("${jwt.excluded-paths:/v3/api-docs,/swagger-ui,/actuator}") String[] excludedPathsArray)
+                                 @Value("${jwt.excluded-paths:/v3/api-docs,/swagger-ui,/actuator,/graphql,/graphiql}") String[] excludedPathsArray)
   {
     this.jwtUtils = jwtUtils;
     this.excludedPaths = Arrays.asList(excludedPathsArray);

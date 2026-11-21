@@ -58,7 +58,7 @@ public class DonanteControllerTest {
           "Donante " + i,
           "Apellido " + i,
           LocalDateTime.of(1990, 1, 1, 0, 0),
-          20123456789L + i,
+          2012345678 + i,
           "MASCULINO",
           new UbicacionDto(-34.6037, -58.3816, "Palermo"),
           "Empresa " + i,
