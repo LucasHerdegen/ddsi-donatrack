@@ -27,7 +27,7 @@ El proyecto cursa la **Entrega 6 / Entrega Final** (arquitectura de microservici
 | `servicio-notificaciones` | `8084` | MySQL (`donatrack_db`) | Dueño de medios de contacto; envío async vía RabbitMQ (SendGrid Email, Twilio SMS/WhatsApp) | `/api/health` |
 | `script-camiones` | CLI | RabbitMQ + OSRM | Simulador Java puro de telemetría GPS por calles reales hacia `coordenadas.exchange` | — |
 
-Infraestructura auxiliar en `docker-compose.yml`: **MySQL 8** (`3306`), **MongoDB** (`27017`), **Redis 7** (`6379`), **RabbitMQ 3 Management** (`5672`/`15672`), **n8n** (`5678`, workflow `insignia-publicacion.json`).
+Infraestructura auxiliar en `docker-compose.yml`: **MySQL 8** (`3306`), **MongoDB** (`27017`), **Redis 7** (`6379`), **RabbitMQ 3 Management** (`5672`/`15672`), **n8n** (`5678`, workflow `servicio-incentivos/.../workflows/PublicacionInsigniaDonaTrack.json`).
 
 > Para topología completa de exchanges/colas RabbitMQ, rutas del Gateway, flujo JWT y máquina de estados, consultar bajo demanda:
 > - `.agents/references/architecture-and-messaging.md`

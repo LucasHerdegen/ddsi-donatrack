@@ -24,6 +24,7 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-002](#adr-002-resiliencia-de-borde-en-api-gateway-circuit-breaker-timeouts-retries-y-fallbacks) | Resiliencia de Borde en `api-gateway` (Circuit Breaker, Timeouts, Retries y Fallbacks) | Aceptado | 2026-11-21 |
 | [ADR-003](#adr-003-hardening-perimetral-cors-unificado-y-contrato-uniforme-de-errores-en-api-gateway) | Hardening Perimetral, CORS Unificado y Contrato Uniforme de Errores en `api-gateway` | Aceptado | 2026-11-21 |
 | [ADR-004](#adr-004-exposición-de-puertos-internos-en-desarrollodemo-vs-aislamiento-de-red-en-producción) | Exposición de Puertos Internos en Desarrollo/Demo vs. Aislamiento de Red en Producción | Aceptado | 2026-11-21 |
+| [ADR-005](#adr-005-publicación-social-de-insignias-real-en-mastodon-vía-n8n) | Publicación social de insignias real en Mastodon vía n8n | Aceptado | 2026-11-21 |
 
 ---
 
@@ -163,3 +164,34 @@ Mantener los puertos `8080`–`8084` publicados en `docker-compose.yml` para el 
 ### Referencias
 - `docker-compose.yml`
 - `.env.example`
+
+---
+
+## ADR-005: Publicación social de insignias real en Mastodon vía n8n
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-21
+
+### Contexto
+El Flujo 8 pide que, al obtener una insignia, se publique automáticamente en una red social con una imagen generada. Hasta ahora `servicio-notificaciones` llamaba a un workflow de n8n que **simulaba** la publicación (devolvía un `postId` inventado). En paralelo existía `n8n/workflows/insignia-publicacion.json`, que sí publicaba en Mastodon, pero escuchaba en una ruta UUID que ningún servicio llamaba y tenía el token de Browserless escrito en la URL.
+
+### Decisión
+Unificar ambos en `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/workflows/PublicacionInsigniaDonaTrack.json` (ID `iGgo2suX9plBPznh`), que `docker-compose.yml` importa y publica al arrancar n8n:
+- Mantiene el contrato que ya usa `N8nWebHook`: `POST /webhook/insignia-obtenida` con `{idUsuario, nombreDonante, nombreInsignia, descripcion, fotoInsignia}`, y responde 400 si faltan campos.
+- Responde **202 apenas valida** y recién después genera la tarjeta HTML, la captura con Browserless y la publica en `mastodon.social` (`/api/v1/media` + `/api/v1/statuses`).
+- Los secretos salen de `BROWSERLESS_TOKEN` y `MASTODON_ACCESS_TOKEN` (ver `n8n.env.example`); ninguno queda en el JSON.
+- El texto no incluye menciones `@usuario`: el usuario de DonaTrack no es una cuenta de Mastodon y se podría mencionar a una persona ajena.
+
+### Alternativas Consideradas
+1. **Responder recién al terminar de publicar:** descartada; Browserless más dos llamadas a Mastodon pueden superar el timeout de lectura de 5 s de `N8nWebHook`.
+2. **Publicar desde Java con un cliente de Mastodon:** descartada; el enunciado pide un flujo automatizado y cambiar de red social no debe exigir recompilar.
+3. **Conservar el mock:** descartada al contar con una cuenta y un token reales.
+
+### Consecuencias
+- **Positivas:** la publicación es real y automática; la caída de n8n, Browserless o Mastodon no afecta la insignia ni la notificación al donante (modo degradado).
+- **Negativas / Trade-offs:** el resultado de la publicación ya no vuelve a `servicio-notificaciones`; la evidencia está en las ejecuciones de n8n y en la cuenta de Mastodon. Cada prueba publica un post público.
+
+### Referencias
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/workflows/PublicacionInsigniaDonaTrack.json`
+- `servicio-notificaciones/.../clients/N8nWebHook.java`
+- `docker-compose.yml` (servicio `n8n`), `n8n.env.example`

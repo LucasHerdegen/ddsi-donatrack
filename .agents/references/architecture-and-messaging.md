@@ -125,4 +125,4 @@ Telemetría en tiempo real:
 
 ### Difusión de Insignias (n8n)
 - `servicio-incentivos` llama al webhook de n8n (`${N8N_URL}${N8N_INSIGNIA_WEBHOOK_PATH}`).
-- El workflow `n8n/workflows/insignia-publicacion.json` (ID `iGgo2suX9plBPznh`) genera la imagen de la insignia y publica en Mastodon usando `BROWSERLESS_TOKEN` y `MASTODON_ACCESS_TOKEN` desde `.env`.
+- El workflow `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/workflows/PublicacionInsigniaDonaTrack.json` (ID `iGgo2suX9plBPznh`, webhook `POST /webhook/insignia-obtenida`) responde 202 al validar el payload, genera la imagen de la insignia y publica en Mastodon usando `BROWSERLESS_TOKEN` y `MASTODON_ACCESS_TOKEN` desde `.env`.
