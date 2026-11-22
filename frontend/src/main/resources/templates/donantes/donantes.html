@@ -56,7 +56,7 @@
             <!-- Reutilizando el Search-Bar modificado para soportar filtros -->
             <div th:replace="~{fragments/search-bar :: search(
                 actionUrl=${actionUrl}, 
-                placeholderText='Buscar donante por nombre o apellido...', 
+                placeholderText='Buscar por nombre, apellido o razón social...', 
                 paramName='q', 
                 inputValue=${query?.q}, 
                 showButton=true,

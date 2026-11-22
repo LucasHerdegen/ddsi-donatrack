@@ -5,10 +5,10 @@
   Componente Search Bar
   Uso: <div th:replace="~{components/search-bar :: search(actionUrl='/ruta', placeholderText='Buscar...', paramName='query', inputValue=${query}, showButton=true, filters=~{:: #misFiltros})}"></div>
 -->
-<div th:fragment="search" class="w-full max-w-2xl mx-auto">
+<div th:fragment="search" class="w-full max-w-3xl mx-auto">
     <form th:action="${actionUrl}" method="get" class="flex flex-col md:flex-row items-center space-y-4 md:space-y-0 md:space-x-3">
         
-        <div class="relative flex-grow">
+        <div class="relative w-full flex-grow">
             <!-- Icono de lupa -->
             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -31,12 +31,23 @@ public class MediosContactoServiceImpl implements MediosContactoService {
 
     usuario.setId(medioEntrante.idUsuario());
 
-    MedioDeContacto medio = new MedioDeContacto(medioEntrante.medio(), medioEntrante.tipo(), medioEntrante.predeterminado());
-    medio.setUsuarioCreador(usuario);
-
     if (usuario.getMediosUtilizados() == null) {
       usuario.setMediosUtilizados(new ArrayList<>());
     }
+
+    for (MedioDeContacto existente : usuario.getMediosUtilizados()) {
+      if (existente.getTipo() == medioEntrante.tipo()
+          && existente.getMedio() != null
+          && existente.getMedio().equalsIgnoreCase(medioEntrante.medio())) {
+        return new MedioContactoResponse(
+            existente.getMedio(), existente.getTipo(), existente.isPredeterminado());
+      }
+    }
+
+    MedioDeContacto medio = new MedioDeContacto(
+        medioEntrante.medio(), medioEntrante.tipo(), medioEntrante.predeterminado());
+    medio.setUsuarioCreador(usuario);
+
     usuario.getMediosUtilizados().add(medio);
     usuario.getGestorContactos().agregarMedioDeContacto(medio);
 

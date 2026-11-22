@@ -9,7 +9,7 @@ const ENDPOINTS = [
   { name: 'servicio-notificaciones', url: 'http://localhost:8084/api/health' },
   { name: 'frontend (SSR)', url: 'http://localhost:8085/' },
   { name: 'rabbitmq (management)', url: 'http://localhost:15672/' },
-  { name: 'n8n', url: 'http://localhost:5678/healthz' },
+  { name: 'n8n', url: 'http://localhost:5679/healthz' },
 ];
 
 const timeoutMs = Number(process.argv[2] || 3000);

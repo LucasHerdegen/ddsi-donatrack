@@ -10,6 +10,8 @@ import com.donatrack.servicioautenticacion.dtos.UsuarioPostDto;
 public interface AuthService {
   AuthDto register(UsuarioPostDto usuarioPostDto);
 
+  void registrarDesdeImportacion(UsuarioPostDto usuarioPostDto);
+
   AuthDto login(UsuarioLoginDto usuarioLoginDto) throws Exception;
 
   AuthDto socialLogin(SocialLoginDto socialLoginDto);

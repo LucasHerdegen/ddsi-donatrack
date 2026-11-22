@@ -74,7 +74,9 @@ public class DonantesController {
   @PostMapping("/csv")
   public ResponseEntity<Void> importarCsv(
       @ValidCsvFile @RequestParam("file") MultipartFile file) throws IOException {
-    this.donanteService.importarDonantesCsv(file.getBytes());
+    byte[] contenido = file.getBytes();
+    this.donanteService.validarCsv(contenido);
+    this.donanteService.importarDonantesCsv(contenido);
     return ResponseEntity.accepted().build();
   }
 }

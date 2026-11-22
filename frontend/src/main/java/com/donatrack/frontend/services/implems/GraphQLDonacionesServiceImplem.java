@@ -86,6 +86,7 @@ public class GraphQLDonacionesServiceImplem implements GraphQLDonacionesService 
 
     @Override
     public Page<DonanteDto> obtenerDonantes(
+            String busqueda,
             String nombre,
             String apellido,
             String tipoDonante,
@@ -96,10 +97,10 @@ public class GraphQLDonacionesServiceImplem implements GraphQLDonacionesService 
         int sizeValue = (size != null && size > 0) ? size : 10;
 
         String query = """
-                query Donantes($nombre: String, $apellido: String, $tipoDonante: TipoDonante,
-                               $page: Int, $size: Int) {
-                    donantes(nombre: $nombre, apellido: $apellido, tipoDonante: $tipoDonante,
-                             page: $page, size: $size) {
+                query Donantes($busqueda: String, $nombre: String, $apellido: String,
+                               $tipoDonante: TipoDonante, $page: Int, $size: Int) {
+                    donantes(busqueda: $busqueda, nombre: $nombre, apellido: $apellido,
+                             tipoDonante: $tipoDonante, page: $page, size: $size) {
                         content {
                             id, nombre, apellido, fechaNacimiento, documento, genero, tipoDonante,
                             razonSocial, rubro, ubicacion { latitud, longitud, barrio }
@@ -110,9 +111,18 @@ public class GraphQLDonacionesServiceImplem implements GraphQLDonacionesService 
                 """;
 
         Map<String, Object> variables = new HashMap<>();
-        if (nombre != null) variables.put("nombre", nombre);
-        if (apellido != null) variables.put("apellido", apellido);
-        if (tipoDonante != null) variables.put("tipoDonante", tipoDonante);
+        if (busqueda != null && !busqueda.isBlank()) {
+            variables.put("busqueda", busqueda);
+        }
+        if (nombre != null) {
+            variables.put("nombre", nombre);
+        }
+        if (apellido != null) {
+            variables.put("apellido", apellido);
+        }
+        if (tipoDonante != null) {
+            variables.put("tipoDonante", tipoDonante);
+        }
         variables.put("page", pageValue);
         variables.put("size", sizeValue);
 

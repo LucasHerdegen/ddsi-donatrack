@@ -11,6 +11,11 @@ import jakarta.persistence.Converter;
 @Converter(autoApply = true)
 public class TipoMisionConverter implements AttributeConverter<TipoMision, String> {
 
+  private static final Racha RACHA = new Racha();
+  private static final Completitud COMPLETITUD = new Completitud();
+  private static final HabilDonador HABIL_DONADOR = new HabilDonador();
+  private static final DonacionesExitosas DONACIONES_EXITOSAS = new DonacionesExitosas();
+
   @Override
   public String convertToDatabaseColumn(TipoMision tipoMision) {
     if (tipoMision instanceof Racha) {
@@ -28,13 +33,13 @@ public class TipoMisionConverter implements AttributeConverter<TipoMision, Strin
   @Override
   public TipoMision convertToEntityAttribute(String dbData) {
     if ("RACHA".equals(dbData)) {
-      return new Racha();
+      return RACHA;
     } else if ("COMPLETITUD".equals(dbData)) {
-      return new Completitud();
+      return COMPLETITUD;
     } else if ("HABIL_DONADOR".equals(dbData)) {
-      return new HabilDonador();
+      return HABIL_DONADOR;
     } else if ("DONACIONES_EXITOSAS".equals(dbData)) {
-      return new DonacionesExitosas();
+      return DONACIONES_EXITOSAS;
     }
     return null;
   }

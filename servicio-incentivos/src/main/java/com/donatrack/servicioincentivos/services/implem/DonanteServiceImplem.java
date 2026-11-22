@@ -1,8 +1,8 @@
 package com.donatrack.servicioincentivos.services.implem;
 
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
-import com.donatrack.servicioincentivos.domain.donante.Donante;
 import com.donatrack.servicioincentivos.domain.donante.CategoriaDonante;
+import com.donatrack.servicioincentivos.domain.donante.Donante;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
@@ -143,10 +143,11 @@ public class DonanteServiceImplem implements DonanteService {
 
     int anioActual = LocalDate.now().getYear();
     int mesActual = LocalDate.now().getMonthValue();
-    int posicion = (int) donanteRepository.getAllDonantes().stream()
-        .filter(d -> d.cantidadMisionesCompletadasEn(anioActual, mesActual) > donante
-            .cantidadMisionesCompletadasEn(anioActual, mesActual))
-        .count() + 1;
+    int misionesPropias = donante.cantidadMisionesCompletadasEn(anioActual, mesActual);
+    int posicion = misionesPropias == 0
+        ? 0
+        : (int) donanteRepository.contarDonantesConMasMisionesEnMes(
+            anioActual, mesActual, misionesPropias) + 1;
 
     Map<String, Long> donacionesPorPeriodo = historial.stream()
         .collect(Collectors.groupingBy(

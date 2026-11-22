@@ -10,7 +10,7 @@
 
     <div th:replace="~{fragments/card :: vertical(
         title=${donante.tipoDonante?.name() == 'PERSONA' ? donante.nombre() + ' ' + donante.apellido() : donante.razonSocial()},
-        description=${donante.tipoDonante?.name() == 'PERSONA' ? 'Persona Física' : 'Persona Jurídica (' + donante.tipoDonante?.name() + ')'},
+        description=${donante.tipoDonante != null ? donante.tipoDonante.etiqueta : 'Donante'},
         extraClass=${donante.tipoDonante?.name() == 'PERSONA' ? 'bg-sky-50 border-sky-200' : 'bg-emerald-50 border-emerald-200'},
         icon=~{:: #iconDonante},
         body=~{:: #bodyDonante},
@@ -32,7 +32,7 @@
             <div th:if="${donante.tipoDonante?.name() == 'PERSONA'}" class="space-y-3 mt-2">
                 <div class="flex justify-between border-b border-sky-200/50 pb-2">
                     <span class="font-semibold text-sky-900">Documento:</span>
-                    <span class="text-sky-800" th:text="${donante.documento()}"></span>
+                    <span class="text-sky-800" th:text="${donante.documento() != null ? donante.documento() : '-'}"></span>
                 </div>
                 <div class="flex justify-between border-b border-sky-200/50 pb-2">
                     <span class="font-semibold text-sky-900">Nacimiento:</span>
@@ -40,7 +40,7 @@
                 </div>
                 <div class="flex justify-between border-b border-sky-200/50 pb-2">
                     <span class="font-semibold text-sky-900">Género:</span>
-                    <span class="text-sky-800" th:text="${donante.genero()}"></span>
+                    <span class="text-sky-800" th:text="${donante.genero() != null and !donante.genero().isBlank() ? donante.genero() : '-'}"></span>
                 </div>
                 <div class="flex justify-between pb-1" th:if="${donante.ubicacion() != null}">
                     <span class="font-semibold text-sky-900">Ubicación:</span>
@@ -50,13 +50,17 @@
 
             <!-- Bloque para Jurídico -->
             <div th:unless="${donante.tipoDonante?.name() == 'PERSONA'}" class="space-y-3 mt-2">
+                <div class="flex justify-between border-b border-emerald-200/50 pb-2" th:if="${donante.documento() != null}">
+                    <span class="font-semibold text-emerald-900">CUIT:</span>
+                    <span class="text-emerald-800" th:text="${donante.documento()}"></span>
+                </div>
                 <div class="flex justify-between border-b border-emerald-200/50 pb-2">
                     <span class="font-semibold text-emerald-900">Contacto:</span>
-                    <span class="text-emerald-800 text-right" th:text="${(donante.nombre() ?: '') + ' ' + (donante.apellido() ?: '')}"></span>
+                    <span class="text-emerald-800 text-right" th:text="${!#strings.isEmpty(#strings.trim((donante.nombre() ?: '') + ' ' + (donante.apellido() ?: ''))) ? #strings.trim((donante.nombre() ?: '') + ' ' + (donante.apellido() ?: '')) : '-'}"></span>
                 </div>
                 <div class="flex justify-between border-b border-emerald-200/50 pb-2">
                     <span class="font-semibold text-emerald-900">Rubro:</span>
-                    <span class="text-emerald-800" th:text="${donante.rubro()}"></span>
+                    <span class="text-emerald-800" th:text="${donante.rubro() != null and !donante.rubro().isBlank() ? donante.rubro() : '-'}"></span>
                 </div>
                 <div class="flex justify-between pb-1" th:if="${donante.ubicacion() != null}">
                     <span class="font-semibold text-emerald-900">Ubicación:</span>

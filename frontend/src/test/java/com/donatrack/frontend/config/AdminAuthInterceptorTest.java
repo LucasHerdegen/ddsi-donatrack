@@ -27,24 +27,24 @@ class AdminAuthInterceptorTest {
   }
 
   @Test
-  @DisplayName("Usuario no autenticado (sin sesión) es redirigido a /forbidden")
-  void usuarioNoAutenticadoRedirigeAForbidden() throws Exception {
+  @DisplayName("Usuario no autenticado (sin sesión) es redirigido a /login")
+  void usuarioNoAutenticadoRedirigeALogin() throws Exception {
     boolean resultado = interceptor.preHandle(request, response, new Object());
 
     assertFalse(resultado);
-    assertEquals("/forbidden", response.getRedirectedUrl());
+    assertEquals("/login", response.getRedirectedUrl());
   }
 
   @Test
-  @DisplayName("Usuario con sesión pero sin atributo de sesión es redirigido a /forbidden")
-  void usuarioConSesionVaciaRedirigeAForbidden() throws Exception {
+  @DisplayName("Usuario con sesión pero sin atributo de sesión es redirigido a /login")
+  void usuarioConSesionVaciaRedirigeALogin() throws Exception {
     MockHttpSession session = new MockHttpSession();
     request.setSession(session);
 
     boolean resultado = interceptor.preHandle(request, response, new Object());
 
     assertFalse(resultado);
-    assertEquals("/forbidden", response.getRedirectedUrl());
+    assertEquals("/login", response.getRedirectedUrl());
   }
 
   @Test

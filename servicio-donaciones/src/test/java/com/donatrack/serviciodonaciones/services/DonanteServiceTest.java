@@ -1,27 +1,27 @@
 package com.donatrack.serviciodonaciones.services;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.donatrack.serviciodonaciones.domain.donantes.DonantePendiente;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteQuery;
 import com.donatrack.serviciodonaciones.dtos.donantes.TipoDonante;
 import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
+import com.donatrack.serviciodonaciones.repositories.DonantePendienteRepository;
+import com.donatrack.serviciodonaciones.security.JwtUserDto;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Page;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-
-import com.donatrack.serviciodonaciones.security.JwtUserDto;
-import org.junit.jupiter.api.BeforeEach;
-
-import com.donatrack.serviciodonaciones.domain.donantes.DonantePendiente;
-import com.donatrack.serviciodonaciones.repositories.DonantePendienteRepository;
-
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 
 @SpringBootTest
 class DonanteServiceTest
@@ -168,6 +168,52 @@ class DonanteServiceTest
     // La importacion es transaccional: la fila invalida debe revertir tambien la fila valida.
     assertFalse(esperarPendiente("valida.rollbackcsv@test.com", Duration.ofSeconds(3)));
     assertTrue(donantePendienteRepository.findByEmail("invalida.rollbackcsv@test.com").isEmpty());
+  }
+
+  @Test
+  void importarDonantesCsv_ShouldActualizarExistenteYDeduplicarEmails() throws InterruptedException {
+    DonantePostDto existente = new DonantePostDto(
+        TipoDonante.PERSONA, null, null, "NombreViejo", "ApellidoViejo",
+        40999888L, null, null, null);
+    donanteService.createDonante(88801L, existente);
+
+    String csv = "\uFEFF" + CSV_HEADER
+        + "HUMANA,DNI,40999888,NombreNuevo ApellidoNuevo,existente.csv@test.com,+54 11 5555-1111\n"
+        + "JURIDICA,CUIT,30-71999888-1,Primera Razon SA,dup.csv@test.com,+54 11 5555-2222\n"
+        + "JURIDICA,CUIT,30-71999888-2,Segunda Razon SA,dup.csv@test.com,+54 11 5555-3333\n";
+
+    donanteService.importarDonantesCsv(csv.getBytes(StandardCharsets.UTF_8));
+
+    assertTrue(esperarPendiente("dup.csv@test.com", TIMEOUT_IMPORTACION));
+
+    DonanteDto actualizado = donanteService.getDonante(88801L);
+    assertEquals("NombreNuevo", actualizado.getNombre());
+    assertEquals("ApellidoNuevo", actualizado.getApellido());
+    assertTrue(donantePendienteRepository.findByEmail("existente.csv@test.com").isEmpty());
+
+    DonantePendiente deduplicado =
+        donantePendienteRepository.findFirstByEmailOrderByIdDesc("dup.csv@test.com").orElseThrow();
+    assertEquals("Segunda Razon SA", deduplicado.getRazonSocial());
+    assertEquals(1, donantePendienteRepository.findAllByEmailIn(List.of("dup.csv@test.com")).size());
+  }
+
+  @Test
+  void getDonantesConFiltros_ShouldFindJuridicoByRazonSocial() {
+    DonantePostDto juridico = new DonantePostDto(
+        TipoDonante.EMPRESA, "Santa Fe Industrial Fundacion", "Industria",
+        null, null, 30522353503L, null, null, null);
+    donanteService.createDonante(88802L, juridico);
+
+    DonanteQuery query = DonanteQuery.builder()
+        .busqueda("Santa Fe Industrial")
+        .page(1)
+        .size(10)
+        .build();
+
+    Page<DonanteDto> result = donanteService.getDonantes(query);
+    assertFalse(result.isEmpty());
+    assertTrue(result.getContent().stream()
+        .anyMatch(d -> "Santa Fe Industrial Fundacion".equals(d.getRazonSocial())));
   }
 
   private boolean esperarPendiente(String email, Duration timeout) throws InterruptedException

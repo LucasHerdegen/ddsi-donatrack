@@ -30,6 +30,11 @@ public class DonanteRepositoryImplem implements DonanteRepository {
   }
 
   @Override
+  public long contarDonantesConMasMisionesEnMes(int anio, int mes, long misiones) {
+    return donanteJpaRepository.contarDonantesConMasMisionesEnMes(anio, mes, misiones);
+  }
+
+  @Override
   public Mision getMision(Long id) {
     if (id == null) {
       return null;

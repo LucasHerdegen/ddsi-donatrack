@@ -3,16 +3,15 @@ package com.donatrack.serviciodonaciones.events.listeners;
 import com.donatrack.serviciodonaciones.config.RabbitMQConfig;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
+import com.donatrack.serviciodonaciones.events.UsuarioRegistradoEvent;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.donatrack.serviciodonaciones.services.DonanteService;
-import com.donatrack.serviciodonaciones.events.UsuarioRegistradoEvent;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.Map;
 
 @Slf4j
 @Component
@@ -22,17 +21,15 @@ public class RabbitMQEventListener
   private final DonacionService donacionService;
   private final DonanteService donanteService;
 
-  @RabbitListener(queues = RabbitMQConfig.QUEUE_USUARIO_REGISTRADO)
-  public void onUsuarioRegistrado(UsuarioRegistradoEvent event)
-  {
-    log.info("Evento usuario registrado recibido: {}", event);
-    if ("DONANTE".equalsIgnoreCase(event.rol()))
-    {
-      try
-      {
+  @RabbitListener(
+      queues = RabbitMQConfig.QUEUE_USUARIO_REGISTRADO,
+      concurrency = "${donatrack.rabbitmq.usuario-registrado.concurrency:4-8}")
+  public void onUsuarioRegistrado(UsuarioRegistradoEvent event) {
+    log.debug("Evento usuario registrado recibido: id={}, rol={}", event.id(), event.rol());
+    if ("DONANTE".equalsIgnoreCase(event.rol())) {
+      try {
         donanteService.finalizarCreacionDonante(event);
-      } catch (Exception e)
-      {
+      } catch (Exception e) {
         log.warn("No se pudo crear el donante para el usuario {}: {}", event.id(), e.getMessage());
       }
     }
@@ -72,8 +69,9 @@ public class RabbitMQEventListener
     if (donacionId != null)
     {
       List<String> fotos = null;
-      if (event.containsKey("fotos") && event.get("fotos") instanceof java.util.List)
-        fotos = (java.util.List<String>) event.get("fotos");
+      if (event.containsKey("fotos") && event.get("fotos") instanceof List<?> rawFotos) {
+        fotos = rawFotos.stream().map(Object::toString).toList();
+      }
 
       ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.ENTREGAR, "Entregada por logistica", null,
           fotos);

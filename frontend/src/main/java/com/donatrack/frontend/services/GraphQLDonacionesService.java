@@ -37,7 +37,22 @@ public interface GraphQLDonacionesService {
      * Consulta los donantes con filtros opcionales.
      * Reemplaza: GET /api/donantes
      */
+    default Page<DonanteDto> obtenerDonantes(
+            String nombre,
+            String apellido,
+            String tipoDonante,
+            Integer page,
+            Integer size
+    ) {
+        return obtenerDonantes(null, nombre, apellido, tipoDonante, page, size);
+    }
+
+    /**
+     * Consulta los donantes con búsqueda libre y filtros opcionales.
+     * Reemplaza: GET /api/donantes
+     */
     Page<DonanteDto> obtenerDonantes(
+            String busqueda,
             String nombre,
             String apellido,
             String tipoDonante,

@@ -10,14 +10,14 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class DonanteQuery
-{
+public class DonanteQuery {
   @Builder.Default
   private Integer page = 1;
 
   @Builder.Default
   private Integer size = 10;
 
+  private String busqueda;
   private String nombre;
   private String apellido;
   private TipoDonante tipoDonante;

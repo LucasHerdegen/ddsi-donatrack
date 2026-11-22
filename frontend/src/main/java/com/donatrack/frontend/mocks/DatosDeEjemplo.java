@@ -1,27 +1,35 @@
 package com.donatrack.frontend.mocks;
 
-import com.donatrack.frontend.dto.vistas.UbicacionCamionDto;
-import com.donatrack.frontend.dto.vistas.CamionDto;
-import com.donatrack.frontend.dto.vistas.CategoriaDto;
-import com.donatrack.frontend.dto.vistas.DonacionDestacadaDto;
-import com.donatrack.frontend.dto.vistas.DonanteRankingDto;
-import com.donatrack.frontend.dto.vistas.DonacionFiltroDto;
-import com.donatrack.frontend.dto.vistas.EstadoDto;
-import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
-import com.donatrack.frontend.dto.vistas.DonanteDto;
-import com.donatrack.frontend.dto.vistas.TipoDonante;
-import com.donatrack.frontend.dto.api.donaciones.UbicacionDto;
-import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import com.donatrack.frontend.dto.api.donaciones.BienDto;
-import com.donatrack.frontend.dto.vistas.*;
-
+import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
+import com.donatrack.frontend.dto.api.donaciones.UbicacionDto;
+import com.donatrack.frontend.dto.vistas.CamionDto;
+import com.donatrack.frontend.dto.vistas.CategoriaDonanteDto;
+import com.donatrack.frontend.dto.vistas.CategoriaDto;
+import com.donatrack.frontend.dto.vistas.CoordenadasDto;
+import com.donatrack.frontend.dto.vistas.DonacionDestacadaDto;
+import com.donatrack.frontend.dto.vistas.DonacionFiltroDto;
+import com.donatrack.frontend.dto.vistas.DonacionesAsignadasDto;
+import com.donatrack.frontend.dto.vistas.DonanteDto;
+import com.donatrack.frontend.dto.vistas.DonanteRankingDto;
+import com.donatrack.frontend.dto.vistas.EntidadBeneficiariaVistaDto;
+import com.donatrack.frontend.dto.vistas.EstadoDto;
+import com.donatrack.frontend.dto.vistas.InsigniaDto;
+import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
+import com.donatrack.frontend.dto.vistas.MisionDto;
+import com.donatrack.frontend.dto.vistas.NecesidadDto;
+import com.donatrack.frontend.dto.vistas.NecesidadMaterialDto;
+import com.donatrack.frontend.dto.vistas.NotificacionDto;
+import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
+import com.donatrack.frontend.dto.vistas.SubcategoriDto;
+import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
+import com.donatrack.frontend.dto.vistas.TipoDonante;
+import com.donatrack.frontend.dto.vistas.UbicacionCamionDto;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
-import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
-import com.donatrack.frontend.dto.vistas.NecesidadMaterialDto;
 
 public final class DatosDeEjemplo {
 
@@ -120,21 +128,21 @@ public final class DatosDeEjemplo {
     );
   }
 
-  public static List<com.donatrack.frontend.dto.vistas.EntidadBeneficiariaVistaDto> entidadesBeneficiarias() {
+  public static List<EntidadBeneficiariaVistaDto> entidadesBeneficiarias() {
     return List.of(
-        new com.donatrack.frontend.dto.vistas.EntidadBeneficiariaVistaDto(
+        new EntidadBeneficiariaVistaDto(
             1L,
             "Comedor Escobar Sonrisas",
             "Brindamos alimentos y apoyo escolar a más de 150 niños de la zona de Escobar.",
             "Asistencia Alimentaria",
             FOTO_ALIMENTOS),
-        new com.donatrack.frontend.dto.vistas.EntidadBeneficiariaVistaDto(
+        new EntidadBeneficiariaVistaDto(
             2L,
             "Escuela Rural N° 12",
             "Escuela pública en zona rural que necesita constante mantenimiento y materiales.",
             "Educación",
             FOTO_MOBILIARIO),
-        new com.donatrack.frontend.dto.vistas.EntidadBeneficiariaVistaDto(
+        new EntidadBeneficiariaVistaDto(
             3L,
             "Hospital Gandulfo",
             "Hospital público de Lomas de Zamora. Recibimos ropa y abrigo para pacientes.",
@@ -143,37 +151,37 @@ public final class DatosDeEjemplo {
     );
   }
 
-  public static List<com.donatrack.frontend.dto.vistas.MisionDto> misiones() {
+  public static List<MisionDto> misiones() {
     return List.of(
-        new com.donatrack.frontend.dto.vistas.MisionDto("Súper Donante", "Realiza 5 donaciones en un mes.", 3, 5, false),
-        new com.donatrack.frontend.dto.vistas.MisionDto("Amigo del Invierno", "Dona 20 prendas de abrigo.", 20, 20, true),
-        new com.donatrack.frontend.dto.vistas.MisionDto("Nutrición Constante", "Dona alimentos 3 veces este año.", 1, 3, false)
+        new MisionDto("Súper Donante", "Realiza 5 donaciones en un mes.", 3, 5, false),
+        new MisionDto("Amigo del Invierno", "Dona 20 prendas de abrigo.", 20, 20, true),
+        new MisionDto("Nutrición Constante", "Dona alimentos 3 veces este año.", 1, 3, false)
     );
   }
 
-  public static List<com.donatrack.frontend.dto.vistas.InsigniaDto> insignias() {
+  public static List<InsigniaDto> insignias() {
     return List.of(
-        new com.donatrack.frontend.dto.vistas.InsigniaDto("Primera Donación", "https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b", true),
-        new com.donatrack.frontend.dto.vistas.InsigniaDto("Donante Frecuente", "https://api.dicebear.com/7.x/icons/svg?icon=heart&backgroundColor=ef4444", true),
-        new com.donatrack.frontend.dto.vistas.InsigniaDto("Héroe del Invierno", "https://api.dicebear.com/7.x/icons/svg?icon=snowflake&backgroundColor=3b82f6", false),
-        new com.donatrack.frontend.dto.vistas.InsigniaDto("Solidaridad Extrema", "https://api.dicebear.com/7.x/icons/svg?icon=shield&backgroundColor=8b5cf6", false)
+        new InsigniaDto("Primera Donación", "https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b", true),
+        new InsigniaDto("Donante Frecuente", "https://api.dicebear.com/7.x/icons/svg?icon=heart&backgroundColor=ef4444", true),
+        new InsigniaDto("Héroe del Invierno", "https://api.dicebear.com/7.x/icons/svg?icon=snowflake&backgroundColor=3b82f6", false),
+        new InsigniaDto("Solidaridad Extrema", "https://api.dicebear.com/7.x/icons/svg?icon=shield&backgroundColor=8b5cf6", false)
     );
   }
 
-  public static List<com.donatrack.frontend.dto.vistas.CategoriaDonanteDto> categoriasDonante() {
+  public static List<CategoriaDonanteDto> categoriasDonante() {
     return List.of(
-        new com.donatrack.frontend.dto.vistas.CategoriaDonanteDto("Colaborador", "Nivel inicial para quienes recién comienzan a ayudar."),
-        new com.donatrack.frontend.dto.vistas.CategoriaDonanteDto("Sostenedor", "Para aquellos que realizan donaciones de forma constante."),
-        new com.donatrack.frontend.dto.vistas.CategoriaDonanteDto("Transformador", "El nivel más alto para donantes de gran impacto.")
+        new CategoriaDonanteDto("Colaborador", "Nivel inicial para quienes recién comienzan a ayudar."),
+        new CategoriaDonanteDto("Sostenedor", "Para aquellos que realizan donaciones de forma constante."),
+        new CategoriaDonanteDto("Transformador", "El nivel más alto para donantes de gran impacto.")
     );
   }
 
-  public static List<com.donatrack.frontend.dto.vistas.NotificacionDto> notificaciones() {
+  public static List<NotificacionDto> notificaciones() {
     return List.of(
-        new com.donatrack.frontend.dto.vistas.NotificacionDto(1L, "¡Misión Cumplida!", "Has completado la misión 'Amigo del Invierno'. ¡Felicidades!", "Hace 2 horas", false, "MISION"),
-        new com.donatrack.frontend.dto.vistas.NotificacionDto(2L, "Camión asignado", "Un camión ha sido asignado a tu donación #12345.", "Hace 5 horas", false, "DONACION"),
-        new com.donatrack.frontend.dto.vistas.NotificacionDto(3L, "Donación entregada", "Tu donación de 50 camperas de abrigo ha llegado a destino.", "Ayer", true, "DONACION"),
-        new com.donatrack.frontend.dto.vistas.NotificacionDto(4L, "Nueva campaña", "El Hospital Gandulfo necesita más abrigos, ¿te sumas?", "Hace 3 días", true, "INFO")
+        new NotificacionDto(1L, "¡Misión Cumplida!", "Has completado la misión 'Amigo del Invierno'. ¡Felicidades!", "Hace 2 horas", false, "MISION"),
+        new NotificacionDto(2L, "Camión asignado", "Un camión ha sido asignado a tu donación #12345.", "Hace 5 horas", false, "DONACION"),
+        new NotificacionDto(3L, "Donación entregada", "Tu donación de 50 camperas de abrigo ha llegado a destino.", "Ayer", true, "DONACION"),
+        new NotificacionDto(4L, "Nueva campaña", "El Hospital Gandulfo necesita más abrigos, ¿te sumas?", "Hace 3 días", true, "INFO")
     );
   }
 
@@ -188,20 +196,20 @@ public final class DatosDeEjemplo {
 
   public static List<DonanteDto> donantes() {
     return List.of(
-        new DonanteDto(1L, "Laura", "Gómez", null, 30123456, "Femenino", null, null, null, TipoDonante.PERSONA),
-        new DonanteDto(2L, "Martín", "Rodríguez", null, 25987654, "Masculino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(1L, "Laura", "Gómez", null, 30123456L, "Femenino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(2L, "Martín", "Rodríguez", null, 25987654L, "Masculino", null, null, null, TipoDonante.PERSONA),
         new DonanteDto(3L, null, null, null, null, null, null, "Fundación Solidaria", "Asistencia", TipoDonante.ONG),
-        new DonanteDto(4L, "Sofía", "López", null, 40111222, "Femenino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(4L, "Sofía", "López", null, 40111222L, "Femenino", null, null, null, TipoDonante.PERSONA),
         new DonanteDto(5L, null, null, null, null, null, null, "TechCorp S.A.", "Tecnología", TipoDonante.EMPRESA),
-        new DonanteDto(6L, "Lucas", "Fernández", null, 32333444, "Masculino", null, null, null, TipoDonante.PERSONA),
-        new DonanteDto(7L, "Valentina", "García", null, 28777888, "Femenino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(6L, "Lucas", "Fernández", null, 32333444L, "Masculino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(7L, "Valentina", "García", null, 28777888L, "Femenino", null, null, null, TipoDonante.PERSONA),
         new DonanteDto(8L, null, null, null, null, null, null, "Ministerio de Desarrollo", "Gobierno", TipoDonante.GUBERNAMENTAL),
-        new DonanteDto(9L, "Diego", "Ramírez", null, 35666777, "Masculino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(9L, "Diego", "Ramírez", null, 35666777L, "Masculino", null, null, null, TipoDonante.PERSONA),
         new DonanteDto(10L, null, null, null, null, null, null, "Comedor Los Pibes", "Alimentación", TipoDonante.ONG),
-        new DonanteDto(11L, "Camila", "Torres", null, 41222333, "Femenino", null, null, null, TipoDonante.PERSONA),
-        new DonanteDto(12L, "Facundo", "Díaz", null, 29444555, "Masculino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(11L, "Camila", "Torres", null, 41222333L, "Femenino", null, null, null, TipoDonante.PERSONA),
+        new DonanteDto(12L, "Facundo", "Díaz", null, 29444555L, "Masculino", null, null, null, TipoDonante.PERSONA),
         new DonanteDto(13L, null, null, null, null, null, null, "Supermercados El Ahorro", "Retail", TipoDonante.EMPRESA),
-        new DonanteDto(14L, "Florencia", "Ruiz", null, 38555666, "Femenino", null, null, null, TipoDonante.PERSONA)
+        new DonanteDto(14L, "Florencia", "Ruiz", null, 38555666L, "Femenino", null, null, null, TipoDonante.PERSONA)
     );
   }
 
@@ -240,7 +248,7 @@ public final class DatosDeEjemplo {
         )
     );
   }
-  public static List<com.donatrack.frontend.dto.vistas.NecesidadDto>obtenerNecesidades(Long id){
+  public static List<NecesidadDto> obtenerNecesidades(Long id) {
 
    return List.of(
            new NecesidadDto(
@@ -443,7 +451,7 @@ public final class DatosDeEjemplo {
         );
     }
 
-  private static final List<DonacionSegmentadaDto> donacionesEnDeposito = new java.util.ArrayList<>(List.of(
+  private static final List<DonacionSegmentadaDto> donacionesEnDeposito = new ArrayList<>(List.of(
         new DonacionSegmentadaDto(8L, "Lote de alimentos frescos", "EN_DEPOSITO", null, List.of(
             new BienDto("Fideos", null, LocalDate.now().plusDays(10)),
             new BienDto("Salsa", null, LocalDate.now().plusDays(5))
@@ -454,7 +462,7 @@ public final class DatosDeEjemplo {
   ));
 
   public static List<DonacionSegmentadaDto> donacionesSegmentadasEnDeposito() {
-    return new java.util.ArrayList<>(donacionesEnDeposito);
+    return new ArrayList<>(donacionesEnDeposito);
   }
 
   public static void removerDonacionEnDeposito(Long id) {

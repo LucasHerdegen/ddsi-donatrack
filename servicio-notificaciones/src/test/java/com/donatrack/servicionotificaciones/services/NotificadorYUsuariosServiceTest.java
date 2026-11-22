@@ -20,6 +20,7 @@ import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.impl.UsuariosServiceImpl;
 import com.donatrack.servicionotificaciones.service.notificadores.NotificacionEstrategias;
 import com.donatrack.servicionotificaciones.service.notificadores.Notificador;
+import com.donatrack.servicionotificaciones.service.senders.Email.EmailSendGridSender;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -94,5 +95,31 @@ class NotificadorYUsuariosServiceTest {
         any(Usuario.class),
         eq("Problema con la entrega")
     );
+  }
+
+  @Test
+  void usuariosService_ResuelveTituloBienvenidaParaAltaCsv() {
+    UsuarioRepository usuarioRepo = mock(UsuarioRepository.class);
+    Notificador notificador = mock(Notificador.class);
+    Usuario usuario = new Usuario();
+    usuario.setId(21L);
+    when(usuarioRepo.findById(TipoUser.DONANTE, 21L)).thenReturn(Optional.of(usuario));
+
+    UsuariosServiceImpl service = new UsuariosServiceImpl(notificador, usuarioRepo);
+    String mensaje = "¡Bienvenido a DonaTrack! Tu cuenta fue creada. Tu contraseña temporal es: abc12345";
+    service.notificar(new NotificationRequest(21L, TipoUser.DONANTE, mensaje));
+
+    verify(notificador).notificar(
+        eq(mensaje),
+        eq(usuario),
+        eq("¡Bienvenido a DonaTrack!"));
+  }
+
+  @Test
+  void emailSendGridSender_ConApiKeyDummyOperaEnModoSimuladoSinErrores() {
+    EmailSendGridSender sender = new EmailSendGridSender(
+        "dummy-sendgrid-api-key", "notificaciones@donatrack.org");
+    sender.enviar("nuevo@donatrack.org", "Mensaje de prueba", 101L);
+    assertNotNull(sender);
   }
 }

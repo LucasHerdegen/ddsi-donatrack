@@ -21,12 +21,14 @@ import com.google.api.client.json.gson.GsonFactory;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +46,43 @@ public class AuthServiceImplem implements AuthService
 
   @Value("${app.oauth2.google.client-id:}")
   private String googleClientId;
+
+  @Value("${security.bcrypt.bulk-strength:6}")
+  private int bulkBcryptStrength = 6;
+
+  private volatile PasswordEncoder bulkPasswordEncoder;
+
+  private PasswordEncoder obtenerBulkPasswordEncoder() {
+    PasswordEncoder encoder = this.bulkPasswordEncoder;
+    if (encoder == null) {
+      int strength = Math.max(4, Math.min(12, this.bulkBcryptStrength));
+      encoder = new BCryptPasswordEncoder(strength);
+      this.bulkPasswordEncoder = encoder;
+    }
+    return encoder;
+  }
+
+  @Override
+  @Transactional
+  public void registrarDesdeImportacion(UsuarioPostDto usuarioPostDto) {
+    Optional<Usuario> existenteOpt = usuariosRepository.findByEmail(usuarioPostDto.email())
+        .or(() -> usuariosRepository.findByUsername(usuarioPostDto.username()));
+
+    if (existenteOpt.isPresent()) {
+      Usuario existente = existenteOpt.get();
+      applicationEventPublisher.publishEvent(new UsuarioRegistradoEvent(
+          existente.getId(), existente.getEmail(), existente.getRol().name()));
+      return;
+    }
+
+    String password = obtenerBulkPasswordEncoder().encode(usuarioPostDto.password());
+    Usuario usuario = new Usuario(
+        usuarioPostDto.username(), usuarioPostDto.email(), password, usuarioPostDto.rol());
+    this.usuariosRepository.save(usuario);
+
+    applicationEventPublisher.publishEvent(new UsuarioRegistradoEvent(
+        usuario.getId(), usuario.getEmail(), usuario.getRol().name()));
+  }
 
   @Override
   @Transactional

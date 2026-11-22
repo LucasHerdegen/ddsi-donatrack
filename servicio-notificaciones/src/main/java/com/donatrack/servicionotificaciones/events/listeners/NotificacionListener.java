@@ -26,7 +26,9 @@ public class NotificacionListener {
     this.mediosContactoService = mediosContactoService;
   }
 
-  @RabbitListener(queues = "${donatrack.events.queues.nueva-notificacion}")
+  @RabbitListener(
+      queues = "${donatrack.events.queues.nueva-notificacion}",
+      concurrency = "${donatrack.rabbitmq.nueva-notificacion.concurrency:4-8}")
   public void onNuevaNotificacion(NotificationRequest notificacionAsignacionRequest) {
     try {
       if (notificacionAsignacionRequest.email() != null && !notificacionAsignacionRequest.email().isBlank()) {

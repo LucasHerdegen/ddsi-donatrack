@@ -371,3 +371,49 @@ Tres capas:
 ### Referencias
 - `docker-compose.yml` (healthchecks, `restart`, labels `autoheal`, servicio `autoheal`)
 - `observabilidad/grafana/provisioning/alerting/reglas.json`
+
+---
+
+## ADR-010: Optimización, Validación Síncrona e Idempotencia de la Migración Masiva CSV de Donantes
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-22
+
+### Contexto
+Al auditar el Flujo Principal 1 (carga de un archivo CSV UTF-8 con BOM de 20.000 donantes y primer acceso), se detectaron cuatro problemas estructurales:
+1. El endpoint `POST /api/donantes/csv` aceptaba (`202 Accepted`) archivos con contenido/esquema inválido y fallaba silenciosamente en `@Async`.
+2. La importación no actualizaba donantes existentes y, ante emails duplicados dentro del mismo CSV, insertaba múltiples filas en `donante_pendiente` provocando `NonUniqueResultException` al consumir `usuario.registrado` y dejando usuarios huérfanos sin perfil ni credenciales.
+3. Un único consumidor secuencial en `auth.crear.usuario.queue` (ejecutando BCrypt costo 10 + generación de JWT descartados) y un único consumidor en `notificaciones.nueva-notificacion.queue` (haciendo llamadas HTTP síncronas a SendGrid con API key dummy) demoraban ~27 min en autenticación y ~79 min en notificaciones para 20.000 filas, saturando colas compartidas.
+4. Las contraseñas temporales generadas se imprimían en texto plano en logs exportados a Loki, y `spring.jpa.show-sql=true` saturaba stdout durante el proceso masivo.
+
+### Decisión
+1. **Validación síncrona previa (`servicio-donaciones`):** `DonantesController.importarCsv` valida síncronamente UTF-8 BOM, encabezado de 6 columnas, filas no vacías y reglas de dominio (`TipoPersona`, documento, email) devolviendo HTTP `400` antes de disparar el procesamiento asíncrono (`202 Accepted`).
+2. **Deduplicación, actualización de existentes y lotes transaccionales (`servicio-donaciones`):** `importarDonantesCsv` deduplica en memoria por email normalizado y documento, y procesa en lotes de 500 registros dentro de transacciones independientes (`TransactionTemplate`):
+   - Los donantes existentes por `documento` se actualizan in-place vía `saveAll` sin recrear usuario ni encolar contraseñas falsas.
+   - Los nuevos hacen upsert en `donante_pendiente` (con índice en `email`) y publican `usuario.crear` al commitear cada lote.
+   - `finalizarCreacionDonante` usa búsqueda segura (`findFirstByEmailOrderByIdDesc`), es idempotente (actualiza si el donante ya existía por `id`) y limpia todos los pendientes de ese email.
+3. **Procesamiento concurrente e idempotente (`servicio-autenticacion`, `servicio-donaciones`, `servicio-incentivos`, `servicio-notificaciones`):**
+   - `AuthService.registrarDesdeImportacion` evita generar JWTs descartados, maneja emails ya existentes emitiendo `usuario.registrado` sin sobreescribir contraseñas y utiliza un `BCryptPasswordEncoder` con costo configurable para contraseñas temporales de importación (`security.bcrypt.bulk-strength`, default `6`), manteniendo costo estándar `10` para registro y cambio de contraseña; `BCryptPasswordEncoder.matches` verifica ambos formatos de forma transparente.
+   - Consumidores RabbitMQ de alta carga (`auth.crear.usuario.queue`, `sd.usuario.registrado.queue`, `incentivos.usuario.registrado.queue`, `notificaciones.nueva-notificacion.queue`) escalan con `concurrency=4-8` y `prefetch=50`.
+   - `EmailSendGridSender` detecta API keys dummy/no configuradas para operar en modo simulado sin llamadas HTTP externas bloqueantes; `MediosContactoServiceImpl` evita duplicar medios de contacto existentes.
+   - `TipoMisionConverter` en `servicio-incentivos` retorna instancias singleton inmutables evitando `UPDATE mision` redundantes por dirty-checking en cada alta de donante.
+4. **Higiene de logs y seguridad:** se redactan contraseñas/mensajes sensibles en `toString()` y logs de `CrearUsuarioEvent`, `CrearUsuarioCommand` y `NotificacionBienvenidaEvent`, y `spring.jpa.show-sql` queda deshabilitado por defecto (`${JPA_SHOW_SQL:false}`).
+
+### Alternativas Consideradas
+1. **Reemplazar RabbitMQ por inserción directa cross-database desde `servicio-donaciones`:** descartada porque viola el límite de microservicios (propiedad de tablas de `servicio-autenticacion`, `servicio-incentivos` y `servicio-notificaciones`).
+2. **Mantener BCrypt costo 10 en un solo consumidor para 20.000 filas:** descartada porque requiere ~25–30 minutos de CPU secuencial para completar el Flujo 1 en una demo en vivo.
+3. **Omitir validación síncrona del contenido CSV:** descartada porque producía falsos positivos (`202 Accepted` y banner verde) ante archivos corruptos.
+
+### Consecuencias
+- **Positivas:**
+  - Rechazo inmediato (`400`) con mensajes limpios en UI y API ante archivos inválidos o malformados.
+  - Cumplimiento completo del Flujo 1: actualización real de donantes existentes, cero usuarios huérfanos ante duplicados y drenaje de 20.000 registros en decenas de segundos en lugar de más de una hora.
+  - Eliminación de fuga de contraseñas en logs/Loki y reducción drástica de volumen de logs SQL.
+- **Negativas / Trade-offs:**
+  - Las contraseñas temporales de importación masiva usan un factor de costo BCrypt menor (`6`, configurable vía `BCRYPT_BULK_STRENGTH`) hasta que el donante cambie su contraseña en `/cambiar-password` (donde se vuelve a hashear con costo `10`).
+
+### Referencias
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/implem/DonanteServiceImplem.java`
+- `servicio-autenticacion/src/main/java/com/donatrack/servicioautenticacion/services/implem/AuthServiceImplem.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/service/senders/Email/EmailSendGridSender.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/converters/TipoMisionConverter.java`

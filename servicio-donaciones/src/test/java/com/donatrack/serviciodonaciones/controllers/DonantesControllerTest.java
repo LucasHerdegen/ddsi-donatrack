@@ -2,6 +2,7 @@ package com.donatrack.serviciodonaciones.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -244,5 +245,26 @@ class DonantesControllerTest {
             .file(file)
             .requestAttr("jwtClaims", claimsAdmin()))
         .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @DisplayName("Failing Path: POST /api/donantes/csv con contenido malformado retorna 400")
+  void importarCsv_ShouldReturnBadRequest_WhenMalformedContent() throws Exception {
+    String csvInvalido = "TipoPersona,TipoDoc,Documento,Nombre/Razon,Email,Tel\n"
+        + "INVALIDO,DNI,ABC,Persona Rota,roto@test.com,123";
+    MockMultipartFile file = new MockMultipartFile(
+        "file", "malformado.csv", MediaType.TEXT_PLAIN_VALUE,
+        csvInvalido.getBytes(StandardCharsets.UTF_8));
+
+    doThrow(new IllegalArgumentException("Fila 2 inválida: No existe el tipo de donante INVALIDO"))
+        .when(donanteService).validarCsv(any());
+
+    mockMvc.perform(multipart("/api/donantes/csv")
+            .file(file)
+            .requestAttr("jwtClaims", claimsAdmin()))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().string("Fila 2 inválida: No existe el tipo de donante INVALIDO"));
+
+    verify(donanteService, never()).importarDonantesCsv(any());
   }
 }

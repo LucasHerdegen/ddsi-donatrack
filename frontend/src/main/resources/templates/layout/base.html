@@ -39,48 +39,50 @@
 <div data-barra-navegacion aria-hidden="true"
      class="fixed top-0 left-0 h-0.5 w-0 bg-accent opacity-0 transition-all duration-1000 ease-out z-[100]"></div>
 
-<header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center h-16">
+<header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm overflow-x-hidden">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16 gap-2">
             <div class="flex-shrink-0 flex items-center">
-                <a th:href="@{/home}" class="text-2xl font-bold text-primary flex items-center gap-2 hover:opacity-80 transition-opacity">
-                    <svg class="w-8 h-8 text-accent" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                <a th:href="@{/home}" class="text-xl sm:text-2xl font-bold text-primary flex items-center gap-1.5 sm:gap-2 hover:opacity-80 transition-opacity whitespace-nowrap">
+                    <svg class="w-7 h-7 sm:w-8 sm:h-8 text-accent flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                     DonaTrack
                 </a>
             </div>
-            <div th:if="${session.sesion == null}" class="flex items-center space-x-4">
-                <a th:href="@{/login}" class="text-slate-600 hover:text-primary font-medium transition-colors">LOGIN</a>
-                <a th:href="@{/registro}" class="bg-primary text-white px-5 py-2 rounded-xl font-medium hover:bg-primary-hover shadow-sm transition-all hover-scale focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none">REGISTER</a>
+            <div th:if="${session.sesion == null}" class="flex items-center space-x-2 sm:space-x-4">
+                <a th:href="@{/login}" class="text-sm sm:text-base text-slate-600 hover:text-primary font-medium transition-colors whitespace-nowrap">LOGIN</a>
+                <a th:href="@{/registro}" class="bg-primary text-white text-sm sm:text-base px-3 sm:px-5 py-2 rounded-xl font-medium hover:bg-primary-hover shadow-sm transition-all hover-scale focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none whitespace-nowrap">REGISTER</a>
             </div>
 
-            <div th:if="${session.sesion != null}" class="flex items-center space-x-6">
+            <div th:if="${session.sesion != null}" class="flex items-center space-x-2 sm:space-x-6 min-w-0">
                 <a th:if="${session.sesion.rol != null and #strings.replace(session.sesion.rol, 'ROLE_', '').toUpperCase() == 'DONANTE'}"
                    th:href="@{/notificaciones}"
-                   class="relative text-slate-400 hover:text-slate-600 focus:outline-none transition-colors"
+                   class="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-slate-400 hover:text-slate-600 focus:outline-none transition-colors"
+                   aria-label="Notificaciones"
                    title="Notificaciones">
                     <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
                     <span th:if="${tieneNotificacionesSinLeer}"
-                          class="absolute top-0 right-0 block h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-white"
+                          class="absolute top-2 right-2 block h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-white"
                           aria-label="Notificaciones sin leer"></span>
                 </a>
-                <div class="flex items-center space-x-4 border-l border-slate-200 pl-6">
-                    <span class="text-sm text-slate-600">
-                        <span th:text="${session.sesion?.username}" class="font-medium text-slate-800">usuario</span>
-                        <span th:text="'(' + ${session.sesion?.rol} + ')'" class="text-slate-400">(ROL)</span>
+                <div class="flex items-center space-x-2 sm:space-x-4 border-l border-slate-200 pl-2 sm:pl-6 min-w-0">
+                    <span class="hidden md:inline-flex items-center gap-1 text-sm text-slate-600 truncate max-w-[220px]">
+                        <span th:text="${session.sesion?.username}" class="font-medium text-slate-800 truncate">usuario</span>
+                        <span th:text="'(' + ${session.sesion?.rol} + ')'" class="text-slate-400 flex-shrink-0">(ROL)</span>
                     </span>
                     <a th:href="@{/cambiar-password}"
                        aria-label="Cambiar contraseña"
-                       class="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-primary font-medium transition-colors rounded-lg px-2 py-2 min-h-[48px] focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+                       title="Cambiar contraseña"
+                       class="inline-flex items-center justify-center gap-1.5 text-sm text-slate-600 hover:text-primary font-medium transition-colors rounded-lg px-2 py-2 min-h-[48px] min-w-[44px] focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 whitespace-nowrap">
                         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                         </svg>
-                        <span>Cambiar contraseña</span>
+                        <span class="hidden sm:inline">Cambiar contraseña</span>
                     </a>
                     <!-- No envía: abre el modal, que es el que tiene el form.
                          El modal vive al final del body y no acá adentro, para
                          que el header sticky no le imponga su apilamiento. -->
                     <button type="button" data-abre-modal="modal-cerrar-sesion"
-                            class="text-slate-600 hover:text-accent font-medium transition-colors">
+                            class="inline-flex items-center min-h-[48px] px-2 text-xs sm:text-sm text-slate-600 hover:text-accent font-medium transition-colors whitespace-nowrap rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
                         Cerrar sesión
                     </button>
                 </div>

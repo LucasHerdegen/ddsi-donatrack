@@ -4,11 +4,15 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
@@ -18,6 +22,10 @@ import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.dto.vistas.TipoDonante;
 import com.donatrack.frontend.services.DonanteService;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,12 +33,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -58,7 +63,7 @@ public class DonanteControllerTest {
           "Donante " + i,
           "Apellido " + i,
           LocalDateTime.of(1990, 1, 1, 0, 0),
-          2012345678 + i,
+          2012345678L + i,
           "MASCULINO",
           new UbicacionDto(-34.6037, -58.3816, "Palermo"),
           "Empresa " + i,
@@ -158,5 +163,30 @@ public class DonanteControllerTest {
         .andExpect(content().string(containsString("page=2")));
 
     verify(donanteService).obtenerDontantes(any());
+  }
+
+  @Test
+  @DisplayName("Seguridad: GET /donantes sin sesión redirige a /login")
+  void verDonantesSinSesionRedirigeALogin() throws Exception {
+    mockMvc.perform(get("/donantes"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/login"));
+  }
+
+  @Test
+  @DisplayName("Failure Path: POST /donantes/importar muestra mensaje limpio sin JSON crudo")
+  void importarCsvInvalidoMuestraMensajeLimpio() throws Exception {
+    MockMultipartFile file = new MockMultipartFile(
+        "file", "invalido.txt", "text/plain", "hola".getBytes(StandardCharsets.UTF_8));
+    doThrow(new IllegalArgumentException("El archivo seleccionado debe tener extensión .csv."))
+        .when(donanteService).importarDonantesPorCsv(any());
+
+    mockMvc.perform(multipart("/donantes/importar")
+            .file(file)
+            .session(adminSession))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/donantes"))
+        .andExpect(flash().attribute(
+            "mensajeError", "El archivo seleccionado debe tener extensión .csv."));
   }
 }

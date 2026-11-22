@@ -31,6 +31,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
@@ -272,5 +273,54 @@ class AuthServiceTest {
         .hasMessageContaining("bloqueada");
 
     verify(this.usuariosRepository, never()).save(any(Usuario.class));
+  }
+
+  @Test
+  @DisplayName("Happy Path: registrarDesdeImportacion guarda con BCrypt sin emitir JWT")
+  void registrarDesdeImportacionGuardaUsuarioYPublicaEventoSinJwt() {
+    UsuarioPostDto dto = new UsuarioPostDto(
+        "nuevo@donatrack.org", "nuevo@donatrack.org", "ab12cd34", Rol.DONANTE);
+
+    when(this.usuariosRepository.findByEmail(dto.email())).thenReturn(Optional.empty());
+    when(this.usuariosRepository.findByUsername(dto.username())).thenReturn(Optional.empty());
+    when(this.usuariosRepository.save(any(Usuario.class))).thenAnswer(inv -> {
+      Usuario saved = inv.getArgument(0);
+      saved.setId(50L);
+      return saved;
+    });
+
+    this.authService.registrarDesdeImportacion(dto);
+
+    ArgumentCaptor<Usuario> userCaptor = ArgumentCaptor.forClass(Usuario.class);
+    verify(this.usuariosRepository).save(userCaptor.capture());
+    BCryptPasswordEncoder standardMatcher = new BCryptPasswordEncoder();
+    assertThat(standardMatcher.matches("ab12cd34", userCaptor.getValue().getPassword())).isTrue();
+
+    verify(this.jwtService, never()).generateToken(any(), any(Usuario.class));
+    verify(this.jwtService, never()).generateRefreshToken(any(Usuario.class));
+
+    ArgumentCaptor<UsuarioRegistradoEvent> eventCaptor =
+        ArgumentCaptor.forClass(UsuarioRegistradoEvent.class);
+    verify(this.applicationEventPublisher).publishEvent(eventCaptor.capture());
+    assertThat(eventCaptor.getValue().id()).isEqualTo(50L);
+    assertThat(eventCaptor.getValue().email()).isEqualTo("nuevo@donatrack.org");
+  }
+
+  @Test
+  @DisplayName("Idempotencia: registrarDesdeImportacion con email existente reemite evento sin sobrescribir clave")
+  void registrarDesdeImportacionConUsuarioExistenteEsIdempotente() {
+    UsuarioPostDto dto = new UsuarioPostDto(
+        "test@example.com", "test@example.com", "otraclave", Rol.DONANTE);
+
+    when(this.usuariosRepository.findByEmail(dto.email())).thenReturn(Optional.of(this.usuario));
+
+    this.authService.registrarDesdeImportacion(dto);
+
+    verify(this.usuariosRepository, never()).save(any(Usuario.class));
+    ArgumentCaptor<UsuarioRegistradoEvent> eventCaptor =
+        ArgumentCaptor.forClass(UsuarioRegistradoEvent.class);
+    verify(this.applicationEventPublisher).publishEvent(eventCaptor.capture());
+    assertThat(eventCaptor.getValue().id()).isEqualTo(1L);
+    assertThat(eventCaptor.getValue().email()).isEqualTo("test@example.com");
   }
 }

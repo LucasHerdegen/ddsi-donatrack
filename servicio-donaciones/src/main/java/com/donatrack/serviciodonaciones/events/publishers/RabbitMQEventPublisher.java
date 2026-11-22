@@ -80,20 +80,25 @@ public class RabbitMQEventPublisher {
         event);
   }
 
-  @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void onCrearUsuario(CrearUsuarioEvent event) {
-    log.info("Publicando comando de crear usuario en RabbitMQ: {}", event);
-    rabbitTemplate.convertAndSend(
-        RabbitMQConfig.EXCHANGE_AUTH_NAME,
-        RabbitMQConfig.ROUTING_KEY_CREAR_USUARIO,
-        event);
+    log.debug("Publicando comando de crear usuario en RabbitMQ para email={}", event.email());
+    try {
+      rabbitTemplate.convertAndSend(
+          RabbitMQConfig.EXCHANGE_AUTH_NAME,
+          RabbitMQConfig.ROUTING_KEY_CREAR_USUARIO,
+          event);
+    } catch (Exception ex) {
+      log.warn(
+          "No se pudo publicar usuario.crear en auth.topic para {}: {}",
+          event.email(),
+          ex.getMessage());
+    }
   }
 
-  @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void onNotificacionBienvenida(NotificacionBienvenidaEvent event) {
-    log.info("Publicando evento de bienvenida en RabbitMQ: {}", event);
+    log.debug("Publicando evento de bienvenida en RabbitMQ para usuario={}", event.idUsuario());
 
     Map<String, Object> req = new HashMap<>();
     req.put("idUsuario", event.idUsuario());
@@ -102,9 +107,16 @@ public class RabbitMQEventPublisher {
     req.put("email", event.email());
     req.put("telefono", event.telefono());
 
-    rabbitTemplate.convertAndSend(
-        RabbitMQConfig.EXCHANGE_EVENTS_NAME,
-        RabbitMQConfig.ROUTING_KEY_NUEVA_NOTIFICACION,
-        req);
+    try {
+      rabbitTemplate.convertAndSend(
+          RabbitMQConfig.EXCHANGE_EVENTS_NAME,
+          RabbitMQConfig.ROUTING_KEY_NUEVA_NOTIFICACION,
+          req);
+    } catch (Exception ex) {
+      log.warn(
+          "No se pudo publicar nueva.notificacion de bienvenida para usuario {}: {}",
+          event.idUsuario(),
+          ex.getMessage());
+    }
   }
 }

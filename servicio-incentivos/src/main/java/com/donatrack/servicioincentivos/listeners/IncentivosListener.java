@@ -24,9 +24,11 @@ public class IncentivosListener {
     this.donanteService = donanteService;
   }
 
-  @RabbitListener(queues = "${donatrack.events.queues.usuario-registrado}")
+  @RabbitListener(
+      queues = "${donatrack.events.queues.usuario-registrado}",
+      concurrency = "${donatrack.rabbitmq.usuario-registrado.concurrency:4-8}")
   public void onUsuarioRegistrado(UsuarioRegistradoEvento evento) {
-    log.info("Recibido evento de usuario registrado: {}", evento);
+    log.debug("Recibido evento de usuario registrado: id={}", evento.id());
     try {
       donanteService.registrarDonante(evento);
     } catch (Exception e) {

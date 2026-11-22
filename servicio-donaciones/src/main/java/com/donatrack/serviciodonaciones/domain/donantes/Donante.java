@@ -1,21 +1,30 @@
 package com.donatrack.serviciodonaciones.domain.donantes;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDate;
 
 @Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @Entity
-@Table(name = "donante")
-public class Donante
-{
+@Table(
+    name = "donante",
+    indexes = {
+        @Index(name = "idx_donante_documento", columnList = "documento")
+    })
+public class Donante {
   @Id
   private Long id;
 
