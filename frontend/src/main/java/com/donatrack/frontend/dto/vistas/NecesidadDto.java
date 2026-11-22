@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record NecesidadDto(
@@ -43,7 +44,7 @@ public record NecesidadDto(
         if (periodicidad == null || periodicidad.isBlank()) {
             return "Semanal";
         }
-        return switch (periodicidad.toUpperCase()) {
+        return switch (periodicidad.toUpperCase(Locale.ROOT)) {
             case "SEMANAL" -> "Semanal";
             case "QUINCENAL" -> "Quincenal";
             case "MENSUAL" -> "Mensual";
@@ -59,7 +60,7 @@ public record NecesidadDto(
             return fechaProximoPeriodo;
         }
         LocalDate base = fechaCreacion != null ? fechaCreacion : LocalDate.now();
-        String p = periodicidad != null ? periodicidad.toUpperCase() : "SEMANAL";
+        String p = periodicidad != null ? periodicidad.toUpperCase(Locale.ROOT) : "SEMANAL";
         return switch (p) {
             case "QUINCENAL" -> base.plusWeeks(2);
             case "MENSUAL" -> base.plusMonths(1);

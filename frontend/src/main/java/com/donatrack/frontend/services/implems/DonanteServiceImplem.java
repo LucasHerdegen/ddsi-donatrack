@@ -6,13 +6,14 @@ import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
 import com.donatrack.frontend.services.DonanteService;
 import com.donatrack.frontend.services.GraphQLDonacionesService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,6 +25,8 @@ import java.util.Optional;
 
 @Service
 public class DonanteServiceImplem implements DonanteService {
+
+    private static final Logger log = LoggerFactory.getLogger(DonanteServiceImplem.class);
 
     private final RestClient restClient;
     private final GraphQLDonacionesService graphQLDonacionesService;
@@ -37,27 +40,46 @@ public class DonanteServiceImplem implements DonanteService {
     public PaginaDeDonantes obtenerDontantes(DonanteQuery query) {
         DonanteQuery queryFinal = query != null ? query : new DonanteQuery();
 
-        // Usar GraphQL para consultar donantes
-        Page<DonanteDto> graphQLPage =
-            graphQLDonacionesService.obtenerDonantes(
-                queryFinal.getNombre(),
-                queryFinal.getApellido(),
-                queryFinal.getTipoDonante() != null ? queryFinal.getTipoDonante().name() : null,
-                queryFinal.getPage(),
-                queryFinal.getSize()
-            );
+        // 1. Intentar vía GraphQL
+        try {
+            Page<DonanteDto> graphQLPage =
+                graphQLDonacionesService.obtenerDonantes(
+                    queryFinal.getNombre(),
+                    queryFinal.getApellido(),
+                    queryFinal.getTipoDonante() != null ? queryFinal.getTipoDonante().name() : null,
+                    queryFinal.getPage(),
+                    queryFinal.getSize()
+                );
 
-        if (graphQLPage == null) {
-            return new PaginaDeDonantes(List.of(), 0, 0, 0, 0);
+            if (graphQLPage != null) {
+                return new PaginaDeDonantes(
+                    graphQLPage.getContent(),
+                    graphQLPage.getTotalPages(),
+                    graphQLPage.getTotalElements(),
+                    graphQLPage.getSize(),
+                    graphQLPage.getNumber() + 1
+                );
+            }
+        } catch (Exception e) {
+            log.warn("Error consultando donantes vía GraphQL, usando REST como fallback: {}", e.getMessage());
         }
 
-        return new PaginaDeDonantes(
-            graphQLPage.getContent(),
-            graphQLPage.getTotalPages(),
-            graphQLPage.getTotalElements(),
-            graphQLPage.getSize(),
-            graphQLPage.getNumber() + 1
-        );
+        // 2. Fallback a REST
+        try {
+            PaginaDeDonantes pagina = this.restClient.get()
+                .uri(builder -> builder.path("/api/donantes")
+                    .queryParams(queryFinal.toQueryParams())
+                    .build())
+                .retrieve()
+                .body(PaginaDeDonantes.class);
+            if (pagina != null) {
+                return pagina;
+            }
+        } catch (RestClientException e) {
+            log.warn("Error consultando donantes vía REST: {}", e.getMessage());
+        }
+
+        return new PaginaDeDonantes(List.of(), 1, 0, queryFinal.getSize(), queryFinal.getPage());
     }
 
     @Override
@@ -65,8 +87,26 @@ public class DonanteServiceImplem implements DonanteService {
         if (id == null) {
             return null;
         }
-        // Usar GraphQL para consultar donante por ID
-        return graphQLDonacionesService.obtenerDonantePorId(id);
+        // 1. Intentar vía GraphQL
+        try {
+            DonanteDto donante = graphQLDonacionesService.obtenerDonantePorId(id);
+            if (donante != null) {
+                return donante;
+            }
+        } catch (Exception e) {
+            log.warn("Error consultando donante {} vía GraphQL, usando REST como fallback: {}", id, e.getMessage());
+        }
+
+        // 2. Fallback a REST
+        try {
+            return this.restClient.get()
+                .uri("/api/donantes/{id}", id)
+                .retrieve()
+                .body(DonanteDto.class);
+        } catch (RestClientException e) {
+            log.warn("Error consultando donante {} vía REST: {}", id, e.getMessage());
+            return null;
+        }
     }
 
     @Override

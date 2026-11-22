@@ -34,6 +34,12 @@ public class EntidadBeneficiariaService {
                 dto.razonSocial(),
                 ubicacionMapper.ubicacionDtoToUbicacion(dto.ubicacion())
         );
+        Long id = dto.id();
+        if (id == null) {
+            Long maxId = repository.findMaxId();
+            id = (maxId != null ? maxId : 0L) + 1L;
+        }
+        entidad.setId(id);
         entidad.setNecesidades(new ArrayList<>());
         EntidadBeneficiaria saved = repository.save(entidad);
         return mapper.entidadToEntidadDto(saved);

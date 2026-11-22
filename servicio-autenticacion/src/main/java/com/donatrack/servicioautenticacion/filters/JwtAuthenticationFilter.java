@@ -24,6 +24,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter
   private final UserDetailsService userDetailsService;
 
   @Override
+  protected boolean shouldNotFilter(@NonNull HttpServletRequest request)
+  {
+    String path = request.getRequestURI();
+    return path != null && (
+        path.startsWith("/api/auth/login")
+            || path.startsWith("/api/auth/register")
+            || path.startsWith("/api/auth/social-login")
+            || path.startsWith("/api/auth/refresh")
+    );
+  }
+
+  @Override
   protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
                                   @NonNull FilterChain filterChain) throws ServletException, IOException
   {
@@ -35,23 +47,29 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter
       return;
     }
 
-    var token = authorizationHeader.split(" ")[1];
-    var username = this.jwtService.extractUsername(token);
-
-    if (username != null && SecurityContextHolder.getContext().getAuthentication() == null)
+    try
     {
-      var usuario = this.userDetailsService.loadUserByUsername(username);
+      var token = authorizationHeader.substring(7).trim();
+      var username = this.jwtService.extractUsername(token);
 
-      if (this.jwtService.isTokenValid(token, usuario))
+      if (username != null && SecurityContextHolder.getContext().getAuthentication() == null)
       {
-        UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
-            usuario, null, usuario.getAuthorities()
-        );
+        var usuario = this.userDetailsService.loadUserByUsername(username);
 
-        authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+        if (this.jwtService.isTokenValid(token, usuario))
+        {
+          UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
+              usuario, null, usuario.getAuthorities()
+          );
 
-        SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+          authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+
+          SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+        }
       }
+    } catch (RuntimeException ignored)
+    {
+      SecurityContextHolder.clearContext();
     }
 
     filterChain.doFilter(request, response);

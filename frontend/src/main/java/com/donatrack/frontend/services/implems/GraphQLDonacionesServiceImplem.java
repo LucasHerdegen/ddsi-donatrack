@@ -6,14 +6,14 @@ import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.NecesidadDto;
 import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
 import com.donatrack.frontend.services.GraphQLDonacionesService;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
-import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -22,6 +22,8 @@ import java.util.Map;
 
 @Service
 public class GraphQLDonacionesServiceImplem implements GraphQLDonacionesService {
+
+    private static final Logger log = LoggerFactory.getLogger(GraphQLDonacionesServiceImplem.class);
 
     private final WebClient webClient;
     private final ObjectMapper objectMapper;
@@ -71,7 +73,7 @@ public class GraphQLDonacionesServiceImplem implements GraphQLDonacionesService 
                 categoriaId, subcategoriaIds, pageValue, sizeValue);
 
         Map<String, Object> response = executeQuery(query, variables);
-        if (response == null || !response.containsKey("donacionesSegmentadas")) {
+        if (response == null || response.get("donacionesSegmentadas") == null) {
             return new PageImpl<>(Collections.emptyList(), PageRequest.of(pageValue - 1, sizeValue), 0);
         }
 
@@ -116,7 +118,7 @@ public class GraphQLDonacionesServiceImplem implements GraphQLDonacionesService 
         variables.put("size", sizeValue);
 
         Map<String, Object> response = executeQuery(query, variables);
-        if (response == null || !response.containsKey("donantes")) {
+        if (response == null || response.get("donantes") == null) {
             return new PageImpl<>(Collections.emptyList(), PageRequest.of(pageValue - 1, sizeValue), 0);
         }
 
@@ -248,6 +250,9 @@ public class GraphQLDonacionesServiceImplem implements GraphQLDonacionesService 
 
         if (response == null) {
             return Collections.emptyMap();
+        }
+        if (response.errors() != null) {
+            log.warn("Errores devueltos por GraphQL: {}", response.errors());
         }
         if (response.data() instanceof Map) {
             return (Map<String, Object>) response.data();

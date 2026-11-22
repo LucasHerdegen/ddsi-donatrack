@@ -33,6 +33,10 @@ public class GestorContactos {
       throw new RuntimeException("Se encontrarón dos o mas contactos predeterminados");
     }
 
+    if (medioPredeterminado.isEmpty()) {
+      return this.medios.isEmpty() ? null : this.medios.getFirst();
+    }
+
     return medioPredeterminado.getFirst();
   }
 

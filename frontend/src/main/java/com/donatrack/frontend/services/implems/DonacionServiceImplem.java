@@ -17,12 +17,18 @@ import com.donatrack.frontend.forms.AsignacionForm;
 import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
 import com.donatrack.frontend.mocks.DatosDeEjemplo;
 import org.springframework.core.ParameterizedTypeReference;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.web.client.RestClientException;
 
 
 @Service
 public class DonacionServiceImplem implements DonacionService {
+
+    private static final Logger log = LoggerFactory.getLogger(DonacionServiceImplem.class);
 
     private final RestClient restClient;
     private final GraphQLDonacionesService graphQLDonacionesService;
@@ -72,25 +78,49 @@ public class DonacionServiceImplem implements DonacionService {
 
     @Override
     public Page<DonacionSegmentadaDto> obtenerDonacionesEnDeposito(Long numPag) {
-        if (numPag == null || numPag < 1) {
-            numPag = 1L;
-        }
+        long pagina = (numPag == null || numPag < 1) ? 1L : numPag;
 
-        // Usar GraphQL para consultar donaciones en depósito
+        // 1. Intentar vía GraphQL
         try {
-            return graphQLDonacionesService.obtenerDonacionesSegmentadas(
+            Page<DonacionSegmentadaDto> graphQLPage = graphQLDonacionesService.obtenerDonacionesSegmentadas(
                     "EN_DEPOSITO",
                     null,
                     null,
                     null,
                     null,
                     null,
-                    numPag.intValue(),
+                    (int) pagina,
                     PAGE_SIZE
             );
+            if (graphQLPage != null) {
+                return graphQLPage;
+            }
         } catch (Exception e) {
-            return Page.empty();
+            log.warn("Error consultando donaciones en depósito vía GraphQL, usando REST como fallback: {}", e.getMessage());
         }
+
+        // 2. Fallback a REST
+        try {
+            PaginaDeDonaciones restPage = this.restClient.get()
+                    .uri(builder -> builder.path("/api/donaciones/segmentadas")
+                            .queryParam("estado", "EN_DEPOSITO")
+                            .queryParam("page", pagina)
+                            .queryParam("size", PAGE_SIZE)
+                            .build())
+                    .retrieve()
+                    .body(PaginaDeDonaciones.class);
+            if (restPage != null) {
+                return new PageImpl<>(
+                        restPage.content(),
+                        PageRequest.of((int) pagina - 1, PAGE_SIZE),
+                        restPage.obtenerTotalElements()
+                );
+            }
+        } catch (RestClientException e) {
+            log.warn("Error consultando donaciones en depósito vía REST: {}", e.getMessage());
+        }
+
+        return Page.empty();
     }
 
     @Override
@@ -99,12 +129,27 @@ public class DonacionServiceImplem implements DonacionService {
             return List.of();
         }
 
-        // Usar GraphQL para consultar rankings por donación
+        // 1. Intentar vía GraphQL
         try {
             List<RankingNecesidadesDto> response = graphQLDonacionesService.obtenerRankingsPorDonacion(
                     donacionSegmentadaId);
-            return response != null ? response : List.of();
+            if (response != null) {
+                return response;
+            }
         } catch (Exception e) {
+            log.warn("Error consultando rankings por donación {} vía GraphQL, usando REST como fallback: {}",
+                    donacionSegmentadaId, e.getMessage());
+        }
+
+        // 2. Fallback a REST
+        try {
+            RankingNecesidadesDto[] response = this.restClient.get()
+                    .uri("/api/rankings/donacion/{id}", donacionSegmentadaId)
+                    .retrieve()
+                    .body(RankingNecesidadesDto[].class);
+            return response != null ? List.of(response) : List.of();
+        } catch (RestClientException e) {
+            log.warn("Error consultando rankings por donación {} vía REST: {}", donacionSegmentadaId, e.getMessage());
             return List.of();
         }
     }

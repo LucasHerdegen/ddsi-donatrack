@@ -438,13 +438,36 @@ public class EntidadesBeneficiariasController{
     public String verNotificaciones(Model model, HttpSession session)
     {
         Long id = idEntidadDe(session);
-        List<NotificacionDto>notificaciones=entidadesService.obtenerNotificaciones(id);
-        model.addAttribute("notificaciones",notificaciones);
+        List<NotificacionDto> notificaciones = entidadesService.obtenerNotificaciones(id);
+        long sinLeerCount = notificaciones.stream().filter(n -> !n.leida()).count();
+        model.addAttribute("notificaciones", notificaciones);
+        model.addAttribute("sinLeerCount", sinLeerCount);
         model.addAttribute("vista", "tarjeta-notificaciones");
         cargarNotificaciones(model, id);
         cargarEntidad(model, id);
 
         return "entidadBeneficiaria/entidadBeneficiaria";
+    }
+
+    @PostMapping("/entidad/notificaciones/{id}/leer")
+    public String marcarNotificacionComoLeida(@PathVariable Long id, HttpSession session)
+    {
+        if (session == null || session.getAttribute(AuthController.ATRIBUTO_SESION) == null) {
+            return "redirect:/login";
+        }
+        entidadesService.marcarNotificacionComoLeida(id);
+        return "redirect:/entidad/notificaciones";
+    }
+
+    @PostMapping("/entidad/notificaciones/leer-todas")
+    public String marcarTodasNotificacionesComoLeidas(HttpSession session)
+    {
+        if (session == null || session.getAttribute(AuthController.ATRIBUTO_SESION) == null) {
+            return "redirect:/login";
+        }
+        Long idEntidad = idEntidadDe(session);
+        entidadesService.marcarTodasNotificacionesComoLeidas(idEntidad);
+        return "redirect:/entidad/notificaciones";
     }
     //Mapa
     @GetMapping("/entidad/mapaDonaciones")

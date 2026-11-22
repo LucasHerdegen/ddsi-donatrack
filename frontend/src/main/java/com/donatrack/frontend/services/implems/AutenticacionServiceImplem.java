@@ -12,6 +12,8 @@ import com.donatrack.frontend.exceptions.CredencialesInvalidasException;
 import com.donatrack.frontend.exceptions.DemasiadasSolicitudesException;
 import com.donatrack.frontend.exceptions.UsuarioDuplicadoException;
 import com.donatrack.frontend.services.AutenticacionService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,7 @@ import org.springframework.web.client.RestClientException;
 @Service
 public class AutenticacionServiceImplem implements AutenticacionService {
 
+  private static final Logger log = LoggerFactory.getLogger(AutenticacionServiceImplem.class);
   private static final String RUTA_REGISTRO = "/api/auth/register";
   private static final String RUTA_LOGIN = "/api/auth/login";
   private static final String RUTA_SOCIAL_LOGIN = "/api/auth/social-login";
@@ -83,6 +86,7 @@ public class AutenticacionServiceImplem implements AutenticacionService {
     } catch (HttpClientErrorException.Unauthorized e) {
       throw new CredencialesInvalidasException("Usuario o contraseña incorrectos");
     } catch (RestClientException e) {
+      log.warn("Error al consultar POST {} para {}: {}", RUTA_LOGIN, identificador, e.getMessage());
       throw new BackendNoDisponibleException("No se pudo consultar servicio-autenticacion");
     }
   }

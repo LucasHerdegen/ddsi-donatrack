@@ -42,6 +42,11 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
         this.graphQLDonacionesService = graphQLDonacionesService;
     }
 
+    private static final ParameterizedTypeReference<List<NecesidadDto>> TIPO_LISTA_NECESIDADES =
+            new ParameterizedTypeReference<>() {};
+    private static final ParameterizedTypeReference<List<DonacionesAsignadasDto>> TIPO_LISTA_DONACIONES =
+            new ParameterizedTypeReference<>() {};
+
     @Override
     public List<NecesidadDto> obtenerNecesidades(Long id)
     {
@@ -61,7 +66,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
             List<NecesidadDto> necesidades = restClient.get()
                     .uri("/api/entidades-beneficiarias/{idEntidad}/necesidades", id)
                     .retrieve()
-                    .body(new ParameterizedTypeReference<List<NecesidadDto>>() {});
+                    .body(TIPO_LISTA_NECESIDADES);
             return necesidades != null ? necesidades : List.of();
         } catch (RestClientException ex) {
             log.warn("No se pudieron obtener las necesidades de la entidad {} vía REST", id, ex);
@@ -101,7 +106,7 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
             List<DonacionesAsignadasDto> donaciones = restClient.get()
                     .uri("/api/entidades-beneficiarias/{idEntidad}/donaciones", idEntidad)
                     .retrieve()
-                    .body(new ParameterizedTypeReference<List<DonacionesAsignadasDto>>() {});
+                    .body(TIPO_LISTA_DONACIONES);
             return donaciones != null ? donaciones : List.of();
         } catch (RestClientException ex) {
             log.warn("No se pudieron obtener las donaciones asignadas de la entidad {}", idEntidad, ex);
@@ -169,6 +174,18 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
     public List<NotificacionDto> obtenerNotificaciones(Long idEntidad)
     {
         return notificacionesService.obtenerNotificaciones(idEntidad);
+    }
+
+    @Override
+    public void marcarNotificacionComoLeida(Long idNotificacion)
+    {
+        notificacionesService.marcarComoLeida(idNotificacion);
+    }
+
+    @Override
+    public void marcarTodasNotificacionesComoLeidas(Long idEntidad)
+    {
+        notificacionesService.marcarTodasComoLeidas(idEntidad);
     }
 
     @Override

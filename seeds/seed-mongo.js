@@ -65,7 +65,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("4"),
     donanteId: NumberLong("14"),
-    entidadBeneficiariaId: NumberLong("1"),
+    entidadBeneficiariaId: NumberLong("17"),
     destino: "Calle Asborno 840, Belén de Escobar",
     latitud: -34.35115,
     longitud: -58.78980,
@@ -93,7 +93,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("5"),
     donanteId: NumberLong("15"),
-    entidadBeneficiariaId: NumberLong("2"),
+    entidadBeneficiariaId: NumberLong("18"),
     destino: "Ruta Provincial 47 Km 12, Luján",
     latitud: -34.57030,
     longitud: -59.10500,
@@ -121,7 +121,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("6"),
     donanteId: NumberLong("14"),
-    entidadBeneficiariaId: NumberLong("1"),
+    entidadBeneficiariaId: NumberLong("17"),
     destino: "Calle Asborno 840, Belén de Escobar",
     latitud: -34.35115,
     longitud: -58.78980,
@@ -152,7 +152,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("7"),
     donanteId: NumberLong("4"),
-    entidadBeneficiariaId: NumberLong("2"),
+    entidadBeneficiariaId: NumberLong("18"),
     destino: "Ruta Provincial 47 Km 12, Luján",
     latitud: -34.57030,
     longitud: -59.10500,
@@ -182,7 +182,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("8"),
     donanteId: NumberLong("13"),
-    entidadBeneficiariaId: NumberLong("3"),
+    entidadBeneficiariaId: NumberLong("19"),
     destino: "Balcarce 351, Lomas de Zamora",
     latitud: -34.76030,
     longitud: -58.40640,
@@ -212,7 +212,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("10"),
     donanteId: NumberLong("6"),
-    entidadBeneficiariaId: NumberLong("4"),
+    entidadBeneficiariaId: NumberLong("20"),
     destino: "Calle 54 (Mitre) 3420, San Martín",
     latitud: -34.57070,
     longitud: -58.53700,
@@ -240,7 +240,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("11"),
     donanteId: NumberLong("3"),
-    entidadBeneficiariaId: NumberLong("1"),
+    entidadBeneficiariaId: NumberLong("17"),
     destino: "Calle Asborno 840, Belén de Escobar",
     latitud: -34.35115,
     longitud: -58.78980,
@@ -268,7 +268,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("12"),
     donanteId: NumberLong("3"),
-    entidadBeneficiariaId: NumberLong("4"),
+    entidadBeneficiariaId: NumberLong("20"),
     destino: "Calle 54 (Mitre) 3420, San Martín",
     latitud: -34.57070,
     longitud: -58.53700,
@@ -298,7 +298,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("13"),
     donanteId: NumberLong("4"),
-    entidadBeneficiariaId: NumberLong("2"),
+    entidadBeneficiariaId: NumberLong("18"),
     destino: "Ruta Provincial 47 Km 12, Luján",
     latitud: -34.57030,
     longitud: -59.10500,
@@ -326,7 +326,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("14"),
     donanteId: NumberLong("5"),
-    entidadBeneficiariaId: NumberLong("5"),
+    entidadBeneficiariaId: NumberLong("21"),
     destino: "Plumerillo 3995, CABA",
     latitud: -34.66480,
     longitud: -58.44220,
@@ -356,7 +356,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("15"),
     donanteId: NumberLong("7"),
-    entidadBeneficiariaId: NumberLong("2"),
+    entidadBeneficiariaId: NumberLong("18"),
     destino: "Ruta Provincial 47 Km 12, Luján",
     latitud: -34.57030,
     longitud: -59.10500,
@@ -386,7 +386,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("16"),
     donanteId: NumberLong("5"),
-    entidadBeneficiariaId: NumberLong("1"),
+    entidadBeneficiariaId: NumberLong("17"),
     destino: "Calle Asborno 840, Belén de Escobar",
     latitud: -34.35115,
     longitud: -58.78980,
@@ -414,7 +414,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("17"),
     donanteId: NumberLong("9"),
-    entidadBeneficiariaId: NumberLong("3"),
+    entidadBeneficiariaId: NumberLong("19"),
     destino: "Balcarce 351, Lomas de Zamora",
     latitud: -34.76030,
     longitud: -58.40640,
@@ -442,7 +442,7 @@ db.entregas.insertMany([
   {
     _id: NumberLong("18"),
     donanteId: NumberLong("9"),
-    entidadBeneficiariaId: NumberLong("4"),
+    entidadBeneficiariaId: NumberLong("20"),
     destino: "Calle 54 (Mitre) 3420, San Martín",
     latitud: -34.57070,
     longitud: -58.53700,
@@ -459,6 +459,62 @@ db.entregas.insertMany([
         foto: "https://images.unsplash.com/photo-1607611004199-6d9ff68ba973?q=80&w=800",
         magnitud: "unidades",
         cantidad: 20
+      }
+    ],
+    fotos: [],
+    fechaEntregada: null,
+    className: "com.donatrack.serviciologistica.domain.entregas.Entrega"
+  },
+
+  // Donación #19 (EN_TRASLADO -> Hospital Gandulfo, Donante: Valentina García ID 7, Camión 3 IJ 789 KL)
+  {
+    _id: NumberLong("19"),
+    donanteId: NumberLong("7"),
+    entidadBeneficiariaId: NumberLong("19"),
+    destino: "Balcarce 351, Lomas de Zamora",
+    latitud: -34.76030,
+    longitud: -58.40640,
+    pesoKg: 35.0,
+    volumenM3: 1.4,
+    codigo: "ENT-019-GANDULFO",
+    estado: {
+      tipoEstado: "EN_TRASLADO",
+      className: "com.donatrack.serviciologistica.domain.entregas.estados.Estado"
+    },
+    bienes: [
+      {
+        descripcion: "Frazadas térmicas y camperas para guardia hospitalaria",
+        foto: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?q=80&w=800",
+        magnitud: "unidades",
+        cantidad: 25
+      }
+    ],
+    fotos: [],
+    fechaEntregada: null,
+    className: "com.donatrack.serviciologistica.domain.entregas.Entrega"
+  },
+
+  // Donación #20 (EN_TRASLADO -> Hogar de Niños San Martín, Donante: Diego Ramírez ID 8, Camión 3 IJ 789 KL)
+  {
+    _id: NumberLong("20"),
+    donanteId: NumberLong("8"),
+    entidadBeneficiariaId: NumberLong("20"),
+    destino: "Calle 54 (Mitre) 3420, San Martín",
+    latitud: -34.57070,
+    longitud: -58.53700,
+    pesoKg: 20.0,
+    volumenM3: 0.8,
+    codigo: "ENT-020-SANMARTIN",
+    estado: {
+      tipoEstado: "EN_TRASLADO",
+      className: "com.donatrack.serviciologistica.domain.entregas.estados.Estado"
+    },
+    bienes: [
+      {
+        descripcion: "Zapatillas deportivas escolares talles 28 al 36",
+        foto: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=800",
+        magnitud: "pares",
+        cantidad: 18
       }
     ],
     fotos: [],
@@ -547,7 +603,7 @@ db.entregas_diarias.insertMany([
     className: "com.donatrack.serviciologistica.domain.entregas.EntregaDiaria"
   },
 
-  // Ruta activa del camión 3 (IJ 789 KL): Entrega #16 (Sofía López)
+  // Ruta activa del camión 3 (IJ 789 KL): Entregas #16 (Comedor Escobar), #19 (Hospital Gandulfo) y #20 (Hogar San Martín)
   {
     _id: ObjectId("6520b0000000000000000003"),
     fechaEntrega: new Date(),
@@ -556,7 +612,9 @@ db.entregas_diarias.insertMany([
       $id: camion3Id
     },
     entregas: [
-      { _id: NumberLong("16"), $ref: "entregas", $id: NumberLong("16") }
+      { _id: NumberLong("16"), $ref: "entregas", $id: NumberLong("16") },
+      { _id: NumberLong("19"), $ref: "entregas", $id: NumberLong("19") },
+      { _id: NumberLong("20"), $ref: "entregas", $id: NumberLong("20") }
     ],
     paradas: [
       {
@@ -566,6 +624,22 @@ db.entregas_diarias.insertMany([
           $id: NumberLong("16")
         },
         tiempoArribo: new Date(Date.now() + 50 * 60 * 1000)
+      },
+      {
+        numero: 2,
+        entrega: {
+          $ref: "entregas",
+          $id: NumberLong("19")
+        },
+        tiempoArribo: new Date(Date.now() + 95 * 60 * 1000)
+      },
+      {
+        numero: 3,
+        entrega: {
+          $ref: "entregas",
+          $id: NumberLong("20")
+        },
+        tiempoArribo: new Date(Date.now() + 140 * 60 * 1000)
       }
     ],
     tiempoInicio: new Date(Date.now() - 45 * 60 * 1000),

@@ -28,34 +28,40 @@ public class IncentivosServiceImpl implements IncentivosService {
     @Override
     @Transactional
     public void notificarMisionCumplida(NotificacionMisionRequest notificacion){
-        Usuario usuario=this.usuarioRepo.findById(TipoUser.DONANTE, notificacion.getIdUsuario()).orElseThrow(
-                () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getIdUsuario()
-                ));
+        Usuario usuario = obtenerOCrearDonante(notificacion.getIdUsuario());
         String mensaje = "Felicidades su misión fue completada " + notificacion.getMision();
-        String titulo = "Mision completada";
-        this.notificador.notificar(mensaje, usuario,titulo);
+        String titulo = "Misión completada";
+        this.notificador.notificar(mensaje, usuario, titulo);
     }
 
     @Override
     @Transactional
     public void notificarCambioCategoria(NotificacionCategoriaRequest notificacion){
-        Usuario usuario=this.usuarioRepo.findById(TipoUser.DONANTE, notificacion.getIdUsuario()).orElseThrow(
-                () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getIdUsuario()
-                ));
-        String mensaje = "Felicitaciones subistes a la categoria:   " + notificacion.getCategoria();
-        String titulo = "Cambio de categoria";
-        this.notificador.notificar(mensaje, usuario,titulo);
+        Usuario usuario = obtenerOCrearDonante(notificacion.getIdUsuario());
+        String mensaje = "Felicitaciones subiste a la categoría: " + notificacion.getCategoria();
+        String titulo = "Cambio de categoría";
+        this.notificador.notificar(mensaje, usuario, titulo);
     }
 
     @Override
     @Transactional
     public void notificarInsignia(NotificacionInsignia notificacion){
-        Usuario usuario=this.usuarioRepo.findById(TipoUser.DONANTE, notificacion.getIdUsuario()).orElseThrow(
-                () -> new UsuarioNullException("No se encontró al usuario con ID " + notificacion.getIdUsuario()
-                ));
-        String mensaje = "Felicidades conseguiste una nueva insignia " + notificacion.getNombreInsignia();
+        Usuario usuario = obtenerOCrearDonante(notificacion.getIdUsuario());
+        String mensaje = "Felicidades conseguiste una nueva insignia: " + notificacion.getNombreInsignia();
         String titulo = "Nueva insignia";
-        this.notificador.notificar(mensaje, usuario,titulo);
+        this.notificador.notificar(mensaje, usuario, titulo);
+    }
+
+    private Usuario obtenerOCrearDonante(Long idUsuario) {
+        if (idUsuario == null) {
+            throw new UsuarioNullException("El ID de usuario es obligatorio");
+        }
+        return this.usuarioRepo.findById(TipoUser.DONANTE, idUsuario)
+                .orElseGet(() -> {
+                    Usuario nuevo = new Usuario();
+                    nuevo.setId(idUsuario);
+                    return this.usuarioRepo.save(nuevo);
+                });
     }
 
 }

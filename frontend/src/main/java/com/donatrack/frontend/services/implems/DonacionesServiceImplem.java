@@ -429,6 +429,7 @@ public class DonacionesServiceImplem implements DonacionesService {
 
   public void registrarEntidadBeneficiaria(RegistroEntidadForm form, SesionUsuario sesion) {
     EntidadBeneficiariaRequestDto entidad = new EntidadBeneficiariaRequestDto(
+        sesion.id(),
         form.getRazonSocial(),
         ubicacionDe(form.getUbicacion()));
 

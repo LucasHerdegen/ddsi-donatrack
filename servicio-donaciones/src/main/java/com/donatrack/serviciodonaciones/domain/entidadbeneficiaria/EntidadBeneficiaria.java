@@ -22,7 +22,6 @@ import java.util.List;
 public class EntidadBeneficiaria
 {
   @Id
-  @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
   @Column(name = "razon_social", columnDefinition = "VARCHAR(50)")

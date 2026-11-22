@@ -5,17 +5,18 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: rootpassword
       MYSQL_DATABASE: donatrack_db
+      TZ: America/Argentina/Buenos_Aires
     ports:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./seeds/seed-mysql.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--protocol=tcp", "-u", "root", "-prootpassword"]
       interval: 5s
       timeout: 5s
-      retries: 10
-      start_period: 15s
+      retries: 20
+      start_period: 20s
     restart: unless-stopped
 
   n8n:
@@ -225,7 +226,8 @@ services:
     ports:
       - "8084:8084"
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
+      - TZ=America/Argentina/Buenos_Aires
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=America/Argentina/Buenos_Aires&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
       - N8N_URL=http://n8n:5678
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
@@ -255,6 +257,7 @@ services:
     environment:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_servicio-incentivos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
+      - N8N_URL=http://n8n:5678
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:8082/api/health || exit 1"]
@@ -269,6 +272,8 @@ services:
         condition: service_healthy
       service-registry:
         condition: service_healthy
+      n8n:
+        condition: service_healthy
     restart: unless-stopped
 
   frontend:
@@ -280,6 +285,7 @@ services:
     ports:
       - "8085:8085"
     environment:
+      - TZ=America/Argentina/Buenos_Aires
       - API_BASE_URL=http://api-gateway:8086
       - N8N_BASE_URL=http://host.docker.internal:5679
     extra_hosts:

@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.reactive.function.client.ClientRequest;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.ExchangeFilterFunction;
 import reactor.core.publisher.Mono;
@@ -27,36 +28,41 @@ public class GraphQLClientConfig {
     public WebClient graphQLWebClient(@Value("${api.base-url}") String baseUrl) {
         return WebClient.builder()
                 .baseUrl(baseUrl)
+                .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .codecs(configurer -> configurer.defaultCodecs().maxInMemorySize(16 * 1024 * 1024))
                 .filter(ExchangeFilterFunction.ofRequestProcessor(request -> {
                     RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
                     if (attributes instanceof ServletRequestAttributes servletAttributes) {
                         HttpServletRequest servletRequest = servletAttributes.getRequest();
+                        ClientRequest modified = ClientRequest.from(request)
+                                .headers(headers -> {
+                                    // Propagar X-Forwarded-For
+                                    String forwardedHeader = "X-Forwarded-For";
+                                    if (!headers.containsKey(forwardedHeader)) {
+                                        String forwarded = servletRequest.getHeader(forwardedHeader);
+                                        if (forwarded == null || forwarded.isBlank()) {
+                                            forwarded = servletRequest.getRemoteAddr();
+                                        }
+                                        if (forwarded != null && !forwarded.isBlank()) {
+                                            headers.add(forwardedHeader, forwarded);
+                                        }
+                                    }
 
-                        // Propagar X-Forwarded-For
-                        String forwardedHeader = "X-Forwarded-For";
-                        if (!request.headers().containsKey(forwardedHeader)) {
-                            String forwarded = servletRequest.getHeader(forwardedHeader);
-                            if (forwarded == null || forwarded.isBlank()) {
-                                forwarded = servletRequest.getRemoteAddr();
-                            }
-                            if (forwarded != null && !forwarded.isBlank()) {
-                                request.headers().add(forwardedHeader, forwarded);
-                            }
-                        }
-
-                        // Propagar JWT desde la sesión
-                        if (!request.headers().containsKey(HttpHeaders.AUTHORIZATION)) {
-                            HttpSession session = servletRequest.getSession(false);
-                            if (session != null) {
-                                Object sesionObj = session.getAttribute(AuthController.ATRIBUTO_SESION);
-                                if (sesionObj instanceof SesionUsuario sesion
-                                        && sesion.token() != null
-                                        && !sesion.token().isBlank()) {
-                                    request.headers().setBearerAuth(sesion.token());
-                                }
-                            }
-                        }
+                                    // Propagar JWT desde la sesión
+                                    if (!headers.containsKey(HttpHeaders.AUTHORIZATION)) {
+                                        HttpSession session = servletRequest.getSession(false);
+                                        if (session != null) {
+                                            Object sesionObj = session.getAttribute(AuthController.ATRIBUTO_SESION);
+                                            if (sesionObj instanceof SesionUsuario sesion
+                                                    && sesion.token() != null
+                                                    && !sesion.token().isBlank()) {
+                                                headers.setBearerAuth(sesion.token());
+                                            }
+                                        }
+                                    }
+                                })
+                                .build();
+                        return Mono.just(modified);
                     }
                     return Mono.just(request);
                 }))

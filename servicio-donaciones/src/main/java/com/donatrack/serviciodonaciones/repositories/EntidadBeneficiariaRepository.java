@@ -17,5 +17,8 @@ public interface EntidadBeneficiariaRepository extends JpaRepository<EntidadBene
 
   @Query("SELECT e FROM EntidadBeneficiaria e JOIN e.necesidades n WHERE n.id = :necesidadId")
   java.util.Optional<EntidadBeneficiaria> findByNecesidadId(@Param("necesidadId") Long necesidadId);
+
+  @Query("SELECT COALESCE(MAX(e.id), 0) FROM EntidadBeneficiaria e")
+  Long findMaxId();
 }
 

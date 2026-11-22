@@ -21,6 +21,8 @@ public interface EntidadesBeneficiariasService {
     void editarNecesidad(NecesidadDto necesidadDto, Long idEntidad);
     void aumentarCantidadNecesidad(Long idNecesidad, Long idEntidad, int nuevaCantidad);
     List<NotificacionDto> obtenerNotificaciones(Long idEntidad);
+    void marcarNotificacionComoLeida(Long idNotificacion);
+    void marcarTodasNotificacionesComoLeidas(Long idEntidad);
     List<CoordenadasDto> obternerCoordenadas(Long id);
     Long obtenerIdSubcategoria(String nombre);
 }

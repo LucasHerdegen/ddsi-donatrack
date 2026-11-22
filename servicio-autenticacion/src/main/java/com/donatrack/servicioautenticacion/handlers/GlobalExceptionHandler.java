@@ -5,6 +5,7 @@ import io.jsonwebtoken.JwtException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -41,8 +42,8 @@ public class GlobalExceptionHandler
     return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
   }
 
-  @ExceptionHandler(BadCredentialsException.class)
-  public ProblemDetail handleBadCredentialException(BadCredentialsException ex)
+  @ExceptionHandler({BadCredentialsException.class, AuthenticationException.class})
+  public ProblemDetail handleBadCredentialException(AuthenticationException ex)
   {
     return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Credenciales invalidas");
   }

@@ -185,4 +185,35 @@ public class EntidadesBeneficiariasControllerTest {
                 .andExpect(content().string(containsString("Demanda vigente próximo período")))
                 .andExpect(content().string(containsString("Semanal")));
     }
+
+    @Test
+    @DisplayName("GET /entidad/notificaciones y POST marcar como leida / leer-todas funcionan correctamente")
+    void notificacionesEntidadMarcarLeidaYLeerTodas() throws Exception {
+        com.donatrack.frontend.dto.vistas.NotificacionDto nueva =
+                new com.donatrack.frontend.dto.vistas.NotificacionDto(
+                        1L, "Entrega en camino", "Tu entrega asignada está en camino", "Hoy", false, "INFO");
+        com.donatrack.frontend.dto.vistas.NotificacionDto leida =
+                new com.donatrack.frontend.dto.vistas.NotificacionDto(
+                        2L, "Entrega confirmada", "La entrega ha sido confirmada", "Ayer", true, "INFO");
+
+        when(entidadesBeneficiariasService.obtenerNotificaciones(10L)).thenReturn(List.of(nueva, leida));
+
+        mockMvc.perform(get("/entidad/notificaciones").session(session))
+                .andExpect(status().isOk())
+                .andExpect(view().name("entidadBeneficiaria/entidadBeneficiaria"))
+                .andExpect(content().string(containsString("Entrega en camino")))
+                .andExpect(content().string(containsString("Entrega confirmada")))
+                .andExpect(content().string(containsString("/entidad/notificaciones/1/leer")))
+                .andExpect(content().string(containsString("/entidad/notificaciones/leer-todas")));
+
+        mockMvc.perform(post("/entidad/notificaciones/1/leer").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/entidad/notificaciones"));
+        verify(entidadesBeneficiariasService).marcarNotificacionComoLeida(1L);
+
+        mockMvc.perform(post("/entidad/notificaciones/leer-todas").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/entidad/notificaciones"));
+        verify(entidadesBeneficiariasService).marcarTodasNotificacionesComoLeidas(10L);
+    }
 }

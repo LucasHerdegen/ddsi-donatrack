@@ -13,6 +13,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @SuppressFBWarnings(
         value = {"EI_EXPOSE_REP", "EI_EXPOSE_REP2"},
@@ -21,6 +22,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name="notificacion")
 public class Notificacion {
+  private static final ZoneId ZONA_ARGENTINA = ZoneId.of("America/Argentina/Buenos_Aires");
   @Getter
   @Setter
   @Column(name="id")
@@ -64,7 +66,7 @@ public class Notificacion {
   private boolean leida;
 
   public Notificacion() {
-    this.fechaCreacion = LocalDateTime.now();
+    this.fechaCreacion = LocalDateTime.now(ZONA_ARGENTINA);
     this.leida = false;
   }
 
@@ -74,7 +76,9 @@ public class Notificacion {
     this.completada = notificacion.isCompletada();
     this.leida = notificacion.isLeida();
     this.usuario = notificacion.getUsuario() != null ? new Usuario(notificacion.getUsuario()) : null;
-    this.fechaCreacion = LocalDateTime.now();
+    this.fechaCreacion = notificacion.getFechaCreacion() != null
+        ? notificacion.getFechaCreacion()
+        : LocalDateTime.now(ZONA_ARGENTINA);
   }
 
   public Notificacion(String mensaje, Usuario usuario, MedioDeContacto medioUtilizado, String titulo) {
@@ -83,7 +87,7 @@ public class Notificacion {
     this.completada = false;
     this.leida = false;
     this.usuario = usuario != null ? new Usuario(usuario) : null;
-    this.fechaCreacion = LocalDateTime.now();
+    this.fechaCreacion = LocalDateTime.now(ZONA_ARGENTINA);
     this.medioUtilizado = medioUtilizado;
     this.titulo = titulo;
   }

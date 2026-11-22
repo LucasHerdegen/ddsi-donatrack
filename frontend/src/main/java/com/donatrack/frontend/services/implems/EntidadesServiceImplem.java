@@ -11,6 +11,9 @@ import java.util.List;
 @Service
 public class EntidadesServiceImplem implements EntidadesService {
 
+  private static final ParameterizedTypeReference<List<EntidadBeneficiariaDto>> TIPO_LISTA_ENTIDADES =
+      new ParameterizedTypeReference<>() {};
+
   private final RestClient restClient;
 
   public EntidadesServiceImplem(RestClient restClient) {
@@ -28,7 +31,7 @@ public class EntidadesServiceImplem implements EntidadesService {
           return uriBuilder.build();
         })
         .retrieve()
-        .body(new ParameterizedTypeReference<List<EntidadBeneficiariaDto>>() {});
+        .body(TIPO_LISTA_ENTIDADES);
 
     return entidades != null ? entidades : List.of();
   }

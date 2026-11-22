@@ -28,8 +28,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 @Configuration
 public class RestClientConfig {
 
-  private static final Duration ESPERA_PARA_CONECTAR = Duration.ofSeconds(2);
-  private static final Duration ESPERA_PARA_RESPONDER = Duration.ofSeconds(5);
+  private static final Duration ESPERA_PARA_CONECTAR = Duration.ofSeconds(5);
+  private static final Duration ESPERA_PARA_RESPONDER = Duration.ofSeconds(15);
   private static final String HEADER_FORWARDED = "X-Forwarded-For";
   private static final String HEADER_RETRY_AFTER = "Retry-After";
   private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
@@ -55,7 +55,14 @@ public class RestClientConfig {
         HttpServletRequest servletRequest = servletAttributes.getRequest();
         propagarIpCliente(servletRequest, request.getHeaders());
 
-        if (!request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
+        String path = request.getURI().getPath();
+        boolean esRutaAuthPublica = path != null && (
+            path.endsWith("/api/auth/login")
+                || path.endsWith("/api/auth/register")
+                || path.endsWith("/api/auth/social-login")
+                || path.endsWith("/api/auth/refresh"));
+
+        if (!esRutaAuthPublica && !request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
           HttpSession session = servletRequest.getSession(false);
           if (session != null) {
             Object sesionObj = session.getAttribute(AuthController.ATRIBUTO_SESION);

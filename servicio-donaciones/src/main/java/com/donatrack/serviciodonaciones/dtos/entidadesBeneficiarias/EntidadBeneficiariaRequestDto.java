@@ -5,10 +5,15 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 public record EntidadBeneficiariaRequestDto (
+        Long id,
+
         @NotBlank(message = "La razón social es obligatoria")
         String razonSocial,
 
         @NotNull(message = "La ubicación es obligatoria")
         UbicacionDto ubicacion
 ){
+        public EntidadBeneficiariaRequestDto(String razonSocial, UbicacionDto ubicacion) {
+                this(null, razonSocial, ubicacion);
+        }
 }

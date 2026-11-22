@@ -17,6 +17,9 @@ import java.util.List;
 @Service
 public class RankingServiceImplem implements RankingService {
 
+    private static final ParameterizedTypeReference<RestPage<DonanteRankingDto>> TIPO_PAGINA_RANKING =
+        new ParameterizedTypeReference<>() {};
+
     private final RestClient restClient;
 
     public RankingServiceImplem(RestClient restClient) {
@@ -38,7 +41,7 @@ public class RankingServiceImplem implements RankingService {
                     .queryParams(queryFinal.toQueryParams())
                     .build())
                 .retrieve()
-                .body(new ParameterizedTypeReference<RestPage<DonanteRankingDto>>() {});
+                .body(TIPO_PAGINA_RANKING);
 
             return response != null ? response : Page.empty();
         } catch (RestClientException e) {

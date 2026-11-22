@@ -119,6 +119,8 @@ public class NotificacionesServiceImplem implements NotificacionesService {
     return obtenerNotificaciones(idDonante).stream().anyMatch(n -> !n.leida());
   }
 
+  private static final ZoneId ZONA_ARGENTINA = ZoneId.of("America/Argentina/Buenos_Aires");
+
   private String formatearFecha(String fechaStr) {
     if (fechaStr == null || fechaStr.isBlank()) {
       return "";
@@ -127,7 +129,7 @@ public class NotificacionesServiceImplem implements NotificacionesService {
       TemporalAccessor ta = DateTimeFormatter.ISO_DATE_TIME.parseBest(fechaStr, Instant::from, LocalDateTime::from);
       if (ta instanceof Instant instant) {
         return DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
-            .withZone(ZoneId.systemDefault())
+            .withZone(ZONA_ARGENTINA)
             .format(instant);
       } else if (ta instanceof LocalDateTime ldt) {
         return ldt.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
