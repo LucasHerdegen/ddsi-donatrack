@@ -113,6 +113,8 @@ class FiltroAutenticacionJwtTest {
       "POST, /api/donaciones",
       "GET, /api/donaciones/5",
       "GET, /api/donantes/me",
+      "GET, /api/entidades-beneficiarias/usuario/17",
+      "GET, /api/entidades-beneficiarias/17/donaciones",
       "POST, /api/entidades-beneficiarias/1/necesidades",
       "GET, /api/auth/me",
       "PUT, /api/auth/password",

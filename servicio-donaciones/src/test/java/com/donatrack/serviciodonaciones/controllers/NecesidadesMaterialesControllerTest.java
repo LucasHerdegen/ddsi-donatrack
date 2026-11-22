@@ -147,6 +147,34 @@ class NecesidadesMaterialesControllerTest {
   }
 
   @Test
+  @DisplayName("Security Path: POST con body vacío y rol DONANTE retorna 403 antes que 400")
+  void registrarNecesidad_BodyInvalidoConRolDonante_RetornaForbidden() throws Exception {
+    mockMvc.perform(post("/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", 1L)
+            .requestAttr("jwtClaims", createClaims("DONANTE", 3L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{}"))
+        .andExpect(status().isForbidden());
+
+    verify(necesidadMaterialService, never()).registrarNecesidad(any(), any());
+  }
+
+  @Test
+  @DisplayName("Security Path: Entidad ajena con body vacío recibe 403 antes que 400")
+  void registrarNecesidad_BodyInvalidoEntidadAjena_RetornaForbidden() throws Exception {
+    doThrow(new UnauthorizedAccessException("Sin permisos para otra organización"))
+        .when(necesidadMaterialService)
+        .validarAccesoEntidad(eq(2L), any());
+
+    mockMvc.perform(post("/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", 2L)
+            .requestAttr("jwtClaims", createClaims("ENTIDAD_BENEFICIARIA", 17L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{}"))
+        .andExpect(status().isForbidden());
+
+    verify(necesidadMaterialService, never()).registrarNecesidad(any(), any());
+  }
+
+  @Test
   @DisplayName("Failing/Security Path: POST registrar necesidad sin claims retorna 403 Forbidden")
   void registrarNecesidad_SinClaims_RetornaForbidden() throws Exception {
     mockMvc.perform(post("/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", 1L)

@@ -51,11 +51,17 @@ public class PoliticaRutasPublicas {
       return coincidePrefijoRuta(path, "/api/categorias")
           || coincidePrefijoRuta(path, "/api/subcategorias")
           || coincidePrefijoRuta(path, "/api/donaciones/segmentadas")
-          || coincidePrefijoRuta(path, "/api/entidades-beneficiarias")
+          || esRutaPublicaEntidades(path)
           || RUTA_ENTREGAS_DIARIAS_HOY.equals(path);
     }
 
     return false;
+  }
+
+  private boolean esRutaPublicaEntidades(String path) {
+    return coincidePrefijoRuta(path, "/api/entidades-beneficiarias")
+        && !coincidePrefijoRuta(path, "/api/entidades-beneficiarias/usuario")
+        && !path.endsWith("/donaciones");
   }
 
   private boolean coincidePrefijoRuta(String path, String prefijo) {

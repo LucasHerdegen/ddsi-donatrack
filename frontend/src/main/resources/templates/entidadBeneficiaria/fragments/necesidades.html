@@ -8,7 +8,7 @@
                 </p>
             </div>
             <a th:href="@{/entidad/necesidades/nueva}"
-               class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
+               class="inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-4 py-2.5 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
                 + Agregar necesidad
             </a>
         </div>
@@ -62,7 +62,7 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <div class="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
                     <span th:if="${necesidad.esRecurrente}"
                           th:text="'Recurrente · ' + ${necesidad.etiquetaPeriodicidad()}"
                           class="px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">
@@ -87,11 +87,11 @@
                     </span>
                     <span th:if="${!necesidad.estaCerrada and necesidad.esUrgente}"
                           class="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
-                        URGENTE
+                        Urgente
                     </span>
                     <span th:if="${!necesidad.estaCerrada and !necesidad.esUrgente}"
                           class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
-                        ACTIVA
+                        Activa
                     </span>
                 </div>
             </div>
@@ -192,7 +192,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
                 <a th:if="${!necesidad.estaCerrada}"
                    th:href="@{/entidad/necesidades/{id}/aumentar-cantidad(id=${necesidad.id})}"
-                   class="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                   class="inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">
                     Aumentar cantidad
                 </a>
 

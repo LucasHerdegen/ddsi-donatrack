@@ -100,10 +100,11 @@ document.addEventListener("DOMContentLoaded", () => {
       .trim();
   };
 
-  const actualizarUnidad = (unidad) => {
+  const actualizarUnidad = (unidad, mostrarBadge) => {
     const u = unidad && unidad.trim() ? unidad.trim() : "unidades";
     if (unidadBadge) {
       unidadBadge.textContent = `Unidad de medida: ${u}`;
+      unidadBadge.classList.toggle("hidden", !mostrarBadge);
     }
     if (cantidadUnidad) {
       cantidadUnidad.textContent = u;
@@ -134,12 +135,12 @@ document.addEventListener("DOMContentLoaded", () => {
       if (hiddenSubcategoriaId) {
         hiddenSubcategoriaId.value = matched.getAttribute("data-id") || "";
       }
-      actualizarUnidad(matched.getAttribute("data-unidad"));
+      actualizarUnidad(matched.getAttribute("data-unidad"), true);
     } else {
       if (hiddenSubcategoriaId) {
         hiddenSubcategoriaId.value = "";
       }
-      actualizarUnidad("unidades");
+      actualizarUnidad("unidades", false);
     }
   };
 
@@ -156,7 +157,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (hiddenSubcategoriaId) {
         hiddenSubcategoriaId.value = "";
       }
-      actualizarUnidad("unidades");
+      actualizarUnidad("unidades", false);
       if (typeof cerrarDropdown === "function" && containerSubcategoria) {
         cerrarDropdown(containerSubcategoria);
       }
@@ -173,10 +174,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (hiddenSubcategoriaId) {
           hiddenSubcategoriaId.value = "";
         }
-        actualizarUnidad("unidades");
+        actualizarUnidad("unidades", false);
+      } else {
+        actualizarUnidad(matched.getAttribute("data-unidad"), true);
       }
     } else if (inputSubcategoria.value) {
       sincronizarSubcategoriaSeleccionada();
+    } else {
+      actualizarUnidad("unidades", false);
     }
 
     if (typeof limpiarErrorDropdown === "function" && containerSubcategoria) {
@@ -201,7 +206,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (hiddenSubcategoriaId) {
         hiddenSubcategoriaId.value = item.getAttribute("data-id") || "";
       }
-      actualizarUnidad(item.getAttribute("data-unidad"));
+      actualizarUnidad(item.getAttribute("data-unidad"), true);
     });
   }
 

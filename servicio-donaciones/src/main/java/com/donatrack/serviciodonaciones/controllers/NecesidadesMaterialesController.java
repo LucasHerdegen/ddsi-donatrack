@@ -7,7 +7,9 @@ import com.donatrack.serviciodonaciones.exceptions.UnauthorizedAccessException;
 import com.donatrack.serviciodonaciones.security.JwtUser;
 import com.donatrack.serviciodonaciones.security.JwtUserDto;
 import com.donatrack.serviciodonaciones.services.NecesidadMaterialService;
-import jakarta.validation.Valid;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -32,17 +34,19 @@ public class NecesidadesMaterialesController {
       Set.of("ADMIN", "ADMINISTRADOR", "ENTIDAD_BENEFICIARIA");
 
   private final NecesidadMaterialService necesidadMaterialService;
+  private final Validator validator;
 
   @PostMapping({"/{idEntidad}/necesidades/nueva", "/{idEntidad}/necesidades"})
   public ResponseEntity<NecesidadMaterialDto> registrarNecesidad(
       @JwtUser JwtUserDto user,
       @PathVariable Long idEntidad,
-      @Valid @RequestBody NecesidadMaterialRequestDto dto) {
+      @RequestBody(required = false) NecesidadMaterialRequestDto dto) {
     if (!tieneRolAutorizado(user)) {
       throw new UnauthorizedAccessException(
           "Sólo un administrador o una entidad beneficiaria puede registrar necesidades");
     }
     necesidadMaterialService.validarAccesoEntidad(idEntidad, user);
+    validarSolicitud(dto);
     return ResponseEntity.ok(necesidadMaterialService.registrarNecesidad(idEntidad, dto));
   }
 
@@ -70,6 +74,16 @@ public class NecesidadesMaterialesController {
     }
     necesidadMaterialService.aumentarCantidadNecesidad(idEntidad, idNecesidad, nuevaCantidad);
     return ResponseEntity.noContent().build();
+  }
+
+  private void validarSolicitud(NecesidadMaterialRequestDto dto) {
+    if (dto == null) {
+      throw new IllegalArgumentException("El cuerpo de la solicitud es obligatorio");
+    }
+    Set<ConstraintViolation<NecesidadMaterialRequestDto>> violations = validator.validate(dto);
+    if (!violations.isEmpty()) {
+      throw new ConstraintViolationException(violations);
+    }
   }
 
   private boolean tieneRolAutorizado(JwtUserDto user) {
