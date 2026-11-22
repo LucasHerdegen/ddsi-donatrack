@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.donatrack.scriptcamiones.simulacion.CamionSimuladoTest" time="0.324" tests="1" errors="0" skipped="0" failures="0">
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.donatrack.scriptcamiones.simulacion.CamionSimuladoTest" time="0.493" tests="1" errors="0" skipped="0" failures="0">
   <properties>
     <property name="java.specification.version" value="21"/>
     <property name="sun.jnu.encoding" value="UTF-8"/>
@@ -13,7 +13,7 @@
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
     <property name="user.country" value="ES"/>
     <property name="sun.boot.library.path" value="/usr/lib/jvm/java-21-openjdk-amd64/lib"/>
-    <property name="sun.java.command" value="/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/surefire/surefirebooter-20261121212508001_83.jar /home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/surefire 2026-11-21T21-20-12_386-jvmRun1 surefire-20261121212508001_81tmp surefire_7-20261121212508001_82tmp"/>
+    <property name="sun.java.command" value="/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/surefire/surefirebooter-20261121215911040_30.jar /home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/surefire 2026-11-21T21-57-42_041-jvmRun1 surefire-20261121215911040_28tmp surefire_3-20261121215911040_29tmp"/>
     <property name="jdk.debug" value="release"/>
     <property name="surefire.test.class.path" value="/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/test-classes:/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/classes:/home/lucas/.m2/repository/com/rabbitmq/amqp-client/5.22.0/amqp-client-5.22.0.jar:/home/lucas/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.18.3/jackson-databind-2.18.3.jar:/home/lucas/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.18.3/jackson-annotations-2.18.3.jar:/home/lucas/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.18.3/jackson-core-2.18.3.jar:/home/lucas/.m2/repository/com/fasterxml/jackson/datatype/jackson-datatype-jsr310/2.18.3/jackson-datatype-jsr310-2.18.3.jar:/home/lucas/.m2/repository/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar:/home/lucas/.m2/repository/org/slf4j/slf4j-simple/2.0.17/slf4j-simple-2.0.17.jar:/home/lucas/.m2/repository/com/github/spotbugs/spotbugs-annotations/4.8.6/spotbugs-annotations-4.8.6.jar:/home/lucas/.m2/repository/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar:/home/lucas/.m2/repository/org/mockito/mockito-core/5.14.2/mockito-core-5.14.2.jar:/home/lucas/.m2/repository/net/bytebuddy/byte-buddy/1.15.11/byte-buddy-1.15.11.jar:/home/lucas/.m2/repository/net/bytebuddy/byte-buddy-agent/1.15.11/byte-buddy-agent-1.15.11.jar:/home/lucas/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/home/lucas/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.11.4/junit-jupiter-engine-5.11.4.jar:/home/lucas/.m2/repository/org/junit/platform/junit-platform-engine/1.11.4/junit-platform-engine-1.11.4.jar:/home/lucas/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/lucas/.m2/repository/org/junit/platform/junit-platform-commons/1.11.4/junit-platform-commons-1.11.4.jar:/home/lucas/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.11.4/junit-jupiter-api-5.11.4.jar:/home/lucas/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/lucas/.m2/repository/org/assertj/assertj-core/3.27.7/assertj-core-3.27.7.jar:/home/lucas/.m2/repository/com/h2database/h2/2.3.232/h2-2.3.232.jar:"/>
     <property name="sun.cpu.endian" value="little"/>
@@ -28,7 +28,7 @@
     <property name="line.separator" value="&#10;"/>
     <property name="java.specification.name" value="Java Platform API Specification"/>
     <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
-    <property name="surefire.real.class.path" value="/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/surefire/surefirebooter-20261121212508001_83.jar"/>
+    <property name="surefire.real.class.path" value="/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/target/surefire/surefirebooter-20261121215911040_30.jar"/>
     <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
     <property name="java.runtime.version" value="21.0.13.0.3+1-1-24.04.1-Ubuntu"/>
     <property name="user.name" value="lucas"/>
@@ -54,31 +54,31 @@
     <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
     <property name="java.class.version" value="65.0"/>
   </properties>
-  <testcase name="recorreParadasEnOrdenRespetaPausaVuelveAlDepositoYSigueLaPolilinea" classname="com.donatrack.scriptcamiones.simulacion.CamionSimuladoTest" time="0.284">
-    <system-err><![CDATA[21:25:09.196 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.600000, lon=-58.380000 [salida del deposito]
-21:25:09.325 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.597302, lon=-58.380000 [avance 300/3139 m]
-21:25:09.325 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.379519 [avance 600/3139 m]
-21:25:09.326 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.376242 [avance 900/3139 m]
-21:25:09.326 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) arribo a parada 1/2 (espera real: 12.0 s)
-21:25:09.330 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.375000 [detenido en parada 1]
-21:25:09.331 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.375000 [detenido en parada 1]
-21:25:09.331 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.375000 [detenido en parada 1]
-21:25:09.331 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.375000 [detenido en parada 1]
-21:25:09.332 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.375000 [avance 1014/3139 m]
-21:25:09.332 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.592302, lon=-58.375000 [avance 1314/3139 m]
-21:25:09.332 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) arribo a parada 2/2 (espera real: 12.0 s)
-21:25:09.332 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.590000, lon=-58.375000 [detenido en parada 2]
-21:25:09.333 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.590000, lon=-58.375000 [detenido en parada 2]
-21:25:09.333 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.590000, lon=-58.375000 [detenido en parada 2]
-21:25:09.333 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.590000, lon=-58.375000 [detenido en parada 2]
-21:25:09.333 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.590000, lon=-58.375000 [avance 1570/3139 m]
-21:25:09.333 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.592698, lon=-58.375000 [avance 1870/3139 m]
-21:25:09.334 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.375481 [avance 2170/3139 m]
-21:25:09.334 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.378758 [avance 2470/3139 m]
-21:25:09.334 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.596676, lon=-58.380000 [avance 2770/3139 m]
-21:25:09.334 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.599374, lon=-58.380000 [avance 3070/3139 m]
-21:25:09.335 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.600000, lon=-58.380000 [en deposito (finalizado)]
-21:25:09.335 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) regreso al deposito y completo su ruta (3.14 km)
+  <testcase name="recorreParadasEnOrdenRespetaPausaVuelveAlDepositoYSigueLaPolilinea" classname="com.donatrack.scriptcamiones.simulacion.CamionSimuladoTest" time="0.416">
+    <system-err><![CDATA[21:59:13.151 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.600000, lon=-58.380000 [salida del deposito]
+21:59:13.326 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.597302, lon=-58.380000 [avance 300/3139 m]
+21:59:13.326 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.379519 [avance 600/3139 m]
+21:59:13.327 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.376242 [avance 900/3139 m]
+21:59:13.327 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) arribo a parada 1/2 (espera real: 12.0 s)
+21:59:13.333 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.375000 [detenido en parada 1]
+21:59:13.334 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.375000 [detenido en parada 1]
+21:59:13.334 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.375000 [detenido en parada 1]
+21:59:13.335 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.375000 [detenido en parada 1]
+21:59:13.335 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.375000 [avance 1014/3139 m]
+21:59:13.336 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.592302, lon=-58.375000 [avance 1314/3139 m]
+21:59:13.336 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) arribo a parada 2/2 (espera real: 12.0 s)
+21:59:13.337 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.590000, lon=-58.375000 [detenido en parada 2]
+21:59:13.338 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.590000, lon=-58.375000 [detenido en parada 2]
+21:59:13.338 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.590000, lon=-58.375000 [detenido en parada 2]
+21:59:13.338 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.590000, lon=-58.375000 [detenido en parada 2]
+21:59:13.339 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.590000, lon=-58.375000 [avance 1570/3139 m]
+21:59:13.339 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.592698, lon=-58.375000 [avance 1870/3139 m]
+21:59:13.340 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.375481 [avance 2170/3139 m]
+21:59:13.340 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.595000, lon=-58.378758 [avance 2470/3139 m]
+21:59:13.341 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.596676, lon=-58.380000 [avance 2770/3139 m]
+21:59:13.341 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.599374, lon=-58.380000 [avance 3070/3139 m]
+21:59:13.342 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) -> lat=-34.600000, lon=-58.380000 [en deposito (finalizado)]
+21:59:13.342 [main] INFO CamionSimulado - Camion AB 123 CD (6520a0000000000000000001) regreso al deposito y completo su ruta (3.14 km)
 ]]></system-err>
   </testcase>
 </testsuite>

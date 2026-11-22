@@ -10,6 +10,8 @@ import com.donatrack.frontend.services.EntidadesBeneficiariasService;
 import com.donatrack.frontend.services.EntidadBeneficiariaIdResolver;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -26,6 +28,7 @@ import static com.donatrack.frontend.controllers.AuthController.ATRIBUTO_SESION;
 
 @Controller
 public class EntidadesBeneficiariasController{
+    private static final Logger log = LoggerFactory.getLogger(EntidadesBeneficiariasController.class);
     private final EntidadesBeneficiariasService entidadesService;
     private final EntidadBeneficiariaIdResolver entidadIdResolver;
     private final DonacionesService donacionesService;
@@ -133,7 +136,7 @@ public class EntidadesBeneficiariasController{
         try {
             entidadesService.confirmacionDeDonacion(id, fotos);
         } catch (Exception e) {
-            // Si falla la confirmación, redirigir al listado en lugar de mostrar error 500
+            log.warn("Error al confirmar recepción de donación {}: {}", id, e.getMessage(), e);
         }
 
         return "redirect:/entidad/donacionesAsignadas";

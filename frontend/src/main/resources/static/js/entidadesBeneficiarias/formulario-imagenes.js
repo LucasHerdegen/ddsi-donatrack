@@ -122,15 +122,25 @@ if (inputFotos && preview) {
     if (form && loader) {
         form.addEventListener("submit", function (e) {
             e.preventDefault();
+
+            if (archivosSeleccionados.length === 0) {
+                alert("Debés agregar al menos una foto para confirmar la recepción.");
+                return;
+            }
+
             loader.classList.remove("hidden");
 
-            const formData = new FormData(form);
+            const formData = new FormData();
+            archivosSeleccionados.forEach(function (archivo) {
+                formData.append("fotos", archivo);
+            });
 
             fetch(form.action, {
                 method: "POST",
-                body: formData
+                body: formData,
+                credentials: "same-origin"
             })
-            .then(function (response) {
+            .then(function () {
                 // Marcar que viene de una confirmación para que la página de destino
                 // muestre el loader y recargue para obtener los datos actualizados
                 sessionStorage.setItem("confirmacion-pendiente", "true");
