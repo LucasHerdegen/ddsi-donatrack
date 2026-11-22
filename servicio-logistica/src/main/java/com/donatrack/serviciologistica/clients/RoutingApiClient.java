@@ -27,16 +27,16 @@ public class RoutingApiClient {
     this.apiKey = apiKey;
   }
 
-  public PlanRouteResponse solicitarPlanificacion(PlanRouteRequest request)
-  {
+  public PlanRouteResponse solicitarPlanificacion(PlanRouteRequest request) {
     HttpHeaders headers = new HttpHeaders();
     headers.setContentType(MediaType.APPLICATION_JSON);
-    headers.set("x-api-key", apiKey);
+    headers.setBearerAuth(apiKey);
 
     HttpEntity<PlanRouteRequest> entity = new HttpEntity<>(request, headers);
 
+    String url = apiUrl.endsWith("/") ? apiUrl + "api/v1/plan-route" : apiUrl + "/api/v1/plan-route";
     ResponseEntity<PlanRouteResponse> response = restTemplate.postForEntity(
-        apiUrl + "api/v1/plan-route",
+        url,
         entity,
         PlanRouteResponse.class
     );

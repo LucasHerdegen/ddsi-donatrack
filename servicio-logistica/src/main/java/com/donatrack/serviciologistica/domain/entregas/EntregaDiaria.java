@@ -47,12 +47,16 @@ public class EntregaDiaria
   private OffsetDateTime tiempoFinal;
 
   private int duracion;
-  private int distancia;
+  private double distancia;
 
-
-
-  public EntregaDiaria(LocalDate fechaEntrega, Camion camion, List<Parada> paradas, OffsetDateTime tiempoInicio, OffsetDateTime tiempoFinal, int duracion, int distancia)
-  {
+  public EntregaDiaria(
+      LocalDate fechaEntrega,
+      Camion camion,
+      List<Parada> paradas,
+      OffsetDateTime tiempoInicio,
+      OffsetDateTime tiempoFinal,
+      int duracion,
+      double distancia) {
     this.fechaEntrega = fechaEntrega;
     this.camion = camion != null ? new Camion(camion.getId(), camion.getVolumen(), camion.getAltura(),
         camion.getCapacidadCarga(), camion.getPatente()) : null;
@@ -61,6 +65,17 @@ public class EntregaDiaria
     this.tiempoFinal = tiempoFinal;
     this.duracion = duracion;
     this.distancia = distancia;
+  }
+
+  public EntregaDiaria(
+      LocalDate fechaEntrega,
+      Camion camion,
+      List<Parada> paradas,
+      OffsetDateTime tiempoInicio,
+      OffsetDateTime tiempoFinal,
+      int duracion,
+      int distancia) {
+    this(fechaEntrega, camion, paradas, tiempoInicio, tiempoFinal, duracion, (double) distancia);
   }
 
   public void setCamion(Camion camion)

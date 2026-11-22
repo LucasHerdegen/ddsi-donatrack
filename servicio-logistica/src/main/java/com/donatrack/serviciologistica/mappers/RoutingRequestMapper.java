@@ -8,10 +8,8 @@ import com.donatrack.serviciologistica.dtos.delivery.DeliveryDto;
 import com.donatrack.serviciologistica.dtos.delivery.TimeWindowDto;
 import com.donatrack.serviciologistica.dtos.delivery.WarehouseDto;
 import com.donatrack.serviciologistica.dtos.rutas.PlanRouteRequest;
-import org.springframework.stereotype.Component;
-
 import java.util.List;
-import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
 
 @Component
 public class RoutingRequestMapper {
@@ -26,19 +24,23 @@ public class RoutingRequestMapper {
     );
     List<DeliveryDto> deliveryDtos = entregas.stream()
         .map(e -> new DeliveryDto(
-            e.getCodigo(),
+            e.getCodigo() != null && !e.getCodigo().isBlank()
+                ? e.getCodigo()
+                : String.valueOf(e.getId()),
             e.getLatitud(),
             e.getLongitud(),
             e.getDestino(),
             e.getPesoKg(),
             e.getVolumenM3()
-        )).collect(Collectors.toList());
+        )).toList();
     List<TruckDto> truckDtos = camiones.stream()
         .map(c -> new TruckDto(
-            c.getPatente(),
+            c.getPatente() != null && !c.getPatente().isBlank()
+                ? c.getPatente()
+                : (c.getId() != null ? c.getId().toHexString() : ""),
             c.getCapacidadCarga(),
             c.getVolumen()
-        )).collect(Collectors.toList());
+        )).toList();
     return new PlanRouteRequest(requestId, timeWindow, warehouse, deliveryDtos, truckDtos);
   }
 }

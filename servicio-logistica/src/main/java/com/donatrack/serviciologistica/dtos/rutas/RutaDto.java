@@ -10,7 +10,7 @@ public record RutaDto(
     String assignedRouteId,
     OffsetDateTime estimatedStartTime,
     OffsetDateTime estimatedEndTime,
-    int totalDistanceKm,
+    Double totalDistanceKm,
     int totalDurationMins,
     List<ParadaDto> stops
 ) {

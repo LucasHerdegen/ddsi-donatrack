@@ -59,7 +59,18 @@ public class EntregaRepositoryImplem implements EntregasRepository {
 
     @Override
     public Entrega getEntrega(Long id) {
+        if (id == null) {
+            return null;
+        }
         return datastore.find(Entrega.class).filter(Filters.eq("_id", id)).first();
+    }
+
+    @Override
+    public Entrega getEntregaPorCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            return null;
+        }
+        return datastore.find(Entrega.class).filter(Filters.eq("codigo", codigo.trim())).first();
     }
 
     @Override

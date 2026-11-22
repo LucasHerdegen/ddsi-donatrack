@@ -192,7 +192,7 @@ public class EntregasServiceImplem implements EntregasService {
         entregaDiaria.getCamion().getPatente(),
         entregaDiaria.getFechaEntrega(),
         entregaDiaria.getDuracion(),
-        entregaDiaria.getDistancia(),
+        (int) Math.round(entregaDiaria.getDistancia()),
         tienePendientes,
         paradas
     );

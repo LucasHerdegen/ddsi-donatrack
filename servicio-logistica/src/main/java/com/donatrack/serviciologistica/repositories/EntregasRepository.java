@@ -18,6 +18,8 @@ public interface EntregasRepository {
 
   Entrega getEntrega(Long id);
 
+  Entrega getEntregaPorCodigo(String codigo);
+
   void guardarEntregaDiaria(EntregaDiaria entregaDiaria);
 
   List<Entrega> getEntregas();

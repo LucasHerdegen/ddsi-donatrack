@@ -1,0 +1,639 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Route Generator API",
+    "description": "API para la generacion de rutas de entrega \n      \n      📅 Formato de Fechas\nTodas las fechas y horas en esta API (tanto en las peticiones como en las respuestas y webhooks) utilizan el estándar **ISO-8601 en zona horaria UTC** (ejemplo: `2026-03-18T08:00:00.000Z`).",
+    "version": "1.0",
+    "contact": {}
+  },
+  "servers": [],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Verificar el estado del motor de ruteo",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/api/v1/groups": {
+      "post": {
+        "operationId": "GroupsController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterGroupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Grupo registrado exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterGroupResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de registro invalidos"
+          }
+        },
+        "summary": "Registrá el nombre de tu grupo y tu url de callback (url de tu aplicación a donde serán enviadas las rutas una vez estén listas)",
+        "tags": [
+          "Groups"
+        ]
+      }
+    },
+    "/api/v1/groups/me": {
+      "patch": {
+        "operationId": "GroupsController_updateCallback",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCallbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Callback actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateCallbackResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key invalida o ausente"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Actualizar la URL de callback del grupo",
+        "tags": [
+          "Groups"
+        ]
+      }
+    },
+    "/api/v1/plan-route": {
+      "post": {
+        "description": "Este endpoint permite solicitar la planificación de rutas de distribución a partir de un conjunto de entregas y camiones disponibles.\n\nEl procesamiento de la solicitud se realiza de forma asíncrona.\n\n### Webhook Callback (Notificación de finalización)\nUna vez que el motor matemático finalice el cálculo (o falle), se enviará una solicitud HTTP al endpoint configurado.\n\n```http\nPOST <callbackUrl>\n```\n\nLa URL `callbackUrl` debe haber sido previamente configurada por el cliente.\n\n### Seguridad (Verificación de Firma)\nPara garantizar la autenticidad de la notificación, cada webhook incluye una firma criptográfica en los encabezados HTTP.\n\n**Header utilizado:**\n`X-Signature`\n\n**Formato de la firma:**\n`sha256=<hash_hexadecimal>`\n\nLa firma se generará utilizando el algoritmo `HMAC SHA-256` con la clave secreta `clientSecret` y el cuerpo crudo de la petición `(raw body)`.\n\n### Codificación\nEl payload debe procesarse utilizando codificación **UTF-8** para evitar inconsistencias en la verificación de la firma.\n\n### Prevención de Timing Attacks\nSe recomienda utilizar funciones de comparación en tiempo constante.\n\n**Ejemplo en Java:**\n```java\nMessageDigest.isEqual(expectedSignature, receivedSignature);\n```\n\n**Ejemplo en Node.js:**\n```javascript\ncrypto.timingSafeEqual(expectedSignature, receivedSignature);\n```\n\nEvitar comparaciones directas con `==` o `===`.\n\n### Payload de Ejemplo (Éxito)\nSe envía cuando el cálculo finaliza correctamente (`event_type: \"routing.completed\"`).\n```json\n{\n  \"event_id\": \"evt_7b92a18c-4e5d-4a11-b2c3-9f8d7e6c5b4a\",\n  \"event_type\": \"routing.completed\",\n  \"request_id\": \"123e4567-e89b-12d3-a456-425614134023\",\n  \"timestamp\": \"2026-03-18T08:05:00.000Z\",\n  \"data\": {\n    \"routes\": [\n      {\n        \"truckId\": \"CAMION-CHICO\",\n        \"assignedRouteId\": \"ROUTE-74EA598C\",\n        \"estimatedStartTime\": \"2026-03-18T08:00:00.000Z\",\n        \"estimatedEndTime\": \"2026-03-18T08:47:00.000Z\",\n        \"totalDistanceKm\": 8.27,\n        \"totalDurationMins\": 47,\n        \"stops\": [\n          {\n            \"stopNumber\": 1,\n            \"deliveryCode\": \"ENT-001\",\n            \"estimatedArrivalTime\": \"2026-03-18T08:04:00.000Z\"\n          }\n        ]\n      }\n    ],\n    \"unassignedDeliveries\": []\n  }\n}\n```\n\n### Payload de Ejemplo (Fallo)\nSe envía cuando el motor matemático falla o los datos son irruteables (`event_type: \"routing.failed\"`).\n```json\n{\n  \"event_id\": \"evt_8c32a18c-4e5d-4a11-b2c3-9f8d7e6c5b99\",\n  \"event_type\": \"routing.failed\",\n  \"request_id\": \"123e4567-e89b-12d3-a456-425614134023\",\n  \"timestamp\": \"2026-03-18T08:05:00.000Z\",\n  \"error\": {\n    \"code\": \"UNPROCESSABLE_ROUTE\",\n    \"message\": \"Mensaje detallado del error matemático.\"\n  }\n}\n```\n\n### Diccionario de Datos\n\n| Campo | Tipo | Descripción |\n| --- | --- | --- |\n| `event_id` | `String` | `Identificador único del evento` |\n| `event_type` | `String` | `Tipo de evento (routing.completed o routing.failed)` |\n| `request_id` | `String` | `ID de la solicitud original` |\n| `timestamp` | `String` | `Fecha en formato ISO 8601` |\n| `data.routes` | `Array` | `Rutas asignadas (Solo en éxito)` |\n| `truckId` | `String` | `Identificador del camión` |\n| `assignedRouteId` | `String` | `Identificador de la ruta` |\n| `estimatedStartTime` | `String` | `Hora estimada de salida` |\n| `estimatedEndTime` | `String` | `Hora estimada de finalización` |\n| `totalDistanceKm` | `Float` | `Distancia total en kilómetros` |\n| `totalDurationMins` | `Integer` | `Duración total en minutos` |\n| `stops` | `Array` | `Paradas de la ruta` |\n| `data.unassignedDeliveries` | `Array` | `Entregas no asignadas` |\n| `error` | `Object` | `Objeto de error (Solo en fallo)` |\n| `error.code` | `String` | `Código interno del error` |\n| `error.message` | `String` | `Explicación técnica del rechazo` |\n\n### Expectativas de Respuesta\nEl servidor que recibe el webhook debe responder con:\n```http\nHTTP 200 OK\n```\nLa respuesta debe enviarse en menos de **5 segundos** para confirmar la recepción del evento.",
+        "operationId": "IngestionController_planRoute",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRouteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Solicitud ya existente, se devuelve su estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanRouteResponseDto"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Solicitud aceptada para ser procesada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanRouteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de solicitud inválidos"
+          },
+          "401": {
+            "description": "API key inválida o ausente"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Solicitar planificación de rutas (Asíncrono)",
+        "tags": [
+          "Plan Route"
+        ]
+      }
+    },
+    "/api/v1/plan-route/{id}": {
+      "get": {
+        "operationId": "IngestionController_getPlannedRoute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID de la solicitud (requestId)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estado actual de la solicitud. Devuelve sus resultados si finalizó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetRouteStatusResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key inválida o ausente"
+          },
+          "404": {
+            "description": "Solicitud no encontrada o no pertenece a tu grupo"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar el estado y resultado de una planificación (Polling)",
+        "tags": [
+          "Plan Route"
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "RegisterGroupDto": {
+        "type": "object",
+        "properties": {
+          "groupName": {
+            "type": "string",
+            "example": "grupo_1",
+            "description": "Nombre del grupo"
+          },
+          "callbackUrl": {
+            "type": "string",
+            "example": "https://mi-dominio.com/webhook",
+            "description": "URL a la que se enviaran las rutas planificadas"
+          }
+        },
+        "required": [
+          "groupName",
+          "callbackUrl"
+        ]
+      },
+      "RegisterGroupResponseDto": {
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "type": "string",
+            "description": "API key para autenticacion (Bearer token)"
+          },
+          "clientSecret": {
+            "type": "string",
+            "description": "Secret para verificar la firma HMAC de los webhooks"
+          }
+        },
+        "required": [
+          "apiKey",
+          "clientSecret"
+        ]
+      },
+      "UpdateCallbackDto": {
+        "type": "object",
+        "properties": {
+          "callbackUrl": {
+            "type": "string",
+            "example": "https://api.miproyecto.com/v1/webhook",
+            "description": "Nueva URL de callback"
+          }
+        },
+        "required": [
+          "callbackUrl"
+        ]
+      },
+      "UpdateCallbackResponseDto": {
+        "type": "object",
+        "properties": {
+          "callbackUrl": {
+            "type": "string",
+            "description": "URL de callback actualizada"
+          }
+        },
+        "required": [
+          "callbackUrl"
+        ]
+      },
+      "TimeWindowDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "example": "2025-09-21T09:00:00Z",
+            "description": "Fecha y hora de inicio de la jornada (Formato ISO-8601 UTC)"
+          },
+          "end": {
+            "type": "string",
+            "example": "2025-09-21T18:00:00Z",
+            "description": "Fecha y hora de fin de la jornada (Formato ISO-8601 UTC)"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "WarehouseDto": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "example": -34.3556,
+            "description": "Latitud del deposito"
+          },
+          "longitude": {
+            "type": "number",
+            "example": -58.42015,
+            "description": "Longitud del deposito"
+          },
+          "address": {
+            "type": "string",
+            "example": "Av. Corrientes 1234, CABA",
+            "description": "Direccion del deposito"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude",
+          "address"
+        ]
+      },
+      "DeliveryDto": {
+        "type": "object",
+        "properties": {
+          "deliveryCode": {
+            "type": "string",
+            "example": "DEL-001",
+            "description": "Codigo unico de la entrega"
+          },
+          "latitude": {
+            "type": "number",
+            "example": -34.6037,
+            "description": "Latitud del punto de entrega"
+          },
+          "longitude": {
+            "type": "number",
+            "example": -58.3816,
+            "description": "Longitud del punto de entrega"
+          },
+          "address": {
+            "type": "string",
+            "example": "Av. Libertador 5000, CABA",
+            "description": "Direccion de entrega"
+          },
+          "WeightKg": {
+            "type": "number",
+            "example": 25.5,
+            "description": "Peso en kg (debe ser mayor a 0)",
+            "minimum": 0.01
+          },
+          "VolumeM3": {
+            "type": "number",
+            "example": 0.5,
+            "description": "Volumen en m3 (debe ser mayor a 0)",
+            "minimum": 0.01
+          }
+        },
+        "required": [
+          "deliveryCode",
+          "latitude",
+          "longitude",
+          "address",
+          "WeightKg",
+          "VolumeM3"
+        ]
+      },
+      "TruckDto": {
+        "type": "object",
+        "properties": {
+          "truckId": {
+            "type": "string",
+            "example": "CAMION-CHICO",
+            "description": "Identificador unico del camion"
+          },
+          "weightCapacityKg": {
+            "type": "number",
+            "example": 1000,
+            "description": "Capacidad de peso en kg (debe ser mayor a 0)",
+            "minimum": 0.01
+          },
+          "volumeCapacityM3": {
+            "type": "number",
+            "example": 10,
+            "description": "Capacidad de volumen en m3 (debe ser mayor a 0)",
+            "minimum": 0.01
+          }
+        },
+        "required": [
+          "truckId",
+          "weightCapacityKg",
+          "volumeCapacityM3"
+        ]
+      },
+      "PlanRouteDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "description": "UUID unico de la solicitud"
+          },
+          "timeWindow": {
+            "description": "Jornada operativa (ventana horaria)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TimeWindowDto"
+              }
+            ]
+          },
+          "warehouse": {
+            "description": "Datos del deposito de origen",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WarehouseDto"
+              }
+            ]
+          },
+          "deliveries": {
+            "description": "Lista de entregas a planificar (1-100)",
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryDto"
+            }
+          },
+          "trucks": {
+            "description": "Lista de camiones disponibles (1-10)",
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TruckDto"
+            }
+          }
+        },
+        "required": [
+          "requestId",
+          "timeWindow",
+          "warehouse",
+          "deliveries",
+          "trucks"
+        ]
+      },
+      "PlanRouteResponseDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "description": "UUID de la solicitud"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "COMPLETED",
+              "FAILED"
+            ],
+            "example": "PENDING",
+            "description": "Estado de la solicitud"
+          }
+        },
+        "required": [
+          "requestId",
+          "status"
+        ]
+      },
+      "StopDto": {
+        "type": "object",
+        "properties": {
+          "stopNumber": {
+            "type": "number",
+            "example": 1
+          },
+          "deliveryCode": {
+            "type": "string",
+            "example": "ENT-001"
+          },
+          "estimatedArrivalTime": {
+            "type": "string",
+            "example": "2025-09-21T09:25:00Z"
+          }
+        },
+        "required": [
+          "stopNumber",
+          "deliveryCode",
+          "estimatedArrivalTime"
+        ]
+      },
+      "RouteResultDto": {
+        "type": "object",
+        "properties": {
+          "truckId": {
+            "type": "string",
+            "example": "CAMION-CHICO"
+          },
+          "assignedRouteId": {
+            "type": "string",
+            "example": "route_74ea598c-eeac-46b6-8166-e7ee784a8ac8"
+          },
+          "estimatedStartTime": {
+            "type": "string",
+            "example": "2025-09-21T09:00:00Z"
+          },
+          "estimatedEndTime": {
+            "type": "string",
+            "example": "2025-09-21T13:30:00Z"
+          },
+          "totalDistanceKm": {
+            "type": "number",
+            "example": 26.4
+          },
+          "totalDurationMins": {
+            "type": "number",
+            "example": 270
+          },
+          "stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StopDto"
+            }
+          }
+        },
+        "required": [
+          "truckId",
+          "assignedRouteId",
+          "estimatedStartTime",
+          "estimatedEndTime",
+          "totalDistanceKm",
+          "totalDurationMins",
+          "stops"
+        ]
+      },
+      "UnassignedDeliveryDto": {
+        "type": "object",
+        "properties": {
+          "deliveryCode": {
+            "type": "string",
+            "example": "ENT-003"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Capacity exceeded"
+          }
+        },
+        "required": [
+          "deliveryCode",
+          "reason"
+        ]
+      },
+      "PlanningResultDto": {
+        "type": "object",
+        "properties": {
+          "routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteResultDto"
+            }
+          },
+          "unassignedDeliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnassignedDeliveryDto"
+            }
+          }
+        },
+        "required": [
+          "routes",
+          "unassignedDeliveries"
+        ]
+      },
+      "RoutingErrorDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "UNPROCESSABLE_ROUTE",
+            "description": "Código interno del error"
+          },
+          "message": {
+            "type": "string",
+            "example": "El motor matemático no pudo procesar la ruta.",
+            "description": "Explicación técnica del rechazo"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "GetRouteStatusResponseDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "example": "123e4567-e89b-12d3-a456-426614174093",
+            "description": "UUID de la solicitud"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "COMPLETED",
+              "FAILED"
+            ],
+            "example": "COMPLETED",
+            "description": "Estado actual de la solicitud"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Fecha de creación de la solicitud"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Fecha de la última actualización"
+          },
+          "result": {
+            "description": "Presente solo si el estado es COMPLETED. Contiene el resultado del ruteo.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanningResultDto"
+              }
+            ]
+          },
+          "error": {
+            "description": "Presente solo si el estado es FAILED.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoutingErrorDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ]
+      }
+    }
+  }
+}

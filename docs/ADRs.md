@@ -18,14 +18,15 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 
 ## Índice
 
-| ID | Título | Estado | Fecha |
-| :--- | :--- | :--- | :--- |
-| [ADR-001](#adr-001-estrategia-híbrida-de-autenticación-y-autorización-defensa-en-profundidad) | Estrategia Híbrida de Autenticación y Autorización (Defensa en Profundidad) | Aceptado | 2026-11-21 |
-| [ADR-002](#adr-002-resiliencia-de-borde-en-api-gateway-circuit-breaker-timeouts-retries-y-fallbacks) | Resiliencia de Borde en `api-gateway` (Circuit Breaker, Timeouts, Retries y Fallbacks) | Aceptado | 2026-11-21 |
-| [ADR-003](#adr-003-hardening-perimetral-cors-unificado-y-contrato-uniforme-de-errores-en-api-gateway) | Hardening Perimetral, CORS Unificado y Contrato Uniforme de Errores en `api-gateway` | Aceptado | 2026-11-21 |
-| [ADR-004](#adr-004-exposición-de-puertos-internos-en-desarrollodemo-vs-aislamiento-de-red-en-producción) | Exposición de Puertos Internos en Desarrollo/Demo vs. Aislamiento de Red en Producción | Aceptado | 2026-11-21 |
-| [ADR-005](#adr-005-publicación-social-de-insignias-real-en-mastodon-vía-n8n) | Publicación social de insignias real en Mastodon vía n8n | Aceptado | 2026-11-21 |
+| ID                                                                                                                  | Título | Estado | Fecha |
+|:--------------------------------------------------------------------------------------------------------------------| :--- | :--- | :--- |
+| [ADR-001](#adr-001-estrategia-híbrida-de-autenticación-y-autorización-defensa-en-profundidad)                       | Estrategia Híbrida de Autenticación y Autorización (Defensa en Profundidad) | Aceptado | 2026-11-21 |
+| [ADR-002](#adr-002-resiliencia-de-borde-en-api-gateway-circuit-breaker-timeouts-retries-y-fallbacks)                | Resiliencia de Borde en `api-gateway` (Circuit Breaker, Timeouts, Retries y Fallbacks) | Aceptado | 2026-11-21 |
+| [ADR-003](#adr-003-hardening-perimetral-cors-unificado-y-contrato-uniforme-de-errores-en-api-gateway)               | Hardening Perimetral, CORS Unificado y Contrato Uniforme de Errores en `api-gateway` | Aceptado | 2026-11-21 |
+| [ADR-004](#adr-004-exposición-de-puertos-internos-en-desarrollodemo-vs-aislamiento-de-red-en-producción)            | Exposición de Puertos Internos en Desarrollo/Demo vs. Aislamiento de Red en Producción | Aceptado | 2026-11-21 |
+| [ADR-005](#adr-005-publicación-social-de-insignias-real-en-mastodon-vía-n8n)                                        | Publicación social de insignias real en Mastodon vía n8n | Aceptado | 2026-11-21 |
 | [ADR-006](#adr-006-identidad-de-entidades-beneficiarias-matchmaking-dual-y-propagación-asincrónica-de-asignaciones) | Identidad de Entidades Beneficiarias (`id_usuario`), Matchmaking Dual y Propagación Asincrónica de Asignaciones | Aceptado | 2026-11-21 |
+| [ADR-007](#adr-007-alineación-de-contratos-e-integración-asincrónica-con-el-optimizador-de-rutas-externo)           | Alineación de Contratos e Integración Asincrónica con el Optimizador de Rutas Externo | Aceptado | 2026-11-22 |
 
 ---
 
@@ -236,3 +237,51 @@ Al auditar extremo a extremo los Flujos 2 (Declaración de necesidades por Entid
 - `servicio-notificaciones/.../events/listeners/DonacionListener.java` y `.../Notificador.java`
 - `frontend/.../services/EntidadBeneficiariaIdResolver.java` y `.../services/implems/{GraphQLDonacionesServiceImplem,DonacionServiceImplem,DonacionesServiceImplem}.java`
 - `seeds/seed-mysql.sql`, `seeds/seed-mongo.js`, `docker-compose.yml`
+
+---
+
+## ADR-007: Alineación de Contratos e Integración Asincrónica con el Optimizador de Rutas Externo
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-22
+
+### Contexto
+El microservicio `servicio-logistica` se integra con la API externa de optimización matemática de rutas (`Route Generator API` v1.0, OpenAPI 3.0.0). Se detectaron discrepancias entre las clases DTO/servicios de `servicio-logistica` y el contrato OpenAPI provisto:
+1. `RoutingApiClient` enviaba `x-api-key: ...` cuando la especificación exige autenticación HTTP Bearer (`Authorization: Bearer <apiKey>`).
+2. En `DeliveryDto`, la API requiere `WeightKg` y `VolumeM3` (PascalCase), mientras que Jackson generaba minúsculas, resultando en HTTP `400 Bad Request`.
+3. `PlanRouteRequest` tenía el campo `warehouseDto` en lugar de `warehouse`, provocando HTTP `400 Bad Request`.
+4. `HMACServiceImpl` inyectaba `"route-generator.api-key"` y `"route-generator.algorithm"` como strings literales por falta de `${...}`, haciendo fallar la verificación de firma `X-Signature` con HTTP `401 Unauthorized`.
+5. En `RutaDto`, `totalDistanceKm` estaba definido como `int` cuando la API entrega valores en coma flotante (`Double`/`Float`, ej: `8.27`, `26.4`).
+6. En `RoutingRequestMapper` y `RutasServiceImpl` existía un desfase de identificadores: se enviaban códigos comerciales (`ENT-004-ESCOBAR`) y patentes (`AB 123 CD`), pero `RutasServiceImpl` intentaba convertirlos rígidamente a `Long` (`NumberFormatException`) y `ObjectId` (`ObjectId.isValid() == false`), omitiendo el guardado en MongoDB.
+
+### Decisión
+1. **Autenticación Bearer:** Configurar `RoutingApiClient` para utilizar `headers.setBearerAuth(apiKey)` (`Authorization: Bearer ...`).
+2. **Alineación de DTOs con Jackson:**
+   - En `DeliveryDto`, anotar `@JsonProperty("WeightKg") @JsonAlias("weightKg")` y `@JsonProperty("VolumeM3") @JsonAlias("volumeM3")`.
+   - En `PlanRouteRequest`, renombrar a `warehouse` y anotar `@JsonProperty("warehouse") @JsonAlias("warehouseDto")`.
+   - En `RutaDto`, cambiar `totalDistanceKm` a `Double` y adaptar el almacenamiento en `EntregaDiaria` a `double`.
+3. **Inyección Criptográfica HMAC:**
+   - Corregir `HMACServiceImpl` para inyectar `@Value("${route-generator.client-secret:${route-generator.api-key:dummy_secret}}")` y `@Value("${route-generator.algorithm:HmacSHA256}")`.
+   - Mantener la comparación en tiempo constante con `MessageDigest.isEqual` y agregar logging SLF4J defensivo ante formato hexadecimal inválido.
+4. **Resolución Polimórfica de Identificadores en Logística:**
+   - Extender `CamionRepository` con `getCamionPorPatente(String patente)` para resolver tanto por `ObjectId` hex como por patente automotor.
+   - Extender `EntregasRepository` con `getEntregaPorCodigo(String codigo)` para resolver entregas tanto por `_id` numérico como por código comercial (`ENT-...`).
+   - En `RoutingRequestMapper`, mantener el envío de código comercial y patente con fallback a ID si no estuvieran definidos.
+
+### Alternativas Consideradas
+1. **Forzar que la API externa reciba únicamente ObjectIds y IDs numéricos:** descartada porque en un entorno real la flota se identifica por patente y las entregas por código de remito/seguimiento legible.
+2. **Rechazar webhooks con firma no hex mediante excepción no controlada:** descartada; se optó por registrar una advertencia defensiva y responder HTTP `401` sin generar `500` interno.
+
+### Consecuencias
+- **Positivas:** Conformidad estricta al 100% con la especificación OpenAPI de la cátedra; eliminación de `400` y `401` en llamadas y webhooks; interoperabilidad robusta con identificadores tanto de negocio como de base de datos.
+- **Negativas / Trade-offs:** `CamionRepository` y `EntregasRepository` agregan métodos de consulta por índice secundario (`patente`, `codigo`).
+
+### Referencias
+- `.agents/references/route-generator-openapi.json`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/HMACServiceImpl.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/clients/RoutingApiClient.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/dtos/delivery/DeliveryDto.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/dtos/rutas/PlanRouteRequest.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/dtos/rutas/RutaDto.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/RutasServiceImpl.java`
+

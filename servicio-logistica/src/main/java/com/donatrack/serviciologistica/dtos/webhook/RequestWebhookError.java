@@ -13,6 +13,6 @@ public class RequestWebhookError extends RequestWebhookBase {
   private RequestError error;
 
   public RequestError getError() {
-    return new RequestError(this.error);
+    return this.error != null ? new RequestError(this.error) : null;
   }
 }
