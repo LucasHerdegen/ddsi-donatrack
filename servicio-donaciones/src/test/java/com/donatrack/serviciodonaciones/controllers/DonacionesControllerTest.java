@@ -47,7 +47,11 @@ class DonacionesControllerTest {
   private ObjectMapper objectMapper;
 
   private Claims claimsConRol(String rol) {
-    return Jwts.claims().add("id", 1L).add("rol", rol).build();
+    return claimsConIdYRol(1L, rol);
+  }
+
+  private Claims claimsConIdYRol(Long id, String rol) {
+    return Jwts.claims().add("id", id).add("rol", rol).build();
   }
 
   @Test
@@ -174,18 +178,60 @@ class DonacionesControllerTest {
   }
 
   @Test
-  void getDonacion_ShouldReturnOk_WhenDonacionExists() throws Exception {
+  @DisplayName("Happy Path: GET /api/donaciones/{id} retorna 200 para ADMIN")
+  void getDonacion_ShouldReturnOk_WhenAdmin() throws Exception {
     Long donacionId = 1L;
-    DonanteDto donanteDto = DonanteDto.builder().id(1L).build();
+    DonanteDto donanteDto = DonanteDto.builder().id(4L).build();
     DonacionEntranteDto responseDto = new DonacionEntranteDto(
         donacionId, LocalDate.now(), donanteDto, "Donacion de prueba", List.of());
 
     when(donacionService.getDonacion(donacionId)).thenReturn(responseDto);
 
-    mockMvc.perform(get("/api/donaciones/{id}", donacionId))
+    mockMvc.perform(get("/api/donaciones/{id}", donacionId)
+            .requestAttr("jwtClaims", claimsConIdYRol(1L, "ADMIN")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(donacionId))
         .andExpect(jsonPath("$.descripcion").value("Donacion de prueba"));
+  }
+
+  @Test
+  @DisplayName("Happy Path: GET /api/donaciones/{id} retorna 200 para DONANTE dueño")
+  void getDonacion_ShouldReturnOk_WhenDonanteEsDueno() throws Exception {
+    Long donacionId = 1L;
+    DonanteDto donanteDto = DonanteDto.builder().id(3L).build();
+    DonacionEntranteDto responseDto = new DonacionEntranteDto(
+        donacionId, LocalDate.now(), donanteDto, "Donacion propia", List.of());
+
+    when(donacionService.getDonacion(donacionId)).thenReturn(responseDto);
+
+    mockMvc.perform(get("/api/donaciones/{id}", donacionId)
+            .requestAttr("jwtClaims", claimsConIdYRol(3L, "DONANTE")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(donacionId));
+  }
+
+  @Test
+  @DisplayName("Failing Path (IDOR): GET /api/donaciones/{id} de otro donante retorna 403")
+  void getDonacion_ShouldReturnForbidden_WhenDonanteNoEsDueno() throws Exception {
+    Long donacionId = 2L;
+    DonanteDto donanteAjeno = DonanteDto.builder().id(4L).build();
+    DonacionEntranteDto responseDto = new DonacionEntranteDto(
+        donacionId, LocalDate.now(), donanteAjeno, "Donacion ajena", List.of());
+
+    when(donacionService.getDonacion(donacionId)).thenReturn(responseDto);
+
+    mockMvc.perform(get("/api/donaciones/{id}", donacionId)
+            .requestAttr("jwtClaims", claimsConIdYRol(3L, "DONANTE")))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("Failing Path: GET /api/donaciones/{id} sin claims retorna 403")
+  void getDonacion_ShouldReturnForbidden_WhenSinClaims() throws Exception {
+    mockMvc.perform(get("/api/donaciones/{id}", 1L))
+        .andExpect(status().isForbidden());
+
+    verify(donacionService, never()).getDonacion(any());
   }
 
   @Test

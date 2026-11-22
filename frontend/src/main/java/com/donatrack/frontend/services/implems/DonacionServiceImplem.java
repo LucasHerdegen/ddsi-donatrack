@@ -15,6 +15,7 @@ import com.donatrack.frontend.forms.AsignacionForm;
 import com.donatrack.frontend.forms.DonacionForm;
 import com.donatrack.frontend.services.DonacionService;
 import com.donatrack.frontend.services.GraphQLDonacionesService;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Objects;
 import org.slf4j.Logger;
@@ -53,7 +54,7 @@ public class DonacionServiceImplem implements DonacionService {
   }
 
   @Override
-  public void crearDonacion(DonacionForm donacionForm) {
+  public int crearDonacion(DonacionForm donacionForm) {
     if (donacionForm == null) {
       throw new IllegalArgumentException("El formulario de donación no puede ser nulo");
     }
@@ -64,7 +65,7 @@ public class DonacionServiceImplem implements DonacionService {
             .filter(Objects::nonNull)
             .map(b -> new BienDto(
                 b.getDescripcion(),
-                b.getFoto(),
+                b.getFoto() != null && !b.getFoto().isBlank() ? b.getFoto() : null,
                 b.getMagnitud(),
                 b.getCantidad(),
                 b.getSubcategoria() != null ? b.getSubcategoria().trim() : null,
@@ -78,12 +79,20 @@ public class DonacionServiceImplem implements DonacionService {
         donacionForm.getDescripcion(),
         bienes);
 
-    this.restClient.post()
+    JsonNode response = this.restClient.post()
         .uri("/api/donaciones")
         .contentType(MediaType.APPLICATION_JSON)
         .body(donacionDto)
         .retrieve()
-        .toBodilessEntity();
+        .body(JsonNode.class);
+
+    if (response != null
+        && response.has("donacionesSegmentadas")
+        && response.get("donacionesSegmentadas").isArray()
+        && !response.get("donacionesSegmentadas").isEmpty()) {
+      return response.get("donacionesSegmentadas").size();
+    }
+    return 1;
   }
 
   @Override

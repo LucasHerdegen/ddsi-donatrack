@@ -2,38 +2,36 @@ package com.donatrack.frontend.forms;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import java.time.LocalDate;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDate;
+import org.springframework.web.multipart.MultipartFile;
 
 @Getter
 @Setter
 @NoArgsConstructor
 public class BienForm {
 
-    @NotBlank(message = "La descripción del bien es obligatoria")
-    private String descripcion;
+  @NotBlank(message = "La descripción del bien es obligatoria")
+  private String descripcion;
 
-    private String foto;
+  private String foto;
 
-    @NotBlank(message = "Debe especificar la magnitud (ej. Kg, Litros, Unidades)")
-    private String magnitud;
+  private MultipartFile fotoArchivo;
 
-    @Min(value = 1, message = "La cantidad debe ser mayor a 0")
-    private int cantidad;
+  @NotBlank(message = "Debe especificar la magnitud (ej. Kg, Litros, Unidades)")
+  private String magnitud;
 
-    @NotBlank(message = "La subcategoría es obligatoria")
-    private String subcategoria;
+  @Min(value = 1, message = "La cantidad debe ser mayor a 0")
+  private int cantidad = 1;
 
-    private boolean perecedero;
+  @NotBlank(message = "La subcategoría es obligatoria")
+  private String subcategoria;
 
-    private boolean esNuevo;
+  private boolean perecedero;
 
-    private LocalDate fechaVencimiento;
+  private boolean esNuevo;
 
-    public boolean isPerecedero() {
-        return this.perecedero || fechaVencimiento != null;
-    }
+  private LocalDate fechaVencimiento;
 }

@@ -99,16 +99,24 @@
                         <svg class="w-3.5 h-3.5 mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" /></svg>
                         Bienes incluidos (<span th:text="${donacion.bienes != null ? donacion.bienes.size() : 0}"></span>)
                     </p>
-                    <div th:if="${donacion.bienes != null and !donacion.bienes.isEmpty()}" class="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-                        <div th:each="bien : ${donacion.bienes}" class="bg-white p-2 rounded-lg border border-slate-200/80 shadow-2xs flex items-center justify-between gap-2">
+                    <div th:if="${donacion.bienes != null and !donacion.bienes.isEmpty()}" class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                        <div th:each="bien : ${donacion.bienes}" class="bg-white p-2 rounded-lg border border-slate-200/80 shadow-2xs flex items-start gap-2.5">
+                            <img th:if="${bien.foto != null and !bien.foto.isBlank()}"
+                                 th:src="${bien.foto}"
+                                 th:alt="${bien.descripcion != null ? bien.descripcion : 'Foto del bien'}"
+                                 class="w-10 h-10 object-cover rounded-md border border-slate-200 flex-shrink-0">
                             <div class="min-w-0 flex-1">
-                                <p class="font-medium text-slate-800 truncate" th:text="${bien.descripcion != null ? bien.descripcion : 'Bien sin descripción'}"></p>
-                                <div class="flex items-center space-x-2 text-[11px] text-slate-500 mt-0.5">
-                                    <span th:if="${bien.cantidad != null and bien.cantidad > 0}" th:text="${bien.cantidad + ' ' + (bien.magnitud != null ? bien.magnitud : 'unidades')}"></span>
-                                    <span th:if="${bien.fechaVencimiento != null}" class="text-amber-600 font-medium" th:text="'Vence: ' + ${#temporals.format(bien.fechaVencimiento, 'dd/MM/yyyy')}"></span>
+                                <p class="font-medium text-slate-800 leading-snug break-words" th:text="${bien.descripcion != null ? bien.descripcion : 'Bien sin descripción'}"></p>
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 mt-1">
+                                    <span th:if="${bien.cantidad != null and bien.cantidad > 0}" class="whitespace-nowrap font-medium text-slate-600" th:text="${bien.cantidad + ' ' + (bien.magnitud != null ? bien.magnitud : 'unidades')}"></span>
+                                    <span th:if="${bien.esNuevo != null}"
+                                          th:text="${bien.esNuevo ? 'Nuevo' : 'Usado'}"
+                                          th:classappend="${bien.esNuevo ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}"
+                                          class="text-[10px] px-1.5 py-0.5 rounded font-medium whitespace-nowrap"></span>
+                                    <span th:if="${bien.fechaVencimiento != null}" class="text-amber-700 font-medium whitespace-nowrap" th:text="'Vence: ' + ${#temporals.format(bien.fechaVencimiento, 'dd/MM/yyyy')}"></span>
+                                    <span th:if="${bien.perecedero != null and bien.perecedero}" class="text-[10px] bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded font-medium whitespace-nowrap">Perecedero</span>
                                 </div>
                             </div>
-                            <span th:if="${bien.perecedero != null and bien.perecedero}" class="text-[10px] bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded font-medium flex-shrink-0">Perecedero</span>
                         </div>
                     </div>
                     <p th:if="${donacion.bienes == null or donacion.bienes.isEmpty()}" class="text-slate-400 italic">No se especificaron bienes individuales.</p>
@@ -136,9 +144,9 @@
 
                 <!-- Fotos -->
                 <div th:if="${donacion.fotos != null and !donacion.fotos.isEmpty()}">
-                    <p class="font-semibold text-slate-800 mb-1 flex items-center">Fotos</p>
+                    <p class="font-semibold text-slate-800 mb-1 flex items-center">Fotos de entrega</p>
                     <div class="flex gap-1.5 overflow-x-auto py-1">
-                        <img th:each="foto : ${donacion.fotos}" th:src="${foto}" alt="Foto de la donación" class="w-14 h-14 object-cover rounded-lg border border-slate-200 flex-shrink-0" />
+                        <img th:each="foto : ${donacion.fotos}" th:if="${foto != null and !foto.isBlank()}" th:src="${foto}" alt="Foto de la donación" class="w-14 h-14 object-cover rounded-lg border border-slate-200 flex-shrink-0" />
                     </div>
                 </div>
 

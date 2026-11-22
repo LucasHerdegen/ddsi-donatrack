@@ -6,6 +6,7 @@ import com.donatrack.frontend.config.StringToLongConverter;
 import com.donatrack.frontend.dto.api.donaciones.BatchJobResultDto;
 import com.donatrack.frontend.dto.api.donaciones.ComandoTransicion;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
+import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.PaginaDonacionesFiltradasDto;
 import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
 import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
@@ -22,9 +23,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import java.io.IOException;
 import java.text.Normalizer;
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -43,6 +47,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -53,6 +58,9 @@ public class DonacionesController {
   private static final int DEFAULT_MIS_DONACIONES_PAGE = 1;
   private static final int DEFAULT_MIS_DONACIONES_SIZE = 10;
   private static final Set<Integer> TAMANOS_PERMITIDOS_MIS_DONACIONES = Set.of(10, 20, 50);
+  private static final long MAX_FOTO_BYTES = 5L * 1024 * 1024;
+  private static final Set<String> TIPOS_IMAGEN_PERMITIDOS = Set.of(
+      "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif");
 
   private final DonacionService donacionService;
   private final DonacionesService donacionesService;
@@ -201,9 +209,18 @@ public class DonacionesController {
   public String obtenerFormularioCreacionDonacion(
       HttpSession session,
       @PathVariable Long donanteId,
-      Model model) {
+      Model model,
+      RedirectAttributes redirectAttributes) {
     if (!SeguridadUtil.esAdmin(session)) {
       return "redirect:/forbidden";
+    }
+
+    DonanteDto donante = donanteService.obtenerDonantePorId(donanteId);
+    if (donante == null) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "No se encontró el donante seleccionado (ID " + donanteId + ").");
+      return "redirect:/donantes";
     }
 
     DonacionForm form = new DonacionForm();
@@ -212,7 +229,7 @@ public class DonacionesController {
 
     model.addAttribute("donacion", form);
     model.addAttribute("todasSubcategorias", donacionesService.obtenerTodasSubcategorias());
-    model.addAttribute("donante", donanteService.obtenerDonantePorId(donanteId));
+    model.addAttribute("donante", donante);
 
     return "donaciones/donacion";
   }
@@ -222,7 +239,8 @@ public class DonacionesController {
       HttpSession session,
       @Valid @ModelAttribute("donacion") DonacionForm donacionForm,
       BindingResult bindingResult,
-      Model model) {
+      Model model,
+      RedirectAttributes redirectAttributes) {
     if (!SeguridadUtil.esAdmin(session)) {
       return "redirect:/forbidden";
     }
@@ -239,17 +257,20 @@ public class DonacionesController {
       for (int i = 0; i < donacionForm.getBienes().size(); i++) {
         BienForm bien = donacionForm.getBienes().get(i);
         if (bien != null) {
-          if (bien.getFechaVencimiento() != null) {
-            if (bien.getFechaVencimiento().isBefore(LocalDate.now())) {
-              bindingResult.rejectValue(
-                  "bienes[" + i + "].fechaVencimiento",
-                  "error.fechaVencimiento",
-                  "La fecha de vencimiento no puede ser anterior a la fecha actual.");
-            }
-            bien.setPerecedero(true);
-          } else {
-            bien.setPerecedero(false);
+          if (bien.getFechaVencimiento() != null
+              && bien.getFechaVencimiento().isBefore(LocalDate.now())) {
+            bindingResult.rejectValue(
+                "bienes[" + i + "].fechaVencimiento",
+                "error.fechaVencimiento",
+                "La fecha de vencimiento no puede ser anterior a la fecha actual.");
+          } else if (bien.isPerecedero() && bien.getFechaVencimiento() == null) {
+            bindingResult.rejectValue(
+                "bienes[" + i + "].fechaVencimiento",
+                "error.fechaVencimiento",
+                "Un bien perecedero debe tener fecha de vencimiento.");
           }
+
+          procesarFotoBien(bien, i, bindingResult);
 
           if (bien.getSubcategoria() == null || bien.getSubcategoria().isBlank()) {
             bindingResult.rejectValue(
@@ -292,7 +313,13 @@ public class DonacionesController {
     }
 
     try {
-      donacionService.crearDonacion(donacionForm);
+      int cantidadSegmentadas = donacionService.crearDonacion(donacionForm);
+      String mensajeExito = cantidadSegmentadas > 1
+          ? "Donación recibida correctamente en depósito. Se segmentó automáticamente en "
+              + cantidadSegmentadas
+              + " donaciones independientes (estado: En depósito)."
+          : "Donación recibida correctamente en depósito (estado: En depósito).";
+      redirectAttributes.addFlashAttribute("mensajeExito", mensajeExito);
       return "redirect:/disponibles";
     } catch (HttpClientErrorException.BadRequest e) {
       String mensaje = "Error al procesar la donación: "
@@ -311,6 +338,48 @@ public class DonacionesController {
       model.addAttribute("todasSubcategorias", todasSubcategorias);
       cargarDonanteSiExiste(model, donacionForm.getDonanteId());
       return "donaciones/donacion";
+    }
+  }
+
+  private void procesarFotoBien(BienForm bien, int index, BindingResult bindingResult) {
+    MultipartFile fotoArchivo = bien.getFotoArchivo();
+    if (fotoArchivo == null || fotoArchivo.isEmpty()) {
+      if (bien.getFoto() != null && bien.getFoto().isBlank()) {
+        bien.setFoto(null);
+      }
+      return;
+    }
+
+    String contentType = fotoArchivo.getContentType();
+    String mimeNormalizado = contentType == null
+        ? ""
+        : contentType.trim().toLowerCase(Locale.ROOT);
+    if (!TIPOS_IMAGEN_PERMITIDOS.contains(mimeNormalizado)) {
+      bindingResult.rejectValue(
+          "bienes[" + index + "].fotoArchivo",
+          "error.fotoArchivo",
+          "La fotografía debe ser una imagen válida (JPG, PNG, WEBP o GIF).");
+      return;
+    }
+
+    if (fotoArchivo.getSize() > MAX_FOTO_BYTES) {
+      bindingResult.rejectValue(
+          "bienes[" + index + "].fotoArchivo",
+          "error.fotoArchivo",
+          "La fotografía no puede superar los 5 MB.");
+      return;
+    }
+
+    try {
+      String mimeFinal = "image/jpg".equals(mimeNormalizado) ? "image/jpeg" : mimeNormalizado;
+      String base64 = Base64.getEncoder().encodeToString(fotoArchivo.getBytes());
+      bien.setFoto("data:" + mimeFinal + ";base64," + base64);
+    } catch (IOException ex) {
+      log.warn("Error leyendo fotografía adjunta en bien {}: {}", index, ex.getMessage());
+      bindingResult.rejectValue(
+          "bienes[" + index + "].fotoArchivo",
+          "error.fotoArchivo",
+          "No se pudo procesar la fotografía seleccionada.");
     }
   }
 

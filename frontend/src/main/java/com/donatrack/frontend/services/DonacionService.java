@@ -11,7 +11,7 @@ import org.springframework.data.domain.Page;
 
 public interface DonacionService {
 
-  void crearDonacion(DonacionForm donacionForm);
+  int crearDonacion(DonacionForm donacionForm);
 
   Page<DonacionSegmentadaDto> obtenerDonacionesEnDeposito(Long numPag);
 

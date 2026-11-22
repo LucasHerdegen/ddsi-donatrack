@@ -12,6 +12,7 @@ import com.donatrack.serviciodonaciones.security.SoloAdmin;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -47,8 +48,18 @@ class DonacionesController {
   }
 
   @GetMapping("/{id}")
-  public ResponseEntity<DonacionEntranteDto> getDonacion(@PathVariable Long id) {
+  public ResponseEntity<DonacionEntranteDto> getDonacion(
+      @JwtUser JwtUserDto user,
+      @PathVariable Long id) {
+    if (user == null) {
+      throw new UnauthorizedAccessException("Usuario no autenticado");
+    }
     var donacion = this.donacionService.getDonacion(id);
+    boolean esDueno = donacion.donante() != null
+        && Objects.equals(user.getId(), donacion.donante().getId());
+    if (!esAdmin(user) && !esDueno) {
+      throw new UnauthorizedAccessException("No tiene permisos para consultar esta donación");
+    }
     return ResponseEntity.ok(donacion);
   }
 
@@ -58,15 +69,20 @@ class DonacionesController {
       @JwtUser JwtUserDto user,
       @PathVariable Long id,
       @Valid @RequestBody ComandoTransicionDto comandoTransicionDto) {
-    String rol = user == null || user.getRol() == null
-        ? ""
-        : user.getRol().trim().replaceFirst("^ROLE_", "");
-    if (!"ADMIN".equalsIgnoreCase(rol) && !"ADMINISTRADOR".equalsIgnoreCase(rol)) {
+    if (!esAdmin(user)) {
       throw new UnauthorizedAccessException("User is not an administrator");
     }
 
     var donacion = this.donacionService.changeDonacionState(id, comandoTransicionDto);
     return ResponseEntity.ok(donacion);
+  }
+
+  private boolean esAdmin(JwtUserDto user) {
+    if (user == null || user.getRol() == null) {
+      return false;
+    }
+    String rol = user.getRol().trim().replaceFirst("^ROLE_", "");
+    return "ADMIN".equalsIgnoreCase(rol) || "ADMINISTRADOR".equalsIgnoreCase(rol);
   }
 
   @GetMapping("/segmentadas")

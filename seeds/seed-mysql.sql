@@ -170,7 +170,7 @@ CREATE TABLE `bien` (
   `id_donacion_segmentada` BIGINT DEFAULT NULL,
   `id_subcategoria` BIGINT DEFAULT NULL,
   `descripcion` TEXT DEFAULT NULL,
-  `foto` TEXT DEFAULT NULL,
+  `foto` MEDIUMTEXT DEFAULT NULL,
   `magnitud` VARCHAR(50) DEFAULT NULL,
   `cantidad` INT NOT NULL DEFAULT 1,
   `perecedero` BOOLEAN NOT NULL DEFAULT FALSE,

@@ -29,7 +29,8 @@ public interface DonacionEntranteRepository extends JpaRepository<DonacionEntran
                    "  WHERE h.nombre = 'ENTREGADA' " +
                    "  AND YEAR(h.fecha) = :#{#query.anio} " +
                    "  AND (:#{#query.mes} IS NULL OR MONTH(h.fecha) = :#{#query.mes})" +
-                   "))",
+                   ")) " +
+                   "ORDER BY ds.id DESC",
            countQuery = "SELECT count(ds) FROM DonacionEntrante e " +
                         "JOIN e.donacionesSegmentadas ds " +
                         "WHERE (:#{#query.estado} IS NULL OR ds.tipoEstado = :#{#query.estado}) " +

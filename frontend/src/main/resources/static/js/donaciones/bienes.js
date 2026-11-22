@@ -108,6 +108,16 @@ function filtrarOpciones(container, filtroTexto) {
     }
 }
 
+const MAX_FOTO_BYTES = 5 * 1024 * 1024;
+const TIPOS_IMAGEN_PERMITIDOS = new Set([
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/webp',
+    'image/gif'
+]);
+let ignorarProximoFocusDropdown = false;
+
 function agregarBien() {
     const container = document.getElementById('bienesContainer');
     const items = container.querySelectorAll('.bien-item');
@@ -121,15 +131,41 @@ function agregarBien() {
     const errorMsgs = newItem.querySelectorAll('.error-msg');
     errorMsgs.forEach(msg => msg.remove());
 
-    // Limpiar valores y estilos de error
+    // Limpiar valores y estilos de error respetando marcadores hidden de checkboxes Spring
     const inputs = newItem.querySelectorAll('input');
     inputs.forEach(input => {
         input.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
-        input.classList.add('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
-        if (input.type === 'checkbox') input.checked = false;
-        else if (input.type === 'number') input.value = '1';
-        else input.value = '';
+        if (input.type !== 'checkbox' && input.type !== 'hidden') {
+            input.classList.add('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
+        }
+        if (input.type === 'checkbox') {
+            input.checked = false;
+        } else if (input.type === 'hidden') {
+            if (input.classList.contains('foto-data-input')) {
+                input.value = '';
+            }
+        } else if (input.type === 'number') {
+            input.value = '1';
+        } else if (input.type === 'file') {
+            input.value = '';
+        } else {
+            input.value = '';
+        }
     });
+
+    // Restablecer vista previa de foto y etiqueta de vencimiento
+    const previewWrapper = newItem.querySelector('.foto-preview-wrapper');
+    if (previewWrapper) {
+        previewWrapper.classList.add('hidden');
+    }
+    const previewImg = newItem.querySelector('.foto-preview-img');
+    if (previewImg) {
+        previewImg.removeAttribute('src');
+    }
+    const vencimientoHint = newItem.querySelector('.vencimiento-hint');
+    if (vencimientoHint) {
+        vencimientoHint.textContent = '(Opcional)';
+    }
 
     // Ocultar dropdowns en el nuevo item y restablecer opciones visibles
     newItem.querySelectorAll('.custom-dropdown-container').forEach(dropdownContainer => {
@@ -156,6 +192,95 @@ function agregarBien() {
 
     container.appendChild(newItem);
     reindexarBienes();
+}
+
+function quitarFotoBien(button) {
+    const fotoContainer = button.closest('.foto-bien-container');
+    if (!fotoContainer) return;
+
+    const fileInput = fotoContainer.querySelector('.foto-file-input');
+    const dataInput = fotoContainer.querySelector('.foto-data-input');
+    const previewWrapper = fotoContainer.querySelector('.foto-preview-wrapper');
+    const previewImg = fotoContainer.querySelector('.foto-preview-img');
+
+    if (fileInput) {
+        fileInput.value = '';
+        fileInput.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
+        fileInput.classList.add('border-slate-300', 'focus:ring-primary');
+    }
+    if (dataInput) {
+        dataInput.value = '';
+    }
+    if (previewImg) {
+        previewImg.removeAttribute('src');
+    }
+    if (previewWrapper) {
+        previewWrapper.classList.add('hidden');
+    }
+    const errorP = fotoContainer.querySelector('.error-msg');
+    if (errorP) {
+        errorP.remove();
+    }
+}
+
+function mostrarErrorFoto(fotoContainer, mensaje) {
+    const fileInput = fotoContainer.querySelector('.foto-file-input');
+    if (fileInput) {
+        fileInput.classList.add('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
+        fileInput.classList.remove('border-slate-300', 'focus:ring-primary');
+    }
+    let errorP = fotoContainer.querySelector('.error-msg');
+    if (!errorP) {
+        errorP = document.createElement('p');
+        errorP.className = 'error-msg text-rose-500 text-xs mt-1';
+        fotoContainer.appendChild(errorP);
+    }
+    errorP.textContent = mensaje;
+}
+
+function limpiarErrorFoto(fotoContainer) {
+    const fileInput = fotoContainer.querySelector('.foto-file-input');
+    if (fileInput) {
+        fileInput.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
+        fileInput.classList.add('border-slate-300', 'focus:ring-primary');
+    }
+    const errorP = fotoContainer.querySelector('.error-msg');
+    if (errorP) {
+        errorP.remove();
+    }
+}
+
+function validarArchivoFoto(file) {
+    if (!file) return null;
+    const mime = (file.type || '').toLowerCase();
+    if (!TIPOS_IMAGEN_PERMITIDOS.has(mime)) {
+        return 'La fotografía debe ser una imagen válida (JPG, PNG, WEBP o GIF).';
+    }
+    if (file.size > MAX_FOTO_BYTES) {
+        return 'La fotografía no puede superar los 5 MB.';
+    }
+    return null;
+}
+
+function mostrarErrorFecha(dateInput, mensaje) {
+    dateInput.classList.add('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
+    dateInput.classList.remove('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
+    let errorP = dateInput.parentElement.querySelector('.error-msg');
+    if (!errorP) {
+        errorP = document.createElement('p');
+        errorP.className = 'error-msg text-rose-500 text-xs mt-1';
+        dateInput.parentElement.appendChild(errorP);
+    }
+    errorP.textContent = mensaje;
+}
+
+function limpiarErrorFecha(dateInput) {
+    dateInput.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
+    dateInput.classList.add('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
+    const errorP = dateInput.parentElement.querySelector('.error-msg');
+    if (errorP) {
+        errorP.remove();
+    }
 }
 
 function eliminarBien(button) {
@@ -185,7 +310,7 @@ function reindexarBienes() {
                 input.name = input.name.replace(/bienes\[\d+\]/, `bienes[${index}]`);
             }
             if (input.id) {
-                input.id = input.id.replace(/\d+/, index);
+                input.id = input.id.replace(/bienes\d+/, `bienes${index}`);
             }
         });
         
@@ -276,10 +401,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Mostrar menú con todas las opciones al hacer focus
+    // Mostrar menú con todas las opciones al hacer focus (excepto focus programático por error)
     document.addEventListener('focusin', (e) => {
         if (e.target.classList.contains('dropdown-input')) {
             if (e.target.disabled) return;
+            if (ignorarProximoFocusDropdown) {
+                ignorarProximoFocusDropdown = false;
+                return;
+            }
             const container = e.target.closest('.custom-dropdown-container');
             abrirDropdown(container, true);
         }
@@ -339,13 +468,69 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('input', (e) => {
         if (e.target.type === 'date') {
             const today = obtenerFechaHoy();
-            if (!e.target.value || e.target.value >= today) {
-                e.target.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
-                e.target.classList.add('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
-                const errorP = e.target.parentElement.querySelector('.error-msg');
-                if (errorP) errorP.remove();
+            const bienItem = e.target.closest('.bien-item');
+            const perecederoCheck = bienItem ? bienItem.querySelector('.perecedero-checkbox') : null;
+            const esPerecedero = perecederoCheck ? perecederoCheck.checked : false;
+            if ((!e.target.value && !esPerecedero) || (e.target.value && e.target.value >= today)) {
+                limpiarErrorFecha(e.target);
             }
         }
+    });
+
+    // Sincronizar etiqueta y validación de vencimiento al tildar/destildar Es perecedero
+    document.addEventListener('change', (e) => {
+        if (e.target.classList.contains('perecedero-checkbox')) {
+            const bienItem = e.target.closest('.bien-item');
+            if (!bienItem) return;
+            const hint = bienItem.querySelector('.vencimiento-hint');
+            if (hint) {
+                hint.textContent = e.target.checked ? '(Obligatorio)' : '(Opcional)';
+            }
+            const dateInput = bienItem.querySelector('input[type="date"]');
+            if (dateInput && !e.target.checked && !dateInput.value) {
+                limpiarErrorFecha(dateInput);
+            }
+        }
+    });
+
+    // Vista previa y validación de fotografía por bien
+    document.addEventListener('change', (e) => {
+        if (!e.target.classList.contains('foto-file-input')) return;
+        const fotoContainer = e.target.closest('.foto-bien-container');
+        if (!fotoContainer) return;
+
+        const file = e.target.files && e.target.files[0];
+        const previewWrapper = fotoContainer.querySelector('.foto-preview-wrapper');
+        const previewImg = fotoContainer.querySelector('.foto-preview-img');
+        const dataInput = fotoContainer.querySelector('.foto-data-input');
+
+        if (!file) {
+            limpiarErrorFoto(fotoContainer);
+            return;
+        }
+
+        const errorFoto = validarArchivoFoto(file);
+        if (errorFoto) {
+            e.target.value = '';
+            mostrarErrorFoto(fotoContainer, errorFoto);
+            if (!dataInput || !dataInput.value) {
+                if (previewWrapper) previewWrapper.classList.add('hidden');
+                if (previewImg) previewImg.removeAttribute('src');
+            }
+            return;
+        }
+
+        limpiarErrorFoto(fotoContainer);
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            if (previewImg && ev.target && ev.target.result) {
+                previewImg.src = ev.target.result;
+            }
+            if (previewWrapper) {
+                previewWrapper.classList.remove('hidden');
+            }
+        };
+        reader.readAsDataURL(file);
     });
 
     // Validación al enviar formularios con dropdowns (donación / necesidad)
@@ -358,22 +543,37 @@ document.addEventListener('DOMContentLoaded', () => {
             let hasError = false;
             let firstErrorInput = null;
 
-            // Validar fechas de vencimiento
+            // Validar fechas de vencimiento y consistencia con Es perecedero
             const dateInputs = form.querySelectorAll('input[type="date"]');
             const today = obtenerFechaHoy();
             dateInputs.forEach(input => {
+                const bienItem = input.closest('.bien-item');
+                const perecederoCheck = bienItem ? bienItem.querySelector('.perecedero-checkbox') : null;
+                const esPerecedero = perecederoCheck ? perecederoCheck.checked : false;
+
                 if (input.value && input.value < today) {
                     hasError = true;
-                    input.classList.add('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
-                    input.classList.remove('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
-                    let errorP = input.parentElement.querySelector('.error-msg');
-                    if (!errorP) {
-                        errorP = document.createElement('p');
-                        errorP.className = 'error-msg text-rose-500 text-xs mt-1';
-                        input.parentElement.appendChild(errorP);
-                    }
-                    errorP.textContent = 'La fecha de vencimiento no puede ser anterior a la fecha actual.';
+                    mostrarErrorFecha(input, 'La fecha de vencimiento no puede ser anterior a la fecha actual.');
                     if (!firstErrorInput) firstErrorInput = input;
+                } else if (esPerecedero && !input.value) {
+                    hasError = true;
+                    mostrarErrorFecha(input, 'Un bien perecedero debe tener fecha de vencimiento.');
+                    if (!firstErrorInput) firstErrorInput = input;
+                } else {
+                    limpiarErrorFecha(input);
+                }
+            });
+
+            // Validar archivos de fotografía seleccionados
+            form.querySelectorAll('.foto-file-input').forEach(fileInput => {
+                const file = fileInput.files && fileInput.files[0];
+                if (!file) return;
+                const fotoContainer = fileInput.closest('.foto-bien-container');
+                const errorFoto = validarArchivoFoto(file);
+                if (errorFoto && fotoContainer) {
+                    hasError = true;
+                    mostrarErrorFoto(fotoContainer, errorFoto);
+                    if (!firstErrorInput) firstErrorInput = fileInput;
                 }
             });
 
@@ -419,7 +619,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (hasError) {
                 e.preventDefault();
+                cerrarTodosDropdowns();
                 if (firstErrorInput) {
+                    if (firstErrorInput.classList.contains('dropdown-input')) {
+                        ignorarProximoFocusDropdown = true;
+                    }
                     firstErrorInput.focus();
                 }
             }

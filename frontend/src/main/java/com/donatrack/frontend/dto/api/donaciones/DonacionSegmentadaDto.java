@@ -1,10 +1,10 @@
 package com.donatrack.frontend.dto.api.donaciones;
 
-import java.util.List;
-import java.util.Objects;
-import java.time.LocalDate;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record DonacionSegmentadaDto(
@@ -38,7 +38,18 @@ public record DonacionSegmentadaDto(
       LocalDate fechaIngreso,
       SubcategoriaDto subcategoria
   ) {
-    this(id, descripcion, estado, fotos, bienes, entidadBeneficiaria, historialEstados, cantidadItems, fechaIngreso, subcategoria, null);
+    this(
+        id,
+        descripcion,
+        estado,
+        fotos,
+        bienes,
+        entidadBeneficiaria,
+        historialEstados,
+        cantidadItems,
+        fechaIngreso,
+        subcategoria,
+        null);
   }
 
   public LocalDate getFechaVencimientoProxima() {
@@ -47,5 +58,31 @@ public record DonacionSegmentadaDto(
         .filter(Objects::nonNull)
         .min(LocalDate::compareTo)
         .orElse(null);
+  }
+
+  public String getCondicionBienes() {
+    if (bienes() == null || bienes().isEmpty()) {
+      return null;
+    }
+    boolean hayNuevos = bienes().stream().anyMatch(b -> Boolean.TRUE.equals(b.esNuevo()));
+    boolean hayUsados = bienes().stream().anyMatch(b -> !Boolean.TRUE.equals(b.esNuevo()));
+    if (hayNuevos && !hayUsados) {
+      return "Nuevo";
+    }
+    if (hayUsados && !hayNuevos) {
+      return "Usado";
+    }
+    return "Mixto";
+  }
+
+  public String getPrimeraFoto() {
+    return fotos().stream()
+        .filter(f -> f != null && !f.isBlank())
+        .findFirst()
+        .orElseGet(() -> bienes().stream()
+            .map(BienDto::foto)
+            .filter(f -> f != null && !f.isBlank())
+            .findFirst()
+            .orElse(null));
   }
 }

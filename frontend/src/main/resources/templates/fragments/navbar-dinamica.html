@@ -7,8 +7,8 @@
      th:with="rolNormalizado=${session.sesion != null and session.sesion.rol != null ? #strings.replace(session.sesion.rol, 'ROLE_', '').toUpperCase() : (idEntidad != null or id != null ? 'ENTIDAD_BENEFICIARIA' : null)},
               entidadId=${idEntidad != null ? idEntidad : (session.sesion != null and session.sesion.id != null ? session.sesion.id : (id != null ? id : 1))}"
      class="bg-slate-50 border-t border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex space-x-8 h-12 overflow-x-auto whitespace-nowrap">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div class="flex space-x-4 sm:space-x-8 min-h-[48px] overflow-x-auto whitespace-nowrap">
 
             <!-- Navegación para Rol ADMIN / ADMINISTRADOR -->
             <th:block th:if="${rolNormalizado == 'ADMIN' or rolNormalizado == 'ADMINISTRADOR'}">

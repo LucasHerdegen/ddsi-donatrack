@@ -345,6 +345,13 @@ public class DonacionesServiceImplem implements DonacionesService {
         // Silently ignore if no tracking info is available
       }
     }
+    List<RegistroEstadoDto> historialMostrable = donacion.historialEstados().stream()
+        .filter(Objects::nonNull)
+        .map(registro -> new RegistroEstadoDto(
+            nombreEstadoMostrable(registro.nombre()),
+            registro.fecha()))
+        .toList();
+
     return new DonacionFiltroDto(
         donacion.id(),
         new EstadoDto(obtenerIdEstado(donacion.estado()), nombreEstadoMostrable(donacion.estado())),
@@ -355,7 +362,7 @@ public class DonacionesServiceImplem implements DonacionesService {
         donacion.subcategoria(),
         donacion.entidadBeneficiaria(),
         donacion.bienes(),
-        donacion.historialEstados(),
+        historialMostrable,
         donacion.fotos(),
         donacion.justificacion()
     );

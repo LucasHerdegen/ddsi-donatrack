@@ -115,6 +115,8 @@ public class DonacionesServiceTest {
     assertEquals(1, dto.bienes().size());
     assertEquals("Leche larga vida", dto.bienes().get(0).descripcion());
     assertEquals(2, dto.historialEstados().size());
+    assertEquals("En depósito", dto.historialEstados().get(0).nombre());
+    assertEquals("En traslado", dto.historialEstados().get(1).nombre());
     assertNotNull(dto.camion());
     assertEquals("AB123CD", dto.camion().patente());
   }
