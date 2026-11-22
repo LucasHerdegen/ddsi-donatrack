@@ -128,6 +128,7 @@ Antes de encarar tareas especializadas, activar la skill correspondiente en `.ag
 | `rabbitmq-integration` | Al crear/depurar productores, consumidores, exchanges o colas de RabbitMQ |
 | `grpc-telemetry-workflow` | Al trabajar en `.proto`, servidor gRPC (`9090`), proxy Gateway gRPC-Web o mapa en vivo |
 | `e2e-flows-verification` | Para verificar los 12 flujos de la Entrega Final (8 felices, 3 error, 1 resiliencia) |
+| `flow-qa-auditor` | Para auditar cualquier flujo o pantalla como QA estricto (happy/failure, 401/403, cero errores crudos, UI/UX, logs) en modo solo reporte con propuestas de fix |
 
 Reglas locales adicionales (cargadas automáticamente al trabajar en esos módulos):
 - `frontend/AGENTS.md` — SSR Thymeleaf, Tailwind, interceptores, accesibilidad WCAG AA y `RestClient`.

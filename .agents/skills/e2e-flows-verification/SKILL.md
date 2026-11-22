@@ -11,6 +11,8 @@ description: >-
 
 Valida sistemáticamente los 12 flujos obligatorios definidos en `docs/[DDSI UTN] TPA 2026 - Entrega final - Flujos mínimos esperados.md`.
 
+> **Protocolo QA por flujo:** Para ejecutar la auditoría completa de cada flujo (happy path, failure/validación front+back, seguridad 401/403, cero errores crudos, consistencia visual/UI y logs/RabbitMQ en modo solo auditoría), aplicar el protocolo de [flow-qa-auditor](../flow-qa-auditor/SKILL.md).
+
 ## Prerrequisitos
 
 1. Leer la matriz completa de flujos y credenciales en [final-delivery-flows.md](../../references/final-delivery-flows.md) y `seeds/README.md`.
