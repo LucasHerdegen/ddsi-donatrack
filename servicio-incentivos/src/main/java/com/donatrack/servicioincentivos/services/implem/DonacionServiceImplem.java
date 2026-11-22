@@ -145,10 +145,10 @@ public class DonacionServiceImplem implements DonacionService {
     if (insignia == null) {
       return;
     }
-    publicarDespuesDelCommit(routingKeyInsignia,
-        new InsigniaObtenidaEvento(donante.getId(), donante.getNombre(), insignia.getNombre(),
-            insignia.getDescripcion(), insignia.getFoto()));
-    notificacionInsigniaN8nService.publicarInsignia(donante.getNombre(), insignia.getNombre(), insignia.getDescripcion());
+    InsigniaObtenidaEvento evento = new InsigniaObtenidaEvento(donante.getId(), donante.getNombre(),
+        insignia.getNombre(), insignia.getDescripcion(), insignia.getFoto());
+    publicarDespuesDelCommit(routingKeyInsignia, evento);
+    ejecutarDespuesDelCommit(() -> notificacionInsigniaN8nService.publicarInsignia(evento));
   }
 
   private void notificarCategoria(Donante donante, String categoria) {
@@ -156,14 +156,18 @@ public class DonacionServiceImplem implements DonacionService {
   }
 
   private void publicarDespuesDelCommit(String routingKey, Object evento) {
+    ejecutarDespuesDelCommit(() -> rabbitTemplate.convertAndSend(exchange, routingKey, evento));
+  }
+
+  private void ejecutarDespuesDelCommit(Runnable accion) {
     if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-      rabbitTemplate.convertAndSend(exchange, routingKey, evento);
+      accion.run();
       return;
     }
     TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
       @Override
       public void afterCommit() {
-        rabbitTemplate.convertAndSend(exchange, routingKey, evento);
+        accion.run();
       }
     });
   }

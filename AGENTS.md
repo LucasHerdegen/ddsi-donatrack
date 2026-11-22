@@ -29,6 +29,8 @@ El proyecto cursa la **Entrega 6 / Entrega Final** (arquitectura de microservici
 
 Infraestructura auxiliar en `docker-compose.yml`: **MySQL 8** (`3306`), **MongoDB** (`27017`), **Redis 7** (`6379`), **RabbitMQ 3 Management** (`5672`/`15672`), **n8n** (`5678`, workflow `servicio-incentivos/.../workflows/PublicacionInsigniaDonaTrack.json`).
 
+Observabilidad y autorestart (configuración en `observabilidad/`, ver ADR-008 y ADR-009): agente **OpenTelemetry** en cada servicio Java (vía `Dockerfile` + `observabilidad/otel.env`, cada servicio declara `OTEL_SERVICE_NAME`) → **otel-collector** → **Prometheus** (`9091` en el host; `9090` queda para el gRPC de logística), **Loki** y **Tempo** (sólo red interna) → **Grafana** (`3000`, dashboards y alertas provisionados como código). **autoheal** reinicia los contenedores con label `autoheal=true` que quedan `unhealthy`; todo servicio nuevo debe tener healthcheck, `restart: unless-stopped` y ese label.
+
 > Para topología completa de exchanges/colas RabbitMQ, rutas del Gateway, flujo JWT y máquina de estados, consultar bajo demanda:
 > - `.agents/references/architecture-and-messaging.md`
 > - `.agents/references/final-delivery-flows.md`

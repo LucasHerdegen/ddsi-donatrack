@@ -22,9 +22,12 @@ services:
   n8n:
     image: n8nio/n8n
     container_name: donatrack-n8n
+    labels:
+      autoheal: "true"
     ports:
       - "5679:5678"
     environment:
+      N8N_METRICS: "true"
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       BROWSERLESS_TOKEN: ${BROWSERLESS_TOKEN:-}
       MASTODON_ACCESS_TOKEN: ${MASTODON_ACCESS_TOKEN:-}
@@ -102,6 +105,12 @@ services:
       args:
         MODULE_NAME: service-registry
     container_name: donatrack-service-registry
+    labels:
+      autoheal: "true"
+    env_file:
+      - path: observabilidad/otel.env
+    environment:
+      - OTEL_SERVICE_NAME=service-registry
     ports:
       - "8761:8761"
     healthcheck:
@@ -118,12 +127,16 @@ services:
       args:
         MODULE_NAME: api-gateway
     container_name: donatrack-api-gateway
+    labels:
+      autoheal: "true"
     ports:
       - "8086:8086"
     env_file:
       - path: .env
         required: false
+      - path: observabilidad/otel.env
     environment:
+      - OTEL_SERVICE_NAME=api-gateway
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
       - SPRING_DATA_REDIS_HOST=redis
       - SPRING_DATA_REDIS_PORT=6379
@@ -147,12 +160,16 @@ services:
       args:
         MODULE_NAME: servicio-autenticacion
     container_name: donatrack-autenticacion
+    labels:
+      autoheal: "true"
     ports:
       - "8080:8080"
     env_file:
       - path: .env
         required: false
+      - path: observabilidad/otel.env
     environment:
+      - OTEL_SERVICE_NAME=servicio-autenticacion
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
@@ -177,12 +194,16 @@ services:
       args:
         MODULE_NAME: servicio-donaciones
     container_name: donatrack-donaciones
+    labels:
+      autoheal: "true"
     ports:
       - "8081:8081"
     env_file:
       - path: .env
         required: false
+      - path: observabilidad/otel.env
     environment:
+      - OTEL_SERVICE_NAME=servicio-donaciones
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
@@ -209,12 +230,16 @@ services:
       args:
         MODULE_NAME: servicio-logistica
     container_name: donatrack-logistica
+    labels:
+      autoheal: "true"
     ports:
       - "8083:8083"
     env_file:
       - path: .env
         required: false
+      - path: observabilidad/otel.env
     environment:
+      - OTEL_SERVICE_NAME=servicio-logistica
       - SPRING_DATA_MONGODB_URI=mongodb://admin:SangucheDePaltaConTomateYQueso@mongodb:27017/?authSource=admin
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
@@ -239,16 +264,19 @@ services:
       args:
         MODULE_NAME: servicio-notificaciones
     container_name: donatrack-notificaciones
+    labels:
+      autoheal: "true"
     ports:
       - "8084:8084"
     env_file:
       - path: .env
         required: false
+      - path: observabilidad/otel.env
     environment:
+      - OTEL_SERVICE_NAME=servicio-notificaciones
       - TZ=America/Argentina/Buenos_Aires
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=America/Argentina/Buenos_Aires&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
-      - N8N_URL=http://n8n:5678
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
       - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID:-dummy-twilio-account-sid}
       - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN:-dummy-twilio-auth-token}
@@ -277,12 +305,16 @@ services:
       args:
         MODULE_NAME: servicio-incentivos
     container_name: donatrack-incentivos
+    labels:
+      autoheal: "true"
     ports:
       - "8082:8082"
     env_file:
       - path: .env
         required: false
+      - path: observabilidad/otel.env
     environment:
+      - OTEL_SERVICE_NAME=servicio-incentivos
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_servicio-incentivos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
       - N8N_URL=http://n8n:5678
@@ -310,14 +342,25 @@ services:
       args:
         MODULE_NAME: frontend
     container_name: donatrack-frontend
+    labels:
+      autoheal: "true"
+    env_file:
+      - path: observabilidad/otel.env
     ports:
       - "8085:8085"
     environment:
+      - OTEL_SERVICE_NAME=frontend
       - TZ=America/Argentina/Buenos_Aires
       - API_BASE_URL=http://api-gateway:8086
       - N8N_BASE_URL=http://host.docker.internal:5679
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8085/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
     depends_on:
       api-gateway:
         condition: service_healthy
@@ -333,7 +376,105 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.164.0
+    container_name: donatrack-otel-collector
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./observabilidad/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    container_name: donatrack-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-otlp-receiver
+      - --web.enable-remote-write-receiver
+      - --enable-feature=exemplar-storage
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./observabilidad/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.6.20
+    container_name: donatrack-loki
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./observabilidad/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki_data:/loki
+    restart: unless-stopped
+
+  tempo:
+    image: grafana/tempo:2.10.10
+    container_name: donatrack-tempo
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./observabilidad/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo_data:/var/tempo
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.4.15
+    container_name: donatrack-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./observabilidad/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observabilidad/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      prometheus:
+        condition: service_healthy
+      loki:
+        condition: service_started
+      tempo:
+        condition: service_started
+    restart: unless-stopped
+
+  autoheal:
+    image: willfarrell/autoheal:1.2.0
+    container_name: donatrack-autoheal
+    environment:
+      AUTOHEAL_CONTAINER_LABEL: autoheal
+      AUTOHEAL_INTERVAL: 10
+      AUTOHEAL_DEFAULT_STOP_TIMEOUT: 10
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
 volumes:
   n8n_data:
   mysql_data:
   mongodb_data:
+  prometheus_data:
+  loki_data:
+  tempo_data:
+  grafana_data:

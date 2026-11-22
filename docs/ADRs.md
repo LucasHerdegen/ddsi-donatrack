@@ -27,6 +27,8 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-005](#adr-005-publicación-social-de-insignias-real-en-mastodon-vía-n8n)                                        | Publicación social de insignias real en Mastodon vía n8n | Aceptado | 2026-11-21 |
 | [ADR-006](#adr-006-identidad-de-entidades-beneficiarias-matchmaking-dual-y-propagación-asincrónica-de-asignaciones) | Identidad de Entidades Beneficiarias (`id_usuario`), Matchmaking Dual y Propagación Asincrónica de Asignaciones | Aceptado | 2026-11-21 |
 | [ADR-007](#adr-007-alineación-de-contratos-e-integración-asincrónica-con-el-optimizador-de-rutas-externo)           | Alineación de Contratos e Integración Asincrónica con el Optimizador de Rutas Externo | Aceptado | 2026-11-22 |
+| [ADR-008](#adr-008-observabilidad-con-opentelemetry-y-stack-grafana-prometheus-loki-tempo) | Observabilidad con OpenTelemetry y stack Grafana (Prometheus, Loki, Tempo) | Aceptado | 2026-11-22 |
+| [ADR-009](#adr-009-monitoreo-proactivo-y-políticas-de-autorestart) | Monitoreo proactivo y políticas de autorestart | Aceptado | 2026-11-22 |
 
 ---
 
@@ -172,30 +174,32 @@ Mantener los puertos `8080`–`8084` publicados en `docker-compose.yml` para el 
 ## ADR-005: Publicación social de insignias real en Mastodon vía n8n
 
 - **Estado:** Aceptado
-- **Fecha:** 2026-11-21
+- **Fecha:** 2026-11-21 (actualizado 2026-11-22: la publicación pasa a `servicio-incentivos`)
 
 ### Contexto
 El Flujo 8 pide que, al obtener una insignia, se publique automáticamente en una red social con una imagen generada. Hasta ahora `servicio-notificaciones` llamaba a un workflow de n8n que **simulaba** la publicación (devolvía un `postId` inventado). En paralelo existía `n8n/workflows/insignia-publicacion.json`, que sí publicaba en Mastodon, pero escuchaba en una ruta UUID que ningún servicio llamaba y tenía el token de Browserless escrito en la URL.
 
 ### Decisión
 Unificar ambos en `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/workflows/PublicacionInsigniaDonaTrack.json` (ID `iGgo2suX9plBPznh`), que `docker-compose.yml` importa y publica al arrancar n8n:
-- Mantiene el contrato que ya usa `N8nWebHook`: `POST /webhook/insignia-obtenida` con `{idUsuario, nombreDonante, nombreInsignia, descripcion, fotoInsignia}`, y responde 400 si faltan campos.
+- **Quién llama:** `servicio-incentivos` (`N8nWebhookClient`), después del commit de la transacción que otorga la insignia, con timeouts de 2 s (conexión) y 5 s (lectura). `servicio-notificaciones` se encarga sólo de notificar al usuario (email, SMS, WhatsApp) a partir del evento `insignia.cumplida` y ya no llama a n8n.
+- Contrato: `POST /webhook/insignia-obtenida` con `{idUsuario, nombreDonante, nombreInsignia, descripcion, fotoInsignia}`; responde 400 si faltan campos.
 - Responde **202 apenas valida** y recién después genera la tarjeta HTML, la captura con Browserless y la publica en `mastodon.social` (`/api/v1/media` + `/api/v1/statuses`).
 - Los secretos salen de `BROWSERLESS_TOKEN` y `MASTODON_ACCESS_TOKEN` (ver `n8n.env.example`); ninguno queda en el JSON.
 - El texto no incluye menciones `@usuario`: el usuario de DonaTrack no es una cuenta de Mastodon y se podría mencionar a una persona ajena.
 
 ### Alternativas Consideradas
-1. **Responder recién al terminar de publicar:** descartada; Browserless más dos llamadas a Mastodon pueden superar el timeout de lectura de 5 s de `N8nWebHook`.
+1. **Responder recién al terminar de publicar:** descartada; Browserless más dos llamadas a Mastodon pueden superar el timeout de lectura de 5 s de `N8nWebhookClient`.
 2. **Publicar desde Java con un cliente de Mastodon:** descartada; el enunciado pide un flujo automatizado y cambiar de red social no debe exigir recompilar.
 3. **Conservar el mock:** descartada al contar con una cuenta y un token reales.
+4. **Que publique `servicio-notificaciones` al consumir `insignia.cumplida`:** descartada; mezcla la difusión pública con las notificaciones al usuario. Además, mientras las dos llamadas convivieron, cada insignia se intentaba publicar dos veces.
 
 ### Consecuencias
 - **Positivas:** la publicación es real y automática; la caída de n8n, Browserless o Mastodon no afecta la insignia ni la notificación al donante (modo degradado).
-- **Negativas / Trade-offs:** el resultado de la publicación ya no vuelve a `servicio-notificaciones`; la evidencia está en las ejecuciones de n8n y en la cuenta de Mastodon. Cada prueba publica un post público.
+- **Negativas / Trade-offs:** el resultado de la publicación no vuelve a ningún servicio; la evidencia está en las ejecuciones de n8n y en la cuenta de Mastodon. Cada prueba publica un post público.
 
 ### Referencias
 - `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/workflows/PublicacionInsigniaDonaTrack.json`
-- `servicio-notificaciones/.../clients/N8nWebHook.java`
+- `servicio-incentivos/.../clients/N8nWebhookClient.java`, `.../services/NotificacionInsigniaN8nService.java`
 - `docker-compose.yml` (servicio `n8n`), `n8n.env.example`
 
 ---
@@ -285,3 +289,85 @@ El microservicio `servicio-logistica` se integra con la API externa de optimizac
 - `servicio-logistica/src/main/java/com/donatrack/serviciologistica/dtos/rutas/RutaDto.java`
 - `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/RutasServiceImpl.java`
 
+---
+
+## ADR-008: Observabilidad con OpenTelemetry y stack Grafana (Prometheus, Loki, Tempo)
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-21
+
+### Contexto
+La Entrega 6 (requerimiento 2) pide recolectar, visualizar y analizar **métricas, trazas y logs** para tener una visión integral y en tiempo real. Ningún servicio exportaba telemetría: no había Micrometer, OpenTelemetry ni agregación de logs, y una operación del Flujo 8 cruza gateway → incentivos → RabbitMQ → notificaciones → n8n sin forma de seguirla de punta a punta.
+
+### Decisión
+Seguir el pipeline de la cátedra (generar → recolectar → almacenar → consumir) con estándares abiertos:
+- **Generar:** el **agente Java de OpenTelemetry** (v2.33.1, descargado con checksum en el `Dockerfile` raíz) se activa por `JAVA_TOOL_OPTIONS` desde `observabilidad/otel.env`. Cada servicio sólo declara su `OTEL_SERVICE_NAME`. Sin cambios en código Java.
+  - Instrumenta HTTP (WebFlux, MVC, RestClient), JDBC, RabbitMQ (con el contexto propagado en los headers), Mongo, Redis y gRPC.
+  - Exporta métricas JVM y HTTP cada 15 s, y los logs de Logback con `trace_id` y `span_id`.
+- **Recolectar:** `otel-collector` (contrib 0.164.0) recibe OTLP y además hace *scrape* de RabbitMQ (`/metrics/per-object`) y de n8n.
+- **Almacenar:**
+  - **Prometheus** 3.15.1: métricas por OTLP; retención de 7 días.
+  - **Loki** 3.6.20: logs por OTLP; `trace_id` como metadata estructurada; retención de 7 días.
+  - **Tempo** 2.10.10: trazas; retención de 48 h. Genera además el *service graph* y las métricas de spans.
+- **Consumir:** **Grafana** 12.4.15 con todo provisionado como código en `observabilidad/grafana/`:
+  - datasources enlazados (de log a traza, de traza a logs, service map);
+  - el dashboard "DonaTrack — Servicios" con las 4 señales de oro por servicio, JVM y colas de RabbitMQ.
+
+### Alternativas Consideradas
+1. **Micrometer Tracing + registry Prometheus en cada servicio:** descartada. Exigía tocar los 8 `pom.xml` y sus `application.properties`, y propagar el contexto por RabbitMQ a mano. El agente lo da sin código y no afecta checkstyle ni SpotBugs.
+2. **Imagen todo en uno `grafana/otel-lgtm`:** descartada. Es menos configurable (por ejemplo, para el *scrape* de RabbitMQ) y en la defensa se ve como una caja negra.
+3. **Grafana Cloud:** descartada para esta etapa. Depende de una cuenta externa y de internet en la demo. Al ser OTLP estándar, migrar es cambiar el endpoint del collector.
+
+### Consecuencias
+- **Positivas:**
+  - Una operación se sigue de punta a punta por su `trace_id` en trazas, logs y exemplars.
+  - Cambiar de backend no toca los servicios.
+  - Las métricas salen por push, así que no hace falta abrir `/actuator/prometheus` en el gateway (ADR-003 se mantiene).
+- **Negativas / Trade-offs:**
+  - Son 5 contenedores más, y cada JVM tarda unos segundos más en arrancar por el agente.
+  - Loki, Tempo y el collector son imágenes *distroless*, sin shell para un healthcheck; se apoyan en `restart: unless-stopped`.
+  - No se capturan bodies ni headers, y las sentencias SQL van sanitizadas, para mantener datos sensibles fuera de la telemetría.
+
+### Referencias
+- `Dockerfile`, `docker-compose.yml`, `observabilidad/`
+- Cátedra DDSI — *Observabilidad* (pipeline, pág. 64; checklist, pág. 72)
+
+---
+
+## ADR-009: Monitoreo proactivo y políticas de autorestart
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-21
+
+### Contexto
+La Entrega 6 (requerimiento 3) pide supervisar la salud de los servicios de forma proactiva y configurar **autorestart ante fallos**. Ya había `restart: unless-stopped` y healthchecks (salvo en `frontend`), pero Docker Compose **no reinicia un contenedor `unhealthy`**: sólo reinicia si el proceso termina. Un servicio colgado (vivo pero sin responder) quedaba así indefinidamente.
+
+### Decisión
+Tres capas:
+1. **Detectar:** un healthcheck en cada servicio de la aplicación, ahora también en `frontend`. Cada uno tiene `interval`, `timeout`, `retries` y `start_period` explícitos.
+2. **Reaccionar:**
+   - `restart: unless-stopped` cuando el proceso muere;
+   - el contenedor **`autoheal`** (`willfarrell/autoheal:1.2.0`) reinicia los que tienen el label `autoheal=true` y quedan `unhealthy`. Se revisa cada 10 s.
+3. **Avisar:** reglas de alerta en Grafana (`observabilidad/grafana/provisioning/alerting/reglas.json`), cada una con descripción y runbook:
+   - `ServicioSinReportar`;
+   - `Errores5xxAltos` (> 5 %);
+   - `LatenciaP95Alta` (> 1 s);
+   - `HeapJvmAlto` (> 90 %);
+   - `ColaRabbitAcumulada` (> 100 mensajes).
+
+### Alternativas Consideradas
+1. **Orquestador (Docker Swarm / Kubernetes con liveness probes):** descartada para el entorno local de la defensa. Es la solución natural en un despliegue productivo; los healthchecks ya definidos se trasladan como probes.
+2. **Script propio que consulte `docker inspect`:** descartada; `autoheal` resuelve exactamente eso y está probado.
+3. **Canales de alerta externos (Discord, email):** pospuestos. Las alertas se ven en Grafana → Alerting y se puede sumar un *contact point* sin cambiar las reglas.
+
+### Consecuencias
+- **Positivas:**
+  - Un servicio caído o colgado vuelve solo, y queda registrado en `docker events` y en la alerta.
+  - Sostiene el Flujo de Resiliencia, porque los servicios accesorios se recuperan sin intervención.
+- **Negativas / Trade-offs:**
+  - `autoheal` monta `/var/run/docker.sock`, lo que equivale a acceso de root sobre Docker. Se acepta sólo en desarrollo y demo; en producción lo reemplazan las probes del orquestador.
+  - Las alertas dependen de las métricas, así que si se cae el stack de observabilidad no hay aviso. Los reinicios de `restart` y `autoheal` siguen funcionando.
+
+### Referencias
+- `docker-compose.yml` (healthchecks, `restart`, labels `autoheal`, servicio `autoheal`)
+- `observabilidad/grafana/provisioning/alerting/reglas.json`

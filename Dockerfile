@@ -27,6 +27,10 @@ WORKDIR /app
 
 ARG MODULE_NAME
 
+ADD --checksum=sha256:e43a270df53c6f423e0ab157be9c27ccc01d5dc3232e162fe54777573db2f149 \
+    https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.33.1/opentelemetry-javaagent.jar \
+    /otel/opentelemetry-javaagent.jar
+
 COPY --from=builder /app/${MODULE_NAME}/target/*.jar app.jar
 
 ENTRYPOINT ["java", "-jar", "app.jar"]

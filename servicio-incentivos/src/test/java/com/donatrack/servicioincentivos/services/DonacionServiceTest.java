@@ -32,6 +32,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -99,7 +100,10 @@ class DonacionServiceTest {
     verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("mision.cumplida"), any(MisionCumplidaEvento.class));
     verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("insignia.cumplida"), any(InsigniaObtenidaEvento.class));
     verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("cambio.categoria"), any(CategoriaCambiadaEvento.class));
-    verify(notificacionInsigniaN8nService).publicarInsignia("Valentina García", "Hábil Donador", "Más de 50 bienes");
+    verify(notificacionInsigniaN8nService).publicarInsignia(argThat(evento -> evento.idUsuario() == 7L
+        && "Valentina García".equals(evento.nombreDonante())
+        && "Hábil Donador".equals(evento.nombreInsignia())
+        && "Más de 50 bienes".equals(evento.descripcion())));
     verify(donanteRepository).guardar(donante);
   }
 
@@ -113,7 +117,7 @@ class DonacionServiceTest {
     assertEquals("Colaborador", donante.getCategoria().getNombre());
     assertEquals(2L, donante.getMisionActual().getId());
     verify(rabbitTemplate, never()).convertAndSend(any(String.class), any(String.class), any(Object.class));
-    verify(notificacionInsigniaN8nService, never()).publicarInsignia(any(String.class), any(String.class), any(String.class));
+    verify(notificacionInsigniaN8nService, never()).publicarInsignia(any(InsigniaObtenidaEvento.class));
     verify(donanteRepository).guardar(donante);
   }
 
@@ -132,7 +136,8 @@ class DonacionServiceTest {
     assertEquals(EstadoDonacion.ENTREGADA, donante.getHistorialDonaciones().getFirst().getEstado());
     assertNull(donante.getMisionActual());
     verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("insignia.cumplida"), any(InsigniaObtenidaEvento.class));
-    verify(notificacionInsigniaN8nService).publicarInsignia("Diego", "Primera Donación", "desc");
+    verify(notificacionInsigniaN8nService).publicarInsignia(
+        new InsigniaObtenidaEvento(8L, "Diego", "Primera Donación", "desc", "star.svg"));
     verify(donanteRepository).guardar(donante);
   }
 

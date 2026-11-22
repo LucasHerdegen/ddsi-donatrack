@@ -124,5 +124,27 @@ Telemetría en tiempo real:
 - **Prioridad a Sub-atendidos:** $S_{sub} = \frac{1}{1 + \alpha \cdot \text{CantDonacionesTrimestre}}$.
 
 ### Difusión de Insignias (n8n)
-- `servicio-incentivos` llama al webhook de n8n (`${N8N_URL}${N8N_INSIGNIA_WEBHOOK_PATH}`).
+- `servicio-incentivos` llama al webhook de n8n (`${N8N_URL}${N8N_INSIGNIA_WEBHOOK_PATH}`), después del commit, con `{idUsuario, nombreDonante, nombreInsignia, descripcion, fotoInsignia}`. `servicio-notificaciones` no llama a n8n: sólo notifica al usuario a partir de `insignia.cumplida`.
 - El workflow `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/workflows/PublicacionInsigniaDonaTrack.json` (ID `iGgo2suX9plBPznh`, webhook `POST /webhook/insignia-obtenida`) responde 202 al validar el payload, genera la imagen de la insignia y publica en Mastodon usando `BROWSERLESS_TOKEN` y `MASTODON_ACCESS_TOKEN` desde `.env`.
+
+---
+
+## 6. Observabilidad y Monitoreo Proactivo (ADR-008 / ADR-009)
+
+| Componente | Puerto | Rol |
+| :--- | :--- | :--- |
+| Agente OpenTelemetry (en cada JVM) | — | Trazas, métricas y logs vía OTLP. Se activa con `JAVA_TOOL_OPTIONS` desde `observabilidad/otel.env` |
+| `otel-collector` | `4317`/`4318` (interno) | Recibe OTLP; *scrape* de RabbitMQ (`:15692/metrics/per-object`) y n8n (`/metrics`) |
+| `prometheus` | `9091` (host) → `9090` | Métricas (receptor OTLP + remote write de Tempo). Retención 7 d |
+| `loki` | `3100` (interno) | Logs por OTLP; `service_name` como label, `trace_id` como metadata estructurada |
+| `tempo` | `3200` (interno) | Trazas; genera service graph y span metrics. Retención 48 h |
+| `grafana` | `3000` | Datasources, dashboard "DonaTrack — Servicios" y reglas de alerta provisionados desde `observabilidad/grafana/` |
+| `autoheal` | — | Reinicia contenedores `autoheal=true` en estado `unhealthy` |
+
+- Nombres de métricas útiles (OTLP → Prometheus):
+  - `http_server_request_duration_seconds_{bucket,count,sum}`, con `service_name`, `http_route` y `http_response_status_code`;
+  - `jvm_memory_used_bytes` y `jvm_memory_limit_bytes`, con `jvm_memory_type`;
+  - `jvm_thread_count`;
+  - `rabbitmq_queue_messages_ready`, con `queue`.
+- Las trazas cruzan RabbitMQ: el agente propaga el contexto W3C en los headers de cada mensaje.
+
