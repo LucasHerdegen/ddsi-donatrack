@@ -1,0 +1,261 @@
+{
+  "name": "Publicacion Insignia DonaTrack",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "insignia-obtenida",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e01",
+      "name": "Webhook Insignia Obtenida",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-1100, 144],
+      "webhookId": "insignia-obtenida"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-id-usuario",
+              "leftValue": "={{ ($json.body ?? $json).idUsuario }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-nombre-donante",
+              "leftValue": "={{ ($json.body ?? $json).nombreDonante }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-nombre-insignia",
+              "leftValue": "={{ ($json.body ?? $json).nombreInsignia }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e02",
+      "name": "¿Payload válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [-880, 144]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ aceptado: true, red: 'mastodon', idUsuario: ($json.body ?? $json).idUsuario }) }}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e06",
+      "name": "Responder Aceptado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [-660, 64]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $input.first().json.body ?? $input.first().json;\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst descripcion = e.descripcion ? String(e.descripcion) : '';\nconst texto = `🏅 ¡${e.nombreDonante} obtuvo la insignia \"${e.nombreInsignia}\" en DonaTrack!`\n  + (descripcion ? `\\n${descripcion}` : '')\n  + `\\nGracias por sumar a las entidades que más lo necesitan. #DonaTrack #Donaciones #Solidaridad`;\nreturn [{ json: {\n  idUsuario: e.idUsuario,\n  nombreDonante: e.nombreDonante,\n  nombreInsignia: e.nombreInsignia,\n  descripcion,\n  texto,\n  donanteHtml: esc(e.nombreDonante),\n  insigniaHtml: esc(e.nombreInsignia),\n  descripcionHtml: esc(descripcion)\n} }];"
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e03",
+      "name": "Armar Publicación",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-440, 64]
+    },
+    {
+      "parameters": {
+        "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\" />\n  <style>\n    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: sans-serif; }\n    .card { width: 100%; height: 100%; background: radial-gradient(circle, rgba(63, 94, 251, 1) 0%, rgba(252, 70, 107, 1) 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: white; box-sizing: border-box; padding: 40px; }\n    h1 { font-size: 3.5rem; margin-bottom: 10px; }\n    h2 { font-size: 2.2rem; margin-bottom: 20px; opacity: 0.9; }\n    p { font-size: 1.5rem; max-width: 600px; line-height: 1.6; opacity: 0.8; }\n  </style>\n</head>\n<body>\n  <div class=\"card\">\n    <h1>🎉 {{ $json.donanteHtml }}</h1>\n    <h2>{{ $json.insigniaHtml }}</h2>\n    <p>{{ $json.descripcionHtml }}</p>\n  </div>\n</body>\n</html>\n"
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e04",
+      "name": "Generar Tarjeta",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [-220, 64]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://chrome.browserless.io/screenshot?token=' + $env.BROWSERLESS_TOKEN }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "html",
+              "value": "={{ $json.html }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e05",
+      "name": "Capturar Imagen (Browserless)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [0, 64],
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://mastodon.social/api/v1/media",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.MASTODON_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e08",
+      "name": "Subir Imagen a Mastodon",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [220, 64],
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://mastodon.social/api/v1/statuses",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.MASTODON_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "status",
+              "value": "={{ $('Armar Publicación').item.json.texto }}"
+            },
+            {
+              "name": "media_ids[]",
+              "value": "={{ $json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e09",
+      "name": "Publicar en Mastodon",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [440, 64]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: 'Faltan campos obligatorios: idUsuario, nombreDonante y nombreInsignia' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e07",
+      "name": "Responder Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [-660, 240]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Insignia Obtenida": {
+      "main": [[{ "node": "¿Payload válido?", "type": "main", "index": 0 }]]
+    },
+    "¿Payload válido?": {
+      "main": [
+        [{ "node": "Responder Aceptado", "type": "main", "index": 0 }],
+        [{ "node": "Responder Error", "type": "main", "index": 0 }]
+      ]
+    },
+    "Responder Aceptado": {
+      "main": [[{ "node": "Armar Publicación", "type": "main", "index": 0 }]]
+    },
+    "Armar Publicación": {
+      "main": [[{ "node": "Generar Tarjeta", "type": "main", "index": 0 }]]
+    },
+    "Generar Tarjeta": {
+      "main": [[{ "node": "Capturar Imagen (Browserless)", "type": "main", "index": 0 }]]
+    },
+    "Capturar Imagen (Browserless)": {
+      "main": [[{ "node": "Subir Imagen a Mastodon", "type": "main", "index": 0 }]]
+    },
+    "Subir Imagen a Mastodon": {
+      "main": [[{ "node": "Publicar en Mastodon", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8d0b6f3e-2c4a-4f7e-9b1d-5e6f7a8b9c02",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "iGgo2suX9plBPznh",
+  "tags": []
+}

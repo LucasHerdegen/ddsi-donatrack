@@ -1,8 +1,8 @@
 package com.donatrack.servicioautenticacion.domain;
 
-public enum Rol
-{
+public enum Rol {
   DONANTE,
   ENTIDAD_BENEFICIARIA,
-  ADMIN
+  ADMIN,
+  CHOFER
 }

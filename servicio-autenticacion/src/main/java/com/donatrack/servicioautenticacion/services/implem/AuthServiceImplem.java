@@ -3,6 +3,7 @@ package com.donatrack.servicioautenticacion.services.implem;
 import com.donatrack.servicioautenticacion.domain.Rol;
 import com.donatrack.servicioautenticacion.domain.Usuario;
 import com.donatrack.servicioautenticacion.dtos.AuthDto;
+import com.donatrack.servicioautenticacion.dtos.CambiarPasswordRequestDto;
 import com.donatrack.servicioautenticacion.dtos.GithubUserDto;
 import com.donatrack.servicioautenticacion.dtos.RefreshTokenRequestDto;
 import com.donatrack.servicioautenticacion.dtos.SocialLoginDto;
@@ -17,6 +18,9 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
+import java.util.Collections;
+import java.util.Locale;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
@@ -27,10 +31,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
-
-import java.util.Collections;
-import java.util.Locale;
-import java.util.Map;
 
 @RequiredArgsConstructor
 @Service
@@ -171,6 +171,39 @@ public class AuthServiceImplem implements AuthService
     if (usuario.getCuentaBloqueada() != null && usuario.getCuentaBloqueada())
       throw new BadCredentialsException("La cuenta de usuario se encuentra bloqueada");
 
+    return generarAuthDto(usuario);
+  }
+
+  @Override
+  @Transactional
+  public AuthDto cambiarPassword(Long usuarioId, CambiarPasswordRequestDto request) {
+    Usuario usuario = this.usuariosRepository.findById(usuarioId)
+        .orElseThrow(() -> new BadCredentialsException("Usuario no encontrado"));
+
+    if (Boolean.TRUE.equals(usuario.getCuentaBloqueada()) && !usuario.isAccountNonLocked()) {
+      throw new BadCredentialsException("La cuenta de usuario se encuentra bloqueada");
+    }
+
+    if (usuario.getPassword() == null || usuario.getPassword().isBlank()) {
+      throw new IllegalArgumentException(
+          "Esta cuenta utiliza inicio de sesión externo y no tiene contraseña local configurada");
+    }
+
+    if (!this.passwordEncoder.matches(request.passwordActual(), usuario.getPassword())) {
+      throw new IllegalArgumentException("La contraseña actual es incorrecta");
+    }
+
+    if (request.nuevaPassword().equals(request.passwordActual())) {
+      throw new IllegalArgumentException("La nueva contraseña debe ser distinta a la actual");
+    }
+
+    usuario.setPassword(this.passwordEncoder.encode(request.nuevaPassword()));
+    this.usuariosRepository.save(usuario);
+
+    return generarAuthDto(usuario);
+  }
+
+  private AuthDto generarAuthDto(Usuario usuario) {
     Map<String, Object> claims = Map.of(
         "id", usuario.getId(),
         "username", usuario.getUsername(),

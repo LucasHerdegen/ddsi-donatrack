@@ -48,7 +48,7 @@ Este directorio contiene los scripts de inicialización de datos (**seeds**) par
 
 ---
 
-## 👥 Tabla de Usuarios y Credenciales (20 Usuarios)
+## 👥 Tabla de Usuarios y Credenciales (22 Usuarios)
 
 Todas las contraseñas están pre-hasheadas con BCrypt compatible con Spring Security:
 - **Administradores:** Contraseña `admin123`
@@ -76,6 +76,8 @@ Todas las contraseñas están pre-hasheadas con BCrypt compatible con Spring Sec
 | **18** | `escuela.rural10` | ENTIDAD_BENEFICIARIA | `direccion@escuelarural10.edu.ar` | Escuela Rural N° 10 | Educación | Múltiples donaciones recibidas y necesidad urgente |
 | **19** | `hospital.gandulfo` | ENTIDAD_BENEFICIARIA | `donaciones@hospitalgandulfo.gob.ar` | Hospital Gandulfo | Salud | Donación de abrigo invernal entregada |
 | **20** | `hogar.sanmartin` | ENTIDAD_BENEFICIARIA | `hogarsanmartin@solidaridad.org` | Hogar de Niños San Martín | Niñez / Tutoría | Donación entregada de kits de higiene |
+| **21** | `carlos.chofer` | CHOFER | `carlos.chofer@donatrack.org` | Carlos Chofer | Logística / Flota | Panel `/chofer/rutas`, inicio de traslado (Flujo 5) y reporte de entrega fallida (Flujo E3) |
+| **22** | `maria.chofer` | CHOFER | `maria.chofer@donatrack.org` | María Chofer | Logística / Flota | Operación de recorridos de flota y reporte de incidencias |
 
 ---
 

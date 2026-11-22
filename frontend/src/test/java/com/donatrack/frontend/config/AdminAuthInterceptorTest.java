@@ -76,6 +76,20 @@ class AdminAuthInterceptorTest {
   }
 
   @Test
+  @DisplayName("Usuario con rol CHOFER es redirigido a /forbidden")
+  void usuarioRolChoferRedirigeAForbidden() throws Exception {
+    MockHttpSession session = new MockHttpSession();
+    SesionUsuario sesionUsuario = new SesionUsuario(21L, "carlos.chofer", "CHOFER", "token");
+    session.setAttribute(AuthController.ATRIBUTO_SESION, sesionUsuario);
+    request.setSession(session);
+
+    boolean resultado = interceptor.preHandle(request, response, new Object());
+
+    assertFalse(resultado);
+    assertEquals("/forbidden", response.getRedirectedUrl());
+  }
+
+  @Test
   @DisplayName("Usuario con rol ADMIN tiene acceso permitido")
   void usuarioRolAdminAccesoPermitido() throws Exception {
     MockHttpSession session = new MockHttpSession();

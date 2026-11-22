@@ -1,15 +1,11 @@
 package com.donatrack.serviciologistica.dtos.entregas;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-public class EntregaFallidaRequestDto
-{
-  private String motivo;
+public record EntregaFallidaRequestDto(
+    @NotBlank(message = "El motivo de la entrega fallida es obligatorio")
+    @Size(max = 500, message = "El motivo no puede superar los 500 caracteres")
+    String motivo
+) {
 }

@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.cloud.gateway.support.ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR;
 
 import com.donatrack.apigateway.config.GrpcWebH2cRoutingFilter;
@@ -12,6 +13,8 @@ import com.donatrack.apigateway.ratelimit.ClienteKeyResolver;
 import com.donatrack.apigateway.ratelimit.FiltroRateLimitGlobal;
 import com.donatrack.apigateway.ratelimit.PropiedadesRateLimit;
 import com.donatrack.apigateway.ratelimit.ServicioRateLimitRedis;
+import com.donatrack.apigateway.security.PropiedadesCorsGateway;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.netty.buffer.Unpooled;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -20,21 +23,21 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.cloud.gateway.config.GlobalCorsProperties;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.route.Route;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.core.io.buffer.DefaultDataBufferFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.test.web.reactive.server.WebTestClient;
-import org.springframework.web.cors.CorsConfiguration;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.netty.DisposableServer;
 import reactor.netty.http.HttpProtocol;
+import reactor.netty.http.client.HttpClient;
 import reactor.netty.http.server.HttpServer;
 
 @SpringBootTest(properties = {
@@ -48,7 +51,7 @@ class GrpcGatewayRoutingTest {
   private RouteLocator routeLocator;
 
   @Autowired
-  private GlobalCorsProperties globalCorsProperties;
+  private PropiedadesCorsGateway propiedadesCors;
 
   @Autowired
   private ApplicationContext context;
@@ -73,7 +76,7 @@ class GrpcGatewayRoutingTest {
   }
 
   @Test
-  @DisplayName("Rutas REST preexistentes permanecen intactas")
+  @DisplayName("Rutas REST preexistentes y de carga de archivos permanecen intactas y ordenadas")
   void testRutasRestPreexistentesIntactas() {
     List<Route> routes = this.routeLocator.getRoutes().collectList().block();
     assertThat(routes).isNotNull();
@@ -82,26 +85,32 @@ class GrpcGatewayRoutingTest {
     assertThat(routeIds).contains(
         "servicio-autenticacion",
         "servicio-notificaciones",
+        "servicio-logistica-uploads",
         "servicio-logistica",
         "servicio-incentivos",
-        "servicio-donaciones"
+        "servicio-donaciones-uploads",
+        "servicio-donaciones",
+        "servicio-logistica-grpc"
     );
+    assertThat(routeIds.indexOf("servicio-incentivos"))
+        .isLessThan(routeIds.indexOf("servicio-donaciones"));
+    assertThat(routeIds.indexOf("servicio-donaciones-uploads"))
+        .isLessThan(routeIds.indexOf("servicio-donaciones"));
+    assertThat(routeIds.indexOf("servicio-logistica-uploads"))
+        .isLessThan(routeIds.indexOf("servicio-logistica"));
   }
 
   @Test
-  @DisplayName("Configuracion Global CORS y preflight OPTIONS exponen cabeceras gRPC-Web")
+  @DisplayName("CORS unificado permite origenes configurados para gRPC-Web y rechaza origenes ajenos")
   void testConfiguracionGlobalCorsYPreflightGrpcWeb() {
-    CorsConfiguration corsConfig = this.globalCorsProperties.getCorsConfigurations().get("/**");
-    assertThat(corsConfig).isNotNull();
-    assertThat(corsConfig.getAllowedOriginPatterns()).contains("*");
-    assertThat(corsConfig.getAllowedMethods()).contains("GET", "POST", "OPTIONS");
-    assertThat(corsConfig.getExposedHeaders())
-        .contains("grpc-status", "grpc-message", "grpc-status-details-bin", "x-grpc-web");
+    assertThat(this.propiedadesCors.getAllowedOrigins())
+        .contains("http://localhost:8085", "http://127.0.0.1:8085");
 
     WebTestClient webClient = WebTestClient.bindToApplicationContext(this.context)
         .configureClient()
         .baseUrl("http://localhost:8086")
         .build();
+
     webClient.options()
         .uri("/com.donatrack.logistica.grpc.CamionTrackingService/SeguirCamiones")
         .header(HttpHeaders.ORIGIN, "http://localhost:8085")
@@ -109,12 +118,18 @@ class GrpcGatewayRoutingTest {
         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type,x-grpc-web,x-user-agent")
         .exchange()
         .expectStatus().isOk()
-        .expectHeader().value(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN,
-            origin -> assertThat(origin).isIn("*", "http://localhost:8085"))
+        .expectHeader().valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:8085")
         .expectHeader().value(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS,
             methods -> assertThat(methods).contains("POST"))
         .expectHeader().value(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS,
             headers -> assertThat(headers.toLowerCase()).contains("x-grpc-web"));
+
+    webClient.options()
+        .uri("/com.donatrack.logistica.grpc.CamionTrackingService/SeguirCamiones")
+        .header(HttpHeaders.ORIGIN, "https://origen-no-autorizado.example.com")
+        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+        .exchange()
+        .expectStatus().isForbidden();
   }
 
   @Test
@@ -125,8 +140,8 @@ class GrpcGatewayRoutingTest {
     PropiedadesRateLimit propiedades = new PropiedadesRateLimit();
     propiedades.setHabilitado(true);
 
-    FiltroRateLimitGlobal filtro =
-        new FiltroRateLimitGlobal(servicioRateLimit, keyResolver, propiedades);
+    FiltroRateLimitGlobal filtro = new FiltroRateLimitGlobal(
+        servicioRateLimit, keyResolver, propiedades, new ObjectMapper());
 
     MockServerHttpRequest request = MockServerHttpRequest
         .post("/com.donatrack.logistica.grpc.CamionTrackingService/SeguirCamiones")
@@ -134,7 +149,7 @@ class GrpcGatewayRoutingTest {
     MockServerWebExchange exchange = MockServerWebExchange.from(request);
 
     GatewayFilterChain chain = mock(GatewayFilterChain.class);
-    org.mockito.Mockito.when(chain.filter(exchange)).thenReturn(Mono.empty());
+    when(chain.filter(exchange)).thenReturn(Mono.empty());
 
     filtro.filter(exchange, chain).block();
 
@@ -169,7 +184,7 @@ class GrpcGatewayRoutingTest {
           .post("/com.donatrack.logistica.grpc.CamionTrackingService/SeguirCamiones")
           .header(HttpHeaders.CONTENT_TYPE, "application/grpc-web+proto")
           .header("x-grpc-web", "1")
-          .body(Flux.just(new org.springframework.core.io.buffer.DefaultDataBufferFactory()
+          .body(Flux.just(new DefaultDataBufferFactory()
               .wrap(emptyGrpcRequest)));
 
       MockServerWebExchange exchange = MockServerWebExchange.from(webRequest);
@@ -233,8 +248,8 @@ class GrpcGatewayRoutingTest {
   @Test
   @DisplayName("Cliente HttpClient por defecto de Spring Cloud Gateway sigue usando HTTP/1.1 para rutas REST")
   void testClienteHttpPorDefectoSigueUsandoHttp11ParaRest() {
-    reactor.netty.http.client.HttpClient defaultHttpClient =
-        this.context.getBean(reactor.netty.http.client.HttpClient.class);
+    HttpClient defaultHttpClient =
+        this.context.getBean(HttpClient.class);
     assertThat(defaultHttpClient).isNotNull();
 
     DisposableServer mockHttp11Backend = HttpServer.create()

@@ -4,17 +4,25 @@ import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaFallidaRequestDto;
+import com.donatrack.serviciologistica.dtos.rutas.RutaChoferDto;
 import com.donatrack.serviciologistica.dtos.rutas.RutaDiariaDto;
+import com.donatrack.serviciologistica.security.RolesPermitidos;
+import com.donatrack.serviciologistica.security.SoloAdmin;
 import com.donatrack.serviciologistica.services.EntregasService;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDate;
-import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 @RequiredArgsConstructor
 @RestController
@@ -24,43 +32,58 @@ public class EntregasController {
 
   @GetMapping("/diarias/hoy")
   public ResponseEntity<List<RutaDiariaDto>> obtenerRutasDiariasHoy() {
-    var rutas = this.entregasService.obtenerRutasDiarias(LocalDate.now());
+    List<RutaDiariaDto> rutas = this.entregasService.obtenerRutasDiarias(LocalDate.now());
     return ResponseEntity.status(HttpStatus.OK).body(rutas);
   }
 
-  @PostMapping("/diarias/{id}/traslado")
-  public ResponseEntity<?> empezarTraslado(@PathVariable ObjectId id) {
-    this.entregasService.empezarTraslado(id);
-
-    return ResponseEntity.status(HttpStatus.OK).body("Los estados de las entregas fueron actualizados con exito");
+  @RolesPermitidos({"CHOFER", "ADMIN"})
+  @GetMapping("/diarias/panel")
+  public ResponseEntity<List<RutaChoferDto>> obtenerRutasChofer() {
+    List<RutaChoferDto> rutas = this.entregasService.obtenerRutasChofer();
+    return ResponseEntity.status(HttpStatus.OK).body(rutas);
   }
 
+  @RolesPermitidos({"CHOFER", "ADMIN"})
+  @PostMapping("/diarias/{id}/traslado")
+  public ResponseEntity<String> empezarTraslado(@PathVariable ObjectId id) {
+    this.entregasService.empezarTraslado(id);
+
+    return ResponseEntity.status(HttpStatus.OK)
+        .body("Los estados de las entregas fueron actualizados con exito");
+  }
+
+  @RolesPermitidos({"ENTIDAD_BENEFICIARIA", "ADMIN"})
   @PostMapping("/{id}/fotos")
-  public ResponseEntity<EntregaDto> cargarFotos(@PathVariable Long id,
+  public ResponseEntity<EntregaDto> cargarFotos(
+      @PathVariable Long id,
       @Valid @RequestBody EntregaConfirmadaDto entregaConfirmadaDto) {
-    var entregaDto = this.entregasService.cargarFotos(id, entregaConfirmadaDto);
+    EntregaDto entregaDto = this.entregasService.cargarFotos(id, entregaConfirmadaDto);
     return ResponseEntity.status(HttpStatus.OK).body(entregaDto);
   }
 
+  @SoloAdmin
   @GetMapping
-  public ResponseEntity<?> obtenerEntregasPorEstado(@RequestParam TipoEstado tipoEstado) {
-    var entregas = this.entregasService.obtenerEntregasPorEstado(tipoEstado);
+  public ResponseEntity<List<EntregaDto>> obtenerEntregasPorEstado(
+      @RequestParam TipoEstado tipoEstado) {
+    List<EntregaDto> entregas = this.entregasService.obtenerEntregasPorEstado(tipoEstado);
 
     return ResponseEntity.status(HttpStatus.OK).body(entregas);
   }
 
+  @RolesPermitidos({"CHOFER", "ENTIDAD_BENEFICIARIA", "ADMIN"})
   @PostMapping("/{id}/falla")
-  public ResponseEntity<?> registrarFalla(@PathVariable Long id,
-      @RequestBody(required = false) EntregaFallidaRequestDto request) {
-    String motivo = request != null ? request.getMotivo() : null;
-    var entrega = this.entregasService.registrarFalla(id, motivo);
+  public ResponseEntity<EntregaDto> registrarFalla(
+      @PathVariable Long id,
+      @Valid @RequestBody EntregaFallidaRequestDto request) {
+    EntregaDto entrega = this.entregasService.registrarFalla(id, request.motivo());
 
     return ResponseEntity.status(HttpStatus.OK).body(entrega);
   }
 
+  @SoloAdmin
   @PostMapping("/{id}/deposito")
-  public ResponseEntity<?> regresarDeposito(@PathVariable Long id) {
-    var entrega = this.entregasService.regresarDeposito(id);
+  public ResponseEntity<EntregaDto> regresarDeposito(@PathVariable Long id) {
+    EntregaDto entrega = this.entregasService.regresarDeposito(id);
 
     return ResponseEntity.status(HttpStatus.OK).body(entrega);
   }

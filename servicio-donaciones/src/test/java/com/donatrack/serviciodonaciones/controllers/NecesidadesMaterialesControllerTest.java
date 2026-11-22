@@ -1,24 +1,5 @@
 package com.donatrack.serviciodonaciones.controllers;
 
-import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialDto;
-import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialQueryDto;
-import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialRequestDto;
-import com.donatrack.serviciodonaciones.dtos.necesidades.SubcategoriaRefDto;
-import com.donatrack.serviciodonaciones.services.NecesidadMaterialService;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.Claims;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
-
-import java.util.List;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -29,6 +10,24 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialDto;
+import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialQueryDto;
+import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialRequestDto;
+import com.donatrack.serviciodonaciones.dtos.necesidades.SubcategoriaRefDto;
+import com.donatrack.serviciodonaciones.services.NecesidadMaterialService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Claims;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 @WebMvcTest(NecesidadesMaterialesController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -105,6 +104,29 @@ class NecesidadesMaterialesControllerTest {
 
         mockMvc.perform(post("/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", idEntidad)
                         .requestAttr("jwtClaims", createClaims("DONANTE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Failing/Security Path: POST registrar necesidad con rol CHOFER retorna 403 Forbidden")
+    void registrarNecesidad_ConRolChofer_RetornaForbidden() throws Exception {
+        Long idEntidad = 1L;
+        NecesidadMaterialRequestDto request = new NecesidadMaterialRequestDto(
+                null,
+                "Ropa de invierno",
+                null,
+                new SubcategoriaRefDto(2L, "Ropa"),
+                20,
+                0,
+                true,
+                false,
+                null
+        );
+
+        mockMvc.perform(post("/api/entidades-beneficiarias/{idEntidad}/necesidades/nueva", idEntidad)
+                        .requestAttr("jwtClaims", createClaims("CHOFER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());

@@ -13,4 +13,6 @@ public interface AutenticacionService {
   SesionUsuario registrar(String username, String email, String password, String rol);
 
   SesionUsuario socialLogin(String token, String provider);
+
+  SesionUsuario cambiarPassword(String passwordActual, String nuevaPassword);
 }

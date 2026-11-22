@@ -7,6 +7,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.donatrack.apigateway.security.PropiedadesJwtGateway;
+import com.donatrack.apigateway.security.ValidadorJwtGateway;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.core.io.buffer.DataBuffer;
+import org.springframework.core.io.buffer.DataBufferUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
@@ -36,10 +41,13 @@ class FiltroRateLimitGlobalTest {
 
   @BeforeEach
   void setUp() {
-    ClienteKeyResolver keyResolver = new ClienteKeyResolver();
+    ValidadorJwtGateway validadorJwt = new ValidadorJwtGateway(new PropiedadesJwtGateway());
+    ClienteKeyResolver keyResolver = new ClienteKeyResolver(validadorJwt);
     PropiedadesRateLimit propiedades = new PropiedadesRateLimit();
     propiedades.setHabilitado(true);
-    this.filtro = new FiltroRateLimitGlobal(this.servicioRateLimit, keyResolver, propiedades);
+    ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    this.filtro = new FiltroRateLimitGlobal(
+        this.servicioRateLimit, keyResolver, propiedades, objectMapper);
   }
 
   @Test
@@ -76,7 +84,7 @@ class FiltroRateLimitGlobalTest {
   }
 
   @Test
-  @DisplayName("Failing Path: Ruta general que supera las 100 req/min retorna HTTP 429 con 600s")
+  @DisplayName("Failing Path: Ruta general sobre 100 req/min retorna HTTP 429 con JSON uniforme")
   void filtroRechazaRutaGeneralConHttp429CuandoSuperaLimite() {
     MockServerHttpRequest request = MockServerHttpRequest.get("/api/donaciones")
         .header("X-Forwarded-For", "181.20.30.40")
@@ -94,6 +102,11 @@ class FiltroRateLimitGlobalTest {
     assertThat(exchange.getResponse().getHeaders().getFirst("Retry-After")).isEqualTo("600");
     assertThat(exchange.getResponse().getHeaders().getFirst("X-Rate-Limit-Remaining"))
         .isEqualTo("0");
+
+    String body = leerCuerpo(exchange);
+    assertThat(body).contains("\"status\":429");
+    assertThat(body).contains("\"path\":\"/api/donaciones\"");
+    assertThat(body).contains("\"retryAfterSeconds\":600");
     verify(this.filterChain, never()).filter(any());
   }
 
@@ -146,5 +159,16 @@ class FiltroRateLimitGlobalTest {
     assertThat(exchange.getResponse().getHeaders().getFirst("Retry-After")).isEqualTo("60");
     assertThat(exchange.getResponse().getHeaders().getFirst("X-Rate-Limit-Remaining"))
         .isEqualTo("0");
+  }
+
+  private String leerCuerpo(MockServerWebExchange exchange) {
+    return DataBufferUtils.join(exchange.getResponse().getBody())
+        .map(buffer -> {
+          byte[] bytes = new byte[buffer.readableByteCount()];
+          buffer.read(bytes);
+          DataBufferUtils.release(buffer);
+          return new String(bytes, StandardCharsets.UTF_8);
+        })
+        .block();
   }
 }

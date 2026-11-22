@@ -68,6 +68,14 @@
                         <span th:text="${session.sesion?.username}" class="font-medium text-slate-800">usuario</span>
                         <span th:text="'(' + ${session.sesion?.rol} + ')'" class="text-slate-400">(ROL)</span>
                     </span>
+                    <a th:href="@{/cambiar-password}"
+                       aria-label="Cambiar contraseña"
+                       class="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-primary font-medium transition-colors rounded-lg px-2 py-2 min-h-[48px] focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                        </svg>
+                        <span>Cambiar contraseña</span>
+                    </a>
                     <!-- No envía: abre el modal, que es el que tiene el form.
                          El modal vive al final del body y no acá adentro, para
                          que el header sticky no le imponga su apilamiento. -->

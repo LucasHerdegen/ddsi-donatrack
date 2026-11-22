@@ -1,5 +1,8 @@
 package com.donatrack.apigateway.ratelimit;
 
+import com.donatrack.apigateway.error.RespuestaErrorGateway;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import org.reactivestreams.Publisher;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -31,14 +34,17 @@ public class FiltroRateLimitGlobal implements GlobalFilter, Ordered {
   private final ServicioRateLimitRedis servicioRateLimit;
   private final ClienteKeyResolver keyResolver;
   private final PropiedadesRateLimit propiedades;
+  private final ObjectMapper objectMapper;
 
   public FiltroRateLimitGlobal(
       ServicioRateLimitRedis servicioRateLimit,
       ClienteKeyResolver keyResolver,
-      PropiedadesRateLimit propiedades) {
+      PropiedadesRateLimit propiedades,
+      ObjectMapper objectMapper) {
     this.servicioRateLimit = servicioRateLimit;
     this.keyResolver = keyResolver;
     this.propiedades = propiedades;
+    this.objectMapper = objectMapper;
   }
 
   @Override
@@ -58,20 +64,20 @@ public class FiltroRateLimitGlobal implements GlobalFilter, Ordered {
     }
 
     if (path != null && path.startsWith(PREFIJO_AUTH)) {
-      return procesarRutaAuth(exchange, chain);
+      return procesarRutaAuth(exchange, chain, path);
     }
 
-    return procesarRutaGeneral(exchange, chain);
+    return procesarRutaGeneral(exchange, chain, path);
   }
 
   private Mono<Void> procesarRutaGeneral(
-      ServerWebExchange exchange, GatewayFilterChain chain) {
+      ServerWebExchange exchange, GatewayFilterChain chain, String path) {
     String clave = this.keyResolver.resolverClaveGeneral(exchange);
 
     return this.servicioRateLimit.verificarRutaGeneral(clave)
         .flatMap(resultado -> {
           if (!resultado.permitido()) {
-            return responderTooManyRequests(exchange.getResponse(), resultado);
+            return responderTooManyRequests(exchange.getResponse(), resultado, path);
           }
           exchange.getResponse().getHeaders().set(
               HEADER_RESTANTES, String.valueOf(resultado.restantes()));
@@ -80,16 +86,16 @@ public class FiltroRateLimitGlobal implements GlobalFilter, Ordered {
   }
 
   private Mono<Void> procesarRutaAuth(
-      ServerWebExchange exchange, GatewayFilterChain chain) {
+      ServerWebExchange exchange, GatewayFilterChain chain, String path) {
     String clave = this.keyResolver.resolverClaveAuth(exchange);
 
     return this.servicioRateLimit.verificarBloqueoAuth(clave)
         .flatMap(verificacion -> {
           if (!verificacion.permitido()) {
-            return responderTooManyRequests(exchange.getResponse(), verificacion);
+            return responderTooManyRequests(exchange.getResponse(), verificacion, path);
           }
           ServerHttpResponseDecorator respuestaDecorada =
-              crearDecoradorRespuestaAuth(exchange.getResponse(), clave);
+              crearDecoradorRespuestaAuth(exchange.getResponse(), clave, path);
           ServerWebExchange exchangeMutado = exchange.mutate()
               .response(respuestaDecorada)
               .build();
@@ -98,7 +104,7 @@ public class FiltroRateLimitGlobal implements GlobalFilter, Ordered {
   }
 
   private ServerHttpResponseDecorator crearDecoradorRespuestaAuth(
-      ServerHttpResponse delegate, String clave) {
+      ServerHttpResponse delegate, String clave, String path) {
     return new ServerHttpResponseDecorator(delegate) {
       @Override
       public Mono<Void> writeWith(Publisher<? extends DataBuffer> body) {
@@ -110,7 +116,7 @@ public class FiltroRateLimitGlobal implements GlobalFilter, Ordered {
               if (!resultado.permitido()) {
                 return Flux.from(body)
                     .doOnNext(DataBufferUtils::release)
-                    .then(escribirCuerpoBloqueoEnDecorador(this, resultado));
+                    .then(escribirCuerpoBloqueoEnDecorador(this, resultado, path));
               }
               getHeaders().set(HEADER_RESTANTES, String.valueOf(resultado.restantes()));
               return super.writeWith(body);
@@ -120,7 +126,7 @@ public class FiltroRateLimitGlobal implements GlobalFilter, Ordered {
   }
 
   private Mono<Void> escribirCuerpoBloqueoEnDecorador(
-      ServerHttpResponseDecorator decorador, ResultadoRateLimit resultado) {
+      ServerHttpResponseDecorator decorador, ResultadoRateLimit resultado, String path) {
     decorador.setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
     decorador.getHeaders().remove(HttpHeaders.CONTENT_LENGTH);
     decorador.getHeaders().setContentType(MediaType.APPLICATION_JSON);
@@ -128,30 +134,38 @@ public class FiltroRateLimitGlobal implements GlobalFilter, Ordered {
     decorador.getHeaders().set(
         HEADER_RETRY_AFTER, String.valueOf(resultado.reintentarEnSegundos()));
 
-    byte[] bytes = construirJsonError(resultado).getBytes(StandardCharsets.UTF_8);
+    byte[] bytes = serializarError(resultado, path);
     DataBuffer buffer = decorador.bufferFactory().wrap(bytes);
     return decorador.getDelegate().writeWith(Mono.just(buffer));
   }
 
   private Mono<Void> responderTooManyRequests(
-      ServerHttpResponse response, ResultadoRateLimit resultado) {
+      ServerHttpResponse response, ResultadoRateLimit resultado, String path) {
     response.setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
     response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
     response.getHeaders().set(HEADER_RESTANTES, "0");
     response.getHeaders().set(
         HEADER_RETRY_AFTER, String.valueOf(resultado.reintentarEnSegundos()));
 
-    byte[] bytes = construirJsonError(resultado).getBytes(StandardCharsets.UTF_8);
+    byte[] bytes = serializarError(resultado, path);
     DataBuffer buffer = response.bufferFactory().wrap(bytes);
     return response.writeWith(Mono.just(buffer));
   }
 
-  private String construirJsonError(ResultadoRateLimit resultado) {
-    String mensajeSeguro = resultado.mensaje() != null
-        ? resultado.mensaje().replace("\"", "\\\"")
+  private byte[] serializarError(ResultadoRateLimit resultado, String path) {
+    String mensaje = resultado.mensaje() != null
+        ? resultado.mensaje()
         : "Demasiadas solicitudes. Intentá nuevamente más tarde.";
-    return "{\"status\":429,\"error\":\"Too Many Requests\",\"message\":\""
-        + mensajeSeguro + "\",\"retryAfterSeconds\":"
-        + resultado.reintentarEnSegundos() + "}";
+    RespuestaErrorGateway error = RespuestaErrorGateway.rateLimit(
+        mensaje, path, resultado.reintentarEnSegundos());
+    try {
+      return this.objectMapper.writeValueAsBytes(error);
+    } catch (JsonProcessingException e) {
+      String mensajeSeguro = mensaje.replace("\"", "\\\"");
+      String fallback = "{\"status\":429,\"error\":\"Too Many Requests\",\"message\":\""
+          + mensajeSeguro + "\",\"retryAfterSeconds\":"
+          + resultado.reintentarEnSegundos() + "}";
+      return fallback.getBytes(StandardCharsets.UTF_8);
+    }
   }
 }

@@ -3,26 +3,23 @@ package com.donatrack.serviciologistica.domain.entregas;
 import com.donatrack.serviciologistica.domain.entregas.estados.Estado;
 import com.donatrack.serviciologistica.domain.entregas.estados.Estados;
 import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
-import com.donatrack.serviciologistica.dtos.bienes.BienDto;
 import dev.morphia.annotations.Entity;
 import dev.morphia.annotations.Id;
-import dev.morphia.annotations.Property;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.bson.types.ObjectId;
-
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @Entity("entregas")
-@edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
+@SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
 public class Entrega
 {
   @Id
@@ -37,7 +34,8 @@ public class Entrega
   private Long donanteId;
   private double pesoKg;
   private double volumenM3;
-  private String codigo; // diferente a id ya que el servicio externo necesita una identificacion de tipo string (cualquier cosa me lo preguntan)
+  private String codigo;
+  private String motivoFalla;
 
   @Getter(AccessLevel.NONE)
   @Setter(AccessLevel.NONE)
@@ -79,7 +77,7 @@ public class Entrega
 
   public List<Bien> getBienes()
   {
-    return Collections.unmodifiableList(this.bienes);
+    return this.bienes != null ? Collections.unmodifiableList(this.bienes) : Collections.emptyList();
   }
 
   public void agregarFotos(List<String> fotos)

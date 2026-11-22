@@ -6,18 +6,17 @@ import com.donatrack.serviciologistica.repositories.EntregasRepository;
 import dev.morphia.Datastore;
 import dev.morphia.query.MorphiaCursor;
 import dev.morphia.query.filters.Filters;
-import org.bson.Document;
-import org.bson.types.ObjectId;
-import org.springframework.stereotype.Repository;
-
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-
+import org.bson.Document;
+import org.bson.types.ObjectId;
+import org.springframework.stereotype.Repository;
 
 @Repository
-@edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
+@SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
 public class EntregaRepositoryImplem implements EntregasRepository {
 
     private final Datastore datastore;
@@ -47,6 +46,13 @@ public class EntregaRepositoryImplem implements EntregasRepository {
                         Filters.gte("fechaEntrega", fecha),
                         Filters.lt("fechaEntrega", fecha.plusDays(1))
                 )
+                .stream()
+                .toList();
+    }
+
+    @Override
+    public List<EntregaDiaria> getEntregasDiarias() {
+        return datastore.find(EntregaDiaria.class)
                 .stream()
                 .toList();
     }

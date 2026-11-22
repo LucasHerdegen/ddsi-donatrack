@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.services.EntidadesService;
 import com.donatrack.frontend.services.NotificacionesService;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,8 +20,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.List;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -50,6 +49,7 @@ public class NavbarTest {
         .andExpect(content().string(containsString("/mis-incentivos")))
         .andExpect(content().string(containsString("/busqueda-entidades")))
         .andExpect(content().string(containsString("href=\"/notificaciones\"")))
+        .andExpect(content().string(containsString("href=\"/cambiar-password\"")))
         .andExpect(content().string(not(containsString("bg-accent ring-2 ring-white"))))
         .andExpect(content().string(not(containsString("/disponibles"))));
   }
@@ -105,6 +105,26 @@ public class NavbarTest {
   }
 
   @Test
+  @DisplayName("Happy Path: Rol CHOFER renderiza enlace Mis Rutas y oculta enlaces de otros roles")
+  void navbarRolChoferRenderizaSoloMisRutas() throws Exception {
+    when(entidadesService.obtenerEntidades(any())).thenReturn(List.of());
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute(
+        AuthController.ATRIBUTO_SESION, new SesionUsuario(21L, "carlos.chofer", "CHOFER", "token"));
+
+    mockMvc.perform(get("/busqueda-entidades").session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("/chofer/rutas")))
+        .andExpect(content().string(containsString("Mis Rutas")))
+        .andExpect(content().string(containsString("href=\"/cambiar-password\"")))
+        .andExpect(content().string(not(containsString("/disponibles"))))
+        .andExpect(content().string(not(containsString("/mis-donaciones"))))
+        .andExpect(content().string(not(containsString("/entidad/donacionesAsignadas"))))
+        .andExpect(content().string(not(containsString("href=\"/notificaciones\""))));
+  }
+
+  @Test
   @DisplayName("Edge Case: Usuario no autenticado no renderiza navbar dinamica ni campanita")
   void navbarUsuarioAnonimoNoRenderizaNavbarDinamicaNiCampana() throws Exception {
     when(entidadesService.obtenerEntidades(any())).thenReturn(List.of());
@@ -114,6 +134,7 @@ public class NavbarTest {
         .andExpect(content().string(not(containsString("/mis-donaciones"))))
         .andExpect(content().string(not(containsString("/disponibles"))))
         .andExpect(content().string(not(containsString("/entidad/donacionesAsignadas"))))
+        .andExpect(content().string(not(containsString("href=\"/cambiar-password\""))))
         .andExpect(content().string(not(containsString("href=\"/notificaciones\""))));
   }
 }

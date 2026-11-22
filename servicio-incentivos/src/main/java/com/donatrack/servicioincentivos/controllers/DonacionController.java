@@ -3,6 +3,7 @@ package com.donatrack.servicioincentivos.controllers;
 import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
 import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
+import com.donatrack.servicioincentivos.security.SoloAdmin;
 import com.donatrack.servicioincentivos.services.DonacionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@SoloAdmin
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/donaciones")

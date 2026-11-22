@@ -13,6 +13,10 @@
     </div>
     <p class="text-sm text-slate-500 mb-8">Paso 1 de 2 — datos de acceso</p>
 
+    <div th:if="${mensajeExito}" class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <span th:text="${mensajeExito}">Cuenta creada correctamente.</span>
+    </div>
+
     <div th:if="${error}" class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
         <span th:text="${error}">No pudimos crear tu cuenta.</span>
     </div>

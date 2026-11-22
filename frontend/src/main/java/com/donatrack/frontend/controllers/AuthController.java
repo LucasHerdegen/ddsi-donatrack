@@ -1,11 +1,14 @@
 package com.donatrack.frontend.controllers;
 
+import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
+import com.donatrack.frontend.exceptions.CambioPasswordInvalidoException;
 import com.donatrack.frontend.exceptions.CredencialesInvalidasException;
 import com.donatrack.frontend.exceptions.DemasiadasSolicitudesException;
 import com.donatrack.frontend.exceptions.PerfilNoCompletadoException;
 import com.donatrack.frontend.exceptions.UsuarioDuplicadoException;
+import com.donatrack.frontend.forms.CambiarPasswordForm;
 import com.donatrack.frontend.forms.LoginForm;
 import com.donatrack.frontend.forms.Provincia;
 import com.donatrack.frontend.forms.RegistroCuentaForm;
@@ -79,6 +82,9 @@ public class AuthController {
           this.autenticacionService.login(loginForm.getIdentificador(), loginForm.getPassword());
       session.setAttribute(ATRIBUTO_SESION, sesion);
 
+      if (SeguridadUtil.esChofer(session)) {
+        return "redirect:/chofer/rutas";
+      }
       return "redirect:/home";
     } catch (DemasiadasSolicitudesException e) {
       model.addAttribute("error", e.getMessage());
@@ -103,7 +109,7 @@ public class AuthController {
 
     model.addAttribute("titulo", "Crear cuenta");
     model.addAttribute("registroCuentaForm", new RegistroCuentaForm());
-    model.addAttribute("tiposDeCuenta", TipoCuenta.values());
+    model.addAttribute("tiposDeCuenta", TipoCuenta.disponiblesPara(SeguridadUtil.esAdmin(session)));
 
     return "auth/registro-cuenta";
   }
@@ -112,9 +118,11 @@ public class AuthController {
   public String crearCuenta(@Valid @ModelAttribute("registroCuentaForm") RegistroCuentaForm form,
                             BindingResult bindingResult,
                             HttpSession session,
-                            Model model) {
+                            Model model,
+                            RedirectAttributes redirectAttributes) {
+    boolean esAdmin = SeguridadUtil.esAdmin(session);
     model.addAttribute("titulo", "Crear cuenta");
-    model.addAttribute("tiposDeCuenta", TipoCuenta.values());
+    model.addAttribute("tiposDeCuenta", TipoCuenta.disponiblesPara(esAdmin));
 
     if (!form.passwordsCoinciden()) {
       bindingResult.rejectValue("confirmacionPassword", "error.confirmacionPassword",
@@ -125,12 +133,16 @@ public class AuthController {
       return "auth/registro-cuenta";
     }
 
+    if (form.getTipoCuenta().isSoloAdmin() && !esAdmin) {
+      return "redirect:/forbidden";
+    }
+
     SesionUsuario sesion;
 
     try {
       sesion = this.autenticacionService.registrar(
           form.getUsername(), form.getEmail(), form.getPassword(), form.getTipoCuenta().getRol());
-    } catch (DemasiadasSolicitudesException e) {
+    } catch (DemasiadasSolicitudesException | CredencialesInvalidasException e) {
       model.addAttribute("error", e.getMessage());
 
       return "auth/registro-cuenta";
@@ -142,6 +154,13 @@ public class AuthController {
       model.addAttribute("error", SERVICIO_CAIDO);
 
       return "auth/registro-cuenta";
+    }
+
+    if (form.getTipoCuenta() == TipoCuenta.CHOFER) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeExito",
+          "Cuenta de chofer '" + form.getUsername() + "' creada correctamente.");
+      return "redirect:/registro";
     }
 
     session.setAttribute(ATRIBUTO_SESION, sesion);
@@ -172,6 +191,10 @@ public class AuthController {
       case ENTIDAD_BENEFICIARIA -> {
         model.addAttribute("entidadForm", new RegistroEntidadForm());
         yield "auth/registro-entidad";
+      }
+      case CHOFER -> {
+        session.removeAttribute(ATRIBUTO_REGISTRO);
+        yield "redirect:/chofer/rutas";
       }
     };
   }
@@ -258,6 +281,73 @@ public class AuthController {
     }
 
     return finalizarRegistro(session, redirectAttributes);
+  }
+
+  @GetMapping("/cambiar-password")
+  public String mostrarCambiarPassword(HttpSession session, Model model) {
+    if (sesionDe(session) == null) {
+      return "redirect:/login";
+    }
+
+    model.addAttribute("titulo", "Cambiar contraseña");
+    model.addAttribute("cambiarPasswordForm", new CambiarPasswordForm());
+    model.addAttribute("contenido", "auth/cambiar-password");
+
+    return "layout/base";
+  }
+
+  @PostMapping("/cambiar-password")
+  public String cambiarPassword(
+      @Valid @ModelAttribute("cambiarPasswordForm") CambiarPasswordForm form,
+      BindingResult bindingResult,
+      HttpSession session,
+      Model model,
+      RedirectAttributes redirectAttributes) {
+    if (sesionDe(session) == null) {
+      return "redirect:/login";
+    }
+
+    model.addAttribute("titulo", "Cambiar contraseña");
+    model.addAttribute("contenido", "auth/cambiar-password");
+
+    if (!form.passwordsCoinciden()) {
+      bindingResult.rejectValue("confirmacionPassword", "error.confirmacionPassword",
+          "Las contraseñas no coinciden");
+    }
+
+    if (!bindingResult.hasFieldErrors("passwordActual")
+        && !bindingResult.hasFieldErrors("nuevaPassword")
+        && !form.nuevaEsDistintaALaActual()) {
+      bindingResult.rejectValue("nuevaPassword", "error.nuevaPassword",
+          "La nueva contraseña debe ser distinta a la actual");
+    }
+
+    if (bindingResult.hasErrors()) {
+      return "layout/base";
+    }
+
+    try {
+      SesionUsuario sesionRenovada = this.autenticacionService.cambiarPassword(
+          form.getPasswordActual(), form.getNuevaPassword());
+      session.setAttribute(ATRIBUTO_SESION, sesionRenovada);
+      redirectAttributes.addFlashAttribute(
+          "mensajeExito", "Tu contraseña se actualizó correctamente.");
+
+      return "redirect:/cambiar-password";
+    } catch (DemasiadasSolicitudesException | CambioPasswordInvalidoException e) {
+      model.addAttribute("error", e.getMessage());
+
+      return "layout/base";
+    } catch (CredencialesInvalidasException e) {
+      session.invalidate();
+      redirectAttributes.addFlashAttribute("error", e.getMessage());
+
+      return "redirect:/login";
+    } catch (BackendNoDisponibleException e) {
+      model.addAttribute("error", SERVICIO_CAIDO);
+
+      return "layout/base";
+    }
   }
 
   @PostMapping("/logout")

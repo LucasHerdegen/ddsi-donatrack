@@ -37,6 +37,20 @@
                    class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
                     Camiones
                 </a>
+                <a th:href="@{/chofer/rutas}"
+                   th:classappend="${titulo == 'Mis Rutas'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Rutas de Choferes
+                </a>
+            </th:block>
+
+            <!-- Navegación para Rol CHOFER -->
+            <th:block th:if="${rolNormalizado == 'CHOFER'}">
+                <a th:href="@{/chofer/rutas}"
+                   th:classappend="${titulo == 'Mis Rutas'} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'"
+                   class="inline-flex items-center px-1 border-b-2 text-sm font-medium transition-colors">
+                    Mis Rutas
+                </a>
             </th:block>
 
             <!-- Navegación para Rol DONANTE -->

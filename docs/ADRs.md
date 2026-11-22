@@ -1,0 +1,197 @@
+# Registro de Decisiones de Arquitectura (ADRs) — DonaTrack
+
+Este documento registra de forma cronológica e inmutable las decisiones arquitectónicas relevantes del proyecto **DonaTrack** (UTN FRBA DDSI TPA 2026 — Grupo 04).
+
+## Política de Registro
+
+Cada vez que se tome, modifique o reemplace una decisión con impacto arquitectónico (límites de microservicios, seguridad/autenticación/autorización, API Gateway, mensajería asincrónica, persistencia políglota, resiliencia, protocolos o despliegue), debe agregarse un nuevo ADR numerado secuencialmente (`ADR-NNN`) siguiendo esta estructura:
+
+- **Estado:** `Propuesto` | `Aceptado` | `Reemplazado por ADR-XXX` | `Deprecado`
+- **Fecha:** `YYYY-MM-DD`
+- **Contexto:** Problema técnico o de dominio, restricciones del stack y hallazgos concretos.
+- **Decisión:** Qué se decidió implementar exactamente.
+- **Alternativas Consideradas:** Opciones descartadas y por qué.
+- **Consecuencias:** Beneficios, trade-offs/riesgos y mitigaciones.
+- **Referencias:** Rutas a los componentes/archivos involucrados.
+
+---
+
+## Índice
+
+| ID | Título | Estado | Fecha |
+| :--- | :--- | :--- | :--- |
+| [ADR-001](#adr-001-estrategia-híbrida-de-autenticación-y-autorización-defensa-en-profundidad) | Estrategia Híbrida de Autenticación y Autorización (Defensa en Profundidad) | Aceptado | 2026-11-21 |
+| [ADR-002](#adr-002-resiliencia-de-borde-en-api-gateway-circuit-breaker-timeouts-retries-y-fallbacks) | Resiliencia de Borde en `api-gateway` (Circuit Breaker, Timeouts, Retries y Fallbacks) | Aceptado | 2026-11-21 |
+| [ADR-003](#adr-003-hardening-perimetral-cors-unificado-y-contrato-uniforme-de-errores-en-api-gateway) | Hardening Perimetral, CORS Unificado y Contrato Uniforme de Errores en `api-gateway` | Aceptado | 2026-11-21 |
+| [ADR-004](#adr-004-exposición-de-puertos-internos-en-desarrollodemo-vs-aislamiento-de-red-en-producción) | Exposición de Puertos Internos en Desarrollo/Demo vs. Aislamiento de Red en Producción | Aceptado | 2026-11-21 |
+| [ADR-005](#adr-005-publicación-social-de-insignias-real-en-mastodon-vía-n8n) | Publicación social de insignias real en Mastodon vía n8n | Aceptado | 2026-11-21 |
+
+---
+
+## ADR-001: Estrategia Híbrida de Autenticación y Autorización (Defensa en Profundidad)
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-21
+
+### Contexto
+En DonaTrack la emisión de identidad (registro, login, OAuth2, refresh token, cambio de contraseña) reside en `servicio-autenticacion`, mientras que los microservicios de negocio (`servicio-donaciones`, `servicio-incentivos`, `servicio-logistica`, `servicio-notificaciones`) validan el JWT mediante filtros locales y aplican reglas de autorización fina (`@SoloAdmin`, `@RolesPermitidos`, `@JwtUser`).
+
+Antes de esta decisión, `api-gateway` no validaba JWT en el perímetro:
+1. Cualquier petición sin token o con token expirado/inválido cruzaba el Gateway y consumía red/hilos de los microservicios antes de recibir HTTP `401`.
+2. `ClienteKeyResolver` en el Rate Limiter hasheaba el string crudo del header `Authorization: Bearer ...` sin verificar su firma, permitiendo evadir el límite por IP rotando tokens falsos.
+3. Existían asimetrías de cobertura en los microservicios (ej. `servicio-notificaciones` filtraba únicamente `GET /api/notificaciones/{id}`).
+
+Se evaluó si convenía migrar **toda** la autenticación y autorización al API Gateway.
+
+### Decisión
+Adoptar un modelo híbrido de **Defensa en Profundidad** dividido en tres capas explícitas:
+1. **Emisión y ciclo de vida de identidad (`servicio-autenticacion`):** permanece desacoplada del Gateway para no mezclar WebFlux/Netty no bloqueante con JPA/MySQL, BCrypt ni lógica de usuarios.
+2. **Validación perimetral JWT en `api-gateway` (`ValidadorJwtGateway` + `FiltroAutenticacionJwt` + `PoliticaRutasPublicas`):**
+   - Valida firma HMAC (`JWT_SECRET`), expiración y rechaza tokens con `token_type=REFRESH` antes de enrutar (`401 Unauthorized` JSON *fail-fast* con `WWW-Authenticate: Bearer`).
+   - Mantiene explícitamente exentas las rutas públicas y webhooks del dominio (`OPTIONS`, `/actuator/**`, `/fallback/**`, streams gRPC `/com.donatrack.logistica.grpc.**`, `POST /api/auth/{login,register,social-login,refresh}`, `GET` públicos de catálogos, donaciones segmentadas, entidades beneficiarias y `/api/entregas/diarias/hoy`, y webhooks `/api/webhook/rutas/**` y `/api/notificaciones/estados/**`).
+   - Cachea el resultado de validación en el `ServerWebExchange` para evitar doble verificación HMAC y alimenta a `ClienteKeyResolver`, que usa el `userId`/`sub` verificado (`usr:<id>`) para Rate Limiting y hace fallback a IP (`ip:<ip>`) cuando el token es ausente o inválido.
+   - Reenvía intacto el header `Authorization: Bearer <token>` a los microservicios destino.
+3. **Autorización de grano fino (RBAC y ownership) en cada microservicio:** los microservicios conservan sus filtros JWT y reglas de dominio (`@SoloAdmin`, `@RolesPermitidos`, `@JwtUser`, validación del body en `POST /api/auth/register`), evitando acoplar reglas de negocio al Gateway.
+
+### Alternativas Consideradas
+1. **Migrar 100% de AuthN y AuthZ al Gateway eliminando seguridad de microservicios (patrón *trusted headers* `X-User-Id`/`X-User-Role`):** descartada porque (a) acoplaría reglas dependientes de verbo, recurso, ownership y payload al Gateway, (b) requeriría bloquear todo acceso directo a los puertos internos o introducir mTLS para evitar *header spoofing*, y (c) dificultaría pruebas directas por microservicio y la ejecución de `script-camiones`.
+2. **No validar JWT en el Gateway:** descartada porque mantiene la vulnerabilidad de evasión del Rate Limiter por tokens falsos, permite que tráfico no autenticado sature microservicios internos y no cierra brechas perimetrales como la de `servicio-notificaciones`.
+3. **Extraer un módulo Maven compartido `common-security`:** pospuesta como refactorización futura opcional para reducir duplicación interna sin alterar el alcance de esta iteración.
+
+### Consecuencias
+- **Positivas:** rechazo *fail-fast* `401` en el borde, Rate Limiting resistente a tokens forjados usando `userId` real, cierre inmediato de endpoints de notificaciones expuestos al entrar por el Gateway, y narrativa sólida de Defensa en Profundidad para la defensa oral.
+- **Negativas / Trade-offs:** todo endpoint público nuevo en un microservicio debe declararse también en `PoliticaRutasPublicas`; `JWT_SECRET` debe compartirse también con `api-gateway` vía entorno (`.env`).
+- **Mitigaciones:** cobertura con tests parametrizados en `FiltroAutenticacionJwtTest` y paridad explícita documentada en `api-gateway/AGENTS.md`.
+
+### Referencias
+- `api-gateway/src/main/java/com/donatrack/apigateway/security/ValidadorJwtGateway.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/security/PoliticaRutasPublicas.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/security/FiltroAutenticacionJwt.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/ratelimit/ClienteKeyResolver.java`
+
+---
+
+## ADR-002: Resiliencia de Borde en `api-gateway` (Circuit Breaker, Timeouts, Retries y Fallbacks)
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-21
+
+### Contexto
+El Flujo de Resiliencia de la Entrega Final exige que la caída deliberada de un servicio dependiente (ej. `servicio-notificaciones` o `servicio-incentivos`) no provoque errores `500` crudos ni bloquee el resto de la plataforma. Anteriormente `api-gateway` no definía timeouts explícitos para su cliente HTTP REST ni contaba con Circuit Breakers, retries controlados ni respuestas fallback uniformes.
+
+### Decisión
+Centralizar la resiliencia de borde en `api-gateway` sobre el stack reactivo sin bloquear el event loop:
+1. **Resilience4j Reactive (`ResilienceGatewayConfiguration` + `PropiedadesResilienciaGateway`):** Circuit Breaker dedicado por microservicio (`cb-autenticacion`, `cb-notificaciones`, `cb-logistica`, `cb-incentivos`, `cb-donaciones`) con ventana basada en conteo (`slidingWindowSize=10`, `minimumNumberOfCalls=5`, `failureRateThreshold=50%`, `waitDurationInOpenState=15s`, `permittedNumberOfCallsInHalfOpenState=3`) y `TimeLimiter` de `10s` (sobrescribiendo el default de `1s` de Resilience4j para no cortar operaciones válidas como matchmaking o cargas).
+2. **Solo fallos de infraestructura/5xx abren el circuito:** el filtro `CircuitBreaker` evalúa `statusCodes=502,503,504` y excepciones de red/timeout/Eureka (`NotFoundException`, `IOException`, `TimeoutException`), evitando que errores de cliente (`400`, `401`, `403`, `404`) abran el circuito.
+3. **Fallbacks controlados (`FallbackController`):** cada ruta REST redirige a `forward:/fallback/<servicio>`, respondiendo HTTP `503 Service Unavailable` con JSON uniforme (`status`, `error`, `message`, `service`, `path`, `degraded: true`, `timestamp`), integrable directamente con el manejo degradado de `frontend`.
+4. **Timeouts globales REST:** `connect-timeout=3000ms` y `response-timeout=10s`.
+5. **Retries exclusivamente idempotentes:** filtro `Retry` con máximo `2` reintentos y *backoff* exponencial (`100ms`–`500ms`) limitado estrictamente a método `GET` ante `502`/`503`/`504`, `IOException` o `TimeoutException` (nunca en `POST`/`PUT`/`PATCH`/`DELETE` para evitar duplicación de mutaciones).
+6. **Exclusión explícita de gRPC streaming:** la ruta `servicio-logistica-grpc` queda exenta de `CircuitBreaker` y `Retry` para no interrumpir streams server-side de larga duración (`SeguirCamiones`).
+
+### Alternativas Consideradas
+1. **Manejar resiliencia únicamente en `frontend` (`RestClientConfig`):** insuficiente porque clientes API directos (Postman, integraciones externas) recibirían errores crudos y el Gateway seguiría acumulando conexiones contra instancias caídas.
+2. **Aplicar `Retry` a todos los métodos HTTP:** descartada por riesgo de duplicar creación de donaciones, altas de usuarios o cambios de estado no idempotentes.
+
+### Consecuencias
+- **Positivas:** aislamiento de fallos por servicio, respuesta inmediata (*fail-fast*) cuando el circuito está abierto y degradación controlada compatible con el Flujo de Resiliencia.
+- **Negativas / Trade-offs:** endpoints síncronos que tarden más de `10s` dispararán timeout (mitigado haciendo `@Async` la importación CSV de >10k filas y parametrizando `GATEWAY_CB_TIMEOUT_SECONDS`).
+
+### Referencias
+- `api-gateway/src/main/java/com/donatrack/apigateway/resilience/ResilienceGatewayConfiguration.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/resilience/PropiedadesResilienciaGateway.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/resilience/FallbackController.java`
+- `api-gateway/src/main/resources/application.properties`
+
+---
+
+## ADR-003: Hardening Perimetral, CORS Unificado y Contrato Uniforme de Errores en `api-gateway`
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-21
+
+### Contexto
+Una auditoría de configuración en `api-gateway` detectó cinco debilidades perimetrales:
+1. `spring.cloud.gateway.discovery.locator.enabled=true` creaba rutas automáticas por nombre de servicio Eureka (ej. `/servicio-donaciones/actuator/**`), permitiendo esquivar filtros declarados en las rutas explícitas.
+2. `management.endpoints.web.exposure.include=health,info,gateway` con `management.endpoint.gateway.access=unrestricted` exponía `/actuator/gateway` sin autenticación.
+3. La configuración de CORS estaba duplicada entre `spring.cloud.gateway.globalcors` y `GrpcGatewayConfiguration` (`CorsWebFilter`), ambos abiertos con `*`.
+4. `spring.codec.max-in-memory-size=50MB` permitía payloads de 50 MB en cualquier endpoint REST sin distinción de ruta, y faltaban cabeceras HTTP de seguridad estándar.
+5. Los errores generados por el propio Gateway (`404`, `413`, `502`, `503`, `504`) devolvían formatos heterogéneos respecto a los `429` del Rate Limiter y los microservicios.
+
+### Decisión
+1. **Deshabilitar `discovery.locator`:** fijar `spring.cloud.gateway.discovery.locator.enabled=false` para que solo exista el enrutamiento explícito auditado.
+2. **Restringir Actuator:** exponer únicamente `health,info` con `show-details=when-authorized`, cerrando `/actuator/gateway`.
+3. **Unificar CORS en un único `CorsWebFilter` parametrizable:** eliminar `globalcors` de `application.properties` y centralizar la política en `GrpcGatewayConfiguration` + `PropiedadesCorsGateway` controlada por `CORS_ALLOWED_ORIGINS` (default seguro `http://localhost:8085,http://127.0.0.1:8085`), preservando cabeceras expuestas de gRPC-Web y Rate Limiting.
+4. **Cabeceras HTTP de seguridad globales (`FiltroHeadersSeguridad`):** `WebFilter` reactivo que agrega vía `beforeCommit` `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cache-Control: no-store` (`putIfAbsent`, respetando `no-cache, no-transform` de gRPC) y `Strict-Transport-Security` solo sobre tráfico HTTPS/`X-Forwarded-Proto: https`.
+5. **Límite de tamaño de payload por ruta (`RequestSize`):** acotar a `2MB` todas las rutas REST generales y declarar rutas específicas previas con `50MB` únicamente para cargas legítimas (`POST /api/donantes/csv`, `POST /api/donaciones`, `POST /api/entregas/*/fotos`), manteniendo exento el streaming gRPC.
+6. **Contrato JSON uniforme de errores (`RespuestaErrorGateway` + `ManejadorErroresGateway`):** serializar `401`, `404`, `413`, `429`, `502`, `503`, `504` y `500` bajo un único esquema JSON sin filtrar stack traces ni hostnames internos.
+
+### Alternativas Consideradas
+1. **Mantener `allowedOriginPatterns=*` por defecto:** descartada por vulnerar el principio de mínimo privilegio en navegadores; en caso de necesitar otro origen durante demos, se habilita explícitamente vía variable de entorno `CORS_ALLOWED_ORIGINS`.
+2. **Mantener un límite único global de `50MB`:** descartada porque expone a agotamiento de memoria a endpoints pequeños como login o consultas JSON.
+
+### Consecuencias
+- **Positivas:** superficie de ataque sustancialmente menor, CORS sin duplicidad ni wildcard abierto, protección contra abuso de payload y respuestas de error predecibles.
+- **Negativas / Trade-offs:** cualquier cliente web ejecutándose en un puerto distinto a `8085` deberá declararse en `CORS_ALLOWED_ORIGINS`; si se agrega un nuevo endpoint de carga pesada (>2 MB), deberá incluirse en una ruta `-uploads`.
+
+### Referencias
+- `api-gateway/src/main/java/com/donatrack/apigateway/config/GrpcGatewayConfiguration.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/security/PropiedadesCorsGateway.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/security/FiltroHeadersSeguridad.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/error/RespuestaErrorGateway.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/error/ManejadorErroresGateway.java`
+- `api-gateway/src/main/resources/application.properties`
+
+---
+
+## ADR-004: Exposición de Puertos Internos en Desarrollo/Demo vs. Aislamiento de Red en Producción
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-21
+
+### Contexto
+En `docker-compose.yml` los microservicios backend (`servicio-autenticacion:8080`, `servicio-donaciones:8081`, `servicio-incentivos:8082`, `servicio-logistica:8083`, `servicio-notificaciones:8084`) exponen sus puertos hacia el host. En un entorno productivo ideal, solo `api-gateway` (`8086`) y `frontend` (`8085`) deberían ser accesibles externamente.
+
+### Decisión
+Mantener los puertos `8080`–`8084` publicados en `docker-compose.yml` para el entorno de desarrollo y defensa académica, mitigando el riesgo mediante la **Defensa en Profundidad** definida en [ADR-001](#adr-001-estrategia-híbrida-de-autenticación-y-autorización-defensa-en-profundidad) (cada microservicio continúa validando firma JWT y RBAC de forma independiente), y establecer como lineamiento obligatorio para un despliegue productivo el cierre de dichos puertos en red interna Docker (`expose` en lugar de `ports`) junto con terminación TLS en el borde.
+
+### Alternativas Consideradas
+1. **Eliminar inmediatamente `ports:` de los microservicios en `docker-compose.yml`:** descartada para esta etapa porque rompería el acceso directo a las UIs individuales de Swagger (`/swagger-ui.html` en cada servicio), pruebas aisladas con Postman durante la defensa y el valor por defecto `http://localhost:8083` de `script-camiones`.
+
+### Consecuencias
+- **Positivas:** conserva ergonomía de desarrollo, depuración por servicio y compatibilidad con `script-camiones` sin sacrificar autenticación/autorización en los microservicios.
+- **Negativas / Trade-offs:** el Rate Limiting y los Circuit Breakers del Gateway solo aplican al tráfico que ingresa por `:8086`; en producción es indispensable crear un override (`docker-compose.prod.yml`) que remueva los `ports:` internos y fuerce todo tráfico por el Gateway sobre HTTPS.
+
+### Referencias
+- `docker-compose.yml`
+- `.env.example`
+
+---
+
+## ADR-005: Publicación social de insignias real en Mastodon vía n8n
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-21
+
+### Contexto
+El Flujo 8 pide que, al obtener una insignia, se publique automáticamente en una red social con una imagen generada. Hasta ahora `servicio-notificaciones` llamaba a un workflow de n8n que **simulaba** la publicación (devolvía un `postId` inventado). En paralelo existía `n8n/workflows/insignia-publicacion.json`, que sí publicaba en Mastodon, pero escuchaba en una ruta UUID que ningún servicio llamaba y tenía el token de Browserless escrito en la URL.
+
+### Decisión
+Unificar ambos en `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/workflows/PublicacionInsigniaDonaTrack.json` (ID `iGgo2suX9plBPznh`), que `docker-compose.yml` importa y publica al arrancar n8n:
+- Mantiene el contrato que ya usa `N8nWebHook`: `POST /webhook/insignia-obtenida` con `{idUsuario, nombreDonante, nombreInsignia, descripcion, fotoInsignia}`, y responde 400 si faltan campos.
+- Responde **202 apenas valida** y recién después genera la tarjeta HTML, la captura con Browserless y la publica en `mastodon.social` (`/api/v1/media` + `/api/v1/statuses`).
+- Los secretos salen de `BROWSERLESS_TOKEN` y `MASTODON_ACCESS_TOKEN` (ver `n8n.env.example`); ninguno queda en el JSON.
+- El texto no incluye menciones `@usuario`: el usuario de DonaTrack no es una cuenta de Mastodon y se podría mencionar a una persona ajena.
+
+### Alternativas Consideradas
+1. **Responder recién al terminar de publicar:** descartada; Browserless más dos llamadas a Mastodon pueden superar el timeout de lectura de 5 s de `N8nWebHook`.
+2. **Publicar desde Java con un cliente de Mastodon:** descartada; el enunciado pide un flujo automatizado y cambiar de red social no debe exigir recompilar.
+3. **Conservar el mock:** descartada al contar con una cuenta y un token reales.
+
+### Consecuencias
+- **Positivas:** la publicación es real y automática; la caída de n8n, Browserless o Mastodon no afecta la insignia ni la notificación al donante (modo degradado).
+- **Negativas / Trade-offs:** el resultado de la publicación ya no vuelve a `servicio-notificaciones`; la evidencia está en las ejecuciones de n8n y en la cuenta de Mastodon. Cada prueba publica un post público.
+
+### Referencias
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/workflows/PublicacionInsigniaDonaTrack.json`
+- `servicio-notificaciones/.../clients/N8nWebHook.java`
+- `docker-compose.yml` (servicio `n8n`), `n8n.env.example`
