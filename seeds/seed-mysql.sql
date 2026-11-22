@@ -18,6 +18,9 @@ CREATE DATABASE IF NOT EXISTS `donatrack_db` CHARACTER SET utf8mb4 COLLATE utf8m
 USE `donatrack_db`;
 
 -- Limpieza preventiva
+DROP TABLE IF EXISTS `necesidad_material_por_ranking`;
+DROP TABLE IF EXISTS `ranking_necesidad_item`;
+DROP TABLE IF EXISTS `ranking_necesidades`;
 DROP TABLE IF EXISTS `registro_estado`;
 DROP TABLE IF EXISTS `donacion_segmentada_fotos`;
 DROP TABLE IF EXISTS `bien`;
@@ -81,12 +84,15 @@ CREATE TABLE `donante` (
 
 CREATE TABLE `entidad_beneficiaria` (
   `id` BIGINT NOT NULL,
+  `id_usuario` BIGINT DEFAULT NULL,
   `razon_social` VARCHAR(50) NOT NULL,
   `latitud` DOUBLE DEFAULT 0,
   `longitud` DOUBLE DEFAULT 0,
   `barrio` VARCHAR(50) DEFAULT NULL,
   `direccion` TEXT DEFAULT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_entidad_usuario` (`id_usuario`),
+  CONSTRAINT `fk_entidad_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `categoria` (
@@ -99,6 +105,7 @@ CREATE TABLE `subcategoria` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `nombre` VARCHAR(50) NOT NULL,
   `id_categoria` BIGINT DEFAULT NULL,
+  `unidad_medida` VARCHAR(50) NOT NULL DEFAULT 'unidades',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_subcategoria_categoria` FOREIGN KEY (`id_categoria`) REFERENCES `categoria` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -107,12 +114,20 @@ CREATE TABLE `necesidad_material` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `id_entidad_beneficiaria` BIGINT DEFAULT NULL,
   `id_subcategoria` BIGINT DEFAULT NULL,
+  `nombre` VARCHAR(120) DEFAULT NULL,
   `descripcion` TEXT DEFAULT NULL,
+  `motivo` TEXT DEFAULT NULL,
   `cantidad_requerida` INT NOT NULL DEFAULT 0,
   `cantidad_recibida` INT NOT NULL DEFAULT 0,
   `es_recurrente` BOOLEAN NOT NULL DEFAULT FALSE,
   `es_urgente` BOOLEAN NOT NULL DEFAULT FALSE,
   `fecha` DATE DEFAULT NULL,
+  `periodicidad` VARCHAR(30) DEFAULT NULL,
+  `fecha_inicio_periodo` DATE DEFAULT NULL,
+  `fecha_fin_periodo` DATE DEFAULT NULL,
+  `fecha_proximo_periodo` DATE DEFAULT NULL,
+  `fecha_limite` DATE DEFAULT NULL,
+  `periodos_renovados` INT NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_necesidad_entidad` FOREIGN KEY (`id_entidad_beneficiaria`) REFERENCES `entidad_beneficiaria` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_necesidad_subcategoria` FOREIGN KEY (`id_subcategoria`) REFERENCES `subcategoria` (`id`)
@@ -132,13 +147,15 @@ CREATE TABLE `donacion_segmentada` (
   `id_donacion_entrante` BIGINT DEFAULT NULL,
   `id_subcategoria` BIGINT DEFAULT NULL,
   `id_entidad_beneficiaria` BIGINT DEFAULT NULL,
+  `id_necesidad_material` BIGINT DEFAULT NULL,
   `fecha_ingreso` DATE NOT NULL,
   `estado` VARCHAR(255) NOT NULL,
   `justificacion` TEXT DEFAULT NULL,
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_segmentada_entrante` FOREIGN KEY (`id_donacion_entrante`) REFERENCES `donacion_entrante` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_segmentada_subcategoria` FOREIGN KEY (`id_subcategoria`) REFERENCES `subcategoria` (`id`),
-  CONSTRAINT `fk_segmentada_entidad` FOREIGN KEY (`id_entidad_beneficiaria`) REFERENCES `entidad_beneficiaria` (`id`)
+  CONSTRAINT `fk_segmentada_entidad` FOREIGN KEY (`id_entidad_beneficiaria`) REFERENCES `entidad_beneficiaria` (`id`),
+  CONSTRAINT `fk_segmentada_necesidad` FOREIGN KEY (`id_necesidad_material`) REFERENCES `necesidad_material` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `donacion_segmentada_fotos` (
@@ -171,6 +188,28 @@ CREATE TABLE `registro_estado` (
   `fecha` DATETIME NOT NULL,
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_registro_estado_segmentada` FOREIGN KEY (`id_donacion_segmentada`) REFERENCES `donacion_segmentada` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `ranking_necesidades` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_donacion_segmentada` BIGINT NOT NULL,
+  `tipo_algoritmo` VARCHAR(50) DEFAULT NULL,
+  `fecha_calculo` DATETIME DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_ranking_donacion` FOREIGN KEY (`id_donacion_segmentada`) REFERENCES `donacion_segmentada` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `ranking_necesidad_item` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_ranking` BIGINT NOT NULL,
+  `id_necesidad_material` BIGINT NOT NULL,
+  `posicion` INT NOT NULL,
+  `puntaje` DOUBLE NOT NULL,
+  `detalle` VARCHAR(255) DEFAULT NULL,
+  `en_consenso` BIT(1) NOT NULL DEFAULT b'0',
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_ranking_item_cabecera` FOREIGN KEY (`id_ranking`) REFERENCES `ranking_necesidades` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_ranking_item_necesidad` FOREIGN KEY (`id_necesidad_material`) REFERENCES `necesidad_material` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `medio_contacto` (
@@ -207,27 +246,27 @@ INSERT INTO `categoria` (`id`, `nombre`) VALUES
 (4, 'Higiene Personal'),
 (5, 'Educación y Librería');
 
-INSERT INTO `subcategoria` (`id`, `nombre`, `id_categoria`) VALUES
+INSERT INTO `subcategoria` (`id`, `nombre`, `id_categoria`, `unidad_medida`) VALUES
 -- Alimentos
-(10, 'No perecederos', 1),
-(11, 'Frescos y Lácteos', 1),
-(12, 'Legumbres y Granos', 1),
+(10, 'No perecederos', 1, 'paquetes'),
+(11, 'Frescos y Lácteos', 1, 'unidades'),
+(12, 'Legumbres y Granos', 1, 'kilogramos'),
 -- Indumentaria
-(20, 'Ropa de invierno', 2),
-(21, 'Calzado', 2),
-(22, 'Ropa infantil', 2),
+(20, 'Ropa de invierno', 2, 'prendas'),
+(21, 'Calzado', 2, 'pares'),
+(22, 'Ropa infantil', 2, 'prendas'),
 -- Mobiliario
-(30, 'Sillas y Bancos', 3),
-(31, 'Mesas y Pupitres', 3),
-(32, 'Armarios y Estanterías', 3),
+(30, 'Sillas y Bancos', 3, 'unidades'),
+(31, 'Mesas y Pupitres', 3, 'unidades'),
+(32, 'Armarios y Estanterías', 3, 'unidades'),
 -- Higiene Personal
-(40, 'Kits de limpieza e higiene', 4),
-(41, 'Jabones y Cuidado personal', 4),
+(40, 'Kits de limpieza e higiene', 4, 'kits'),
+(41, 'Jabones y Cuidado personal', 4, 'unidades'),
 -- Educación
-(50, 'Útiles escolares y libros', 5);
+(50, 'Útiles escolares y libros', 5, 'kits');
 
 -- --------------------------------------------------------------------
--- INSERCIÓN: 22 USUARIOS (Auth Service)
+-- INSERCIÓN: 31 USUARIOS (Auth Service)
 -- Password para admin: admin123  ($2a$10$XVpVkPFMy1xdQXKVW0SpNOGuMfsccPNnGvMgkVDYNx8Q65n3ESXo6)
 -- Password para otros: password123 ($2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC)
 -- --------------------------------------------------------------------
@@ -254,7 +293,7 @@ INSERT INTO `usuario` (`id`, `username`, `email`, `password`, `rol`, `cuenta_blo
 (15, 'arcos.plateados', 'contacto@arcosplateados.com', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 5 DAY),
 (16, 'fundacion.solidaria', 'ayuda@fundacionsolidaria.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'DONANTE', 0, 0, NOW() - INTERVAL 10 DAY),
 
--- 4 Entidades Beneficiarias (como usuarios con acceso al frontend)
+-- 4 Entidades Beneficiarias principales (con acceso al frontend)
 (17, 'comedor.escobar', 'contacto@escobarsonrisas.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
 (18, 'escuela.rural10', 'direccion@escuelarural10.edu.ar', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
 (19, 'hospital.gandulfo', 'donaciones@hospitalgandulfo.gob.ar', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
@@ -262,7 +301,18 @@ INSERT INTO `usuario` (`id`, `username`, `email`, `password`, `rol`, `cuenta_blo
 
 -- 2 Choferes de flota logística (Flujo 5 y Flujo de Error 3)
 (21, 'carlos.chofer', 'carlos.chofer@donatrack.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'CHOFER', 0, 0, NULL),
-(22, 'maria.chofer', 'maria.chofer@donatrack.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'CHOFER', 0, 0, NULL);
+(22, 'maria.chofer', 'maria.chofer@donatrack.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'CHOFER', 0, 0, NULL),
+
+-- 9 Usuarios adicionales de Entidades Beneficiarias (entidades 5..13)
+(23, 'centro.piletones', 'contacto@lospiletones.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
+(24, 'comedor.rinconcito', 'hola@rinconcitodeluz.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
+(25, 'biblioteca.rivadavia', 'bibliotecarivadavia@cultura.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
+(26, 'hogar.sanjose', 'contacto@hogarsanjose.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
+(27, 'centro.esperanza', 'esperanzaviva@comunidad.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
+(28, 'merendero.bajo', 'contacto@chicosdelbajo.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
+(29, 'fundacion.huellas', 'huellasdelsur@solidaridad.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
+(30, 'hogar.santaclara', 'santaclara@hogarmaternal.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL),
+(31, 'centro.quilmes', 'contacto@centroquilmes.org', '$2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC', 'ENTIDAD_BENEFICIARIA', 0, 0, NULL);
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: PERFILES DE DONANTES (Servicio de Donaciones)
@@ -289,61 +339,61 @@ INSERT INTO `donante` (`id`, `nombre`, `apellido`, `fecha_nacimiento`, `document
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: 13 ENTIDADES BENEFICIARIAS
--- Las 4 entidades con login (17..20) comparten ID 1:1 con usuario.id (igual que donante).
--- Las demás entidades sin login usan IDs 21..29 para evitar colisiones con usuarios 1..20.
+-- Las 4 entidades principales (17..20) comparten ID 1:1 con usuario.id.
+-- Las entidades adicionales (21..29) vinculan explícitamente id_usuario 23..31 (choferes son 21..22).
 -- --------------------------------------------------------------------
-INSERT INTO `entidad_beneficiaria` (`id`, `razon_social`, `latitud`, `longitud`, `barrio`, `direccion`) VALUES
-(17, 'Comedor Escobar Sonrisas', -34.35115, -58.78980, 'Escobar', 'Calle Asborno 840, Belén de Escobar'),
-(18, 'Escuela Rural N° 10', -34.57030, -59.10500, 'Luján', 'Ruta Provincial 47 Km 12, Luján'),
-(19, 'Hospital Gandulfo', -34.76030, -58.40640, 'Lomas de Zamora', 'Balcarce 351, Lomas de Zamora'),
-(20, 'Hogar de Niños San Martín', -34.57070, -58.53700, 'General San Martín', 'Calle 54 (Mitre) 3420, San Martín'),
-(21, 'Centro Comunitario Los Piletones', -34.66480, -58.44220, 'Villa Soldati', 'Plumerillo 3995, CABA'),
-(22, 'Comedor Infantil Rinconcito de Luz', -34.64200, -58.37500, 'Barracas', 'Av. Iriarte 2540, CABA'),
-(23, 'Biblioteca Popular Bernardino Rivadavia', -34.61520, -58.43200, 'Caballito', 'Av. La Plata 750, CABA'),
-(24, 'Hogar de Ancianos San José', -34.56210, -58.45900, 'Belgrano', 'Juramento 2850, CABA'),
-(25, 'Centro Comunitario Esperanza Viva', -34.67800, -58.52300, 'La Matanza', 'Av. San Martín 1420, San Justo'),
-(26, 'Merendero Los Chicos del Bajo', -34.54200, -58.47100, 'Núñez', 'Quesada 1540, CABA'),
-(27, 'Fundación Huellas del Sur', -34.72100, -58.39200, 'Lanús', 'Hipólito Yrigoyen 4120, Lanús'),
-(28, 'Hogar Maternal Santa Clara', -34.60500, -58.41800, 'Almagro', 'Castro Barros 830, CABA'),
-(29, 'Centro Recreativo y Social Quilmes', -34.72400, -58.25600, 'Quilmes', 'Mitre 650, Quilmes');
+INSERT INTO `entidad_beneficiaria` (`id`, `id_usuario`, `razon_social`, `latitud`, `longitud`, `barrio`, `direccion`) VALUES
+(17, 17, 'Comedor Escobar Sonrisas', -34.35115, -58.78980, 'Escobar', 'Calle Asborno 840, Belén de Escobar'),
+(18, 18, 'Escuela Rural N° 10', -34.57030, -59.10500, 'Luján', 'Ruta Provincial 47 Km 12, Luján'),
+(19, 19, 'Hospital Gandulfo', -34.76030, -58.40640, 'Lomas de Zamora', 'Balcarce 351, Lomas de Zamora'),
+(20, 20, 'Hogar de Niños San Martín', -34.57070, -58.53700, 'General San Martín', 'Calle 54 (Mitre) 3420, San Martín'),
+(21, 23, 'Centro Comunitario Los Piletones', -34.66480, -58.44220, 'Villa Soldati', 'Plumerillo 3995, CABA'),
+(22, 24, 'Comedor Infantil Rinconcito de Luz', -34.64200, -58.37500, 'Barracas', 'Av. Iriarte 2540, CABA'),
+(23, 25, 'Biblioteca Popular Bernardino Rivadavia', -34.61520, -58.43200, 'Caballito', 'Av. La Plata 750, CABA'),
+(24, 26, 'Hogar de Ancianos San José', -34.56210, -58.45900, 'Belgrano', 'Juramento 2850, CABA'),
+(25, 27, 'Centro Comunitario Esperanza Viva', -34.67800, -58.52300, 'La Matanza', 'Av. San Martín 1420, San Justo'),
+(26, 28, 'Merendero Los Chicos del Bajo', -34.54200, -58.47100, 'Núñez', 'Quesada 1540, CABA'),
+(27, 29, 'Fundación Huellas del Sur', -34.72100, -58.39200, 'Lanús', 'Hipólito Yrigoyen 4120, Lanús'),
+(28, 30, 'Hogar Maternal Santa Clara', -34.60500, -58.41800, 'Almagro', 'Castro Barros 830, CABA'),
+(29, 31, 'Centro Recreativo y Social Quilmes', -34.72400, -58.25600, 'Quilmes', 'Mitre 650, Quilmes');
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: NECESIDADES MATERIALES
--- Cubre extraordinarias (urgentes) y recurrentes
+-- Cubre extraordinarias (urgentes y cerradas) y recurrentes (semanal/quincenal/mensual)
 -- --------------------------------------------------------------------
-INSERT INTO `necesidad_material` (`id`, `id_entidad_beneficiaria`, `id_subcategoria`, `descripcion`, `cantidad_requerida`, `cantidad_recibida`, `es_recurrente`, `es_urgente`, `fecha`) VALUES
--- Extraordinaria urgente (Parcialmente cubierta: 15 de 30) - Escuela Rural N° 10 (18)
-(1, 18, 30, 'Sillas para aula inundada tras fuerte temporal', 30, 15, FALSE, TRUE, CURDATE() - INTERVAL 10 DAY),
--- Extraordinaria urgente (Totalmente satisfecha: 20 de 20) - Escuela Rural N° 10 (18)
-(2, 18, 31, 'Bancos y pupitres de estudio para reemplazar mobiliario dañado', 20, 20, FALSE, TRUE, CURDATE() - INTERVAL 15 DAY),
--- Extraordinaria urgente (Pendiente: 0 de 50) - Hospital Gandulfo (19) (Campaña invernal)
-(3, 19, 20, 'Camperas de abrigo y frazadas para pacientes internados en guardia', 50, 0, FALSE, TRUE, CURDATE() - INTERVAL 5 DAY),
--- Recurrente (Comedor Escobar Sonrisas 17: 100 paquetes de fideos semanales)
-(4, 17, 10, 'Fideos secos y tallarines para menú semanal del comedor', 100, 60, TRUE, FALSE, CURDATE() - INTERVAL 8 DAY),
--- Recurrente (Comedor Escobar Sonrisas 17: Leche fresca y quesos)
-(5, 17, 11, 'Sachets de leche y yogures para meriendas de 150 chicos', 40, 20, TRUE, FALSE, CURDATE() - INTERVAL 3 DAY),
--- Recurrente (Hogar de Niños San Martín 20: Calzado escolar)
-(6, 20, 21, 'Zapatillas y calzado deportivo escolar talle 28 al 36', 35, 10, TRUE, FALSE, CURDATE() - INTERVAL 12 DAY),
--- Extraordinaria urgente (Centro Los Piletones 21: Kits de higiene)
-(7, 21, 40, 'Kits de desinfección y artículos de higiene personal familiar', 45, 0, FALSE, TRUE, CURDATE() - INTERVAL 4 DAY),
--- Recurrente (Comedor Rinconcito de Luz 22: Alimentos secos)
-(8, 22, 10, 'Arroz y fideos secos para almuerzo comunitario de 120 familias', 120, 40, TRUE, FALSE, CURDATE() - INTERVAL 5 DAY),
--- Extraordinaria urgente (Comedor Rinconcito de Luz 22: Leche)
-(9, 22, 11, 'Leche entera en polvo y chocolatada para merienda infantil', 50, 15, TRUE, TRUE, CURDATE() - INTERVAL 2 DAY),
--- Extraordinaria (Biblioteca Rivadavia 23: Libros y útiles)
-(10, 23, 50, 'Libros de texto secundarios, enciclopedias y diccionarios escolares', 80, 25, FALSE, FALSE, CURDATE() - INTERVAL 14 DAY),
--- Extraordinaria urgente (Hogar San José 24: Abrigo para abuelos)
-(11, 24, 20, 'Frazadas térmicas y mantas de lana para dormitorios de abuelos', 40, 10, FALSE, TRUE, CURDATE() - INTERVAL 6 DAY),
--- Recurrente (Centro Esperanza Viva 25: Higiene)
-(12, 25, 40, 'Jabón líquido, lavandina y alcohol para desinfección comunitaria', 60, 20, TRUE, FALSE, CURDATE() - INTERVAL 7 DAY),
--- Recurrente (Merendero Los Chicos del Bajo 26: Desayunos)
-(13, 26, 10, 'Galletitas, cereales y mermeladas para desayuno de 90 niños', 70, 30, TRUE, FALSE, CURDATE() - INTERVAL 3 DAY),
--- Extraordinaria urgente (Fundación Huellas del Sur 27: Calzado)
-(14, 27, 21, 'Zapatillas y medias para niños en edad escolar primaria', 45, 12, FALSE, TRUE, CURDATE() - INTERVAL 9 DAY),
--- Extraordinaria urgente (Hogar Santa Clara 28: Bebés)
-(15, 28, 22, 'Ropa de bebé y pañales descartables talles M y G para recién nacidos', 100, 45, TRUE, TRUE, CURDATE() - INTERVAL 1 DAY),
--- Extraordinaria (Centro Recreativo Quilmes 29: Mobiliario)
-(16, 29, 30, 'Mesas plegables y bancos para talleres de oficios comunitarios', 15, 5, FALSE, FALSE, CURDATE() - INTERVAL 11 DAY);
+INSERT INTO `necesidad_material` (`id`, `id_entidad_beneficiaria`, `id_subcategoria`, `nombre`, `descripcion`, `motivo`, `cantidad_requerida`, `cantidad_recibida`, `es_recurrente`, `es_urgente`, `fecha`, `periodicidad`, `fecha_inicio_periodo`, `fecha_fin_periodo`, `fecha_proximo_periodo`, `fecha_limite`, `periodos_renovados`) VALUES
+-- 1. Extraordinaria urgente (Parcialmente cubierta: 15 de 30) - Escuela Rural N° 10 (18)
+(1, 18, 30, 'Sillas escolares para aula inundada', 'Sillas para aula inundada tras fuerte temporal', 'Reposición de mobiliario escolar tras inundación del aula sur', 30, 15, FALSE, TRUE, CURDATE() - INTERVAL 10 DAY, NULL, NULL, NULL, NULL, CURDATE() + INTERVAL 20 DAY, 0),
+-- 2. Extraordinaria urgente (Totalmente satisfecha y cerrada: 20 de 20) - Escuela Rural N° 10 (18)
+(2, 18, 31, 'Bancos y pupitres para aula primaria', 'Bancos y pupitres de estudio para reemplazar mobiliario dañado', 'Reconstrucción integral de 2 aulas dañadas', 20, 20, FALSE, TRUE, CURDATE() - INTERVAL 15 DAY, NULL, NULL, NULL, NULL, CURDATE() - INTERVAL 1 DAY, 0),
+-- 3. Extraordinaria urgente (Pendiente: 0 de 50) - Hospital Gandulfo (19)
+(3, 19, 20, 'Camperas de abrigo para guardia', 'Camperas de abrigo y frazadas para pacientes internados en guardia', 'Campaña sanitaria de invierno en guardia externa', 50, 0, FALSE, TRUE, CURDATE() - INTERVAL 5 DAY, NULL, NULL, NULL, NULL, CURDATE() + INTERVAL 25 DAY, 0),
+-- 4. Recurrente SEMANAL - Comedor Escobar Sonrisas (17)
+(4, 17, 10, 'Fideos secos para almuerzos', 'Fideos secos y tallarines para menú semanal del comedor', NULL, 100, 60, TRUE, FALSE, CURDATE() - INTERVAL 8 DAY, 'SEMANAL', CURDATE() - INTERVAL 2 DAY, CURDATE() + INTERVAL 4 DAY, CURDATE() + INTERVAL 5 DAY, NULL, 1),
+-- 5. Recurrente SEMANAL - Comedor Escobar Sonrisas (17)
+(5, 17, 11, 'Leche y yogures para meriendas', 'Sachets de leche y yogures para meriendas de 150 chicos', NULL, 40, 20, TRUE, FALSE, CURDATE() - INTERVAL 3 DAY, 'SEMANAL', CURDATE() - INTERVAL 3 DAY, CURDATE() + INTERVAL 3 DAY, CURDATE() + INTERVAL 4 DAY, NULL, 0),
+-- 6. Recurrente MENSUAL - Hogar de Niños San Martín (20)
+(6, 20, 21, 'Calzado escolar infantil', 'Zapatillas y calzado deportivo escolar talle 28 al 36', NULL, 35, 10, TRUE, FALSE, CURDATE() - INTERVAL 12 DAY, 'MENSUAL', CURDATE() - INTERVAL 12 DAY, CURDATE() + INTERVAL 18 DAY, CURDATE() + INTERVAL 19 DAY, NULL, 0),
+-- 7. Extraordinaria urgente - Centro Los Piletones (21)
+(7, 21, 40, 'Kits sanitarios y desinfección', 'Kits de desinfección y artículos de higiene personal familiar', 'Jornada sanitaria preventiva en Villa Soldati', 45, 0, FALSE, TRUE, CURDATE() - INTERVAL 4 DAY, NULL, NULL, NULL, NULL, CURDATE() + INTERVAL 15 DAY, 0),
+-- 8. Recurrente QUINCENAL - Comedor Rinconcito de Luz (22)
+(8, 22, 10, 'Arroz y fideos secos', 'Arroz y fideos secos para almuerzo comunitario de 120 familias', NULL, 120, 40, TRUE, FALSE, CURDATE() - INTERVAL 5 DAY, 'QUINCENAL', CURDATE() - INTERVAL 5 DAY, CURDATE() + INTERVAL 9 DAY, CURDATE() + INTERVAL 10 DAY, NULL, 0),
+-- 9. Extraordinaria urgente - Comedor Rinconcito de Luz (22)
+(9, 22, 11, 'Leche en polvo y chocolatada', 'Leche entera en polvo y chocolatada para merienda infantil', 'Refuerzo nutricional urgente para merienda comunitaria', 50, 15, FALSE, TRUE, CURDATE() - INTERVAL 2 DAY, NULL, NULL, NULL, NULL, CURDATE() + INTERVAL 14 DAY, 0),
+-- 10. Extraordinaria - Biblioteca Rivadavia (23)
+(10, 23, 50, 'Libros y útiles escolares', 'Libros de texto secundarios, enciclopedias y diccionarios escolares', 'Ampliación de biblioteca escolar barrial', 80, 25, FALSE, FALSE, CURDATE() - INTERVAL 14 DAY, NULL, NULL, NULL, NULL, CURDATE() + INTERVAL 30 DAY, 0),
+-- 11. Extraordinaria urgente - Hogar San José (24)
+(11, 24, 20, 'Frazadas térmicas y mantas', 'Frazadas térmicas y mantas de lana para dormitorios de abuelos', 'Ola de frío polar para 40 residentes', 40, 10, FALSE, TRUE, CURDATE() - INTERVAL 6 DAY, NULL, NULL, NULL, NULL, CURDATE() + INTERVAL 10 DAY, 0),
+-- 12. Recurrente MENSUAL - Centro Esperanza Viva (25)
+(12, 25, 40, 'Insumos de limpieza comunitaria', 'Jabón líquido, lavandina y alcohol para desinfección comunitaria', NULL, 60, 20, TRUE, FALSE, CURDATE() - INTERVAL 7 DAY, 'MENSUAL', CURDATE() - INTERVAL 7 DAY, CURDATE() + INTERVAL 23 DAY, CURDATE() + INTERVAL 24 DAY, NULL, 0),
+-- 13. Recurrente SEMANAL - Merendero Los Chicos del Bajo (26)
+(13, 26, 10, 'Galletitas y cereales desayuno', 'Galletitas, cereales y mermeladas para desayuno de 90 niños', NULL, 70, 30, TRUE, FALSE, CURDATE() - INTERVAL 3 DAY, 'SEMANAL', CURDATE() - INTERVAL 3 DAY, CURDATE() + INTERVAL 3 DAY, CURDATE() + INTERVAL 4 DAY, NULL, 0),
+-- 14. Extraordinaria urgente - Fundación Huellas del Sur (27)
+(14, 27, 21, 'Zapatillas y medias escolares', 'Zapatillas y medias para niños en edad escolar primaria', 'Campaña vuelta a clases primaria', 45, 12, FALSE, TRUE, CURDATE() - INTERVAL 9 DAY, NULL, NULL, NULL, NULL, CURDATE() + INTERVAL 21 DAY, 0),
+-- 15. Extraordinaria urgente - Hogar Santa Clara (28)
+(15, 28, 22, 'Ropa de bebé y pañales', 'Ropa de bebé y pañales descartables talles M y G para recién nacidos', 'Asistencia inmediata para 18 recién nacidos ingresados', 100, 45, FALSE, TRUE, CURDATE() - INTERVAL 1 DAY, NULL, NULL, NULL, NULL, CURDATE() + INTERVAL 12 DAY, 0),
+-- 16. Extraordinaria - Centro Recreativo Quilmes (29)
+(16, 29, 30, 'Mesas y bancos para talleres', 'Mesas plegables y bancos para talleres de oficios comunitarios', 'Equipamiento del nuevo salón de capacitaciones', 15, 5, FALSE, FALSE, CURDATE() - INTERVAL 11 DAY, NULL, NULL, NULL, NULL, CURDATE() + INTERVAL 40 DAY, 0);
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: DONACIONES Y SU TRAZABILIDAD (Cubre los 7 estados)
@@ -371,69 +421,73 @@ INSERT INTO `donacion_entrante` (`id`, `id_donante`, `fecha_ingreso`, `descripci
 (14, 5, CURDATE() - INTERVAL 2 DAY, 'Prendas de abrigo infantil'),
 (15, 9, CURDATE() - INTERVAL 2 DAY, 'Insumos médicos e higiene hospitalaria'),
 (16, 7, CURDATE() - INTERVAL 1 DAY, 'Ropa de abrigo y frazadas para guardia hospitalaria'),
-(17, 8, CURDATE() - INTERVAL 1 DAY, 'Calzado escolar y zapatillas para el hogar');
+(17, 8, CURDATE() - INTERVAL 1 DAY, 'Calzado escolar y zapatillas para el hogar'),
+(18, 14, CURDATE() - INTERVAL 1 DAY, 'Fideos y arroz no perecederos para comedores');
 
 -- Donaciones segmentadas hijas
-INSERT INTO `donacion_segmentada` (`id`, `id_donacion_entrante`, `id_subcategoria`, `id_entidad_beneficiaria`, `fecha_ingreso`, `estado`, `justificacion`) VALUES
+INSERT INTO `donacion_segmentada` (`id`, `id_donacion_entrante`, `id_subcategoria`, `id_entidad_beneficiaria`, `id_necesidad_material`, `fecha_ingreso`, `estado`, `justificacion`) VALUES
 -- 1. EN_DEPOSITO (Laura Gómez - Donante 3)
-(1, 1, 11, NULL, CURDATE() - INTERVAL 2 DAY, 'EN_DEPOSITO', NULL),
+(1, 1, 11, NULL, NULL, CURDATE() - INTERVAL 2 DAY, 'EN_DEPOSITO', NULL),
 
 -- 2. EN_DEPOSITO (Martín Rodríguez - Donante 4)
-(2, 2, 30, NULL, CURDATE() - INTERVAL 4 DAY, 'EN_DEPOSITO', NULL),
+(2, 2, 30, NULL, NULL, CURDATE() - INTERVAL 4 DAY, 'EN_DEPOSITO', NULL),
 
 -- 3. ASIGNACION_REALIZADA (TechCorp - Donante 13 -> Hospital Gandulfo 19)
-(3, 3, 20, 19, CURDATE() - INTERVAL 5 DAY, 'ASIGNACION_REALIZADA', NULL),
+(3, 3, 20, 19, 3, CURDATE() - INTERVAL 5 DAY, 'ASIGNACION_REALIZADA', NULL),
 
 -- 4. LISTA_PARA_ENTREGAR (El Ahorro - Donante 14 -> Comedor Escobar 17)
-(4, 4, 10, 17, CURDATE() - INTERVAL 6 DAY, 'LISTA_PARA_ENTREGAR', NULL),
+(4, 4, 10, 17, 4, CURDATE() - INTERVAL 6 DAY, 'LISTA_PARA_ENTREGAR', NULL),
 
 -- 5. EN_TRASLADO (Arcos Plateados - Donante 15 -> Escuela Rural 10 [18], Camión 1)
-(5, 5, 31, 18, CURDATE() - INTERVAL 7 DAY, 'EN_TRASLADO', NULL),
+(5, 5, 31, 18, 2, CURDATE() - INTERVAL 7 DAY, 'EN_TRASLADO', NULL),
 
 -- 6. ENTREGADA (El Ahorro - Donante 14 -> Comedor Escobar 17) - DESTACADA EN LANDING #1
-(6, 4, 10, 17, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 10 DAY, 'ENTREGADA', NULL),
+(6, 4, 10, 17, 4, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 10 DAY, 'ENTREGADA', NULL),
 
 -- 7. ENTREGADA (Martín Rodríguez - Donante 4 -> Escuela Rural 10 [18]) - DESTACADA EN LANDING #2 Y MIS DONACIONES
-(7, 2, 30, 18, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 12 DAY, 'ENTREGADA', NULL),
+(7, 2, 30, 18, 1, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 12 DAY, 'ENTREGADA', NULL),
 
 -- 8. ENTREGADA (TechCorp - Donante 13 -> Hospital Gandulfo 19) - DESTACADA EN LANDING #3
-(8, 3, 20, 19, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 15 DAY, 'ENTREGADA', NULL),
+(8, 3, 20, 19, 3, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 15 DAY, 'ENTREGADA', NULL),
 
 -- 9. VENCIDA (Sofía López - Donante 5)
-(9, 6, 11, NULL, CURDATE() - INTERVAL 16 DAY, 'VENCIDA', 'Fecha de vencimiento superada en depósito antes de poder ser distribuidos'),
+(9, 6, 11, NULL, NULL, CURDATE() - INTERVAL 16 DAY, 'VENCIDA', 'Fecha de vencimiento superada en depósito antes de poder ser distribuidos'),
 
 -- 10. ENTREGA_FALLIDA (Lucas Fernández - Donante 6 -> Hogar San Martín 20)
-(10, 7, 20, 20, CURDATE() - INTERVAL 5 DAY, 'ENTREGA_FALLIDA', 'El móvil se presentó en el horario pactado (14:30 hs) pero la institución se encontraba cerrada'),
+(10, 7, 20, 20, NULL, CURDATE() - INTERVAL 5 DAY, 'ENTREGA_FALLIDA', 'El móvil se presentó en el horario pactado (14:30 hs) pero la institución se encontraba cerrada'),
 
 -- 11. EN_TRASLADO (Laura Gómez - Donante 3 -> Comedor Escobar 17, Camión 1 AB 123 CD) - SEGUIMIENTO EN VIVO EN MIS DONACIONES
-(11, 10, 11, 17, CURDATE() - INTERVAL 3 DAY, 'EN_TRASLADO', NULL),
+(11, 10, 11, 17, 5, CURDATE() - INTERVAL 3 DAY, 'EN_TRASLADO', NULL),
 
 -- 12. ENTREGADA (Laura Gómez - Donante 3 -> Hogar San Martín 20) - DESTACADA EN LANDING Y MIS DONACIONES
-(12, 11, 40, 20, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 18 DAY, 'ENTREGADA', NULL),
+(12, 11, 40, 20, NULL, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 18 DAY, 'ENTREGADA', NULL),
 
 -- 13. EN_TRASLADO (Martín Rodríguez - Donante 4 -> Escuela Rural 10 [18], Camión 2 EF 456 GH) - SEGUIMIENTO EN VIVO EN MIS DONACIONES
-(13, 12, 30, 18, CURDATE() - INTERVAL 3 DAY, 'EN_TRASLADO', NULL),
+(13, 12, 30, 18, 1, CURDATE() - INTERVAL 3 DAY, 'EN_TRASLADO', NULL),
 
 -- 14. ENTREGADA (Sofía López - Donante 5 -> Centro Los Piletones 21) - DESTACADA EN LANDING Y MIS DONACIONES
-(14, 13, 12, 21, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 20 DAY, 'ENTREGADA', NULL),
+(14, 13, 12, 21, NULL, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 20 DAY, 'ENTREGADA', NULL),
 
 -- 15. ENTREGADA (Valentina García - Donante 7 -> Escuela Rural 10 [18]) - DESTACADA EN LANDING
-(15, 8, 50, 18, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 22 DAY, 'ENTREGADA', NULL),
+(15, 8, 50, 18, NULL, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 22 DAY, 'ENTREGADA', NULL),
 
 -- 16. EN_TRASLADO (Sofía López - Donante 5 -> Comedor Escobar 17, Camión 3 IJ 789 KL) - SEGUIMIENTO EN VIVO EN MIS DONACIONES
-(16, 14, 22, 17, CURDATE() - INTERVAL 2 DAY, 'EN_TRASLADO', NULL),
+(16, 14, 22, 17, NULL, CURDATE() - INTERVAL 2 DAY, 'EN_TRASLADO', NULL),
 
 -- 17. EN_TRASLADO (Camila Torres - Donante 9 -> Hospital Gandulfo 19, Camión 4 MN 012 OP)
-(17, 15, 40, 19, CURDATE() - INTERVAL 2 DAY, 'EN_TRASLADO', NULL),
+(17, 15, 40, 19, NULL, CURDATE() - INTERVAL 2 DAY, 'EN_TRASLADO', NULL),
 
 -- 18. EN_TRASLADO (Camila Torres - Donante 9 -> Hogar San Martín 20, Camión 4 MN 012 OP)
-(18, 15, 41, 20, CURDATE() - INTERVAL 2 DAY, 'EN_TRASLADO', NULL),
+(18, 15, 41, 20, NULL, CURDATE() - INTERVAL 2 DAY, 'EN_TRASLADO', NULL),
 
 -- 19. EN_TRASLADO (Valentina García - Donante 7 -> Hospital Gandulfo 19, Camión 3 IJ 789 KL)
-(19, 16, 20, 19, CURDATE() - INTERVAL 1 DAY, 'EN_TRASLADO', NULL),
+(19, 16, 20, 19, NULL, CURDATE() - INTERVAL 1 DAY, 'EN_TRASLADO', NULL),
 
 -- 20. EN_TRASLADO (Diego Ramírez - Donante 8 -> Hogar San Martín 20, Camión 3 IJ 789 KL)
-(20, 17, 21, 20, CURDATE() - INTERVAL 1 DAY, 'EN_TRASLADO', NULL);
+(20, 17, 21, 20, NULL, CURDATE() - INTERVAL 1 DAY, 'EN_TRASLADO', NULL),
+
+-- 21. EN_DEPOSITO (El Ahorro - Donante 14, Alimentos no perecederos)
+(21, 18, 10, NULL, NULL, CURDATE() - INTERVAL 1 DAY, 'EN_DEPOSITO', NULL);
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: BIENES DONADOS (Con fotos de Unsplash y magnitudes)
@@ -498,7 +552,10 @@ INSERT INTO `bien` (`id`, `id_donacion_segmentada`, `id_subcategoria`, `descripc
 (20, 19, 20, 'Frazadas térmicas y camperas para guardia hospitalaria', 'https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?q=80&w=800', 'unidades', 25, FALSE, TRUE, NULL),
 
 -- Donación 20: En traslado (Diego Ramírez -> Hogar San Martín)
-(21, 20, 21, 'Zapatillas deportivas escolares talles 28 al 36', 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=800', 'pares', 18, FALSE, TRUE, NULL);
+(21, 20, 21, 'Zapatillas deportivas escolares talles 28 al 36', 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=800', 'pares', 18, FALSE, TRUE, NULL),
+
+-- Donación 21: En depósito (Supermercados El Ahorro - No perecederos)
+(22, 21, 10, 'Paquetes de fideos y arroz 1kg para comedor', 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?q=80&w=800', 'paquetes', 80, FALSE, TRUE, CURDATE() + INTERVAL 240 DAY);
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: FOTOS DE DONACIONES ENTREGADAS (Para Landing Page)
@@ -633,7 +690,10 @@ INSERT INTO `registro_estado` (`id_donacion_segmentada`, `estado`, `fecha`) VALU
 (20, 'EN_DEPOSITO', NOW() - INTERVAL 1 DAY),
 (20, 'ASIGNACION_REALIZADA', NOW() - INTERVAL 18 HOUR),
 (20, 'LISTA_PARA_ENTREGAR', NOW() - INTERVAL 8 HOUR),
-(20, 'EN_TRASLADO', NOW() - INTERVAL 1 HOUR);
+(20, 'EN_TRASLADO', NOW() - INTERVAL 1 HOUR),
+
+-- Donación 21 (EN_DEPOSITO - Supermercados El Ahorro)
+(21, 'EN_DEPOSITO', NOW() - INTERVAL 1 DAY);
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: MEDIOS DE CONTACTO Y NOTIFICACIONES
@@ -662,7 +722,16 @@ INSERT INTO `medio_contacto` (`id`, `id_usuario`, `medio`, `tipo`, `predetermina
 (17, 17, 'contacto@escobarsonrisas.org', 'EMAIL', b'1'),
 (18, 18, 'direccion@escuelarural10.edu.ar', 'EMAIL', b'1'),
 (19, 19, 'donaciones@hospitalgandulfo.gob.ar', 'EMAIL', b'1'),
-(20, 20, 'hogarsanmartin@solidaridad.org', 'EMAIL', b'1');
+(20, 20, 'hogarsanmartin@solidaridad.org', 'EMAIL', b'1'),
+(21, 23, 'contacto@lospiletones.org', 'EMAIL', b'1'),
+(22, 24, 'hola@rinconcitodeluz.org', 'EMAIL', b'1'),
+(23, 25, 'bibliotecarivadavia@cultura.org', 'EMAIL', b'1'),
+(24, 26, 'contacto@hogarsanjose.org', 'EMAIL', b'1'),
+(25, 27, 'esperanzaviva@comunidad.org', 'EMAIL', b'1'),
+(26, 28, 'contacto@chicosdelbajo.org', 'EMAIL', b'1'),
+(27, 29, 'huellasdelsur@solidaridad.org', 'EMAIL', b'1'),
+(28, 30, 'santaclara@hogarmaternal.org', 'EMAIL', b'1'),
+(29, 31, 'contacto@centroquilmes.org', 'EMAIL', b'1');
 
 INSERT INTO `notificacion` (`id`, `id_usuario`, `id_medio`, `titulo_mensaje`, `contenido_mensaje`, `completada`, `fecha_creacion`) VALUES
 -- Notificaciones para Laura Gómez (ID 3)
@@ -839,13 +908,19 @@ INSERT INTO `donante` (`id`, `nombre`, `comienzo_racha`, `id_categoria`, `insign
 (6, 'Lucas Fernández', DATE_SUB(CURDATE(), INTERVAL 2 MONTH), 2, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),     -- Sostenedor (Top 3)
 (7, 'Valentina García', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),                                     -- Colaboradora
 (8, 'Diego Ramírez', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),                                        -- Colaborador
+(9, 'Camila Torres', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),
+(10, 'Facundo Díaz', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),
+(11, 'Florencia Ruiz', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),
+(12, 'Matías Benítez', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),
 (13, 'TechCorp S.A.', DATE_SUB(CURDATE(), INTERVAL 4 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),      -- Empresa Transformadora
-(14, 'Supermercados El Ahorro', DATE_SUB(CURDATE(), INTERVAL 4 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01'));
+(14, 'Supermercados El Ahorro', DATE_SUB(CURDATE(), INTERVAL 4 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),
+(15, 'Arcos Plateados S.A.', DATE_SUB(CURDATE(), INTERVAL 1 MONTH), 2, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),
+(16, 'Fundación Solidaria', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01'));
 
 -- Misión actual de cada donante (Flujo 8): Valentina queda en "Gran Aporte" para mostrar el ascenso a Sostenedor
 UPDATE `donante` SET `id_mision_actual` = 2 WHERE `id` = 7;
-UPDATE `donante` SET `id_mision_actual` = 1 WHERE `id` = 8;
-UPDATE `donante` SET `id_mision_actual` = 3 WHERE `id` IN (4, 6);
+UPDATE `donante` SET `id_mision_actual` = 1 WHERE `id` IN (8, 9, 10, 11, 12, 16);
+UPDATE `donante` SET `id_mision_actual` = 3 WHERE `id` IN (4, 6, 15);
 UPDATE `donante` SET `id_mision_actual` = 5 WHERE `id` IN (3, 5, 13, 14);
 
 -- Insignias obtenidas por los donantes (copias personales con fecha)
@@ -859,15 +934,14 @@ INSERT INTO `insignia` (`id`, `nombre`, `descripcion`, `foto`, `fecha`, `id_dona
 (107, 'Primera Donación', 'Otorgada por realizar la primera donación', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', CURDATE() - INTERVAL 40 DAY, 6),
 (108, 'Hábil Donador', 'Otorgada por aporte corporativo masivo', 'https://api.dicebear.com/7.x/icons/svg?icon=box&backgroundColor=10b981', CURDATE() - INTERVAL 20 DAY, 13);
 
--- Donaciones registradas en incentivos
+-- Donaciones registradas en incentivos (correlacionadas con donacion_segmentada.id reales de donatrack_db)
 INSERT INTO `donacion` (`id`, `id_donante`, `donante_id`, `categoria`, `estado`, `fecha`, `cantidad_items`) VALUES
-(1, 3, 17, 'Alimentos', 'ENTREGADA', CURDATE() - INTERVAL 3 DAY, 40),
-(2, 3, 20, 'Higiene Personal', 'ENTREGADA', CURDATE() - INTERVAL 4 DAY, 40),
-(3, 4, 18, 'Mobiliario', 'ENTREGADA', CURDATE() - INTERVAL 2 DAY, 20),
-(4, 5, 21, 'Alimentos', 'ENTREGADA', CURDATE() - INTERVAL 5 DAY, 60),
-(5, 6, 20, 'Indumentaria', 'FALLIDA', CURDATE() - INTERVAL 2 DAY, 25),
-(6, 13, 19, 'Indumentaria', 'ENTREGADA', CURDATE() - INTERVAL 3 DAY, 50),
-(7, 14, 17, 'Alimentos', 'ENTREGADA', CURDATE() - INTERVAL 1 DAY, 100);
+(6, 14, 17, 'Alimentos', 'ENTREGADA', LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 10 DAY, 100),
+(7, 4, 18, 'Mobiliario', 'ENTREGADA', LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 12 DAY, 20),
+(8, 13, 19, 'Indumentaria', 'ENTREGADA', LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 15 DAY, 50),
+(10, 6, 20, 'Indumentaria', 'FALLIDA', CURDATE() - INTERVAL 5 DAY, 25),
+(12, 3, 20, 'Higiene Personal', 'ENTREGADA', LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 18 DAY, 40),
+(14, 5, 21, 'Alimentos', 'ENTREGADA', LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 20 DAY, 60);
 
 -- Historial de Valentina García (Flujo 8): la 15 replica su donación segmentada entregada a la Escuela Rural N° 10;
 -- la 9001 es histórica, sólo de incentivos, para que el panel de impacto muestre más de un mes

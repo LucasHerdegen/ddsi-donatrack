@@ -132,6 +132,7 @@ public class RestClientConfig {
 
   private ClientHttpRequestFactory conTimeouts() {
     HttpClient httpClient = HttpClient.newBuilder()
+        .version(HttpClient.Version.HTTP_1_1)
         .connectTimeout(ESPERA_PARA_CONECTAR)
         .build();
 

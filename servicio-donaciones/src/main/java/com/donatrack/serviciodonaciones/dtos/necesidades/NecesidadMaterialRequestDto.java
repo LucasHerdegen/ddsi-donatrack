@@ -7,13 +7,12 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDate;
 
 @Getter
 @Setter
@@ -46,9 +45,13 @@ public class NecesidadMaterialRequestDto {
   @JsonAlias({"es_recurrente", "recurrente"})
   private boolean esRecurrente;
 
+  private LocalDate fecha;
+
+  private String motivo;
+
   private PeriodicidadNecesidad periodicidad;
 
-  private LocalDate fecha;
+  private LocalDate fechaLimite;
 
   public NecesidadMaterialRequestDto(
       Long id,
@@ -60,14 +63,49 @@ public class NecesidadMaterialRequestDto {
       boolean esUrgente,
       boolean esRecurrente,
       LocalDate fecha) {
-    this(id, descripcion, nombre, subcategoria, cantidadSolicitada, cantidadRecibida,
-        esUrgente, esRecurrente, null, fecha);
+    this(
+        id,
+        descripcion,
+        nombre,
+        subcategoria,
+        cantidadSolicitada,
+        cantidadRecibida,
+        esUrgente,
+        esRecurrente,
+        fecha,
+        null,
+        null,
+        null);
   }
 
   @JsonIgnore
   @AssertTrue(message = "Ingresá una descripción o un nombre para la necesidad")
   public boolean isDescripcionONombrePresente() {
     return tieneTexto(descripcion) || tieneTexto(nombre);
+  }
+
+  @JsonIgnore
+  @AssertTrue(message = "El motivo es obligatorio para una necesidad extraordinaria")
+  public boolean isMotivoPresenteSiExtraordinaria() {
+    if (esRecurrente) {
+      return true;
+    }
+    return tieneTexto(motivo);
+  }
+
+  @JsonIgnore
+  @AssertTrue(message = "La periodicidad es obligatoria para una necesidad recurrente")
+  public boolean isPeriodicidadPresenteSiRecurrente() {
+    if (!esRecurrente) {
+      return true;
+    }
+    return periodicidad != null;
+  }
+
+  @JsonIgnore
+  @AssertTrue(message = "La fecha límite no puede ser anterior a hoy")
+  public boolean isFechaLimiteValida() {
+    return fechaLimite == null || !fechaLimite.isBefore(LocalDate.now());
   }
 
   private static boolean tieneTexto(String valor) {

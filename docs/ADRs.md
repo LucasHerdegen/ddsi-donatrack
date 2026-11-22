@@ -25,6 +25,7 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-003](#adr-003-hardening-perimetral-cors-unificado-y-contrato-uniforme-de-errores-en-api-gateway) | Hardening Perimetral, CORS Unificado y Contrato Uniforme de Errores en `api-gateway` | Aceptado | 2026-11-21 |
 | [ADR-004](#adr-004-exposición-de-puertos-internos-en-desarrollodemo-vs-aislamiento-de-red-en-producción) | Exposición de Puertos Internos en Desarrollo/Demo vs. Aislamiento de Red en Producción | Aceptado | 2026-11-21 |
 | [ADR-005](#adr-005-publicación-social-de-insignias-real-en-mastodon-vía-n8n) | Publicación social de insignias real en Mastodon vía n8n | Aceptado | 2026-11-21 |
+| [ADR-006](#adr-006-identidad-de-entidades-beneficiarias-matchmaking-dual-y-propagación-asincrónica-de-asignaciones) | Identidad de Entidades Beneficiarias (`id_usuario`), Matchmaking Dual y Propagación Asincrónica de Asignaciones | Aceptado | 2026-11-21 |
 
 ---
 
@@ -195,3 +196,43 @@ Unificar ambos en `servicio-incentivos/src/main/java/com/donatrack/servicioincen
 - `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/workflows/PublicacionInsigniaDonaTrack.json`
 - `servicio-notificaciones/.../clients/N8nWebHook.java`
 - `docker-compose.yml` (servicio `n8n`), `n8n.env.example`
+
+---
+
+## ADR-006: Identidad de Entidades Beneficiarias (1:1 + `id_usuario`), Matchmaking Dual, GraphQL y Propagación Asincrónica de Asignaciones
+
+- **Estado:** Aceptado (Actualizado tras integración GraphQL e IDs 1:1)
+- **Fecha:** 2026-11-22
+
+### Contexto
+Al auditar extremo a extremo los Flujos 2 (Declaración de necesidades por Entidad Beneficiaria) y 4 (Matchmaking y asignación de destino), e integrar la capa GraphQL (`servicio-donaciones` + `frontend`) junto con la convención de IDs 1:1 de entidades semilla (`17..29`), se identificaron cuatro acoplamientos críticos entre microservicios:
+1. `entidad_beneficiaria` carecía de vínculo explícito hacia `usuario.id` para entidades no-1:1 (`21..29`, cuyos usuarios son `23..31` para evitar colisión con choferes `21..22`). Asimismo, el `frontend` consultaba notificaciones usando el ID de entidad en lugar de `sesion.id()` (ID de usuario autenticado), provocando riesgo de lecturas cruzadas entre roles.
+2. El algoritmo de matchmaking (`AsignadorDonaciones`) intersectaba con `retainAll` los resultados de ambos algoritmos en vez de preservar los dos rankings ordenados por puntaje y resaltar sus coincidencias; el batch scheduler operaba sin `@Transactional` causando `LazyInitializationException`, y las necesidades recurrentes carecían de ventana temporal (`SEMANAL`, `QUINCENAL`, `MENSUAL`), motivo extraordinario, cierre permanente y unidad de medida en `Subcategoria`.
+3. Al incorporar GraphQL en `servicio-donaciones` y `frontend` para consultar `necesidadesPorEntidad` y `rankingsPorDonacion`, el schema inicial omitía campos ricos de Flujo 2/4 (`unidadMedida`, `motivo`, `cantidadRestante`, `porcentajeCobertura`, fechas de período/límite, `periodosRenovados`, `estaSatisfecha`, `estaCerrada`, `puntaje`, `detallePuntaje`, `enConsenso`, `tipoAlgoritmo`, `nombreAlgoritmo`, `descripcionAlgoritmo`, `fechaCalculo`) y el fallback REST apuntaba a una ruta incorrecta.
+4. Al confirmar una asignación, `servicio-donaciones` emitía únicamente `donacion.asignada` hacia `donaciones.topic` (para logística/incentivos), omitiendo `donacion.asignacion` en el exchange `eventos` para `servicio-notificaciones`, mientras que `servicio-logistica` declaraba la cola `donaciones_asignada_queue` sin ningún `@RabbitListener` conectado para crear la `Entrega` inicial en MongoDB.
+
+### Decisión
+1. **Identidad unificada 1:1 + `id_usuario` (`getUsuarioIdEfectivo()`):** Mantener `id` sin `AUTO_INCREMENT` en `entidad_beneficiaria` (`17..20` comparten ID 1:1 con `usuario.id`; `21..29` referencian explícitamente `id_usuario = 23..31`), conservar la columna única y nullable `id_usuario` con `getUsuarioIdEfectivo()` (`id_usuario != null ? id_usuario : id`), exponer `GET /api/entidades-beneficiarias/usuario/{usuarioId}` y validar ownership (`X-User-Id` + rol) en endpoints de escritura y notificaciones (`/api/entidades-beneficiarias/{idEntidad}/necesidades/**` y `GET/PATCH /api/notificaciones/{userId}`). En el `frontend`, `EntidadBeneficiariaIdResolver` consulta dinámicamente ese endpoint (con fallback) y separa estrictamente `idEntidad` (dominio donaciones/necesidades) de `sesion.id()` (notificaciones).
+2. **Modelo rico de Necesidades y Matchmaking Dual:** Incorporar `unidad_medida` en `Subcategoria`, distinguir necesidades extraordinarias (`motivo`, `fechaLimite`, cierre permanente al llegar al 100%) de recurrentes (`PeriodicidadNecesidad`: `SEMANAL`/`QUINCENAL`/`MENSUAL`, reinicio de `cantidadRecibida` por período mediante `RenovarNecesidadesRecurrentesJob` y renovación lazy en consulta/matchmaking). Persistir en `RankingNecesidades` + `RankingNecesidadItem` ambos algoritmos por separado (`COMPATIBILIDAD_SEMANTICA` y `PRIORIDAD_SUBATENDIDOS`) más un ranking destacado `COINCIDENCIAS` cuando comparten candidatas en el Top 10, recalculando de forma idempotente y transaccional.
+3. **Contrato GraphQL extendido con fallback REST:** Extender `donaciones.graphqls` y `GraphQLDonacionesServiceImplem` (`NecesidadesPorEntidad` y `RankingsPorDonacion`) con los campos completos de Flujos 2 y 4, manteniendo fallback REST sobre `/api/rankings/{id}` (vía API Gateway `:8086`, con validación JWT perimetral en `/graphql` y rutas REST).
+4. **Doble publicación RabbitMQ y desacople de fallos externos:** Al ejecutar `AsignarStrategy`, `servicio-donaciones` publica simultáneamente `DonacionAsignadaEvent` (incluyendo `entidadUsuarioId = entidad.getUsuarioIdEfectivo()`) en `donaciones.topic` (`donacion.asignada`) y `DonacionAsignacionNotificacion` en `eventos` (`donacion.asignacion`). `DonacionAsignadaListener` en `servicio-logistica` consume `donaciones_asignada_queue` de manera idempotente para crear la `Entrega` en `PENDIENTE`. En `servicio-notificaciones`, `Notificador` persiste la notificación interna antes de invocar canales externos (SendGrid/Twilio) encapsulados en `try/catch` sin mutar colecciones lazy inversas para evitar rollbacks en la base ante credenciales sandbox o fallos de red.
+
+### Alternativas Consideradas
+1. **Usar IDs secuenciales `1..13` para `entidad_beneficiaria` o forzar solo 1:1 sin `id_usuario`:** descartada; rompería los seeds compartidos de Logística (`17..21` en MongoDB) o impediría asociar usuarios `23..31` a las entidades `21..29` por colisión con choferes `21..22`.
+2. **Llamada HTTP sincrónica desde `servicio-donaciones` hacia `servicio-notificaciones` y `servicio-logistica` durante la asignación:** descartada; acoplaría la disponibilidad de servicios accesorios al flujo crítico de depósito, incumpliendo el patrón de resiliencia y mensajería asincrónica del sistema.
+3. **Guardar un único ranking pre-intersectado o duplicar un endpoint GraphQL mínimo sin datos de cobertura:** descartada por ocultar información de scoring individual y progreso de cobertura en Flujos 2 y 4.
+
+### Consecuencias
+- **Positivas:** multi-tenancy estricto para entidades y notificaciones (403 ante acceso cruzado), experiencia completa de matchmaking y necesidades vía GraphQL con fallback REST resiliente, trazabilidad continua hasta Logística (MongoDB `ServicioLogisticaDB`) y dualidad real de notificaciones en BD tanto para Donante como para Entidad Beneficiaria sin riesgo de loop infinito en RabbitMQ ni rollback por proveedores externos.
+- **Negativas / Trade-offs:** `servicio-donaciones` duplica el payload de asignación en dos exchanges (`donaciones.topic` y `eventos`) para respetar las colas heterogéneas existentes sin romper los consumidores previos de Entrega 5/6.
+
+### Referencias
+- `servicio-donaciones/.../domain/entidadbeneficiaria/EntidadBeneficiaria.java`
+- `servicio-donaciones/.../domain/necesidadmaterial/{NecesidadMaterial,PeriodicidadNecesidad}.java`
+- `servicio-donaciones/.../domain/asignaciondonaciones/{AsignadorDonaciones,CompatibilidadSemantica,PrioridadSubatendidos,RankingNecesidades,RankingNecesidadItem}.java`
+- `servicio-donaciones/src/main/resources/graphql/schema/donaciones.graphqls`
+- `servicio-donaciones/.../events/RabbitMQEventPublisher.java`
+- `servicio-logistica/.../events/DonacionAsignadaListener.java`
+- `servicio-notificaciones/.../events/listeners/DonacionListener.java` y `.../Notificador.java`
+- `frontend/.../services/EntidadBeneficiariaIdResolver.java` y `.../services/implems/{GraphQLDonacionesServiceImplem,DonacionServiceImplem,DonacionesServiceImplem}.java`
+- `seeds/seed-mysql.sql`, `seeds/seed-mongo.js`, `docker-compose.yml`

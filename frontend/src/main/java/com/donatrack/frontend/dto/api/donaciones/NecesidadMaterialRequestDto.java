@@ -1,39 +1,42 @@
 package com.donatrack.frontend.dto.api.donaciones;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDate;
-
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonInclude(JsonInclude.Include.NON_NULL)
 @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "DTO para serialización Jackson")
 public class NecesidadMaterialRequestDto {
 
+  private String nombre;
+  private String descripcion;
+
+  @JsonProperty("subcategoria")
+  private SubcategoriaRefDto subcategoria;
+
+  private int cantidadSolicitada;
+  private boolean esUrgente;
+  private boolean esRecurrente;
+  private LocalDate fecha;
+  private String motivo;
+  private String periodicidad;
+  private LocalDate fechaLimite;
+
+  @Data
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Builder
+  public static class SubcategoriaRefDto {
+    private Long id;
     private String nombre;
-    private String descripcion;
-
-    @JsonProperty("subcategoria")
-    private SubcategoriaRefDto subcategoria;
-
-    private int cantidadSolicitada;
-    private boolean esUrgente;
-    private boolean esRecurrente;
-    private String periodicidad;
-    private LocalDate fecha;
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
-    public static class SubcategoriaRefDto {
-        private Long id;
-        private String nombre;
-    }
+  }
 }

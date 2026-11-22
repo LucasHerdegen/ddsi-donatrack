@@ -31,16 +31,6 @@ import com.donatrack.frontend.forms.UbicacionForm;
 import com.donatrack.frontend.mocks.DatosDeEjemplo;
 import com.donatrack.frontend.services.DonacionesService;
 import com.donatrack.frontend.services.GraphQLDonacionesService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.Page;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -52,6 +42,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 @Service
 public class DonacionesServiceImplem implements DonacionesService {
@@ -121,7 +120,10 @@ public class DonacionesServiceImplem implements DonacionesService {
           .map(s -> new SubcategoriaDto(
               s.id(),
               s.nombre(),
-              s.categoria() != null ? new CategoriaDto(s.categoria().id(), s.categoria().nombre()) : null))
+              s.categoria() != null
+                  ? new CategoriaDto(s.categoria().id(), s.categoria().nombre())
+                  : new CategoriaDto(categoriaId, null),
+              s.unidadMedida()))
           .sorted(Comparator.comparing(SubcategoriaDto::nombre))
           .toList() : List.of();
     } catch (RestClientException e) {
@@ -139,8 +141,12 @@ public class DonacionesServiceImplem implements DonacionesService {
           .map(s -> new SubcategoriaDto(
               s.id(),
               s.nombre(),
-              s.categoria() != null ? new CategoriaDto(s.categoria().id(), s.categoria().nombre()) : null))
-          .sorted(Comparator.comparing((SubcategoriaDto s) -> s.categoria() != null ? s.categoria().nombre() : "")
+              s.categoria() != null
+                  ? new CategoriaDto(s.categoria().id(), s.categoria().nombre())
+                  : null,
+              s.unidadMedida()))
+          .sorted(Comparator.comparing(
+                  (SubcategoriaDto s) -> s.categoriaNombre() != null ? s.categoriaNombre() : "")
               .thenComparing(SubcategoriaDto::nombre))
           .toList() : List.of();
     } catch (RestClientException e) {
@@ -153,8 +159,12 @@ public class DonacionesServiceImplem implements DonacionesService {
             .map(s -> new SubcategoriaDto(
                 s.id(),
                 s.nombre(),
-                s.categoria() != null ? new CategoriaDto(s.categoria().id(), s.categoria().nombre()) : null))
-            .sorted(Comparator.comparing((SubcategoriaDto s) -> s.categoria() != null ? s.categoria().nombre() : "")
+                s.categoria() != null
+                    ? new CategoriaDto(s.categoria().id(), s.categoria().nombre())
+                    : null,
+                s.unidadMedida()))
+            .sorted(Comparator.comparing(
+                    (SubcategoriaDto s) -> s.categoriaNombre() != null ? s.categoriaNombre() : "")
                 .thenComparing(SubcategoriaDto::nombre))
             .toList() : List.of();
       } catch (RestClientException ex) {

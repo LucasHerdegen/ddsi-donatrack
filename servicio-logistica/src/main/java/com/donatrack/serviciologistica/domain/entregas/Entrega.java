@@ -20,8 +20,8 @@ import lombok.Setter;
 @NoArgsConstructor
 @Entity("entregas")
 @SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
-public class Entrega
-{
+public class Entrega {
+
   @Id
   private Long id;
 
@@ -31,6 +31,7 @@ public class Entrega
   private double latitud;
   private double longitud;
   private Long entidadBeneficiariaId;
+  private Long entidadUsuarioId;
   private Long donanteId;
   private double pesoKg;
   private double volumenM3;
@@ -45,21 +46,34 @@ public class Entrega
   @Setter(AccessLevel.NONE)
   private List<String> fotos;
 
-  public Entrega(Long id, Long donanteId, List<Bien> bienes, String destino, double latitud, double longitud, double pesoKg, double volumenM3, Long entidadBeneficiriaId)
-  {
+  public Entrega(
+      Long id,
+      Long donanteId,
+      List<Bien> bienes,
+      String destino,
+      double latitud,
+      double longitud,
+      double pesoKg,
+      double volumenM3,
+      Long entidadBeneficiariaId) {
     this.id = id;
     this.donanteId = donanteId;
-    this.bienes = bienes;
+    this.bienes = bienes != null ? new ArrayList<>(bienes) : new ArrayList<>();
     this.destino = destino;
     this.latitud = latitud;
     this.longitud = longitud;
     this.pesoKg = pesoKg;
     this.volumenM3 = volumenM3;
-    this.entidadBeneficiariaId = entidadBeneficiriaId;
+    this.entidadBeneficiariaId = entidadBeneficiariaId;
+    this.fotos = new ArrayList<>();
+    this.estado = Estados.getEstado(TipoEstado.PENDIENTE);
   }
 
-  public Entrega(List<Bien> bienes, String destino, Long entidadBeneficiariaId, Long donanteId)
-  {
+  public Entrega(
+      List<Bien> bienes,
+      String destino,
+      Long entidadBeneficiariaId,
+      Long donanteId) {
     this.bienes = bienes != null ? new ArrayList<>(bienes) : new ArrayList<>();
     this.destino = destino;
     this.entidadBeneficiariaId = entidadBeneficiariaId;
@@ -70,24 +84,24 @@ public class Entrega
     this.estado = Estados.getEstado(TipoEstado.PENDIENTE);
   }
 
-  public void pasarSiguienteEstado(TipoEstado tipoEstado)
-  {
+  public void pasarSiguienteEstado(TipoEstado tipoEstado) {
     this.estado.pasarSiguienteEstado(this, tipoEstado);
   }
 
-  public List<Bien> getBienes()
-  {
+  public List<Bien> getBienes() {
     return this.bienes != null ? Collections.unmodifiableList(this.bienes) : Collections.emptyList();
   }
 
-  public void agregarFotos(List<String> fotos)
-  {
-    this.fotos.addAll(fotos);
+  public void agregarFotos(List<String> nuevasFotos) {
+    if (this.fotos == null) {
+      this.fotos = new ArrayList<>();
+    }
+    if (nuevasFotos != null) {
+      this.fotos.addAll(nuevasFotos);
+    }
   }
 
-  public TipoEstado getTipoEstado()
-  {
-    return this.estado.getTipoEstado();
+  public TipoEstado getTipoEstado() {
+    return this.estado != null ? this.estado.getTipoEstado() : TipoEstado.PENDIENTE;
   }
-
 }

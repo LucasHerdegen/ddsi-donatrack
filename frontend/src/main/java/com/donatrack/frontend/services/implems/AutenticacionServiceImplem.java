@@ -95,6 +95,7 @@ public class AutenticacionServiceImplem implements AutenticacionService {
     } catch (HttpClientErrorException.Unauthorized e) {
       throw new CredencialesInvalidasException("Tu sesión expiró. Iniciá sesión nuevamente.");
     } catch (RestClientException e) {
+      log.warn("Error consultando servicio-autenticacion en login: {}", e.getMessage());
       throw new BackendNoDisponibleException("No se pudo consultar servicio-autenticacion");
     }
   }
@@ -171,6 +172,7 @@ public class AutenticacionServiceImplem implements AutenticacionService {
     } catch (HttpClientErrorException.Conflict e) {
       throw new UsuarioDuplicadoException("Ya existe una cuenta con ese usuario o correo");
     } catch (RestClientException e) {
+      log.warn("Error consultando servicio-autenticacion en login: {}", e.getMessage());
       throw new BackendNoDisponibleException("No se pudo consultar servicio-autenticacion");
     }
   }

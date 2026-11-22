@@ -42,6 +42,7 @@ public class NecesidadesMaterialesController {
       throw new UnauthorizedAccessException(
           "Sólo un administrador o una entidad beneficiaria puede registrar necesidades");
     }
+    necesidadMaterialService.validarAccesoEntidad(idEntidad, user);
     return ResponseEntity.ok(necesidadMaterialService.registrarNecesidad(idEntidad, dto));
   }
 
@@ -62,6 +63,7 @@ public class NecesidadesMaterialesController {
       throw new UnauthorizedAccessException(
           "Sólo un administrador o una entidad beneficiaria puede modificar necesidades");
     }
+    necesidadMaterialService.validarAccesoEntidad(idEntidad, user);
     Integer nuevaCantidad = body.get("cantidadSolicitada");
     if (nuevaCantidad == null) {
       throw new IllegalArgumentException("El campo cantidadSolicitada es obligatorio");

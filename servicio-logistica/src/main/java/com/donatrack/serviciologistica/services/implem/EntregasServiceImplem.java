@@ -40,21 +40,28 @@ public class EntregasServiceImplem implements EntregasService {
 
   @Override
   public void crearEntregaConDonacion(DonacionAsignadaRequest donacion) {
+    if (donacion == null || donacion.donacionId() == null) {
+      return;
+    }
+    if (this.entregasRepository.getEntrega(donacion.donacionId()) != null) {
+      return;
+    }
+
     List<Bien> bienes = donacion.bienes().stream()
         .map(b -> new Bien(b.getDescripcion(), "", b.getMagnitud(), b.getCantidad()))
         .toList();
 
     Entrega entrega = new Entrega(
         donacion.donacionId(),
-        donacion.donacionId(),
+        donacion.donanteId(),
         bienes,
         donacion.destino(),
         donacion.latitud(),
         donacion.longitud(),
         donacion.pesoKg(),
         donacion.volumenM3(),
-        donacion.entidadBeneficiriaId()
-    );
+        donacion.entidadBeneficiariaId());
+    entrega.setEntidadUsuarioId(donacion.entidadUsuarioId());
 
     this.entregasRepository.guardarEntrega(entrega);
   }

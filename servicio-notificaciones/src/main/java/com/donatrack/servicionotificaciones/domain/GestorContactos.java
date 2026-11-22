@@ -2,18 +2,19 @@ package com.donatrack.servicionotificaciones.domain;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.stereotype.Component;
-
 
 public class GestorContactos {
-  private List<MedioDeContacto> medios;
+
+  private final List<MedioDeContacto> medios;
 
   public GestorContactos() {
     this.medios = new ArrayList<>();
   }
 
   public void agregarMedioDeContacto(MedioDeContacto medio) {
-    this.medios.add(medio);
+    if (medio != null) {
+      this.medios.add(medio);
+    }
   }
 
   public boolean eliminarMedioDeContacto(MedioDeContacto contacto) {
@@ -30,7 +31,7 @@ public class GestorContactos {
     }
 
     if (medioPredeterminado.size() > 1) {
-      throw new RuntimeException("Se encontrarón dos o mas contactos predeterminados");
+      throw new RuntimeException("Se encontraron dos o más contactos predeterminados");
     }
 
     if (medioPredeterminado.isEmpty()) {

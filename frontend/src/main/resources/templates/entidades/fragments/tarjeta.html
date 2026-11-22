@@ -80,14 +80,24 @@
                         <div class="flex items-center justify-between gap-1.5">
                             <span class="font-medium text-slate-800 truncate" th:text="${necesidad.nombre() != null and !necesidad.nombre().isBlank() ? necesidad.nombre() : 'Necesidad'}"></span>
                             <div class="flex items-center gap-1 flex-shrink-0">
-                                <span th:if="${necesidad.esUrgente()}" class="text-[10px] bg-rose-50 text-rose-700 border border-rose-200 font-bold px-1.5 py-0.5 rounded">Urgente</span>
-                                <span th:if="${necesidad.esRecurrente()}" class="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 font-medium px-1.5 py-0.5 rounded">Recurrente</span>
+                                <span th:if="${necesidad.estaCerrada()}" class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold px-1.5 py-0.5 rounded">Cubierta</span>
+                                <span th:if="${!necesidad.estaCerrada() and necesidad.esUrgente()}" class="text-[10px] bg-rose-50 text-rose-700 border border-rose-200 font-bold px-1.5 py-0.5 rounded">Urgente</span>
+                                <span th:if="${necesidad.esRecurrente()}" class="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 font-medium px-1.5 py-0.5 rounded" th:text="${necesidad.periodicidad() != null ? 'Recurrente (' + necesidad.periodicidad().toLowerCase() + ')' : 'Recurrente'}">Recurrente</span>
+                                <span th:unless="${necesidad.esRecurrente()}" class="text-[10px] bg-amber-50 text-amber-800 border border-amber-200 font-medium px-1.5 py-0.5 rounded">Extraordinaria</span>
                             </div>
                         </div>
+
+                        <p th:if="${necesidad.subCategoria() != null}"
+                           class="text-[11px] font-medium text-indigo-600"
+                           th:text="${necesidad.subCategoria().nombre()} + ' (' + ${necesidad.subCategoria().unidadMedidaSegura()} + ')'"></p>
 
                         <p th:if="${necesidad.descripcion() != null and !necesidad.descripcion().isBlank()}"
                            class="text-slate-500 text-[11px] line-clamp-1"
                            th:text="${necesidad.descripcion()}"></p>
+
+                        <p th:if="${!necesidad.esRecurrente() and necesidad.motivo() != null and !necesidad.motivo().isBlank()}"
+                           class="text-[11px] text-amber-800 line-clamp-1"
+                           th:text="'Motivo: ' + ${necesidad.motivo()}"></p>
 
                         <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
                             <span>Solicitado: <strong class="text-slate-700" th:text="${necesidad.cantidadSolicitada()}"></strong></span>

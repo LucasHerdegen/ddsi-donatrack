@@ -1,7 +1,0 @@
-/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/test/java/com/donatrack/scriptcamiones/cliente/OsrmClientTest.java
-/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/test/java/com/donatrack/scriptcamiones/cliente/RutasClientTest.java
-/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/test/java/com/donatrack/scriptcamiones/config/ConfiguracionTest.java
-/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/test/java/com/donatrack/scriptcamiones/modelo/TrayectoTest.java
-/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/test/java/com/donatrack/scriptcamiones/publicador/RabbitCoordenadaPublisherTest.java
-/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/test/java/com/donatrack/scriptcamiones/simulacion/CamionSimuladoTest.java
-/home/lucas/Documentos/DDSI/proyecto/2026-tpa-mi-no-grupo-04-1/script-camiones/src/test/java/com/donatrack/scriptcamiones/simulacion/SimuladorFlotaTest.java

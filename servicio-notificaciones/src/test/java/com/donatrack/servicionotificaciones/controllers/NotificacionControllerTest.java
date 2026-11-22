@@ -12,6 +12,8 @@ import com.donatrack.servicionotificaciones.service.impl.NotificacionServicieImp
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,9 +24,6 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 @WebMvcTest(NotificacionController.class)
 @TestPropertySource(properties =
@@ -95,6 +94,14 @@ public class NotificacionControllerTest {
     mockMvc.perform(get("/api/notificaciones/1")
                     .header("Authorization", "Bearer " + crearToken(1L)))
             .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("Failing/Security Path: GET /api/notificaciones/2 con token de usuario 1 retorna 403")
+  void getVerNotificaciones_UsuarioAjeno_RetornaForbidden() throws Exception {
+    mockMvc.perform(get("/api/notificaciones/2")
+            .header("Authorization", "Bearer " + crearToken(1L)))
+        .andExpect(status().isForbidden());
   }
 
   @Test

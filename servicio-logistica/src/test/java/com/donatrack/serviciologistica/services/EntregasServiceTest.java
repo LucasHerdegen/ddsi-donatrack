@@ -17,6 +17,8 @@ import com.donatrack.serviciologistica.domain.entregas.Parada;
 import com.donatrack.serviciologistica.domain.entregas.estados.Estados;
 import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.domain.transportes.Camion;
+import com.donatrack.serviciologistica.dtos.bienes.BienDto;
+import com.donatrack.serviciologistica.dtos.donaciones.DonacionAsignadaRequest;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
 import com.donatrack.serviciologistica.dtos.rutas.RutaChoferDto;
@@ -311,5 +313,39 @@ class EntregasServiceTest {
     verify(entregaMock, times(1)).setMotivoFalla(null);
     verify(eventPublisher, never()).publishEvent(any());
     verify(publicadorService, times(1)).publicarDonacionEnDeposito(entregaId);
+  }
+
+  @Test
+  @DisplayName("Happy Path: crearEntregaConDonacion crea entrega PENDIENTE e ignora duplicados")
+  void crearEntregaConDonacion_CreaPendienteYEsIdempotente() {
+    BienDto bien = new BienDto("Sillas ergonómicas", "unidades", 10);
+    DonacionAsignadaRequest req = new DonacionAsignadaRequest(
+        2L,
+        4L,
+        List.of(bien),
+        "Calle Asborno 840, Escobar",
+        -34.35115,
+        -58.7898,
+        15.0,
+        0.5,
+        1L,
+        17L);
+
+    when(entregasRepository.getEntrega(2L)).thenReturn(null);
+    entregasService.crearEntregaConDonacion(req);
+
+    ArgumentCaptor<Entrega> captor = ArgumentCaptor.forClass(Entrega.class);
+    verify(entregasRepository).guardarEntrega(captor.capture());
+    Entrega guardada = captor.getValue();
+    assertThat(guardada.getId()).isEqualTo(2L);
+    assertThat(guardada.getDonanteId()).isEqualTo(4L);
+    assertThat(guardada.getEntidadBeneficiariaId()).isEqualTo(1L);
+    assertThat(guardada.getEntidadUsuarioId()).isEqualTo(17L);
+    assertThat(guardada.getTipoEstado()).isEqualTo(TipoEstado.PENDIENTE);
+    assertThat(guardada.getBienes()).hasSize(1);
+
+    when(entregasRepository.getEntrega(2L)).thenReturn(guardada);
+    entregasService.crearEntregaConDonacion(req);
+    verify(entregasRepository, times(1)).guardarEntrega(any());
   }
 }

@@ -1,142 +1,239 @@
-const vistaNecesidades = document.getElementById("vista-necesidades");
-
-if (vistaNecesidades) {
+document.addEventListener("DOMContentLoaded", () => {
+  // 1. Filtros por categoría y subcategoría en el listado de necesidades
+  const vistaNecesidades = document.getElementById("vista-necesidades");
+  if (vistaNecesidades) {
     const filtroCategoria = document.getElementById("filtro-categoria");
     const filtroSubcategoria = document.getElementById("filtro-subcategoria");
     const tarjetas = document.querySelectorAll(".necesidad-card");
 
-    // Recopilar categorías y subcategorías únicas desde las tarjetas
-    const categoriasMap = new Map();
+    if (filtroCategoria && filtroSubcategoria && tarjetas.length > 0) {
+      const categoriasMap = new Map();
 
-    tarjetas.forEach(function (tarjeta) {
+      tarjetas.forEach((tarjeta) => {
         const categoria = tarjeta.dataset.categoria || "";
         const subcategoria = tarjeta.dataset.subcategoria || "";
 
         if (categoria) {
-            if (!categoriasMap.has(categoria)) {
-                categoriasMap.set(categoria, new Set());
-            }
-            if (subcategoria) {
-                categoriasMap.get(categoria).add(subcategoria);
-            }
+          if (!categoriasMap.has(categoria)) {
+            categoriasMap.set(categoria, new Set());
+          }
+          if (subcategoria) {
+            categoriasMap.get(categoria).add(subcategoria);
+          }
         }
-    });
+      });
 
-    // Poblar el selector de categorías
-    categoriasMap.forEach(function (subcategorias, categoria) {
+      categoriasMap.forEach((subcategorias, categoria) => {
         const option = document.createElement("option");
         option.value = categoria;
         option.textContent = categoria;
         filtroCategoria.appendChild(option);
-    });
+      });
 
-    // Al cambiar categoría, poblar subcategorías
-    filtroCategoria.addEventListener("change", function () {
-        const seleccionada = this.value;
-
-        // Limpiar subcategorías
-        filtroSubcategoria.innerHTML = '<option value="">Todas las subcategorías</option>';
-
-        if (seleccionada && categoriasMap.has(seleccionada)) {
-            categoriasMap.get(seleccionada).forEach(function (subcat) {
-                const option = document.createElement("option");
-                option.value = subcat;
-                option.textContent = subcat;
-                filtroSubcategoria.appendChild(option);
-            });
-        }
-
-        aplicarFiltros();
-    });
-
-    // Al cambiar subcategoría, aplicar filtros
-    filtroSubcategoria.addEventListener("change", function () {
-        aplicarFiltros();
-    });
-
-    function aplicarFiltros() {
+      const aplicarFiltros = () => {
         const categoriaSeleccionada = filtroCategoria.value;
         const subcategoriaSeleccionada = filtroSubcategoria.value;
 
-        tarjetas.forEach(function (tarjeta) {
-            const categoria = tarjeta.dataset.categoria || "";
-            const subcategoria = tarjeta.dataset.subcategoria || "";
+        tarjetas.forEach((tarjeta) => {
+          const categoria = tarjeta.dataset.categoria || "";
+          const subcategoria = tarjeta.dataset.subcategoria || "";
 
-            let visible = true;
-
-            if (categoriaSeleccionada && categoria !== categoriaSeleccionada) {
-                visible = false;
-            }
-
-            if (subcategoriaSeleccionada && subcategoria !== subcategoriaSeleccionada) {
-                visible = false;
-            }
-
-            tarjeta.style.display = visible ? "" : "none";
+          let visible = true;
+          if (categoriaSeleccionada && categoria !== categoriaSeleccionada) {
+            visible = false;
+          }
+          if (subcategoriaSeleccionada && subcategoria !== subcategoriaSeleccionada) {
+            visible = false;
+          }
+          tarjeta.style.display = visible ? "" : "none";
         });
-    }
-}
+      };
 
-// Gestión de categoría y subcategoría en el formulario de necesidad
-const formularioNecesidad = document.getElementById("necesidadForm");
-if (formularioNecesidad) {
-    const selectCategoria = formularioNecesidad.querySelector("#categoria");
-    const inputSubcategoria = formularioNecesidad.querySelector("#subcategoria");
-    const containerSubcategoria = formularioNecesidad.querySelector(".custom-dropdown-container");
+      filtroCategoria.addEventListener("change", () => {
+        const seleccionada = filtroCategoria.value;
+        filtroSubcategoria.innerHTML = '<option value="">Todas las subcategorías</option>';
 
-    function actualizarEstadoSubcategoria(limpiarSiNoCoincide) {
-        if (!selectCategoria || !inputSubcategoria) return;
-
-        const categoriaSeleccionada = (selectCategoria.value || "").trim();
-
-        if (!categoriaSeleccionada) {
-            inputSubcategoria.disabled = true;
-            inputSubcategoria.value = "";
-            inputSubcategoria.placeholder = "Primero seleccioná una categoría";
-            if (typeof cerrarDropdown === "function" && containerSubcategoria) {
-                cerrarDropdown(containerSubcategoria);
-            }
-        } else {
-            inputSubcategoria.disabled = false;
-            inputSubcategoria.placeholder = "Buscar o seleccionar subcategoría...";
-
-            if (limpiarSiNoCoincide && inputSubcategoria.value) {
-                const menu = containerSubcategoria ? containerSubcategoria.querySelector(".dropdown-menu") : null;
-                if (menu) {
-                    const items = Array.from(menu.querySelectorAll(".dropdown-item"));
-                    const valorActual = typeof normalizarTexto === "function"
-                        ? normalizarTexto(inputSubcategoria.value)
-                        : inputSubcategoria.value.trim().toLowerCase();
-                    const pertenece = items.some(item => {
-                        const nombre = typeof obtenerNombreSubcategoria === "function"
-                            ? normalizarTexto(obtenerNombreSubcategoria(item))
-                            : item.getAttribute("data-nombre")?.trim().toLowerCase();
-                        const categoria = typeof obtenerCategoriaSubcategoria === "function"
-                            ? normalizarTexto(obtenerCategoriaSubcategoria(item))
-                            : item.getAttribute("data-categoria")?.trim().toLowerCase();
-                        const catFiltro = typeof normalizarTexto === "function"
-                            ? normalizarTexto(categoriaSeleccionada)
-                            : categoriaSeleccionada.toLowerCase();
-                        return nombre === valorActual && categoria === catFiltro;
-                    });
-                    if (!pertenece) {
-                        inputSubcategoria.value = "";
-                    }
-                }
-            }
-            if (typeof limpiarErrorDropdown === "function" && containerSubcategoria) {
-                limpiarErrorDropdown(containerSubcategoria);
-            }
+        if (seleccionada && categoriasMap.has(seleccionada)) {
+          categoriasMap.get(seleccionada).forEach((subcat) => {
+            const option = document.createElement("option");
+            option.value = subcat;
+            option.textContent = subcat;
+            filtroSubcategoria.appendChild(option);
+          });
         }
+        aplicarFiltros();
+      });
+
+      filtroSubcategoria.addEventListener("change", aplicarFiltros);
+    }
+  }
+
+  // 2. Formulario de necesidades: encadenado categoría -> subcategoría, unidad y tipo
+  const formularioNecesidad = document.getElementById("necesidadForm");
+  if (!formularioNecesidad) {
+    return;
+  }
+
+  const selectCategoria = formularioNecesidad.querySelector("#categoria");
+  const inputSubcategoria = formularioNecesidad.querySelector("#subcategoria");
+  const hiddenSubcategoriaId = formularioNecesidad.querySelector("#subcategoriaId");
+  const containerSubcategoria = formularioNecesidad.querySelector(".custom-dropdown-container");
+  const unidadBadge = document.getElementById("unidad-medida-badge");
+  const cantidadUnidad = document.getElementById("unidad-cantidad-sufijo");
+
+  const radiosTipo = formularioNecesidad.querySelectorAll('input[name="tipoNecesidad"]');
+  const bloqueExtraordinaria = document.getElementById("bloque-extraordinaria");
+  const bloqueRecurrente = document.getElementById("bloque-recurrente");
+  const motivoInput = document.getElementById("motivo");
+  const fechaLimiteInput = document.getElementById("fechaLimite");
+  const periodicidadSelect = document.getElementById("periodicidad");
+
+  const normalizar = (texto) => {
+    if (typeof normalizarTexto === "function") {
+      return normalizarTexto(texto);
+    }
+    return (texto || "")
+      .toString()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim();
+  };
+
+  const actualizarUnidad = (unidad) => {
+    const u = unidad && unidad.trim() ? unidad.trim() : "unidades";
+    if (unidadBadge) {
+      unidadBadge.textContent = `Unidad de medida: ${u}`;
+    }
+    if (cantidadUnidad) {
+      cantidadUnidad.textContent = u;
+    }
+  };
+
+  const buscarItemSubcategoria = () => {
+    if (!containerSubcategoria || !inputSubcategoria) {
+      return null;
+    }
+    const items = Array.from(containerSubcategoria.querySelectorAll(".dropdown-item"));
+    const nombreBuscado = normalizar(inputSubcategoria.value);
+    const catBuscada = selectCategoria ? normalizar(selectCategoria.value) : "";
+    if (!nombreBuscado) {
+      return null;
+    }
+    return items.find((item) => {
+      const nombreItem = normalizar(item.getAttribute("data-nombre"));
+      const catItem = normalizar(item.getAttribute("data-categoria"));
+      const coincideCat = !catBuscada || catItem === catBuscada;
+      return coincideCat && nombreItem === nombreBuscado;
+    }) || null;
+  };
+
+  const sincronizarSubcategoriaSeleccionada = () => {
+    const matched = buscarItemSubcategoria();
+    if (matched) {
+      if (hiddenSubcategoriaId) {
+        hiddenSubcategoriaId.value = matched.getAttribute("data-id") || "";
+      }
+      actualizarUnidad(matched.getAttribute("data-unidad"));
+    } else {
+      if (hiddenSubcategoriaId) {
+        hiddenSubcategoriaId.value = "";
+      }
+      actualizarUnidad("unidades");
+    }
+  };
+
+  const actualizarEstadoSubcategoria = (limpiarSiNoCoincide) => {
+    if (!selectCategoria || !inputSubcategoria) {
+      return;
+    }
+    const categoriaSeleccionada = (selectCategoria.value || "").trim();
+
+    if (!categoriaSeleccionada) {
+      inputSubcategoria.disabled = true;
+      inputSubcategoria.value = "";
+      inputSubcategoria.placeholder = "Primero seleccioná una categoría";
+      if (hiddenSubcategoriaId) {
+        hiddenSubcategoriaId.value = "";
+      }
+      actualizarUnidad("unidades");
+      if (typeof cerrarDropdown === "function" && containerSubcategoria) {
+        cerrarDropdown(containerSubcategoria);
+      }
+      return;
     }
 
-    if (selectCategoria) {
-        selectCategoria.addEventListener("change", function () {
-            actualizarEstadoSubcategoria(true);
-        });
+    inputSubcategoria.disabled = false;
+    inputSubcategoria.placeholder = "Buscar o seleccionar subcategoría...";
 
-        // Inicializar estado al cargar la página
-        actualizarEstadoSubcategoria(false);
+    if (limpiarSiNoCoincide && inputSubcategoria.value) {
+      const matched = buscarItemSubcategoria();
+      if (!matched) {
+        inputSubcategoria.value = "";
+        if (hiddenSubcategoriaId) {
+          hiddenSubcategoriaId.value = "";
+        }
+        actualizarUnidad("unidades");
+      }
+    } else if (inputSubcategoria.value) {
+      sincronizarSubcategoriaSeleccionada();
     }
-}
 
+    if (typeof limpiarErrorDropdown === "function" && containerSubcategoria) {
+      limpiarErrorDropdown(containerSubcategoria);
+    }
+  };
+
+  if (selectCategoria) {
+    selectCategoria.addEventListener("change", () => actualizarEstadoSubcategoria(true));
+    actualizarEstadoSubcategoria(false);
+  }
+
+  if (containerSubcategoria) {
+    containerSubcategoria.addEventListener("click", (e) => {
+      const item = e.target.closest(".dropdown-item");
+      if (!item) {
+        return;
+      }
+      if (inputSubcategoria && item.getAttribute("data-nombre")) {
+        inputSubcategoria.value = item.getAttribute("data-nombre");
+      }
+      if (hiddenSubcategoriaId) {
+        hiddenSubcategoriaId.value = item.getAttribute("data-id") || "";
+      }
+      actualizarUnidad(item.getAttribute("data-unidad"));
+    });
+  }
+
+  if (inputSubcategoria) {
+    inputSubcategoria.addEventListener("input", sincronizarSubcategoriaSeleccionada);
+    inputSubcategoria.addEventListener("change", sincronizarSubcategoriaSeleccionada);
+    inputSubcategoria.addEventListener("blur", () => {
+      setTimeout(sincronizarSubcategoriaSeleccionada, 220);
+    });
+  }
+
+  const actualizarTipo = () => {
+    if (!bloqueExtraordinaria || !bloqueRecurrente) {
+      return;
+    }
+    const seleccionado = formularioNecesidad.querySelector('input[name="tipoNecesidad"]:checked');
+    const esRecurrente = Boolean(seleccionado && seleccionado.value === "RECURRENTE");
+
+    bloqueExtraordinaria.classList.toggle("hidden", esRecurrente);
+    bloqueRecurrente.classList.toggle("hidden", !esRecurrente);
+
+    if (motivoInput) {
+      motivoInput.disabled = esRecurrente;
+    }
+    if (fechaLimiteInput) {
+      fechaLimiteInput.disabled = esRecurrente;
+    }
+    if (periodicidadSelect) {
+      periodicidadSelect.disabled = !esRecurrente;
+    }
+  };
+
+  radiosTipo.forEach((radio) => radio.addEventListener("change", actualizarTipo));
+  actualizarTipo();
+});

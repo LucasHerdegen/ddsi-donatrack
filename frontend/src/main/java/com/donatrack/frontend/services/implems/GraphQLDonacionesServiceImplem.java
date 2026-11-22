@@ -7,6 +7,10 @@ import com.donatrack.frontend.dto.vistas.NecesidadDto;
 import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
 import com.donatrack.frontend.services.GraphQLDonacionesService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -14,11 +18,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
-
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 @Service
 public class GraphQLDonacionesServiceImplem implements GraphQLDonacionesService {
@@ -168,9 +167,11 @@ public class GraphQLDonacionesServiceImplem implements GraphQLDonacionesService 
                 query NecesidadesPorEntidad($entidadId: ID!, $esUrgente: Boolean, $esRecurrente: Boolean) {
                     necesidadesPorEntidad(entidadId: $entidadId, esUrgente: $esUrgente,
                                          esRecurrente: $esRecurrente) {
-                        id, nombre, descripcion, cantidadSolicitada, cantidadRecibida,
-                        esUrgente, esRecurrente, fechaCreacion, periodicidad, fechaProximoPeriodo,
-                        subCategoria { id, nombre, categoria { id, nombre } }
+                        id, nombre, descripcion, motivo, cantidadSolicitada, cantidadRecibida,
+                        cantidadRestante, porcentajeCobertura, esUrgente, esRecurrente, fechaCreacion,
+                        periodicidad, fechaInicioPeriodo, fechaFinPeriodo, fechaProximoPeriodo,
+                        fechaLimite, periodosRenovados, estaSatisfecha, estaCerrada,
+                        subCategoria { id, nombre, unidadMedida, categoria { id, nombre } }
                     }
                 }
                 """;
@@ -201,11 +202,20 @@ public class GraphQLDonacionesServiceImplem implements GraphQLDonacionesService 
         String query = """
                 query RankingsPorDonacion($donacionId: ID!) {
                     rankingsPorDonacion(donacionId: $donacionId) {
-                        id
-                        donacion { id, descripcion, estado, cantidadItems, fechaIngreso }
-                        necesidades { id, nombre, descripcion, cantidadSolicitada, cantidadRecibida,
-                            esUrgente, esRecurrente, fechaCreacion,
-                            subCategoria { id, nombre, categoria { id, nombre } } }
+                        id, tipoAlgoritmo, nombreAlgoritmo, descripcionAlgoritmo, fechaCalculo
+                        donacion {
+                            id, descripcion, estado, cantidadItems, fechaIngreso,
+                            subcategoria { id, nombre, unidadMedida, categoria { id, nombre } }
+                        }
+                        necesidades {
+                            id, nombre, descripcion, motivo, cantidadSolicitada, cantidadRecibida,
+                            cantidadRestante, porcentajeCobertura, esUrgente, esRecurrente, fechaCreacion,
+                            periodicidad, fechaInicioPeriodo, fechaFinPeriodo, fechaProximoPeriodo,
+                            fechaLimite, periodosRenovados, estaSatisfecha, estaCerrada,
+                            entidadBeneficiariaId, entidadBeneficiariaNombre, posicion, puntaje,
+                            detallePuntaje, enConsenso,
+                            subCategoria { id, nombre, unidadMedida, categoria { id, nombre } }
+                        }
                     }
                 }
                 """;

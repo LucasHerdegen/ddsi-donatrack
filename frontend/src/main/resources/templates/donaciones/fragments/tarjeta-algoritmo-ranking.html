@@ -1,47 +1,66 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<!-- 
-    Fragmento: tarjeta(ranking, nro)
-    Muestra la tarjeta de un ranking de necesidades materiales.
--->
 <div th:fragment="tarjeta(ranking, nro)" th:remove="tag">
-    <details class="group border border-slate-200 rounded-xl bg-white shadow-sm overflow-hidden w-full mb-4 transition-all duration-300 open:ring-2 open:ring-primary/20">
-        <!-- Encabezado de la tarjeta (siempre visible) -->
-        <summary class="flex items-center justify-between p-5 cursor-pointer list-none hover:bg-slate-50 transition-colors">
-            
-            <!-- Izquierda: Toggle y Título -->
-            <div class="flex items-center gap-4">
-                <!-- Ícono de flecha que rota cuando el details está abierto -->
-                <svg class="w-6 h-6 text-slate-400 group-open:rotate-180 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <details open
+             class="group border border-slate-200 rounded-xl bg-white shadow-sm overflow-hidden w-full transition-all duration-300 open:ring-2 open:ring-primary/15">
+        <summary class="flex flex-wrap items-center justify-between gap-3 p-5 cursor-pointer list-none hover:bg-slate-50 transition-colors">
+            <div class="flex items-start gap-3">
+                <svg class="w-5 h-5 mt-1 text-slate-400 group-open:rotate-180 transition-transform duration-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                 </svg>
-                
-                <div class="flex flex-col">
-                    <h2 class="text-xl font-bold text-slate-800 tracking-tight" th:text="${nro != null ? ('Ranking #' + nro) : (ranking.id != null ? ('Ranking #' + ranking.id) : 'Ranking')}">Ranking #1</h2>
-                    <span class="text-sm text-slate-500">Algoritmo de recomendación</span>
+
+                <div class="flex flex-col gap-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-lg font-bold text-slate-800 tracking-tight"
+                            th:text="${ranking.nombreAlgoritmo()}">
+                            Algoritmo de recomendación
+                        </h2>
+                        <span th:if="${ranking.tipoAlgoritmo == 'COINCIDENCIAS'}"
+                              class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                            Coincidencias Top 10
+                        </span>
+                        <span th:if="${ranking.tipoAlgoritmo == 'COMPATIBILIDAD_SEMANTICA'}"
+                              class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800">
+                            Algoritmo Semántico
+                        </span>
+                        <span th:if="${ranking.tipoAlgoritmo == 'PRIORIDAD_SUBATENDIDOS'}"
+                              class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-100 text-violet-800">
+                            Entidades Sub-atendidas
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500"
+                       th:text="${ranking.descripcionAlgoritmo ?: 'Ranking ordenado de necesidades compatibles'}">
+                        Descripción del algoritmo
+                    </p>
                 </div>
             </div>
-            
-        </summary>
-        
-        <!-- Contenido desplegable (Necesidades Materiales) -->
-        <div class="p-6 border-t border-slate-100 bg-slate-50/50">
-            <div class="mb-4 flex items-center justify-between">
-                <h3 class="text-sm font-bold text-slate-500 uppercase tracking-wider">Top 10 Necesidades Materiales</h3>
-                <span class="text-xs font-medium text-slate-400 bg-slate-200 px-2 py-1 rounded-full" th:text="${ranking.necesidades != null ? ranking.necesidades.size() : 0} + ' registradas'">0 registradas</span>
+
+            <div class="flex items-center gap-2 shrink-0 text-xs">
+                <span th:if="${ranking.fechaCalculo != null}"
+                      class="text-slate-400"
+                      th:text="'Calculado: ' + ${#temporals.format(ranking.fechaCalculo, 'dd/MM HH:mm')}">
+                </span>
+                <span class="font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full"
+                      th:text="${ranking.necesidades != null ? ranking.necesidades.size() : 0} + ' candidatas'">
+                    0 candidatas
+                </span>
             </div>
-            
+        </summary>
+
+        <div class="p-4 sm:p-5 border-t border-slate-100 bg-slate-50/50 space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Top 10 Necesidades Materiales</h3>
+            </div>
+
             <div class="grid grid-cols-1 gap-3">
-                <!-- Iteramos sobre las necesidades, limitando a 10 -->
                 <div th:each="necesidad, iterStat : ${ranking.necesidades}" th:if="${iterStat.index < 10}">
-                    <!-- Inyectamos la tarjeta de necesidad material -->
                     <div th:replace="~{donaciones/fragments/tarjeta-necesidad-material :: tarjeta(necesidad=${necesidad}, donacionId=${donacionSegmentadaId})}"></div>
                 </div>
-                
-                <!-- Estado vacío -->
-                <div th:if="${ranking.necesidades == null or ranking.necesidades.isEmpty()}" class="text-center py-6 bg-white border border-dashed border-slate-300 rounded-lg">
-                    <span class="text-slate-500 text-sm">Este algoritmo no arrojó necesidades materiales.</span>
+
+                <div th:if="${ranking.necesidades == null or ranking.necesidades.isEmpty()}"
+                     class="text-center py-6 bg-white border border-dashed border-slate-300 rounded-lg">
+                    <span class="text-slate-500 text-sm">Este algoritmo no encontró necesidades compatibles activas.</span>
                 </div>
             </div>
         </div>

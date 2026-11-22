@@ -3,10 +3,11 @@ package com.donatrack.frontend.controllers;
 import com.donatrack.frontend.config.JsonDeVista;
 import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.config.StringToLongConverter;
+import com.donatrack.frontend.dto.api.donaciones.BatchJobResultDto;
 import com.donatrack.frontend.dto.api.donaciones.ComandoTransicion;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
-import com.donatrack.frontend.dto.api.donaciones.TipoEstadoDonacion;
 import com.donatrack.frontend.dto.vistas.PaginaDonacionesFiltradasDto;
+import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
 import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
@@ -16,6 +17,9 @@ import com.donatrack.frontend.forms.DonacionForm;
 import com.donatrack.frontend.services.DonacionService;
 import com.donatrack.frontend.services.DonacionesService;
 import com.donatrack.frontend.services.DonanteService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.text.Normalizer;
@@ -38,12 +42,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class DonacionesController {
 
   private static final Logger log = LoggerFactory.getLogger(DonacionesController.class);
+  private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
   private static final int DEFAULT_MIS_DONACIONES_PAGE = 1;
   private static final int DEFAULT_MIS_DONACIONES_SIZE = 10;
   private static final Set<Integer> TAMANOS_PERMITIDOS_MIS_DONACIONES = Set.of(10, 20, 50);
@@ -54,11 +60,12 @@ public class DonacionesController {
   private final DonanteService donanteService;
   private final StringToLongConverter stringToLongConverter;
 
-  public DonacionesController(DonacionesService donacionesService,
-                              JsonDeVista jsonDeVista,
-                              DonacionService donacionService,
-                              DonanteService donanteService,
-                              StringToLongConverter stringToLongConverter) {
+  public DonacionesController(
+      DonacionesService donacionesService,
+      JsonDeVista jsonDeVista,
+      DonacionService donacionService,
+      DonanteService donanteService,
+      StringToLongConverter stringToLongConverter) {
     this.donacionesService = donacionesService;
     this.jsonDeVista = jsonDeVista;
     this.donacionService = donacionService;
@@ -127,19 +134,30 @@ public class DonacionesController {
           subcategoriaIds,
           paginaSolicitada,
           tamanoValido,
-          sesion
-      );
+          sesion);
     } catch (Exception e) {
-      log.warn("Error al obtener mis-donaciones para el donante {}: {}", sesion.id(), e.getMessage(), e);
+      log.warn(
+          "Error al obtener mis-donaciones para el donante {}: {}",
+          sesion.id(),
+          e.getMessage(),
+          e);
       paginaDonaciones = new PaginaDonacionesFiltradasDto(
-          List.of(), DEFAULT_MIS_DONACIONES_PAGE, 1, 0L, tamanoValido);
+          List.of(),
+          DEFAULT_MIS_DONACIONES_PAGE,
+          1,
+          0L,
+          tamanoValido);
     }
 
     String filtrosQuery = construirQueryFiltrosMisDonaciones(estadoId, categoriaId, subcategoriaIds);
-    String urlTemplate = "/mis-donaciones?size=" + paginaDonaciones.size() + filtrosQuery + "&page=__PAGE__";
-    String urlSize10 = "/mis-donaciones?size=10" + filtrosQuery + "&page=" + paginaDonaciones.currentPage();
-    String urlSize20 = "/mis-donaciones?size=20" + filtrosQuery + "&page=" + paginaDonaciones.currentPage();
-    String urlSize50 = "/mis-donaciones?size=50" + filtrosQuery + "&page=" + paginaDonaciones.currentPage();
+    String urlTemplate = "/mis-donaciones?size=" + paginaDonaciones.size()
+        + filtrosQuery + "&page=__PAGE__";
+    String urlSize10 = "/mis-donaciones?size=10" + filtrosQuery
+        + "&page=" + paginaDonaciones.currentPage();
+    String urlSize20 = "/mis-donaciones?size=20" + filtrosQuery
+        + "&page=" + paginaDonaciones.currentPage();
+    String urlSize50 = "/mis-donaciones?size=50" + filtrosQuery
+        + "&page=" + paginaDonaciones.currentPage();
 
     model.addAttribute("donaciones", paginaDonaciones.donaciones());
     model.addAttribute("donacionesJson", jsonDeVista.de(paginaDonaciones.donaciones()));
@@ -183,8 +201,7 @@ public class DonacionesController {
   public String obtenerFormularioCreacionDonacion(
       HttpSession session,
       @PathVariable Long donanteId,
-      Model model)
-  {
+      Model model) {
     if (!SeguridadUtil.esAdmin(session)) {
       return "redirect:/forbidden";
     }
@@ -205,8 +222,7 @@ public class DonacionesController {
       HttpSession session,
       @Valid @ModelAttribute("donacion") DonacionForm donacionForm,
       BindingResult bindingResult,
-      Model model)
-  {
+      Model model) {
     if (!SeguridadUtil.esAdmin(session)) {
       return "redirect:/forbidden";
     }
@@ -228,8 +244,7 @@ public class DonacionesController {
               bindingResult.rejectValue(
                   "bienes[" + i + "].fechaVencimiento",
                   "error.fechaVencimiento",
-                  "La fecha de vencimiento no puede ser anterior a la fecha actual."
-              );
+                  "La fecha de vencimiento no puede ser anterior a la fecha actual.");
             }
             bien.setPerecedero(true);
           } else {
@@ -240,16 +255,18 @@ public class DonacionesController {
             bindingResult.rejectValue(
                 "bienes[" + i + "].subcategoria",
                 "error.subcategoria",
-                "La subcategoría es obligatoria"
-            );
+                "La subcategoría es obligatoria");
           } else {
             String subcatNombre = bien.getSubcategoria().trim();
             String subcatNormalizada = Normalizer.normalize(subcatNombre, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "");
             Optional<String> coincidencia = subcategoriasValidas.stream()
                 .filter(s -> {
-                  if (s.equalsIgnoreCase(subcatNombre)) return true;
-                  String sNorm = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+                  if (s.equalsIgnoreCase(subcatNombre)) {
+                    return true;
+                  }
+                  String sNorm = Normalizer.normalize(s, Normalizer.Form.NFD)
+                      .replaceAll("\\p{M}", "");
                   return sNorm.equalsIgnoreCase(subcatNormalizada);
                 })
                 .findFirst();
@@ -260,8 +277,8 @@ public class DonacionesController {
               bindingResult.rejectValue(
                   "bienes[" + i + "].subcategoria",
                   "error.subcategoria",
-                  "La subcategoría '" + subcatNombre + "' no es válida. Por favor, selecciona una de la lista."
-              );
+                  "La subcategoría '" + subcatNombre
+                      + "' no es válida. Por favor, selecciona una de la lista.");
             }
           }
         }
@@ -278,7 +295,10 @@ public class DonacionesController {
       donacionService.crearDonacion(donacionForm);
       return "redirect:/disponibles";
     } catch (HttpClientErrorException.BadRequest e) {
-      String mensaje = "Error al procesar la donación: " + (e.getResponseBodyAsString().isEmpty() ? e.getMessage() : e.getResponseBodyAsString());
+      String mensaje = "Error al procesar la donación: "
+          + (e.getResponseBodyAsString().isEmpty()
+              ? e.getMessage()
+              : e.getResponseBodyAsString());
       if (e.getResponseBodyAsString().contains("subcategory")) {
         mensaje = "Una de las subcategorías seleccionadas no es válida en el sistema.";
       }
@@ -299,43 +319,69 @@ public class DonacionesController {
       try {
         model.addAttribute("donante", donanteService.obtenerDonantePorId(donanteId));
       } catch (RestClientException e) {
-        log.warn("No se pudo obtener la información del donante con id {}: {}", donanteId, e.getMessage());
+        log.warn(
+            "No se pudo obtener la información del donante con id {}: {}",
+            donanteId,
+            e.getMessage());
       }
     }
   }
 
   @GetMapping("/asignaciones/{donacionSegmentadaId}")
   public String obtenerVistaRankingAlgoritmos(
-          HttpSession session,
-          @PathVariable Long donacionSegmentadaId,
-          Model model)
-  {
+      HttpSession session,
+      @PathVariable Long donacionSegmentadaId,
+      Model model) {
     if (!SeguridadUtil.esAdmin(session)) {
       return "redirect:/forbidden";
     }
 
+    List<RankingNecesidadesDto> rankings =
+        donacionService.obtenerRankingAlgoritmos(donacionSegmentadaId);
+
+    RankingNecesidadesDto rankingConsenso = rankings.stream()
+        .filter(r -> "COINCIDENCIAS".equalsIgnoreCase(r.tipoAlgoritmo()))
+        .findFirst()
+        .orElse(null);
+
+    List<RankingNecesidadesDto> rankingsAlgoritmos = rankings.stream()
+        .filter(r -> !"COINCIDENCIAS".equalsIgnoreCase(r.tipoAlgoritmo()))
+        .toList();
+
+    DonacionSegmentadaDto donacion = rankings.stream()
+        .map(RankingNecesidadesDto::donacion)
+        .filter(Objects::nonNull)
+        .findFirst()
+        .orElse(null);
+
     model.addAttribute("titulo", "Ranking de Algoritmos");
     model.addAttribute("donacionSegmentadaId", donacionSegmentadaId);
-    model.addAttribute("rankings", donacionService.obtenerRankingAlgoritmos(donacionSegmentadaId));
+    model.addAttribute("donacion", donacion);
+    model.addAttribute("rankings", rankings);
+    model.addAttribute("rankingConsenso", rankingConsenso);
+    model.addAttribute("rankingsAlgoritmos", rankingsAlgoritmos);
 
     return "donaciones/fragments/ranking-algoritmos";
   }
 
   @GetMapping({"/disponibles", "/disponible"})
   public String obtenerVistaDonacionesDisponibles(
-          HttpSession session,
-          @RequestParam(defaultValue = "1", name = "page") String page,
-          Model model
-  ){
+      HttpSession session,
+      @RequestParam(defaultValue = "1", name = "page") String page,
+      Model model) {
     if (!SeguridadUtil.esAdmin(session)) {
       return "redirect:/forbidden";
     }
 
     Long pageParsed = stringToLongConverter.convert(page);
     long paginaValida = (pageParsed == null || pageParsed < 1) ? 1L : pageParsed;
-    Page<DonacionSegmentadaDto> donacionesPage = donacionService.obtenerDonacionesEnDeposito(paginaValida);
-    List<DonacionSegmentadaDto> donaciones = donacionesPage != null ? donacionesPage.getContent() : List.of();
-    int totalPages = (donacionesPage != null && donacionesPage.getTotalPages() > 0) ? donacionesPage.getTotalPages() : 1;
+    Page<DonacionSegmentadaDto> donacionesPage =
+        donacionService.obtenerDonacionesEnDeposito(paginaValida);
+    List<DonacionSegmentadaDto> donaciones =
+        donacionesPage != null ? donacionesPage.getContent() : List.of();
+    int totalPages = (donacionesPage != null && donacionesPage.getTotalPages() > 0)
+        ? donacionesPage.getTotalPages()
+        : 1;
 
     model.addAttribute("titulo", "Donaciones Disponibles en Depósito");
     model.addAttribute("donaciones", donaciones);
@@ -346,44 +392,90 @@ public class DonacionesController {
   }
 
   @PostMapping("/donaciones/{id}/vencer")
-  public String marcarDonacionVencida(
-          HttpSession session,
-          @PathVariable Long id) {
-      if (!SeguridadUtil.esAdmin(session)) {
-          return "redirect:/forbidden";
-      }
+  public String marcarDonacionVencida(HttpSession session, @PathVariable Long id) {
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
 
-      donacionService.cambiarEstado(id, ComandoTransicion.VENCER);
-      return "redirect:/disponibles";
+    donacionService.cambiarEstado(id, ComandoTransicion.VENCER);
+    return "redirect:/disponibles";
   }
 
   @PostMapping("/asignaciones")
   public String asignarDonacion(
-          HttpSession session,
-          @ModelAttribute AsignacionForm asignacionForm) {
-      if (!SeguridadUtil.esAdmin(session)) {
-          return "redirect:/forbidden";
-      }
+      HttpSession session,
+      @ModelAttribute AsignacionForm asignacionForm,
+      RedirectAttributes redirectAttributes) {
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
 
+    try {
       donacionService.asignarDonacion(asignacionForm);
-      donacionService.cambiarEstado(asignacionForm.getDonacionId(), ComandoTransicion.ASIGNAR);
+      redirectAttributes.addFlashAttribute(
+          "mensajeExito",
+          "Donación #" + asignacionForm.getDonacionId()
+              + " asignada correctamente (estado: Asignación realizada). "
+              + "Se notificó a la entidad beneficiaria y a la persona donante.");
       return "redirect:/disponibles";
+    } catch (RestClientResponseException ex) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "No se pudo confirmar la asignación: " + extraerMensajeError(ex));
+      return "redirect:/asignaciones/" + asignacionForm.getDonacionId();
+    } catch (RestClientException ex) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "No se pudo comunicar con el servicio de donaciones para confirmar la asignación.");
+      return "redirect:/asignaciones/" + asignacionForm.getDonacionId();
+    }
   }
 
   @PostMapping("/asignaciones/ejecucion")
   public String ejecutarAsignacion(
-          HttpSession session,
-          RedirectAttributes redirectAttributes) {
-      if (!SeguridadUtil.esAdmin(session)) {
-          return "redirect:/forbidden";
-      }
+      HttpSession session,
+      @RequestParam(required = false) Long donacionId,
+      RedirectAttributes redirectAttributes) {
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
 
-      try {
-          donacionService.ejecutarAsignacion();
-          redirectAttributes.addFlashAttribute("mensajeExito", "El algoritmo de asignación se ejecutó correctamente.");
-      } catch (Exception e) {
-          redirectAttributes.addFlashAttribute("mensajeError", "Error al ejecutar el algoritmo de asignación: " + e.getMessage());
+    try {
+      BatchJobResultDto resultado = donacionService.ejecutarAsignacion();
+      String mensaje = (resultado != null && resultado.mensaje() != null
+          && !resultado.mensaje().isBlank())
+          ? resultado.mensaje()
+          : "El algoritmo de matchmaking se ejecutó correctamente.";
+      redirectAttributes.addFlashAttribute("mensajeExito", mensaje);
+    } catch (RestClientResponseException ex) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "Error al ejecutar el matchmaking: " + extraerMensajeError(ex));
+    } catch (Exception e) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "Error al ejecutar el algoritmo de asignación: " + e.getMessage());
+    }
+
+    if (donacionId != null) {
+      return "redirect:/asignaciones/" + donacionId;
+    }
+    return "redirect:/disponibles";
+  }
+
+  private String extraerMensajeError(RestClientResponseException ex) {
+    String body = ex.getResponseBodyAsString();
+    if (body.isBlank()) {
+      return "HTTP " + ex.getStatusCode().value();
+    }
+    try {
+      JsonNode node = OBJECT_MAPPER.readTree(body);
+      if (node.isObject() && node.has("message") && !node.get("message").asText().isBlank()) {
+        return node.get("message").asText();
       }
-      return "redirect:/disponibles";
+    } catch (JsonProcessingException jsonEx) {
+      log.debug("Cuerpo de error no parseable como JSON: {}", jsonEx.getMessage());
+    }
+    return body;
   }
 }

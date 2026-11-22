@@ -44,6 +44,7 @@ public class RabbitMQConfig
 
   public static final String EXCHANGE_EVENTS_NAME = "eventos";
   public static final String ROUTING_KEY_NUEVA_NOTIFICACION = "nueva.notificacion";
+  public static final String ROUTING_KEY_DONACION_ASIGNACION = "donacion.asignacion";
 
   @Bean
   public DirectExchange eventosExchange()

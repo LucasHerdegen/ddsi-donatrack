@@ -1,14 +1,29 @@
 package com.donatrack.serviciodonaciones.domain.donaciones;
 
+import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
+import com.donatrack.serviciodonaciones.domain.necesidadmaterial.NecesidadMaterial;
+import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-
-import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
-import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
-import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -52,6 +67,11 @@ public class DonacionSegmentada
   @JoinColumn(name = "id_entidad_beneficiaria")
   private EntidadBeneficiaria entidadBeneficiaria;
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @Setter
+  @JoinColumn(name = "id_necesidad_material")
+  private NecesidadMaterial necesidadMaterial;
+
   @Column(name = "justificacion", columnDefinition = "TEXT")
   @Setter
   private String justificacion;
@@ -85,7 +105,7 @@ public class DonacionSegmentada
     }
   }
 
-  @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(
+  @SuppressFBWarnings(
       value = "EI_EXPOSE_REP",
       justification = "Si."
   )

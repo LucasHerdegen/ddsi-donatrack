@@ -1,5 +1,6 @@
 package com.donatrack.serviciologistica.clients;
 
+import com.donatrack.serviciologistica.domain.entregas.Entrega;
 import com.donatrack.serviciologistica.dtos.clients.NotificationRequest;
 import com.donatrack.serviciologistica.dtos.clients.TipoUser;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class NotificacionesClient {
+
   private final AmqpTemplate rabbitTemplate;
   private final EntregasRepository entregasRepository;
 
@@ -21,7 +23,7 @@ public class NotificacionesClient {
   private String routingKey;
 
   public void notificarInicioTraslado(Long entregaId) {
-    var entrega = this.entregasRepository.getEntrega(entregaId);
+    Entrega entrega = this.entregasRepository.getEntrega(entregaId);
 
     if (entrega == null) {
       return;
@@ -32,7 +34,9 @@ public class NotificacionesClient {
 
     String mensajeEntidad = "Tu entrega asignada está en camino";
     this.enviarNotificacion(
-        entrega.getEntidadBeneficiariaId(), TipoUser.ENTIDAD_BENEFICIARIA, mensajeEntidad);
+        resolverUsuarioEntidad(entrega),
+        TipoUser.ENTIDAD_BENEFICIARIA,
+        mensajeEntidad);
   }
 
   public void notificarFallaEntrega(Long entregaId) {
@@ -40,7 +44,7 @@ public class NotificacionesClient {
   }
 
   public void notificarFallaEntrega(Long entregaId, String motivo) {
-    var entrega = this.entregasRepository.getEntrega(entregaId);
+    Entrega entrega = this.entregasRepository.getEntrega(entregaId);
 
     if (entrega == null) {
       return;
@@ -53,11 +57,13 @@ public class NotificacionesClient {
 
     String mensajeEntidad = "No se pudo completar la entrega programada" + detalleMotivo;
     this.enviarNotificacion(
-        entrega.getEntidadBeneficiariaId(), TipoUser.ENTIDAD_BENEFICIARIA, mensajeEntidad);
+        resolverUsuarioEntidad(entrega),
+        TipoUser.ENTIDAD_BENEFICIARIA,
+        mensajeEntidad);
   }
 
   public void notificarConfirmacionEntrega(Long entregaId) {
-    var entrega = this.entregasRepository.getEntrega(entregaId);
+    Entrega entrega = this.entregasRepository.getEntrega(entregaId);
 
     if (entrega == null) {
       return;
@@ -68,11 +74,19 @@ public class NotificacionesClient {
 
     String mensajeEntidad = "La entrega ha sido confirmada";
     this.enviarNotificacion(
-        entrega.getEntidadBeneficiariaId(), TipoUser.ENTIDAD_BENEFICIARIA, mensajeEntidad);
+        resolverUsuarioEntidad(entrega),
+        TipoUser.ENTIDAD_BENEFICIARIA,
+        mensajeEntidad);
+  }
+
+  private Long resolverUsuarioEntidad(Entrega entrega) {
+    return entrega.getEntidadUsuarioId() != null
+        ? entrega.getEntidadUsuarioId()
+        : entrega.getEntidadBeneficiariaId();
   }
 
   private void enviarNotificacion(Long idUsuario, TipoUser tipo, String mensaje) {
-    var request = new NotificationRequest(idUsuario, tipo, mensaje);
+    NotificationRequest request = new NotificationRequest(idUsuario, tipo, mensaje);
     this.rabbitTemplate.convertAndSend(this.exchange, this.routingKey, request);
   }
 }

@@ -1,10 +1,8 @@
 package com.donatrack.servicionotificaciones.services;
 
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verifyNoInteractions;
-
-import org.mockito.Mockito;
+import static org.mockito.Mockito.when;
 
 import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
@@ -20,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -50,7 +49,10 @@ class EntidadBeneficiariaServiceTest {
     this.entidadBeneficiariaService.crearAsignacion(asignacionRequest);
 
     verify(this.usuarioRepository).findById(Mockito.any(TipoUser.class), Mockito.eq(idUsuario));
-    verify(this.notificador).notificar("Se te ha asignado la siguiente donacion ", usuario,"Donación asignada");
+    verify(this.notificador).notificar(
+        "Se asignó a tu organización la donación para cubrir una de tus necesidades materiales.",
+        usuario,
+        "Nueva donación asignada");
   }
 
   @Test

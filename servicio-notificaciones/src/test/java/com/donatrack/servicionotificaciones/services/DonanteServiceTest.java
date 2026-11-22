@@ -1,8 +1,8 @@
 package com.donatrack.servicionotificaciones.services;
 
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.times;
 
 import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
@@ -95,7 +95,10 @@ class DonanteServiceTest
     this.donanteService.notificarAsignacion(request);
 
     verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
-    verify(this.notificador).notificar("Una donación fue asignada a la entidadComedor Rayito de Sol", usuario,"Donación asignada");
+    verify(this.notificador).notificar(
+        "Tu donación fue asignada a Comedor Rayito de Sol. ¡Gracias por tu aporte solidario!",
+        usuario,
+        "Tu donación ya tiene destino");
   }
 
   @Test

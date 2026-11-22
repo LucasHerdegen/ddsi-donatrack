@@ -2,10 +2,12 @@ package com.donatrack.serviciodonaciones.events.publishers;
 
 import com.donatrack.serviciodonaciones.config.RabbitMQConfig;
 import com.donatrack.serviciodonaciones.events.CrearUsuarioEvent;
-import com.donatrack.serviciodonaciones.events.DonacionCreadaEvent;
 import com.donatrack.serviciodonaciones.events.DonacionAsignadaEvent;
+import com.donatrack.serviciodonaciones.events.DonacionCreadaEvent;
 import com.donatrack.serviciodonaciones.events.DonanteInactivoEvent;
 import com.donatrack.serviciodonaciones.events.NotificacionBienvenidaEvent;
+import java.util.HashMap;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -14,52 +16,83 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-import java.util.HashMap;
-import java.util.Map;
-
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class RabbitMQEventPublisher
-{
+public class RabbitMQEventPublisher {
+
   private final RabbitTemplate rabbitTemplate;
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  public void onDonacionCreada(DonacionCreadaEvent event)
-  {
+  public void onDonacionCreada(DonacionCreadaEvent event) {
     log.info("Publicando evento de donacion creada en RabbitMQ: {}", event);
-    rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_NAME, RabbitMQConfig.ROUTING_KEY_CREADA, event);
+    rabbitTemplate.convertAndSend(
+        RabbitMQConfig.EXCHANGE_NAME,
+        RabbitMQConfig.ROUTING_KEY_CREADA,
+        event);
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  public void onDonacionAsignada(DonacionAsignadaEvent event)
-  {
+  public void onDonacionAsignada(DonacionAsignadaEvent event) {
     log.info("Publicando evento de donacion asignada en RabbitMQ: {}", event);
-    rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_NAME, RabbitMQConfig.ROUTING_KEY_ASIGNADA, event);
+    try {
+      rabbitTemplate.convertAndSend(
+          RabbitMQConfig.EXCHANGE_NAME,
+          RabbitMQConfig.ROUTING_KEY_ASIGNADA,
+          event);
+    } catch (Exception ex) {
+      log.error(
+          "No se pudo publicar donacion.asignada en donaciones.topic para donación {}",
+          event.getDonacionId(),
+          ex);
+    }
+
+    try {
+      Map<String, Object> notificacion = new HashMap<>();
+      notificacion.put("idUsuario", event.getDonanteId());
+      notificacion.put("entidad", event.getEntidadNombre());
+      notificacion.put("entidadBeneficiariaId", event.getEntidadBeneficiariaId());
+      notificacion.put("entidadUsuarioId", event.getEntidadUsuarioId());
+      notificacion.put("donacionId", event.getDonacionId());
+      notificacion.put("descripcionDonacion", event.getDescripcionDonacion());
+
+      rabbitTemplate.convertAndSend(
+          RabbitMQConfig.EXCHANGE_EVENTS_NAME,
+          RabbitMQConfig.ROUTING_KEY_DONACION_ASIGNACION,
+          notificacion);
+    } catch (Exception ex) {
+      log.error(
+          "No se pudo publicar donacion.asignacion en eventos para donación {}",
+          event.getDonacionId(),
+          ex);
+    }
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  public void onDonanteInactivo(DonanteInactivoEvent event)
-  {
+  public void onDonanteInactivo(DonanteInactivoEvent event) {
     log.info("Publicando evento de donante inactivo en RabbitMQ: {}", event);
-    rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_NAME, RabbitMQConfig.ROUTING_KEY_INACTIVO, event);
+    rabbitTemplate.convertAndSend(
+        RabbitMQConfig.EXCHANGE_NAME,
+        RabbitMQConfig.ROUTING_KEY_INACTIVO,
+        event);
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  public void onCrearUsuario(CrearUsuarioEvent event)
-  {
+  public void onCrearUsuario(CrearUsuarioEvent event) {
     log.info("Publicando comando de crear usuario en RabbitMQ: {}", event);
-    rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_AUTH_NAME, RabbitMQConfig.ROUTING_KEY_CREAR_USUARIO, event);
+    rabbitTemplate.convertAndSend(
+        RabbitMQConfig.EXCHANGE_AUTH_NAME,
+        RabbitMQConfig.ROUTING_KEY_CREAR_USUARIO,
+        event);
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  public void onNotificacionBienvenida(NotificacionBienvenidaEvent event)
-  {
+  public void onNotificacionBienvenida(NotificacionBienvenidaEvent event) {
     log.info("Publicando evento de bienvenida en RabbitMQ: {}", event);
 
     Map<String, Object> req = new HashMap<>();
@@ -69,6 +102,9 @@ public class RabbitMQEventPublisher
     req.put("email", event.email());
     req.put("telefono", event.telefono());
 
-    rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_EVENTS_NAME, RabbitMQConfig.ROUTING_KEY_NUEVA_NOTIFICACION, req);
+    rabbitTemplate.convertAndSend(
+        RabbitMQConfig.EXCHANGE_EVENTS_NAME,
+        RabbitMQConfig.ROUTING_KEY_NUEVA_NOTIFICACION,
+        req);
   }
 }

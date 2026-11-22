@@ -7,57 +7,57 @@ import com.sendgrid.SendGrid;
 import com.sendgrid.helpers.mail.Mail;
 import com.sendgrid.helpers.mail.objects.Content;
 import com.sendgrid.helpers.mail.objects.Email;
-
 import java.io.IOException;
-
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @Qualifier("EmailSendGridSender")
-public final class EmailSendGridSender implements EmailSender
-{
+public final class EmailSendGridSender implements EmailSender {
+
   private final SendGrid sendGrid;
   private final Email emisor;
 
-  public EmailSendGridSender(@Value("${sendgrid.api-key}") String apiKey,
-                             @Value("${sendgrid.from-email}") String emisor)
-  {
+  public EmailSendGridSender(
+      @Value("${sendgrid.api-key}") String apiKey,
+      @Value("${sendgrid.from-email}") String emisor) {
     this.emisor = new Email(emisor);
     this.sendGrid = new SendGrid(apiKey);
   }
 
   @Override
-  public void enviar(String email, String mensaje, Long notificacionId)
-  {
+  public void enviar(String email, String mensaje, Long notificacionId) {
     Email receptor = new Email(email);
-
-    String asunto = "Nueva Notifación de Dona Track";
+    String asunto = "Nueva Notificación de DonaTrack";
     Content content = new Content("text/plain", mensaje);
 
     Mail mail = new Mail(emisor, asunto, receptor, content);
     mail.addCustomArg("id_notificacion", notificacionId.toString());
 
     Request request = new Request();
-
     request.setMethod(Method.POST);
     request.setEndpoint("mail/send");
 
-    try
-    {
+    try {
       request.setBody(mail.build());
-
       Response res = this.sendGrid.api(request);
 
-      if (res.getStatusCode() != 202)
-      { // TODO: Esto deberia ser handleado adecuadamente con su propia excepción
-        System.out.print("No se pudo enviar correctamente la peticion de mail");
+      if (res.getStatusCode() != 202) {
+        log.warn(
+            "SendGrid respondió HTTP {} al enviar notificación {} a {}",
+            res.getStatusCode(),
+            notificacionId,
+            email);
       }
-
-    } catch (IOException exception)
-    { // TODO: Esto deberia ser handleado adecuadamente con su propia excepción
-      System.out.print("Ocurrio un error a la hora de enviar un mail " + exception.getMessage());
+    } catch (IOException exception) {
+      log.warn(
+          "Error de red enviando email de notificación {} a {}: {}",
+          notificacionId,
+          email,
+          exception.getMessage());
     }
   }
 }

@@ -1,26 +1,5 @@
 package com.donatrack.serviciodonaciones.controllers;
 
-import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
-import com.donatrack.serviciodonaciones.batch.BatchJobResult;
-import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.AsignacionRankingRequestDto;
-import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.RankingNecesidadesDto;
-import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
-import com.donatrack.serviciodonaciones.services.RankingNecesidadesService;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.Claims;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.List;
-
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -29,6 +8,26 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
+import com.donatrack.serviciodonaciones.batch.BatchJobResult;
+import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.AsignacionRankingRequestDto;
+import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.RankingNecesidadesDto;
+import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
+import com.donatrack.serviciodonaciones.services.RankingNecesidadesService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Claims;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(RankingNecesidadesController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -182,6 +181,40 @@ class RankingNecesidadesControllerTest {
   void ejecutarAsignacion_ConRolEntidad_RetornaForbidden() throws Exception {
     mockMvc.perform(post("/api/ranking/ejecucion")
             .requestAttr("jwtClaims", createClaims("ENTIDAD_BENEFICIARIA"))
+            .contentType(MediaType.APPLICATION_JSON))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("Happy Path: endpoints plurales /api/rankings/* compatibles con api-gateway")
+  void endpointsPluralesRankings_ConRolAdmin_FuncionanCorrectamente() throws Exception {
+    RankingNecesidadesDto rankingDto = RankingNecesidadesDto.builder().id(11L).build();
+    when(rankingService.getRankingsPorDonacion(2L)).thenReturn(List.of(rankingDto));
+
+    mockMvc.perform(get("/api/rankings/2")
+            .requestAttr("jwtClaims", createClaims("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].id").value(11L));
+
+    BatchJobResult resultado = new BatchJobResult(
+        "asignacion-donaciones",
+        LocalDateTime.now(),
+        LocalDateTime.now(),
+        1,
+        0,
+        true,
+        "OK");
+    when(asignacionJob.ejecutar()).thenReturn(resultado);
+
+    mockMvc.perform(post("/api/rankings/ejecucion")
+            .requestAttr("jwtClaims", createClaims("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.exitoso").value(true));
+
+    mockMvc.perform(get("/api/rankings/2")
+            .requestAttr("jwtClaims", createClaims("DONANTE"))
             .contentType(MediaType.APPLICATION_JSON))
         .andExpect(status().isForbidden());
   }

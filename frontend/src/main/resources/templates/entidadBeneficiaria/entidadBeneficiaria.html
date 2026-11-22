@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DonaTrack - Estado de Donaciones</title>
+    <title th:text="'DonaTrack - ' + (${titulo} ?: 'Panel de Entidad')">DonaTrack - Estado de Donaciones</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
 
@@ -24,16 +24,16 @@
         }
     </script>
 
+    <script th:src="@{/js/modales.js}" defer></script>
+    <script th:src="@{/js/donaciones/bienes.js}" defer></script>
+    <script th:src="@{/js/entidadesBeneficiarias/menu-entidad.js}" defer></script>
     <script th:src="@{/js/entidadesBeneficiarias/tarjeta-donacion.js}" defer></script>
     <script th:src="@{/js/entidadesBeneficiarias/necesidades.js}" defer></script>
     <script th:src="@{/js/entidadesBeneficiarias/formulario-imagenes.js}" defer></script>
-    <script th:src="@{/js/entidadesBeneficiarias/menu-entidad.js}" defer></script>
-    <script th:src="@{/js/donaciones/bienes.js}" defer></script>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"> </script>
-    <script th:src="@{/js/entidadesBeneficiarias/loader.js}" ></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script th:src="@{/js/entidadesBeneficiarias/loader.js}" defer></script>
     <script th:src="@{/js/camiones/grpc-camiones-client.js}"></script>
-    <script th:src="@{/js/entidadesBeneficiarias/mapa-donaciones.js}"> </script>
-    <script th:src="@{/js/modales.js}" defer></script>
+    <script th:src="@{/js/entidadesBeneficiarias/mapa-donaciones.js}"></script>
 
     <link rel="stylesheet" th:href="@{/css/styles.css}">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
@@ -47,7 +47,6 @@
 
             <div class="flex-shrink-0 flex items-center">
                 <a th:href="@{/}" class="text-2xl font-bold text-primary flex items-center gap-2 hover:opacity-80 transition-opacity">
-
                     <svg class="w-8 h-8 text-accent" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                     DonaTrack
                 </a>
@@ -55,43 +54,31 @@
 
             <div class="flex items-center space-x-6">
 
-                <div class="relative ">
-
-
-                    <a
-                            th:href="@{/entidad/notificaciones}"
-                            class="text-slate-400 hover:text-slate-600 focus:outline-none relative"
-                            title="Notificaciones"
-                            aria-label="Ver notificaciones">
-
-                        <svg class="h-6 w-6"
-                             fill="none"
-                             stroke="currentColor"
-                             viewBox="0 0 24 24">
-
+                <div class="relative">
+                    <a th:href="@{/entidad/notificaciones}"
+                       class="text-slate-400 hover:text-slate-600 focus:outline-none relative"
+                       title="Notificaciones"
+                       aria-label="Ver notificaciones">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round"
                                   stroke-linejoin="round"
                                   stroke-width="2"
                                   d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9">
                             </path>
-
                         </svg>
-
-
-                        <span
-                                id="indicador-notificaciones"
-                                th:if="${hayNotificacionesNoLeidas}"
-                                class="absolute top-0 right-0 block h-2 w-2 rounded-full bg-accent ring-2 ring-white">
+                        <span id="indicador-notificaciones"
+                              th:if="${hayNotificacionesNoLeidas}"
+                              class="absolute top-0 right-0 block h-2 w-2 rounded-full bg-accent ring-2 ring-white">
                         </span>
-
                     </a>
-
                 </div>
 
-                <div class="relative">
+                <div th:if="${session.sesion != null}" class="relative">
                     <button id="menu-entidad-btn"
+                            type="button"
                             class="flex items-center space-x-2 border border-slate-300 rounded-lg px-3 py-1.5 text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none">
-                        <span class="font-medium text-sm" th:text="${razonSocial != null ? razonSocial : 'ENTIDAD'}">
+                        <span class="font-medium text-sm"
+                              th:text="${razonSocial != null ? razonSocial : (session.sesion?.username ?: 'ENTIDAD')}">
                             ENTIDAD
                         </span>
                         <svg class="h-5 w-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
@@ -115,15 +102,24 @@
                         </button>
                     </div>
                 </div>
+                <div th:if="${session.sesion == null}" class="relative">
+                    <span class="border border-slate-300 rounded-lg px-3 py-1.5 text-slate-700 font-medium text-sm">ENTIDAD</span>
+                </div>
             </div>
         </div>
     </div>
-
 
     <div th:replace="~{fragments/navbar-dinamica :: navbarDinamica}"></div>
 </header>
 
 <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+    <div th:if="${mensajeExito}" class="mb-6 p-4 text-sm text-emerald-800 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2" role="alert">
+        <span th:text="${mensajeExito}">Operación exitosa.</span>
+    </div>
+    <div th:if="${mensajeError}" class="mb-6 p-4 text-sm text-red-800 rounded-xl bg-red-50 border border-red-200 flex items-center gap-2" role="alert">
+        <span th:text="${mensajeError}">Error al procesar la solicitud.</span>
+    </div>
 
     <div th:if="${vista == 'donaciones'}" id="vista-donaciones">
         <div th:replace="~{entidadBeneficiaria/fragments/tarjeta-donacion :: tarjeta-donacion}">

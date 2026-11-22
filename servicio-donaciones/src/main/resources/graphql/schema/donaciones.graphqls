@@ -85,18 +85,37 @@ type NecesidadMaterial {
   id: ID!
   nombre: String
   descripcion: String
+  motivo: String
   subCategoria: Subcategoria
   cantidadSolicitada: Int!
   cantidadRecibida: Int!
+  cantidadRestante: Int
+  porcentajeCobertura: Int
   esRecurrente: Boolean!
   esUrgente: Boolean!
   fechaCreacion: String
   periodicidad: String
+  fechaInicioPeriodo: String
+  fechaFinPeriodo: String
   fechaProximoPeriodo: String
+  fechaLimite: String
+  periodosRenovados: Int
+  estaSatisfecha: Boolean
+  estaCerrada: Boolean
+  entidadBeneficiariaId: ID
+  entidadBeneficiariaNombre: String
+  posicion: Int
+  puntaje: Float
+  detallePuntaje: String
+  enConsenso: Boolean
 }
 
 type RankingNecesidades {
   id: ID!
+  tipoAlgoritmo: String
+  nombreAlgoritmo: String
+  descripcionAlgoritmo: String
+  fechaCalculo: String
   donacion: DonacionSegmentada
   necesidades: [NecesidadMaterial]
 }
@@ -124,6 +143,7 @@ type DonantePage {
 type Subcategoria {
   id: ID!
   nombre: String
+  unidadMedida: String
   categoria: Categoria
 }
 

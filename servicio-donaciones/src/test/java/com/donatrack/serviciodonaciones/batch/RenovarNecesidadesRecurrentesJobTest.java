@@ -13,11 +13,13 @@ import com.donatrack.serviciodonaciones.domain.necesidadmaterial.PeriodicidadNec
 import com.donatrack.serviciodonaciones.repositories.NecesidadMaterialRepository;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class RenovarNecesidadesRecurrentesJobTest {
 
   @Test
+  @DisplayName("Renueva recurrentes vencidas con fechaProximoPeriodo y omite vigentes o únicas")
   void ejecutar_RenuevaRecurrentesVencidasYNoTocaUnicasNiVigentes() {
     NecesidadMaterialRepository repo = mock(NecesidadMaterialRepository.class);
     RenovarNecesidadesRecurrentesJob job = new RenovarNecesidadesRecurrentesJob(repo);
@@ -48,6 +50,7 @@ class RenovarNecesidadesRecurrentesJobTest {
     unicaSatisfecha.setCantidadSolicitada(30);
     unicaSatisfecha.setCantidadRecibida(30);
 
+    when(repo.findByEsRecurrenteTrue()).thenReturn(List.of());
     when(repo.findAll()).thenReturn(List.of(recurrenteVencida, recurrenteVigente, unicaSatisfecha));
 
     BatchJobResult resultado = job.ejecutar();
@@ -64,5 +67,42 @@ class RenovarNecesidadesRecurrentesJobTest {
     verify(repo).save(recurrenteVencida);
     verify(repo, never()).save(recurrenteVigente);
     verify(repo, never()).save(unicaSatisfecha);
+  }
+
+  @Test
+  @DisplayName("Renueva solo necesidades recurrentes con ventana finalizada y aumenta contador")
+  void ejecutar_RenuevaVencidasPorVentanaYOmiteVigentes() {
+    NecesidadMaterialRepository repo = mock(NecesidadMaterialRepository.class);
+    RenovarNecesidadesRecurrentesJob job = new RenovarNecesidadesRecurrentesJob(repo);
+
+    NecesidadMaterial vencida = new NecesidadMaterial();
+    vencida.setId(4L);
+    vencida.setEsRecurrente(true);
+    vencida.setPeriodicidad(PeriodicidadNecesidad.SEMANAL);
+    vencida.setFechaInicioPeriodo(LocalDate.now().minusDays(10));
+    vencida.setFechaFinPeriodo(LocalDate.now().minusDays(2));
+    vencida.setCantidadSolicitada(100);
+    vencida.setCantidadRecibida(90);
+
+    NecesidadMaterial vigente = new NecesidadMaterial();
+    vigente.setId(5L);
+    vigente.setEsRecurrente(true);
+    vigente.setPeriodicidad(PeriodicidadNecesidad.MENSUAL);
+    vigente.setFechaInicioPeriodo(LocalDate.now().minusDays(2));
+    vigente.setFechaFinPeriodo(LocalDate.now().plusDays(25));
+    vigente.setCantidadSolicitada(50);
+    vigente.setCantidadRecibida(10);
+
+    when(repo.findByEsRecurrenteTrue()).thenReturn(List.of(vencida, vigente));
+
+    BatchJobResult resultado = job.ejecutar();
+
+    assertTrue(resultado.exitoso());
+    assertEquals(1, resultado.elementosProcesados());
+    assertEquals(0, vencida.getCantidadRecibida());
+    assertEquals(1, vencida.getPeriodosRenovados());
+    assertEquals(10, vigente.getCantidadRecibida());
+    verify(repo).save(vencida);
+    verify(repo, never()).save(vigente);
   }
 }

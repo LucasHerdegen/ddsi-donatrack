@@ -6,163 +6,265 @@ import com.donatrack.serviciodonaciones.domain.necesidadmaterial.NecesidadMateri
 import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialDto;
 import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialQueryDto;
 import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialRequestDto;
+import com.donatrack.serviciodonaciones.dtos.necesidades.SubcategoriaRefDto;
 import com.donatrack.serviciodonaciones.exceptions.EntidadBeneficiariaNullException;
+import com.donatrack.serviciodonaciones.exceptions.SubcategoriaNullException;
+import com.donatrack.serviciodonaciones.exceptions.UnauthorizedAccessException;
 import com.donatrack.serviciodonaciones.mappers.NecesidadMapper;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.repositories.NecesidadMaterialRepository;
 import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
+import com.donatrack.serviciodonaciones.security.JwtUserDto;
 import com.donatrack.serviciodonaciones.services.NecesidadMaterialService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class NecesidadMaterialServiceImplem implements NecesidadMaterialService {
 
-    private final EntidadBeneficiariaRepository entidadBeneficiariaRepository;
-    private final SubcategoriaRepository subcategoriaRepository;
-    private final NecesidadMaterialRepository necesidadMaterialRepository;
-    private final NecesidadMapper necesidadMapper;
+  private final EntidadBeneficiariaRepository entidadBeneficiariaRepository;
+  private final SubcategoriaRepository subcategoriaRepository;
+  private final NecesidadMaterialRepository necesidadMaterialRepository;
+  private final NecesidadMapper necesidadMapper;
 
-    @Override
-    @Transactional
-    public NecesidadMaterialDto registrarNecesidad(Long idEntidad, NecesidadMaterialRequestDto dto) {
-        EntidadBeneficiaria entidad = entidadBeneficiariaRepository.findById(idEntidad)
-                .orElseThrow(() -> new EntidadBeneficiariaNullException("La entidad beneficiaria no fue encontrada"));
+  @Override
+  @Transactional
+  public NecesidadMaterialDto registrarNecesidad(
+      Long idEntidad,
+      NecesidadMaterialRequestDto dto) {
+    EntidadBeneficiaria entidad = entidadBeneficiariaRepository.findById(idEntidad)
+        .orElseThrow(() ->
+            new EntidadBeneficiariaNullException("La entidad beneficiaria no fue encontrada"));
 
-        NecesidadMaterial necesidad = new NecesidadMaterial();
-        String nombre = dto.getNombre() != null && !dto.getNombre().trim().isEmpty()
-                ? dto.getNombre().trim()
-                : null;
-        String descripcion = dto.getDescripcion() != null && !dto.getDescripcion().trim().isEmpty()
-                ? dto.getDescripcion().trim()
-                : nombre;
-        if (nombre == null) {
-            nombre = descripcion;
-        }
-        necesidad.setNombre(nombre);
-        necesidad.setDescripcion(descripcion);
-        necesidad.setCantidadSolicitada(dto.getCantidadSolicitada());
-        necesidad.setCantidadRecibida(dto.getCantidadRecibida());
-        necesidad.setEsUrgente(dto.isEsUrgente());
-        necesidad.setEsRecurrente(dto.isEsRecurrente());
-        necesidad.setPeriodicidad(dto.getPeriodicidad());
-        necesidad.setFecha(dto.getFecha() != null ? dto.getFecha() : LocalDate.now());
-        necesidad.inicializarPeriodicidad();
+    Subcategoria subcategoria = resolverSubcategoria(dto.getSubcategoria());
+    LocalDate hoy = dto.getFecha() != null ? dto.getFecha() : LocalDate.now();
+    String nombre = resolverNombre(dto, subcategoria);
+    String descripcion = resolverDescripcion(dto, nombre);
 
-        if (dto.getSubcategoria() != null) {
-            Subcategoria subcategoria = null;
-            if (dto.getSubcategoria().getId() != null) {
-                subcategoria = subcategoriaRepository.findById(dto.getSubcategoria().getId()).orElse(null);
-            }
-            if (subcategoria == null && dto.getSubcategoria().getNombre() != null
-                    && !dto.getSubcategoria().getNombre().isBlank()) {
-                subcategoria = subcategoriaRepository.findByNombre(dto.getSubcategoria().getNombre().trim());
-            }
-            if (subcategoria == null) {
-                throw new IllegalArgumentException("La subcategoría indicada no existe");
-            }
-            necesidad.setSubcategoria(subcategoria);
-        }
+    NecesidadMaterial necesidad = new NecesidadMaterial();
+    necesidad.setNombre(nombre);
+    necesidad.setDescripcion(descripcion);
+    necesidad.setSubcategoria(subcategoria);
+    necesidad.setCantidadSolicitada(dto.getCantidadSolicitada());
+    necesidad.setCantidadRecibida(0);
+    necesidad.setEsUrgente(dto.isEsUrgente());
+    necesidad.setEsRecurrente(dto.isEsRecurrente());
+    necesidad.setFecha(hoy);
+    necesidad.setPeriodosRenovados(0);
 
-        entidad.agregarNecesidad(necesidad);
-        entidadBeneficiariaRepository.saveAndFlush(entidad);
-
-        return necesidadMapper.necesidadToNecesidadDto(necesidad);
+    if (dto.isEsRecurrente()) {
+      if (dto.getPeriodicidad() == null) {
+        throw new IllegalArgumentException(
+            "La periodicidad es obligatoria para una necesidad recurrente");
+      }
+      necesidad.setPeriodicidad(dto.getPeriodicidad());
+      necesidad.inicializarPeriodicidad();
+      necesidad.setMotivo(null);
+      necesidad.setFechaLimite(null);
+    } else {
+      necesidad.setMotivo(dto.getMotivo() != null ? dto.getMotivo().trim() : null);
+      necesidad.setFechaLimite(dto.getFechaLimite());
+      necesidad.inicializarPeriodicidad();
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<NecesidadMaterialDto> getNecesidadesPorEntidad(Long idEntidad, NecesidadMaterialQueryDto query) {
-        EntidadBeneficiaria entidad = entidadBeneficiariaRepository.findById(idEntidad)
-                .orElseThrow(() -> new EntidadBeneficiariaNullException("La entidad beneficiaria no fue encontrada"));
+    entidad.agregarNecesidad(necesidad);
+    EntidadBeneficiaria saved = entidadBeneficiariaRepository.saveAndFlush(entidad);
+    List<NecesidadMaterial> necesidadesSaved = saved.getNecesidades();
+    NecesidadMaterial persistida =
+        (necesidadesSaved != null && !necesidadesSaved.isEmpty())
+            ? necesidadesSaved.getLast()
+            : necesidad;
 
-        List<NecesidadMaterial> necesidades = entidad.getNecesidades();
-        if (necesidades == null || necesidades.isEmpty()) {
-            return Collections.emptyList();
-        }
+    return necesidadMapper.necesidadToNecesidadDto(persistida, entidad, null);
+  }
 
-        Stream<NecesidadMaterial> stream = necesidades.stream();
+  @Override
+  @Transactional
+  public List<NecesidadMaterialDto> getNecesidadesPorEntidad(
+      Long idEntidad,
+      NecesidadMaterialQueryDto query) {
+    EntidadBeneficiaria entidad = entidadBeneficiariaRepository.findById(idEntidad)
+        .orElseThrow(() ->
+            new EntidadBeneficiariaNullException("La entidad beneficiaria no fue encontrada"));
 
-        if (query != null) {
-            if (query.getId() != null) {
-                stream = stream.filter(n -> query.getId().equals(n.getId()));
-            }
-            if (query.getDescripcion() != null && !query.getDescripcion().trim().isEmpty()) {
-                String filterDesc = query.getDescripcion().trim().toLowerCase(java.util.Locale.ROOT);
-                stream = stream.filter(n -> n.getDescripcion() != null && n.getDescripcion().toLowerCase(java.util.Locale.ROOT).contains(filterDesc));
-            }
-            if (query.getSubcategoriaId() != null) {
-                stream = stream.filter(n -> n.getSubcategoria() != null && query.getSubcategoriaId().equals(n.getSubcategoria().getId()));
-            }
-            if (query.getSubcategoriaNombre() != null && !query.getSubcategoriaNombre().trim().isEmpty()) {
-                String filterSub = query.getSubcategoriaNombre().trim().toLowerCase(java.util.Locale.ROOT);
-                stream = stream.filter(n -> n.getSubcategoria() != null && n.getSubcategoria().getNombre() != null && n.getSubcategoria().getNombre().toLowerCase(java.util.Locale.ROOT).contains(filterSub));
-            }
-            if (query.getCantidadSolicitada() != null) {
-                stream = stream.filter(n -> n.getCantidadSolicitada() == query.getCantidadSolicitada());
-            }
-            if (query.getCantidadRecibida() != null) {
-                stream = stream.filter(n -> n.getCantidadRecibida() == query.getCantidadRecibida());
-            }
-            if (query.getEsUrgente() != null) {
-                stream = stream.filter(n -> n.isEsUrgente() == query.getEsUrgente());
-            }
-            if (query.getEsRecurrente() != null) {
-                stream = stream.filter(n -> n.isEsRecurrente() == query.getEsRecurrente());
-            }
-        }
-
-        List<NecesidadMaterial> filtered = new ArrayList<>(stream.toList());
-
-        // Forzar la carga de las relaciones lazy (subcategoria y categoria) dentro del contexto transaccional
-        for (NecesidadMaterial n : filtered) {
-            if (n.getSubcategoria() != null) {
-                n.getSubcategoria().getCategoria();
-            }
-        }
-
-        if (query != null && query.getSize() != null && query.getSize() > 0) {
-            int pageIndex = 0;
-            if (query.getPage() != null && query.getPage() > 0) {
-                pageIndex = query.getPage() - 1;
-            } else if (query.getPage() != null && query.getPage() == 0) {
-                pageIndex = 0;
-            }
-            int fromIndex = pageIndex * query.getSize();
-            if (fromIndex >= filtered.size()) {
-                return Collections.emptyList();
-            }
-            int toIndex = Math.min(fromIndex + query.getSize(), filtered.size());
-            filtered = filtered.subList(fromIndex, toIndex);
-        }
-
-        return filtered.stream()
-                .map(necesidadMapper::necesidadToNecesidadDto)
-                .toList();
+    List<NecesidadMaterial> necesidades = entidad.getNecesidades();
+    if (necesidades == null || necesidades.isEmpty()) {
+      return Collections.emptyList();
     }
 
-    @Override
-    @Transactional
-    public void aumentarCantidadNecesidad(Long idEntidad, Long idNecesidad, int nuevaCantidad) {
-        entidadBeneficiariaRepository.findById(idEntidad)
-                .orElseThrow(() -> new EntidadBeneficiariaNullException("La entidad beneficiaria no fue encontrada"));
-
-        NecesidadMaterial necesidad = necesidadMaterialRepository.findById(idNecesidad)
-                .orElseThrow(() -> new RuntimeException("La necesidad con id " + idNecesidad + " no fue encontrada"));
-
-        if (nuevaCantidad <= necesidad.getCantidadSolicitada()) {
-            throw new IllegalArgumentException("La nueva cantidad debe ser mayor a la cantidad actual");
-        }
-
-        necesidad.setCantidadSolicitada(nuevaCantidad);
+    LocalDate hoy = LocalDate.now();
+    for (NecesidadMaterial necesidad : necesidades) {
+      if (necesidad.renovarSiCorresponde(hoy)) {
         necesidadMaterialRepository.save(necesidad);
+      }
     }
+
+    Stream<NecesidadMaterial> stream = necesidades.stream();
+
+    if (query != null) {
+      stream = aplicarFiltros(stream, query);
+    }
+
+    List<NecesidadMaterial> filtered = new ArrayList<>(stream.toList());
+
+    if (query != null && query.getSize() != null && query.getSize() > 0) {
+      int pageIndex = 0;
+      if (query.getPage() != null && query.getPage() > 0) {
+        pageIndex = query.getPage() - 1;
+      }
+      int fromIndex = pageIndex * query.getSize();
+      if (fromIndex >= filtered.size()) {
+        return Collections.emptyList();
+      }
+      int toIndex = Math.min(fromIndex + query.getSize(), filtered.size());
+      filtered = filtered.subList(fromIndex, toIndex);
+    }
+
+    return filtered.stream()
+        .map(n -> necesidadMapper.necesidadToNecesidadDto(n, entidad, null))
+        .toList();
+  }
+
+  @Override
+  @Transactional
+  public void aumentarCantidadNecesidad(Long idEntidad, Long idNecesidad, int nuevaCantidad) {
+    entidadBeneficiariaRepository.findById(idEntidad)
+        .orElseThrow(() ->
+            new EntidadBeneficiariaNullException("La entidad beneficiaria no fue encontrada"));
+
+    if (!entidadBeneficiariaRepository.existeNecesidadEnEntidad(idEntidad, idNecesidad)) {
+      throw new IllegalArgumentException(
+          "La necesidad indicada no pertenece a la entidad beneficiaria " + idEntidad);
+    }
+
+    NecesidadMaterial necesidad = necesidadMaterialRepository.findById(idNecesidad)
+        .orElseThrow(() ->
+            new IllegalArgumentException("La necesidad con id " + idNecesidad + " no existe"));
+
+    necesidad.renovarSiCorresponde(LocalDate.now());
+
+    if (necesidad.estaCerrada()) {
+      throw new IllegalArgumentException(
+          "No se puede modificar una necesidad extraordinaria ya satisfecha y cerrada");
+    }
+
+    if (nuevaCantidad <= necesidad.getCantidadSolicitada()) {
+      throw new IllegalArgumentException(
+          "La nueva cantidad debe ser mayor a la cantidad actual ("
+              + necesidad.getCantidadSolicitada() + ")");
+    }
+
+    necesidad.setCantidadSolicitada(nuevaCantidad);
+    necesidadMaterialRepository.save(necesidad);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public void validarAccesoEntidad(Long idEntidad, JwtUserDto user) {
+    if (user == null || user.getRol() == null) {
+      throw new UnauthorizedAccessException(
+          "Sólo un administrador o una entidad beneficiaria puede operar sobre necesidades");
+    }
+    String rolNormalizado =
+        user.getRol().trim().replaceFirst("^ROLE_", "").toUpperCase(Locale.ROOT);
+    if ("ADMIN".equals(rolNormalizado) || "ADMINISTRADOR".equals(rolNormalizado)) {
+      return;
+    }
+    if (!"ENTIDAD_BENEFICIARIA".equals(rolNormalizado)) {
+      throw new UnauthorizedAccessException(
+          "Sólo un administrador o una entidad beneficiaria puede operar sobre necesidades");
+    }
+    if (user.getId() == null) {
+      throw new UnauthorizedAccessException(
+          "No se pudo verificar la identidad de la entidad beneficiaria");
+    }
+    EntidadBeneficiaria entidad = entidadBeneficiariaRepository.findById(idEntidad)
+        .orElseThrow(() ->
+            new EntidadBeneficiariaNullException("La entidad beneficiaria no fue encontrada"));
+    if (!Objects.equals(entidad.getUsuarioIdEfectivo(), user.getId())) {
+      throw new UnauthorizedAccessException(
+          "No tenés permisos para gestionar necesidades de otra organización");
+    }
+  }
+
+  private Subcategoria resolverSubcategoria(SubcategoriaRefDto ref) {
+    if (ref == null) {
+      throw new SubcategoriaNullException("La subcategoría es obligatoria");
+    }
+    Subcategoria subcategoria = null;
+    if (ref.getId() != null) {
+      subcategoria = subcategoriaRepository.findById(ref.getId()).orElse(null);
+    }
+    if (subcategoria == null && ref.getNombre() != null && !ref.getNombre().isBlank()) {
+      subcategoria = subcategoriaRepository.findByNombre(ref.getNombre().trim());
+    }
+    if (subcategoria == null) {
+      throw new SubcategoriaNullException(
+          "La subcategoría especificada no existe en el sistema");
+    }
+    return subcategoria;
+  }
+
+  private String resolverNombre(NecesidadMaterialRequestDto dto, Subcategoria subcategoria) {
+    if (dto.getNombre() != null && !dto.getNombre().isBlank()) {
+      return dto.getNombre().trim();
+    }
+    if (dto.getDescripcion() != null && !dto.getDescripcion().isBlank()) {
+      return dto.getDescripcion().trim();
+    }
+    return subcategoria.getNombre();
+  }
+
+  private String resolverDescripcion(NecesidadMaterialRequestDto dto, String nombreFallback) {
+    if (dto.getDescripcion() != null && !dto.getDescripcion().isBlank()) {
+      return dto.getDescripcion().trim();
+    }
+    return nombreFallback;
+  }
+
+  private Stream<NecesidadMaterial> aplicarFiltros(
+      Stream<NecesidadMaterial> stream,
+      NecesidadMaterialQueryDto query) {
+    if (query.getId() != null) {
+      stream = stream.filter(n -> query.getId().equals(n.getId()));
+    }
+    if (query.getDescripcion() != null && !query.getDescripcion().trim().isEmpty()) {
+      String filterDesc = query.getDescripcion().trim().toLowerCase(Locale.ROOT);
+      stream = stream.filter(n -> n.getDescripcion() != null
+          && n.getDescripcion().toLowerCase(Locale.ROOT).contains(filterDesc));
+    }
+    if (query.getSubcategoriaId() != null) {
+      stream = stream.filter(n -> n.getSubcategoria() != null
+          && query.getSubcategoriaId().equals(n.getSubcategoria().getId()));
+    }
+    if (query.getSubcategoriaNombre() != null
+        && !query.getSubcategoriaNombre().trim().isEmpty()) {
+      String filterSub = query.getSubcategoriaNombre().trim().toLowerCase(Locale.ROOT);
+      stream = stream.filter(n -> n.getSubcategoria() != null
+          && n.getSubcategoria().getNombre() != null
+          && n.getSubcategoria().getNombre().toLowerCase(Locale.ROOT).contains(filterSub));
+    }
+    if (query.getCantidadSolicitada() != null) {
+      stream = stream.filter(n -> n.getCantidadSolicitada() == query.getCantidadSolicitada());
+    }
+    if (query.getCantidadRecibida() != null) {
+      stream = stream.filter(n -> n.getCantidadRecibida() == query.getCantidadRecibida());
+    }
+    if (query.getEsUrgente() != null) {
+      stream = stream.filter(n -> n.isEsUrgente() == query.getEsUrgente());
+    }
+    if (query.getEsRecurrente() != null) {
+      stream = stream.filter(n -> n.isEsRecurrente() == query.getEsRecurrente());
+    }
+    return stream;
+  }
 }
