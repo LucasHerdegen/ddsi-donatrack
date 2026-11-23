@@ -33,6 +33,10 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-011](#adr-011-contrato-enriquecido-y-compatible-de-asignación-de-donaciones-para-logística-y-notificaciones) | Contrato Enriquecido y Compatible de Asignación de Donaciones para Logística y Notificaciones | Aceptado | 2026-11-22 |
 | [ADR-012](#adr-012-disparador-a-demanda-de-planificación-de-rutas-asincrónico-y-exposición-en-gestión-de-logística) | Disparador a Demanda de Planificación de Rutas Asincrónico y Exposición en Gestión de Logística | Aceptado | 2026-11-22 |
 | [ADR-013](#adr-013-unificación-de-propiedades-y-credenciales-del-generador-de-rutas-externo) | Unificación de Propiedades y Credenciales del Generador de Rutas Externo | Aceptado | 2026-11-23 |
+| [ADR-014](#adr-014-patrón-transactional-outbox-para-despacho-resiliente-y-asíncrono-en-servicio-notificaciones) | Patrón Transactional Outbox para Despacho Resiliente y Asíncrono en `servicio-notificaciones` | Aceptado | 2026-11-23 |
+| [ADR-015](#adr-015-idempotencia-en-máquina-de-estados-y-resiliencia-en-listeners-de-eventos-de-logística) | Idempotencia en Máquina de Estados y Resiliencia en Listeners de Eventos de Logística | Aceptado | 2026-11-23 |
+| [ADR-016](#adr-016-patrón-transactional-inbox-para-ingesta-resiliente-y-desacoplada-de-rutas-en-servicio-logistica) | Patrón Transactional Inbox para Ingesta Resiliente y Desacoplada de Rutas en `servicio-logistica` | Aceptado | 2026-11-23 |
+| [ADR-017](#adr-017-preservación-de-sesión-administrativa-en-registro-asistido-y-selección-visual-en-directorio-de-donantes) | Preservación de Sesión Administrativa en Registro Asistido y Selección Visual en Directorio de Donantes | Aceptado | 2026-11-23 |
 
 ---
 
@@ -701,5 +705,54 @@ En `servicio-logistica`, la recepción de rutas planificadas vía webhook (`POST
 - `servicio-logistica/src/main/java/com/donatrack/serviciologistica/controllers/RutasController.java`
 - `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/RutasServiceImpl.java`
 - `seeds/seed-mongo.js`
+
+---
+
+## ADR-017: Preservación de Sesión Administrativa en Registro Asistido y Selección Visual en Directorio de Donantes
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-23
+
+### Contexto
+En `frontend`, el flujo de creación de cuentas (`/registro` -> `/registro/perfil/*`) guardaba la instancia de `SesionUsuario` del nuevo usuario directamente en el atributo de sesión `AuthController.ATRIBUTO_SESION` (`"sesion"`).
+Cuando un usuario con rol `ADMIN` ingresaba a "Registrar Usuario" para registrar a un donante (`PERSONA_DONANTE` o `DONANTE_JURIDICO`), su sesión administrativa original era sobrescrita en memoria HTTP. Esto provocaba que:
+1. El administrador fuera degradado y deslogueado silenciosamente, quedando autenticado como el nuevo donante creado.
+2. Al intentar acceder o ser redirigido a rutas restringidas a administradores (como el directorio de donantes `/donantes`), el interceptor `AdminAuthorizationInterceptor` o los chequeos de rol arrojaban `403 Forbidden` (`redirect:/forbidden`).
+3. El administrador perdía visibilidad del donante recién registrado, debiendo desloguearse y volver a iniciar sesión como admin para buscar manualmente al nuevo usuario.
+
+### Decisión
+1. **Preservación de Sesión Administrativa en Dos Capas (`AuthController`):**
+   - En `POST /registro`, si `SeguridadUtil.esAdmin(session)` es verdadero, la sesión activa del administrador (`ATRIBUTO_SESION`) se conserva intacta y se respalda en `ATRIBUTO_SESION_ADMIN` (`"sesionAdminOriginal"`), mientras que las credenciales temporales del nuevo usuario se almacenan en `ATRIBUTO_SESION_NUEVO_USUARIO` (`"sesionNuevoUsuario"`).
+   - En `POST /registro/perfil/*`, las llamadas a microservicios para completar perfiles (`donacionesService.registrarPersonaDonante`, `registrarDonanteJuridico`, `registrarEntidadBeneficiaria`) utilizan el token JWT del nuevo usuario resuelto vía `sesionParaCompletarPerfil(session)`.
+   - Al finalizar el registro (`finalizarRegistro`), si `sesionAdmin` está presente, se restaura atómicamente en `ATRIBUTO_SESION`, se limpian los atributos temporales y se redirige al administrador a la pantalla correspondiente.
+2. **Redirección Contextual y Detección de Donante Seleccionado (`DonanteController`):**
+   - Para donantes (`PERSONA_DONANTE` y `DONANTE_JURIDICO`), se redirige a `/donantes?seleccionadoId={id}` acompañando un flash attribute `mensajeExito`.
+   - En `DonanteController.obtenerVistaDonantes`, se resuelve `idSeleccionado` (desde `@RequestParam` o flash attribute en el modelo).
+   - Si `idSeleccionado` está presente en la página actual de donantes, se reordena al inicio de la lista (índice 0). Si no está en la página actual (por paginación), se consulta `donanteService.obtenerDonantePorId(idSeleccionado)` y se antepone al inicio de la grilla en memoria de la respuesta HTTP, garantizando su visualización inmediata sin alterar la persistencia subyacente.
+3. **Indicador Visual y Foco Accesible (`tarjeta-donante.html` y `donantes.html`):**
+   - La tarjeta que coincide con `seleccionadoId` se renderiza con un anillo destacado de alta visibilidad (`ring-4 ring-primary ring-offset-2 border-primary shadow-lg`), badge superior distintivo (*"Seleccionado / Recién registrado"* con icono SVG) y atributo semántico `id="donante-card-{id}"`.
+   - Se inyecta un script progresivo en `donantes.html` que ejecuta `scrollIntoView({ behavior: 'smooth', block: 'center' })` para enfocar suavemente al donante en el viewport del navegador.
+
+### Alternativas Consideradas
+1. **Reemplazar la sesión del admin y forzar reautenticación:** descartada por degradar severamente la experiencia de usuario del operador administrativo.
+2. **Redirigir a `/donantes` aplicando filtro de búsqueda por nombre (`q=...`):** descartada porque oculta al resto de los donantes del directorio e impide ver la grilla completa con el nuevo elemento seleccionado.
+3. **Modificar el ordenamiento predeterminado en `servicio-donaciones` a `ID DESC`:** descartada porque alteraría el ordenamiento histórico del directorio para todas las consultas del sistema.
+
+### Consecuencias
+- **Positivas:**
+  - El administrador permanece autenticado con su rol y privilegios intactos durante y después del registro.
+  - El donante recién creado es visible y reconocible de forma inmediata en la pantalla `/donantes`.
+  - Experiencia accesible con foco suave y cero inconsistencias de seguridad (evita 403 Forbidden).
+- **Negativas / Trade-offs:**
+  - Cuando el donante seleccionado no pertenecía a la página 1, la primera página renderiza temporalmente 7 tarjetas en lugar de 6 para esa petición puntual.
+
+### Referencias
+- `frontend/src/main/java/com/donatrack/frontend/controllers/AuthController.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/DonanteController.java`
+- `frontend/src/main/resources/templates/donantes/donantes.html`
+- `frontend/src/main/resources/templates/donantes/fragments/tarjeta-donante.html`
+- `frontend/src/test/java/com/donatrack/frontend/controllers/AuthControllerTest.java`
+- `frontend/src/test/java/com/donatrack/frontend/controllers/DonanteControllerTest.java`
+
 
 

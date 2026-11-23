@@ -34,6 +34,8 @@ public class AuthController {
 
   public static final String ATRIBUTO_SESION = "sesion";
   public static final String ATRIBUTO_REGISTRO = "registroTipoCuenta";
+  public static final String ATRIBUTO_SESION_ADMIN = "sesionAdminOriginal";
+  public static final String ATRIBUTO_SESION_NUEVO_USUARIO = "sesionNuevoUsuario";
 
   private static final String SERVICIO_CAIDO =
       "El servicio de autenticación no está disponible en este momento. "
@@ -163,7 +165,13 @@ public class AuthController {
       return "redirect:/registro";
     }
 
-    session.setAttribute(ATRIBUTO_SESION, sesion);
+    if (esAdmin) {
+      SesionUsuario sesionAdmin = sesionDe(session);
+      session.setAttribute(ATRIBUTO_SESION_ADMIN, sesionAdmin);
+      session.setAttribute(ATRIBUTO_SESION_NUEVO_USUARIO, sesion);
+    } else {
+      session.setAttribute(ATRIBUTO_SESION, sesion);
+    }
     session.setAttribute(ATRIBUTO_REGISTRO, form.getTipoCuenta());
 
     return "redirect:/registro/perfil";
@@ -216,15 +224,18 @@ public class AuthController {
       return "auth/registro-persona-donante";
     }
 
+    SesionUsuario sesionPerfil = sesionParaCompletarPerfil(session);
+
     try {
-      this.donacionesService.registrarPersonaDonante(form, sesionDe(session));
+      this.donacionesService.registrarPersonaDonante(form, sesionPerfil);
     } catch (PerfilNoCompletadoException e) {
       model.addAttribute("error", e.getMessage());
 
       return "auth/registro-persona-donante";
     }
 
-    return finalizarRegistro(session, redirectAttributes);
+    String nombreCompleto = form.getNombre() + " " + form.getApellido();
+    return finalizarRegistro(session, redirectAttributes, sesionPerfil.id(), nombreCompleto);
   }
 
   @PostMapping("/registro/perfil/juridico")
@@ -244,15 +255,20 @@ public class AuthController {
       return "auth/registro-donante-juridico";
     }
 
+    SesionUsuario sesionPerfil = sesionParaCompletarPerfil(session);
+
     try {
-      this.donacionesService.registrarDonanteJuridico(form, sesionDe(session));
+      this.donacionesService.registrarDonanteJuridico(form, sesionPerfil);
     } catch (PerfilNoCompletadoException e) {
       model.addAttribute("error", e.getMessage());
 
       return "auth/registro-donante-juridico";
     }
 
-    return finalizarRegistro(session, redirectAttributes);
+    String nombre = form.getRazonSocial() != null && !form.getRazonSocial().isBlank()
+        ? form.getRazonSocial()
+        : form.getNombreRepresentante() + " " + form.getApellidoRepresentante();
+    return finalizarRegistro(session, redirectAttributes, sesionPerfil.id(), nombre);
   }
 
   @PostMapping("/registro/perfil/entidad")
@@ -272,15 +288,17 @@ public class AuthController {
       return "auth/registro-entidad";
     }
 
+    SesionUsuario sesionPerfil = sesionParaCompletarPerfil(session);
+
     try {
-      this.donacionesService.registrarEntidadBeneficiaria(form, sesionDe(session));
+      this.donacionesService.registrarEntidadBeneficiaria(form, sesionPerfil);
     } catch (PerfilNoCompletadoException e) {
       model.addAttribute("error", e.getMessage());
 
       return "auth/registro-entidad";
     }
 
-    return finalizarRegistro(session, redirectAttributes);
+    return finalizarRegistro(session, redirectAttributes, sesionPerfil.id(), form.getRazonSocial());
   }
 
   @GetMapping("/cambiar-password")
@@ -359,15 +377,60 @@ public class AuthController {
 
   private boolean registroInterrumpido(HttpSession session) {
     return session.getAttribute(ATRIBUTO_REGISTRO) == null
-        || session.getAttribute(ATRIBUTO_SESION) == null;
+        || sesionParaCompletarPerfil(session) == null;
   }
 
   private SesionUsuario sesionDe(HttpSession session) {
     return (SesionUsuario) session.getAttribute(ATRIBUTO_SESION);
   }
 
-  private String finalizarRegistro(HttpSession session, RedirectAttributes redirectAttributes) {
+  private SesionUsuario sesionParaCompletarPerfil(HttpSession session) {
+    SesionUsuario nueva = (SesionUsuario) session.getAttribute(ATRIBUTO_SESION_NUEVO_USUARIO);
+    return nueva != null ? nueva : sesionDe(session);
+  }
+
+  private String finalizarRegistro(
+      HttpSession session,
+      RedirectAttributes redirectAttributes,
+      Long nuevoUsuarioId,
+      String nombreNuevoUsuario) {
+    final TipoCuenta tipoCuenta = (TipoCuenta) session.getAttribute(ATRIBUTO_REGISTRO);
+    final SesionUsuario sesionAdmin = (SesionUsuario) session.getAttribute(ATRIBUTO_SESION_ADMIN);
+
     session.removeAttribute(ATRIBUTO_REGISTRO);
+    session.removeAttribute(ATRIBUTO_SESION_NUEVO_USUARIO);
+    session.removeAttribute(ATRIBUTO_SESION_ADMIN);
+
+    if (sesionAdmin != null) {
+      session.setAttribute(ATRIBUTO_SESION, sesionAdmin);
+
+      if (tipoCuenta == TipoCuenta.PERSONA_DONANTE
+          || tipoCuenta == TipoCuenta.DONANTE_JURIDICO) {
+        String etiqueta = tipoCuenta == TipoCuenta.PERSONA_DONANTE
+            ? "Persona donante"
+            : "Donante jurídico";
+        String detalleNombre = (nombreNuevoUsuario != null && !nombreNuevoUsuario.isBlank())
+            ? " '" + nombreNuevoUsuario.trim() + "'"
+            : "";
+        redirectAttributes.addFlashAttribute(
+            "mensajeExito",
+            etiqueta + detalleNombre + " registrada correctamente en el directorio.");
+        if (nuevoUsuarioId != null) {
+          redirectAttributes.addAttribute("seleccionadoId", nuevoUsuarioId);
+        }
+        return "redirect:/donantes";
+      }
+
+      if (tipoCuenta == TipoCuenta.ENTIDAD_BENEFICIARIA) {
+        redirectAttributes.addFlashAttribute(
+            "mensajeExito",
+            "Entidad beneficiaria registrada correctamente.");
+        return "redirect:/busqueda-entidades";
+      }
+
+      return "redirect:/home";
+    }
+
     redirectAttributes.addFlashAttribute("mensaje",
         "Tu cuenta se creó correctamente. Ya estás dentro.");
 

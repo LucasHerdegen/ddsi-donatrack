@@ -9,6 +9,7 @@ import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.services.DonanteService;
 import jakarta.servlet.http.HttpSession;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -41,6 +42,7 @@ public class DonanteController {
       HttpSession session,
       @RequestParam(defaultValue = "1") String page,
       @RequestParam(defaultValue = "6") String size,
+      @RequestParam(value = "seleccionadoId", required = false) Long seleccionadoId,
       @ModelAttribute("query") DonanteQuery query,
       BindingResult bindingResult,
       Model model) {
@@ -60,10 +62,19 @@ public class DonanteController {
     queryFinal.setPage(paginaValida);
     queryFinal.setSize(tamanoValido);
 
+    Long idSeleccionado = resolverIdSeleccionado(seleccionadoId, model);
+
     try {
       PaginaDeDonantes paginaDonantes = donanteService.obtenerDontantes(queryFinal);
-      model.addAttribute("donantes", paginaDonantes.content());
+      List<DonanteDto> listaDonantes = new ArrayList<>(paginaDonantes.content());
+
+      if (idSeleccionado != null) {
+        aplicarSeleccionDonante(listaDonantes, idSeleccionado);
+      }
+
+      model.addAttribute("donantes", List.copyOf(listaDonantes));
       model.addAttribute("totalPages", paginaDonantes.totalPages());
+      model.addAttribute("seleccionadoId", idSeleccionado);
     } catch (BackendNoDisponibleException | RestClientException ex) {
       log.warn("No se pudieron cargar donantes: {}", ex.getMessage());
       model.addAttribute(
@@ -72,10 +83,56 @@ public class DonanteController {
               + "Probá nuevamente en unos instantes.");
       model.addAttribute("donantes", List.of());
       model.addAttribute("totalPages", 1);
+      model.addAttribute("seleccionadoId", idSeleccionado);
     }
     model.addAttribute("currentPage", paginaValida);
 
     return "donantes/donantes";
+  }
+
+  private Long resolverIdSeleccionado(Long seleccionadoId, Model model) {
+    if (seleccionadoId != null) {
+      return seleccionadoId;
+    }
+    if (model.containsAttribute("seleccionadoId")) {
+      Object attr = model.getAttribute("seleccionadoId");
+      if (attr instanceof Long l) {
+        return l;
+      }
+      if (attr instanceof Number n) {
+        return n.longValue();
+      }
+      if (attr instanceof String s && !s.isBlank()) {
+        try {
+          return Long.parseLong(s.trim());
+        } catch (NumberFormatException ignored) {
+          return null;
+        }
+      }
+    }
+    return null;
+  }
+
+  private void aplicarSeleccionDonante(List<DonanteDto> listaDonantes, Long idSeleccionado) {
+    DonanteDto encontrado = listaDonantes.stream()
+        .filter(d -> d.id() != null && d.id().equals(idSeleccionado))
+        .findFirst()
+        .orElse(null);
+
+    if (encontrado != null) {
+      listaDonantes.remove(encontrado);
+      listaDonantes.add(0, encontrado);
+    } else {
+      try {
+        DonanteDto donanteSeleccionado = donanteService.obtenerDonantePorId(idSeleccionado);
+        if (donanteSeleccionado != null) {
+          listaDonantes.add(0, donanteSeleccionado);
+        }
+      } catch (Exception ex) {
+        log.warn("No se pudo obtener el donante seleccionado {}: {}",
+            idSeleccionado, ex.getMessage());
+      }
+    }
   }
 
   private int parsearEntero(String valor, int valorPorDefecto) {
