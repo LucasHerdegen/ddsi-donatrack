@@ -4,9 +4,9 @@
 <div th:fragment="tarjeta(ranking, nro)" th:remove="tag">
     <details open
              class="group border border-slate-200 rounded-xl bg-white shadow-sm overflow-hidden w-full transition-all duration-300 open:ring-2 open:ring-primary/15">
-        <summary class="flex flex-wrap items-center justify-between gap-3 p-5 cursor-pointer list-none hover:bg-slate-50 transition-colors">
+        <summary class="flex flex-wrap items-center justify-between gap-3 p-5 min-h-[48px] cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
             <div class="flex items-start gap-3">
-                <svg class="w-5 h-5 mt-1 text-slate-400 group-open:rotate-180 transition-transform duration-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg class="w-5 h-5 mt-1 text-slate-500 group-open:rotate-180 transition-transform duration-300 shrink-0" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                 </svg>
 
@@ -17,19 +17,19 @@
                             Algoritmo de recomendación
                         </h2>
                         <span th:if="${ranking.tipoAlgoritmo == 'COINCIDENCIAS'}"
-                              class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                              class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-900">
                             Coincidencias Top 10
                         </span>
                         <span th:if="${ranking.tipoAlgoritmo == 'COMPATIBILIDAD_SEMANTICA'}"
-                              class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800">
+                              class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-900">
                             Algoritmo Semántico
                         </span>
                         <span th:if="${ranking.tipoAlgoritmo == 'PRIORIDAD_SUBATENDIDOS'}"
-                              class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-100 text-violet-800">
+                              class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-100 text-violet-900">
                             Entidades Sub-atendidas
                         </span>
                     </div>
-                    <p class="text-xs text-slate-500"
+                    <p class="text-xs text-slate-600"
                        th:text="${ranking.descripcionAlgoritmo ?: 'Ranking ordenado de necesidades compatibles'}">
                         Descripción del algoritmo
                     </p>
@@ -38,11 +38,12 @@
 
             <div class="flex items-center gap-2 shrink-0 text-xs">
                 <span th:if="${ranking.fechaCalculo != null}"
-                      class="text-slate-400"
+                      class="text-slate-600"
                       th:text="'Calculado: ' + ${#temporals.format(ranking.fechaCalculo, 'dd/MM HH:mm')}">
                 </span>
-                <span class="font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full"
-                      th:text="${ranking.necesidades != null ? ranking.necesidades.size() : 0} + ' candidatas'">
+                <span class="font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full"
+                      th:with="cant=${ranking.necesidades != null ? ranking.necesidades.size() : 0}"
+                      th:text="${cant + (cant == 1 ? ' candidata' : ' candidatas')}">
                     0 candidatas
                 </span>
             </div>
@@ -50,7 +51,7 @@
 
         <div class="p-4 sm:p-5 border-t border-slate-100 bg-slate-50/50 space-y-3">
             <div class="flex items-center justify-between">
-                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Top 10 Necesidades Materiales</h3>
+                <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider">Top 10 Necesidades Materiales</h3>
             </div>
 
             <div class="grid grid-cols-1 gap-3">

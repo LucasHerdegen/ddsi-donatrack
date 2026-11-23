@@ -1,184 +1,46 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="'DonaTrack - ' + (${titulo} ?: 'Panel de Entidad')">DonaTrack - Estado de Donaciones</title>
+<html th:replace="~{layout/base :: html}">
+<div th:fragment="contenido" class="space-y-6">
 
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#4f46e5', // Indigo 600
-                        'primary-hover': '#4338ca', // Indigo 700
-                        accent: '#f43f5e', // Rose 500
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-
-    <script th:src="@{/js/modales.js}" defer></script>
-    <script th:src="@{/js/donaciones/bienes.js}" defer></script>
-    <script th:src="@{/js/entidadesBeneficiarias/menu-entidad.js}" defer></script>
-    <script th:src="@{/js/entidadesBeneficiarias/tarjeta-donacion.js}" defer></script>
-    <script th:src="@{/js/entidadesBeneficiarias/necesidades.js}" defer></script>
-    <script th:src="@{/js/entidadesBeneficiarias/formulario-imagenes.js}" defer></script>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script th:src="@{/js/entidadesBeneficiarias/loader.js}" defer></script>
-    <script th:src="@{/js/camiones/grpc-camiones-client.js}"></script>
-    <script th:src="@{/js/entidadesBeneficiarias/mapa-donaciones.js}"></script>
-
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-</head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
-
-
-<header class="bg-white border-b border-slate-200 sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center gap-2 h-16">
-
-            <div class="flex-shrink-0 flex items-center">
-                <a th:href="@{/}" class="text-xl sm:text-2xl font-bold text-primary flex items-center gap-1.5 sm:gap-2 shrink-0 hover:opacity-80 transition-opacity">
-                    <svg class="w-7 h-7 sm:w-8 sm:h-8 text-accent shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-                    DonaTrack
-                </a>
-            </div>
-
-            <div class="flex items-center space-x-3 sm:space-x-6 min-w-0">
-
-                <div class="relative">
-                    <a th:href="@{/entidad/notificaciones}"
-                       class="text-slate-400 hover:text-slate-600 focus:outline-none relative"
-                       title="Notificaciones"
-                       aria-label="Ver notificaciones">
-                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9">
-                            </path>
-                        </svg>
-                        <span id="indicador-notificaciones"
-                              th:if="${hayNotificacionesNoLeidas}"
-                              class="absolute top-0 right-0 block h-2 w-2 rounded-full bg-accent ring-2 ring-white">
-                        </span>
-                    </a>
-                </div>
-
-                <div th:if="${session.sesion != null}" class="relative min-w-0">
-                    <button id="menu-entidad-btn"
-                            type="button"
-                            class="flex items-center space-x-1.5 sm:space-x-2 border border-slate-300 rounded-lg px-2.5 sm:px-3 py-1.5 text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none max-w-[165px] sm:max-w-none whitespace-nowrap">
-                        <span class="font-medium text-sm truncate"
-                              th:text="${razonSocial != null ? razonSocial : (session.sesion?.username ?: 'ENTIDAD')}">
-                            ENTIDAD
-                        </span>
-                        <svg class="h-5 w-5 text-slate-400 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
-                    </button>
-
-                    <div id="menu-entidad"
-                         class="hidden absolute right-0 mt-2 w-52 bg-white rounded-lg shadow-lg border border-slate-200 py-1 z-50">
-                        <a th:href="@{/cambiar-password}"
-                           aria-label="Cambiar contraseña"
-                           class="flex items-center gap-2 w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 transition-colors">
-                            <svg class="w-4 h-4 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-                            </svg>
-                            <span>Cambiar contraseña</span>
-                        </a>
-                        <div class="my-1 border-t border-slate-100"></div>
-                        <button type="button"
-                                data-abre-modal="modal-cerrar-sesion"
-                                class="block w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 transition-colors">
-                            Cerrar sesión
-                        </button>
-                    </div>
-                </div>
-                <div th:if="${session.sesion == null}" class="relative">
-                    <span class="border border-slate-300 rounded-lg px-3 py-1.5 text-slate-700 font-medium text-sm">ENTIDAD</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div th:replace="~{fragments/navbar-dinamica :: navbarDinamica}"></div>
-</header>
-
-<main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-
-    <div th:if="${mensajeExito}" class="mb-6 p-4 text-sm text-emerald-800 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2" role="alert">
-        <span th:text="${mensajeExito}">Operación exitosa.</span>
-    </div>
-    <div th:if="${mensajeError}" class="mb-6 p-4 text-sm text-red-800 rounded-xl bg-red-50 border border-red-200 flex items-center gap-2" role="alert">
-        <span th:text="${mensajeError}">Error al procesar la solicitud.</span>
-    </div>
+    <div th:replace="~{fragments/alerta :: exito(${mensajeExito})}"></div>
+    <div th:replace="~{fragments/alerta :: error(${mensajeError})}"></div>
+    <div th:replace="~{fragments/alerta :: advertencia(${errorServicio})}"></div>
 
     <div th:if="${vista == 'donaciones'}" id="vista-donaciones">
-        <div th:replace="~{entidadBeneficiaria/fragments/tarjeta-donacion :: tarjeta-donacion}">
-        </div>
+        <div th:replace="~{entidadBeneficiaria/fragments/tarjeta-donacion :: tarjeta-donacion}"></div>
+        <script th:src="@{/js/entidadesBeneficiarias/tarjeta-donacion.js}" defer></script>
     </div>
 
     <div th:if="${vista == 'imagenes'}">
-        <div th:replace="~{entidadBeneficiaria/fragments/formulario-imagenes :: formulario-imagenes}">
-        </div>
+        <div th:replace="~{entidadBeneficiaria/fragments/formulario-imagenes :: formulario-imagenes}"></div>
+        <script th:src="@{/js/entidadesBeneficiarias/formulario-imagenes.js}" defer></script>
     </div>
 
     <div th:if="${vista == 'lista'}" id="vista-necesidades">
-        <div th:replace="~{entidadBeneficiaria/fragments/necesidades :: listaNecesidades}">
-        </div>
+        <div th:replace="~{entidadBeneficiaria/fragments/necesidades :: listaNecesidades}"></div>
+        <script th:src="@{/js/entidadesBeneficiarias/necesidades.js}" defer></script>
     </div>
 
     <div th:if="${vista == 'formulario'}">
-        <div th:replace="~{entidadBeneficiaria/fragments/formulario-necesidades :: formulario-necesidad}">
-        </div>
+        <div th:replace="~{entidadBeneficiaria/fragments/formulario-necesidades :: formulario-necesidad}"></div>
+        <script th:src="@{/js/donaciones/bienes.js}" defer></script>
+        <script th:src="@{/js/entidadesBeneficiarias/necesidades.js}" defer></script>
     </div>
 
     <div th:if="${vista == 'formulario-reclamo'}">
-        <div th:replace="~{entidadBeneficiaria/fragments/formulario-reclamos :: formulario-reclamos}">
-        </div>
+        <div th:replace="~{entidadBeneficiaria/fragments/formulario-reclamos :: formulario-reclamos}"></div>
     </div>
 
     <div th:if="${vista == 'tarjeta-notificaciones'}">
-        <div th:replace="~{entidadBeneficiaria/fragments/tarjeta-notificacion :: tarjeta-notificaciones}">
-        </div>
+        <div th:replace="~{entidadBeneficiaria/fragments/tarjeta-notificacion :: tarjeta-notificaciones}"></div>
     </div>
 
     <div th:if="${vista == 'mapa-donaciones'}">
-        <div th:replace="~{entidadBeneficiaria/fragments/mapa-donaciones :: mapa-donaciones}">
-        </div>
+        <div th:replace="~{entidadBeneficiaria/fragments/mapa-donaciones :: mapa-donaciones}"></div>
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        <script th:src="@{/js/camiones/grpc-camiones-client.js}"></script>
+        <script th:src="@{/js/entidadesBeneficiarias/mapa-donaciones.js}"></script>
     </div>
 
-    <div id="page-loader"
-         class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/70"
-         aria-live="polite"
-         aria-label="Cargando">
-        <div class="h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-indigo-600"></div>
-        <p id="page-loader-text" class="text-slate-600 font-medium text-sm">Cargando...</p>
-    </div>
-
-</main>
-
-<th:block th:if="${session.sesion != null}">
-    <div th:replace="~{fragments/modal-confirmacion :: modal(
-             modalId='modal-cerrar-sesion',
-             titulo='¿Cerrás sesión?',
-             mensaje='Vas a tener que iniciar sesión de nuevo para volver a entrar. Si estabas completando un formulario, se pierde lo que no hayas enviado.',
-             textoConfirmar='Cerrar sesión',
-             accion=@{/logout},
-             tipo='normal',
-             icono=null,
-             httpMethod='post',
-             mensajeHtml=null
-         )}"></div>
-</th:block>
-
-</body>
+</div>
 </html>

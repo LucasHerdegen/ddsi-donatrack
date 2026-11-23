@@ -1,9 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
 body {
     font-family: 'Inter', sans-serif;
     background-color: #f8fafc; /* Slate 50 */
     color: #1e293b; /* Slate 800 */
+}
+
+/* Foco visible consistente en toda la aplicación (WCAG 2.1 AA 2.4.7) */
+:focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 2px;
 }
 
 /* Custom Scrollbar for better aesthetics */
@@ -25,6 +29,16 @@ body {
     background: #94a3b8;
 }
 
+/* Ocultar scrollbar en navegación horizontal móvil sin perder scroll táctil */
+.scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+    display: none;
+}
+
 /* Micro animations and transitions */
 .hover-scale {
     transition: transform 0.2s ease-in-out;
@@ -34,17 +48,8 @@ body {
     transform: scale(1.02);
 }
 
-/* For Tailwind classes with CDN, we might not have @apply support easily in plain CSS without a build step.
-   So let's leave these out of the CSS and just use them directly in the HTML, or configure Tailwind plugin.
-   Since it's CDN, @apply won't work in external CSS unless processed.
-   Let's just use raw CSS for the things we can't easily do in Tailwind. */
-
 /* Skeletons de carga (ver templates/fragments/skeleton.html).
-
-   Es la misma animación que el animate-pulse de Tailwind, pero con clase
-   propia: Tailwind por CDN inyecta su <style> en runtime, así que no hay
-   garantía de que el prefers-reduced-motion de abajo le gane en la cascada
-   si pisáramos .animate-pulse directamente. */
+   Clase propia para asegurar que prefers-reduced-motion gane en la cascada. */
 @keyframes skeleton-pulse {
     0%, 100% {
         opacity: 1;
@@ -58,11 +63,22 @@ body {
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* Quien pidió menos movimiento se queda con el placeholder gris y quieto:
-   sigue reservando el espacio y marcando que falta algo, sin parpadear.
-   WCAG 2.1 AA, que es el nivel que pide el enunciado. */
+/* WCAG 2.1 AA / 2.3.3: respetar preferencia de movimiento reducido en toda la UI */
 @media (prefers-reduced-motion: reduce) {
-    .skeleton-pulse {
-        animation: none;
+    html {
+        scroll-behavior: auto !important;
+    }
+
+    .skeleton-pulse,
+    .animate-pulse,
+    .animate-spin {
+        animation: none !important;
+    }
+
+    .hover-scale,
+    .hover-scale:hover,
+    [data-barra-navegacion] {
+        transition: none !important;
+        transform: none !important;
     }
 }

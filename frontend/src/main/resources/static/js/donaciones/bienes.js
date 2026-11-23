@@ -48,16 +48,29 @@ function abrirDropdown(container, mostrarTodos = false) {
     if (menu) {
         menu.classList.remove('hidden');
     }
+    if (input) {
+        input.setAttribute('aria-expanded', 'true');
+    }
 
     filtrarOpciones(container, mostrarTodos ? '' : input.value);
 }
 
 function cerrarDropdown(container) {
+    const input = container.querySelector('.dropdown-input');
     const menu = container.querySelector('.dropdown-menu');
     const icon = container.querySelector('.dropdown-icon');
     const bienItem = container.closest('.bien-item');
 
-    if (menu) menu.classList.add('hidden');
+    if (menu) {
+        menu.classList.add('hidden');
+        menu.querySelectorAll('.dropdown-item').forEach(opt => {
+            opt.classList.remove('bg-indigo-100', 'ring-1', 'ring-primary/40');
+            opt.removeAttribute('data-highlighted');
+        });
+    }
+    if (input) {
+        input.setAttribute('aria-expanded', 'false');
+    }
     if (icon) icon.classList.remove('rotate-180');
     if (bienItem) bienItem.style.zIndex = '';
     container.style.zIndex = '';
@@ -118,15 +131,99 @@ const TIPOS_IMAGEN_PERMITIDOS = new Set([
 ]);
 let ignorarProximoFocusDropdown = false;
 
+let dropdownAriaCounter = 0;
+
+function mostrarMensajeListaBienes(mensaje) {
+    const feedback = document.getElementById('bienesFeedbackAlert');
+    if (!feedback) return;
+    if (!mensaje) {
+        feedback.textContent = '';
+        feedback.classList.add('hidden');
+        return;
+    }
+    feedback.textContent = mensaje;
+    feedback.classList.remove('hidden');
+}
+
+function inicializarAriaDropdown(container) {
+    if (!container) return;
+    const input = container.querySelector('.dropdown-input');
+    const menu = container.querySelector('.dropdown-menu');
+    if (!input || !menu) return;
+
+    if (!menu.id) {
+        dropdownAriaCounter += 1;
+        menu.id = 'dropdown-menu-' + dropdownAriaCounter;
+    }
+
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-controls', menu.id);
+    if (!input.hasAttribute('aria-expanded')) {
+        input.setAttribute('aria-expanded', 'false');
+    }
+    menu.setAttribute('role', 'listbox');
+
+    menu.querySelectorAll('.dropdown-item').forEach((item, idx) => {
+        item.setAttribute('role', 'option');
+        if (!item.id) {
+            item.id = menu.id + '-opt-' + idx;
+        }
+        if (!item.hasAttribute('aria-selected')) {
+            item.setAttribute('aria-selected', 'false');
+        }
+    });
+}
+
+function obtenerOpcionesVisibles(container) {
+    const menu = container.querySelector('.dropdown-menu');
+    if (!menu) return [];
+    return Array.from(menu.querySelectorAll('.dropdown-item')).filter(
+        el => el.style.display !== 'none'
+    );
+}
+
+function resaltarOpcionDropdown(container, indice) {
+    const input = container.querySelector('.dropdown-input');
+    const menu = container.querySelector('.dropdown-menu');
+    if (!menu) return;
+
+    const visibles = obtenerOpcionesVisibles(container);
+    menu.querySelectorAll('.dropdown-item').forEach(opt => {
+        opt.classList.remove('bg-indigo-100', 'ring-1', 'ring-primary/40');
+        opt.setAttribute('aria-selected', 'false');
+        opt.removeAttribute('data-highlighted');
+    });
+
+    if (visibles.length === 0 || indice < 0 || indice >= visibles.length) {
+        if (input) input.removeAttribute('aria-activedescendant');
+        return;
+    }
+
+    const objetivo = visibles[indice];
+    if (!objetivo.id) {
+        objetivo.id = (menu.id || 'dropdown') + '-opt-' + indice;
+    }
+    objetivo.classList.add('bg-indigo-100', 'ring-1', 'ring-primary/40');
+    objetivo.setAttribute('aria-selected', 'true');
+    objetivo.setAttribute('data-highlighted', 'true');
+    if (input) {
+        input.setAttribute('aria-activedescendant', objetivo.id);
+    }
+    objetivo.scrollIntoView({ block: 'nearest' });
+}
+
 function agregarBien() {
     const container = document.getElementById('bienesContainer');
     const items = container.querySelectorAll('.bien-item');
-    
-    if (items.length === 0) return; 
+
+    if (items.length === 0) return;
+
+    mostrarMensajeListaBienes('');
 
     const firstItem = items[0];
     const newItem = firstItem.cloneNode(true);
-    
+
     // Limpiar mensajes de error previos
     const errorMsgs = newItem.querySelectorAll('.error-msg');
     errorMsgs.forEach(msg => msg.remove());
@@ -135,6 +232,7 @@ function agregarBien() {
     const inputs = newItem.querySelectorAll('input');
     inputs.forEach(input => {
         input.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
+        input.removeAttribute('aria-invalid');
         if (input.type !== 'checkbox' && input.type !== 'hidden') {
             input.classList.add('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
         }
@@ -175,12 +273,17 @@ function agregarBien() {
             menu.classList.add('hidden');
             menu.querySelectorAll('.dropdown-item').forEach(item => {
                 item.style.display = 'flex';
+                item.classList.remove('bg-indigo-100', 'ring-1', 'ring-primary/40');
+                item.removeAttribute('data-highlighted');
+                item.setAttribute('aria-selected', 'false');
             });
             const noResults = menu.querySelector('.no-results');
             if (noResults) noResults.classList.add('hidden');
         }
         const icon = dropdownContainer.querySelector('.dropdown-icon');
         if (icon) icon.classList.remove('rotate-180');
+        const ddInput = dropdownContainer.querySelector('.dropdown-input');
+        if (ddInput) ddInput.setAttribute('aria-expanded', 'false');
     });
 
     newItem.style.zIndex = '';
@@ -192,6 +295,11 @@ function agregarBien() {
 
     container.appendChild(newItem);
     reindexarBienes();
+
+    const primerCampo = newItem.querySelector('input[type="text"]');
+    if (primerCampo) {
+        primerCampo.focus();
+    }
 }
 
 function quitarFotoBien(button) {
@@ -228,11 +336,13 @@ function mostrarErrorFoto(fotoContainer, mensaje) {
     if (fileInput) {
         fileInput.classList.add('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
         fileInput.classList.remove('border-slate-300', 'focus:ring-primary');
+        fileInput.setAttribute('aria-invalid', 'true');
     }
     let errorP = fotoContainer.querySelector('.error-msg');
     if (!errorP) {
         errorP = document.createElement('p');
-        errorP.className = 'error-msg text-rose-500 text-xs mt-1';
+        errorP.className = 'error-msg text-rose-600 text-xs mt-1';
+        errorP.setAttribute('role', 'alert');
         fotoContainer.appendChild(errorP);
     }
     errorP.textContent = mensaje;
@@ -243,6 +353,7 @@ function limpiarErrorFoto(fotoContainer) {
     if (fileInput) {
         fileInput.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
         fileInput.classList.add('border-slate-300', 'focus:ring-primary');
+        fileInput.setAttribute('aria-invalid', 'false');
     }
     const errorP = fotoContainer.querySelector('.error-msg');
     if (errorP) {
@@ -265,10 +376,12 @@ function validarArchivoFoto(file) {
 function mostrarErrorFecha(dateInput, mensaje) {
     dateInput.classList.add('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
     dateInput.classList.remove('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
+    dateInput.setAttribute('aria-invalid', 'true');
     let errorP = dateInput.parentElement.querySelector('.error-msg');
     if (!errorP) {
         errorP = document.createElement('p');
-        errorP.className = 'error-msg text-rose-500 text-xs mt-1';
+        errorP.className = 'error-msg text-rose-600 text-xs mt-1';
+        errorP.setAttribute('role', 'alert');
         dateInput.parentElement.appendChild(errorP);
     }
     errorP.textContent = mensaje;
@@ -277,6 +390,7 @@ function mostrarErrorFecha(dateInput, mensaje) {
 function limpiarErrorFecha(dateInput) {
     dateInput.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
     dateInput.classList.add('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
+    dateInput.setAttribute('aria-invalid', 'false');
     const errorP = dateInput.parentElement.querySelector('.error-msg');
     if (errorP) {
         errorP.remove();
@@ -287,10 +401,11 @@ function eliminarBien(button) {
     const container = document.getElementById('bienesContainer');
     const items = container.querySelectorAll('.bien-item');
     if (items.length <= 1) {
-        alert("La donación debe tener al menos un bien.");
+        mostrarMensajeListaBienes('La donación debe tener al menos un bien.');
         return;
     }
-    
+
+    mostrarMensajeListaBienes('');
     button.closest('.bien-item').remove();
     reindexarBienes();
 }
@@ -298,12 +413,14 @@ function eliminarBien(button) {
 function reindexarBienes() {
     const container = document.getElementById('bienesContainer');
     const items = container.querySelectorAll('.bien-item');
-    
+    const ocultarEliminar = items.length <= 1;
+
     items.forEach((item, index) => {
-        // Actualizar título
-        item.querySelector('.bien-title').textContent = 'Bien #' + (index + 1);
-        
-        // Actualizar los atributos name e id
+        const titleEl = item.querySelector('.bien-title');
+        if (titleEl) {
+            titleEl.textContent = 'Bien #' + (index + 1);
+        }
+
         const inputs = item.querySelectorAll('input, select, textarea');
         inputs.forEach(input => {
             if (input.name) {
@@ -313,11 +430,35 @@ function reindexarBienes() {
                 input.id = input.id.replace(/bienes\d+/, `bienes${index}`);
             }
         });
-        
-        // Mostrar botón de eliminar solo si no es el primer elemento
+
+        item.querySelectorAll('label[for]').forEach(label => {
+            const target = label.getAttribute('for');
+            if (target && /bienes\d+/.test(target)) {
+                label.setAttribute('for', target.replace(/bienes\d+/, `bienes${index}`));
+            }
+        });
+
+        item.querySelectorAll('.custom-dropdown-container').forEach((dd, ddIdx) => {
+            const menu = dd.querySelector('.dropdown-menu');
+            const ddInput = dd.querySelector('.dropdown-input');
+            if (menu) {
+                const base = ddIdx === 0 ? 'dropdown-subcat-' : 'dropdown-mag-';
+                menu.id = base + index;
+                menu.querySelectorAll('.dropdown-item').forEach((opt, optIdx) => {
+                    opt.id = menu.id + '-opt-' + optIdx;
+                });
+            }
+            inicializarAriaDropdown(dd);
+            if (ddInput && menu) {
+                ddInput.setAttribute('aria-controls', menu.id);
+            }
+        });
+
         const deleteBtn = item.querySelector('.delete-btn');
         if (deleteBtn) {
-            deleteBtn.style.display = index === 0 ? 'none' : 'block';
+            deleteBtn.style.display = '';
+            deleteBtn.classList.toggle('hidden', ocultarEliminar);
+            deleteBtn.setAttribute('aria-label', 'Eliminar bien ' + (index + 1));
         }
     });
 }
@@ -335,11 +476,13 @@ function mostrarErrorDropdown(container, mensaje) {
     if (input) {
         input.classList.add('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
         input.classList.remove('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
+        input.setAttribute('aria-invalid', 'true');
     }
     let errorP = container.querySelector('.error-msg');
     if (!errorP) {
         errorP = document.createElement('p');
-        errorP.className = 'error-msg text-rose-500 text-xs mt-1';
+        errorP.className = 'error-msg text-rose-600 text-xs mt-1';
+        errorP.setAttribute('role', 'alert');
         container.appendChild(errorP);
     }
     errorP.textContent = mensaje;
@@ -350,6 +493,7 @@ function limpiarErrorDropdown(container) {
     if (input) {
         input.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
         input.classList.add('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
+        input.setAttribute('aria-invalid', 'false');
     }
     const errorP = container.querySelector('.error-msg');
     if (errorP) {
@@ -361,9 +505,56 @@ const mostrarErrorSubcategoria = mostrarErrorDropdown;
 const limpiarErrorSubcategoria = limpiarErrorDropdown;
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Establecer fecha mínima para todos los inputs de tipo date
+    // Establecer fecha mínima para todos los inputs de tipo date e inicializar comboboxes ARIA
     document.querySelectorAll('input[type="date"]').forEach(input => {
         input.min = obtenerFechaHoy();
+    });
+    document.querySelectorAll('.custom-dropdown-container').forEach(inicializarAriaDropdown);
+    if (document.getElementById('bienesContainer')) {
+        reindexarBienes();
+    }
+
+    // Navegación con teclado (ArrowUp, ArrowDown, Enter, Escape) en comboboxes
+    document.addEventListener('keydown', (e) => {
+        if (!e.target.classList || !e.target.classList.contains('dropdown-input')) {
+            return;
+        }
+        const container = e.target.closest('.custom-dropdown-container');
+        if (!container || e.target.disabled) return;
+        const menu = container.querySelector('.dropdown-menu');
+        if (!menu) return;
+
+        const estaAbierto = !menu.classList.contains('hidden');
+
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (!estaAbierto) {
+                abrirDropdown(container, !e.target.value);
+            }
+            const visibles = obtenerOpcionesVisibles(container);
+            if (visibles.length === 0) return;
+
+            const actualIdx = visibles.findIndex(opt => opt.getAttribute('data-highlighted') === 'true');
+            let siguienteIdx;
+            if (e.key === 'ArrowDown') {
+                siguienteIdx = actualIdx < 0 ? 0 : (actualIdx + 1) % visibles.length;
+            } else {
+                siguienteIdx = actualIdx <= 0 ? visibles.length - 1 : actualIdx - 1;
+            }
+            resaltarOpcionDropdown(container, siguienteIdx);
+        } else if (e.key === 'Enter' && estaAbierto) {
+            const visibles = obtenerOpcionesVisibles(container);
+            const marcada = visibles.find(opt => opt.getAttribute('data-highlighted') === 'true');
+            if (marcada) {
+                e.preventDefault();
+                marcada.click();
+                e.target.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        } else if (e.key === 'Escape' && estaAbierto) {
+            e.preventDefault();
+            e.stopPropagation();
+            cerrarDropdown(container);
+        }
     });
 
     // Cerrar todos los dropdowns si hacemos clic afuera
@@ -543,17 +734,27 @@ document.addEventListener('DOMContentLoaded', () => {
             let hasError = false;
             let firstErrorInput = null;
 
-            // Validar fechas de vencimiento y consistencia con Es perecedero
+            // Validar fechas respetando campos deshabilitados y distinción fechaLimite vs fechaVencimiento
             const dateInputs = form.querySelectorAll('input[type="date"]');
             const today = obtenerFechaHoy();
             dateInputs.forEach(input => {
+                if (input.disabled) {
+                    limpiarErrorFecha(input);
+                    return;
+                }
                 const bienItem = input.closest('.bien-item');
                 const perecederoCheck = bienItem ? bienItem.querySelector('.perecedero-checkbox') : null;
                 const esPerecedero = perecederoCheck ? perecederoCheck.checked : false;
+                const esFechaLimite = input.id === 'fechaLimite' || input.name === 'fechaLimite';
 
                 if (input.value && input.value < today) {
                     hasError = true;
-                    mostrarErrorFecha(input, 'La fecha de vencimiento no puede ser anterior a la fecha actual.');
+                    mostrarErrorFecha(
+                        input,
+                        esFechaLimite
+                            ? 'La fecha límite no puede ser anterior a la fecha actual.'
+                            : 'La fecha de vencimiento no puede ser anterior a la fecha actual.'
+                    );
                     if (!firstErrorInput) firstErrorInput = input;
                 } else if (esPerecedero && !input.value) {
                     hasError = true;
@@ -580,6 +781,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const dropdownContainers = form.querySelectorAll('.custom-dropdown-container');
             dropdownContainers.forEach(container => {
                 const input = container.querySelector('.dropdown-input');
+                if (!input || input.disabled) {
+                    limpiarErrorDropdown(container);
+                    return;
+                }
                 const menu = container.querySelector('.dropdown-menu');
                 const items = Array.from(menu.querySelectorAll('.dropdown-item'));
                 const val = normalizarTexto(input.value);
@@ -610,8 +815,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     hasError = true;
                     const mensaje = categoriaFiltro
-                        ? `Selecciona una ${labelText} válida que pertenezca a la categoría seleccionada.`
-                        : `Selecciona una ${labelText} válida de la lista.`;
+                        ? `Seleccioná una ${labelText} válida que pertenezca a la categoría seleccionada.`
+                        : `Seleccioná una ${labelText} válida de la lista.`;
                     mostrarErrorDropdown(container, mensaje);
                     if (!firstErrorInput) firstErrorInput = input;
                 }

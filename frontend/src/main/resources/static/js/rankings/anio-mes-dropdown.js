@@ -13,6 +13,21 @@ const NOMBRES_MESES = {
     12: 'Diciembre'
 };
 
+function actualizarEstadoControles(habilitado) {
+    const anioSelect = document.getElementById('anioSelect');
+    const mesSelect = document.getElementById('mesSelect');
+    const botonBuscar = document.getElementById('rankingSearchSubmit');
+    if (anioSelect) {
+        anioSelect.disabled = !habilitado;
+    }
+    if (mesSelect) {
+        mesSelect.disabled = !habilitado;
+    }
+    if (botonBuscar) {
+        botonBuscar.disabled = !habilitado;
+    }
+}
+
 function inicializarDropdowns() {
     const anioSelect = document.getElementById('anioSelect');
     const mesSelect = document.getElementById('mesSelect');
@@ -25,8 +40,11 @@ function inicializarDropdowns() {
     if (!rankingsExistentes || rankingsExistentes.length === 0) {
         anioSelect.innerHTML = '<option value="" disabled selected>Sin años disponibles</option>';
         mesSelect.innerHTML = '<option value="" disabled selected>Sin meses disponibles</option>';
+        actualizarEstadoControles(false);
         return;
     }
+
+    actualizarEstadoControles(true);
 
     const anioActual = window.anioActual !== undefined && window.anioActual !== null
         ? window.anioActual

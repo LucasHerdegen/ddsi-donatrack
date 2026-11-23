@@ -1,5 +1,7 @@
 package com.donatrack.frontend.dto.vistas;
 
+import java.util.Locale;
+
 public record NotificacionDto(
     Long id,
     String titulo,
@@ -18,5 +20,17 @@ public record NotificacionDto(
 
   public String tituloMensaje() {
     return titulo;
+  }
+
+  public String tipoLegible() {
+    if (tipo == null || tipo.isBlank()) {
+      return "Notificación";
+    }
+    return switch (tipo.trim().toUpperCase(Locale.ROOT)) {
+      case "DONACION" -> "Donación";
+      case "MISION" -> "Misión";
+      case "INFO" -> "Información";
+      default -> "Notificación";
+    };
   }
 }

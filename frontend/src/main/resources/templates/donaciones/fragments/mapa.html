@@ -16,14 +16,13 @@
 
 <div th:fragment="vacio" th:if="${#lists.isEmpty(marcadores)}"
      class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-10 text-center">
-    <p class="text-slate-500">
+    <p class="text-slate-600">
         Todavía no hay donaciones entregadas para mostrar en el mapa.
         Cuando se registren entregas, van a aparecer acá.
     </p>
 </div>
 
 <div th:fragment="scripts">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="/js/donaciones/mapa.js"></script>
 </div>

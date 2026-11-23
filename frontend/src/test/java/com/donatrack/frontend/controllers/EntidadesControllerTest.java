@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
 import com.donatrack.frontend.services.EntidadesService;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,9 +22,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.ArrayList;
-import java.util.List;
+import org.springframework.web.client.ResourceAccessException;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -151,5 +151,18 @@ public class EntidadesControllerTest {
         .andExpect(content().string(containsString("page=2")));
 
     verify(entidadesService).obtenerEntidades(null);
+  }
+
+  @Test
+  @DisplayName("Resiliencia: fallo al consultar entidades muestra errorServicio sin 500")
+  void verEntidadesServicioCaidoMuestraModoDegradado() throws Exception {
+    when(entidadesService.obtenerEntidades(null))
+        .thenThrow(new ResourceAccessException("Timeout"));
+
+    mockMvc.perform(get("/busqueda-entidades"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("layout/base"))
+        .andExpect(model().attributeExists("errorServicio"))
+        .andExpect(content().string(containsString("No se encontraron entidades")));
   }
 }

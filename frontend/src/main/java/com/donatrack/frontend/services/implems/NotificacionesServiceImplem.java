@@ -2,11 +2,8 @@ package com.donatrack.frontend.services.implems;
 
 import com.donatrack.frontend.dto.api.notificaciones.NotificacionApiResponse;
 import com.donatrack.frontend.dto.vistas.NotificacionDto;
+import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.services.NotificacionesService;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
-
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -15,9 +12,17 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAccessor;
 import java.util.Arrays;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 @Service
 public class NotificacionesServiceImplem implements NotificacionesService {
+
+  private static final Logger log = LoggerFactory.getLogger(NotificacionesServiceImplem.class);
+  private static final ZoneId ZONA_ARGENTINA = ZoneId.of("America/Argentina/Buenos_Aires");
 
   private final RestClient restClient;
 
@@ -93,7 +98,14 @@ public class NotificacionesServiceImplem implements NotificacionesService {
           .uri("/api/notificaciones/{id}/leer", idNotificacion)
           .retrieve()
           .toBodilessEntity();
-    } catch (RestClientException ignored) {
+    } catch (RestClientException e) {
+      log.warn(
+          "No se pudo marcar como leída la notificación {}: {}",
+          idNotificacion,
+          e.getMessage());
+      throw new BackendNoDisponibleException(
+          "No pudimos actualizar tus notificaciones en este momento. "
+              + "Probá nuevamente en unos instantes.");
     }
   }
 
@@ -107,7 +119,14 @@ public class NotificacionesServiceImplem implements NotificacionesService {
           .uri("/api/notificaciones/usuario/{usuarioId}/leer-todas", idDonante)
           .retrieve()
           .toBodilessEntity();
-    } catch (RestClientException ignored) {
+    } catch (RestClientException e) {
+      log.warn(
+          "No se pudieron marcar todas como leídas para usuario {}: {}",
+          idDonante,
+          e.getMessage());
+      throw new BackendNoDisponibleException(
+          "No pudimos actualizar tus notificaciones en este momento. "
+              + "Probá nuevamente en unos instantes.");
     }
   }
 
@@ -118,8 +137,6 @@ public class NotificacionesServiceImplem implements NotificacionesService {
     }
     return obtenerNotificaciones(idDonante).stream().anyMatch(n -> !n.leida());
   }
-
-  private static final ZoneId ZONA_ARGENTINA = ZoneId.of("America/Argentina/Buenos_Aires");
 
   private String formatearFecha(String fechaStr) {
     if (fechaStr == null || fechaStr.isBlank()) {

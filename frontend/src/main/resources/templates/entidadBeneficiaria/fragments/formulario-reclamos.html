@@ -1,122 +1,74 @@
 <div th:fragment="formulario-reclamos">
 
+    <div class="mb-4">
+        <a th:href="@{/entidad/donaciones/{id}/confirmar-recepcion(id=${donacion.id})}"
+           class="inline-flex items-center gap-2 min-h-[48px] px-2 rounded-xl text-sm font-medium text-slate-600 hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span aria-hidden="true">&larr;</span>
+            <span>Volver a confirmar recepción</span>
+        </a>
+    </div>
 
-    <div class="mb-8">
-
-        <h1 class="text-3xl font-bold text-slate-800">
+    <div class="mb-6">
+        <h1 class="text-3xl font-bold text-slate-900 tracking-tight">
             Realizar reclamo
         </h1>
 
-        <p class="mt-2 text-slate-500">
+        <p class="mt-2 text-slate-600">
             Completá el formulario para informar un inconveniente con la donación.
         </p>
-
     </div>
-
-
 
     <form th:action="@{/entidad/donacionesAsignadas/{id}/confirmar-recepcion/reclamo(id=${donacion.id})}"
           method="post">
 
-        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
-
-
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6">
 
             <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 mb-6">
-
-                <p class="text-sm text-slate-500">
-                    Donación
+                <p class="text-sm text-slate-600">Donación</p>
+                <p class="text-2xl font-bold text-slate-900">
+                    #<span th:text="${donacion.id}">125</span>
                 </p>
-
-                <p class="text-2xl font-bold text-slate-800">
-                    #
-                    <span th:text="${donacion.id}">
-                        125
-                    </span>
-                </p>
-
             </div>
 
-
-
             <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <label for="mensaje"
+                           class="block text-lg font-semibold text-slate-800">
+                        Motivo del reclamo <span class="text-rose-600" aria-hidden="true">*</span>
+                    </label>
+                    <span id="contador-reclamo" class="text-xs text-slate-600">0/1000</span>
+                </div>
 
-                <label for="mensaje"
-                       class="block text-lg font-semibold text-slate-800 mb-3">
-
-                    Motivo del reclamo
-
-                </label>
-
-                <p class="text-sm text-slate-500 mb-4">
+                <p class="text-sm text-slate-600 mb-3">
                     Describí el inconveniente que encontraste con la donación.
                 </p>
 
-
-                <textarea
-                        id="mensaje"
-                        name="mensaje"
-                        rows="7"
-                        required
-                        placeholder="Escribí aquí el motivo de tu reclamo..."
-                        class="w-full rounded-xl
-                               border border-slate-300
-                               px-4 py-3
-                               text-slate-700
-                               bg-white
-                               resize-none
-                               focus:outline-none
-                               focus:ring-2
-                               focus:ring-indigo-400
-                               focus:border-indigo-400">
-                </textarea>
-
+                <textarea id="mensaje"
+                          name="mensaje"
+                          rows="6"
+                          maxlength="1000"
+                          required
+                          oninput="var c = document.getElementById('contador-reclamo'); if (c) { c.textContent = this.value.length + '/1000'; }"
+                          placeholder="Escribí acá el motivo de tu reclamo..."
+                          class="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-800 bg-white resize-y focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"></textarea>
             </div>
 
-
-
             <div class="mt-8 pt-6 border-t border-slate-200">
-
-                <div class="flex flex-col sm:flex-row
-                            justify-end gap-3">
-
-
-
+                <div class="flex flex-col-reverse sm:flex-row justify-end gap-3">
                     <a th:href="@{/entidad/donaciones/{id}/confirmar-recepcion(id=${donacion.id})}"
-                       class="w-full sm:w-auto
-                              px-8 py-3
-                              bg-slate-200
-                              text-slate-700
-                              font-semibold
-                              rounded-xl
-                              text-center
-                              hover:bg-slate-300
-                              transition-all">
-
+                       class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center px-6 py-3 bg-white border border-slate-300 text-slate-700 font-semibold rounded-xl shadow-sm hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                         Cancelar
-
                     </a>
 
-
-
-                    <button
-                            type="submit"
-                            class="w-full sm:w-auto
-                                   px-8 py-3
-                                   bg-red-500
-                                   text-white
-                                   font-semibold
-                                   rounded-xl
-                                   shadow-sm
-                                   hover:bg-red-600
-                                   transition-all">
-
-                        Enviar reclamo
-
+                    <button type="submit"
+                            data-boton-carga
+                            class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 bg-rose-600 text-white font-semibold rounded-xl shadow-sm hover:bg-rose-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                        <span data-spinner class="hidden">
+                            <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+                        </span>
+                        <span>Enviar reclamo</span>
                     </button>
-
                 </div>
-
             </div>
 
         </div>

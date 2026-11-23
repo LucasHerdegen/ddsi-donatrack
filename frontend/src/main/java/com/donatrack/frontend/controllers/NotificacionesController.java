@@ -3,16 +3,18 @@ package com.donatrack.frontend.controllers;
 import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.dto.vistas.NotificacionDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
+import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.services.NotificacionesService;
 import jakarta.servlet.http.HttpSession;
+import java.util.List;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-
-import java.util.List;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class NotificacionesController {
@@ -71,7 +73,8 @@ public class NotificacionesController {
   public String marcarComoLeida(
       @PathVariable Long id,
       @RequestParam(value = "limite", required = false, defaultValue = "10") Integer limite,
-      HttpSession session) {
+      HttpSession session,
+      RedirectAttributes redirectAttributes) {
 
     if (session == null || session.getAttribute(AuthController.ATRIBUTO_SESION) == null) {
       return "redirect:/login";
@@ -80,7 +83,15 @@ public class NotificacionesController {
       return "redirect:/forbidden";
     }
 
-    notificacionesService.marcarComoLeida(id);
+    try {
+      notificacionesService.marcarComoLeida(id);
+      redirectAttributes.addFlashAttribute("mensajeExito", "Notificación marcada como leída.");
+    } catch (BackendNoDisponibleException | RestClientException ex) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "No pudimos marcar la notificación como leída en este momento. "
+              + "Probá nuevamente en unos instantes.");
+    }
     int limiteEfectivo = (limite != null) ? limite : 10;
     return "redirect:/notificaciones?limite=" + limiteEfectivo;
   }
@@ -88,7 +99,8 @@ public class NotificacionesController {
   @PostMapping("/notificaciones/leer-todas")
   public String marcarTodasComoLeidas(
       @RequestParam(value = "limite", required = false, defaultValue = "10") Integer limite,
-      HttpSession session) {
+      HttpSession session,
+      RedirectAttributes redirectAttributes) {
 
     if (session == null) {
       return "redirect:/login";
@@ -102,7 +114,16 @@ public class NotificacionesController {
     }
 
     if (sesion.id() != null) {
-      notificacionesService.marcarTodasComoLeidas(sesion.id());
+      try {
+        notificacionesService.marcarTodasComoLeidas(sesion.id());
+        redirectAttributes.addFlashAttribute(
+            "mensajeExito", "Todas las notificaciones fueron marcadas como leídas.");
+      } catch (BackendNoDisponibleException | RestClientException ex) {
+        redirectAttributes.addFlashAttribute(
+            "mensajeError",
+            "No pudimos actualizar tus notificaciones en este momento. "
+                + "Probá nuevamente en unos instantes.");
+      }
     }
     int limiteEfectivo = (limite != null) ? limite : 10;
     return "redirect:/notificaciones?limite=" + limiteEfectivo;

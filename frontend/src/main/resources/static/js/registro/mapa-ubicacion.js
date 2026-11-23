@@ -15,9 +15,29 @@ document.addEventListener('DOMContentLoaded', function () {
   const botonBuscar = document.getElementById('buscar-direccion');
   const estado = document.getElementById('estado-busqueda');
 
+  function avisar(mensaje, tono) {
+    if (!estado) {
+      return;
+    }
+
+    const colores = { error: 'text-rose-600', alerta: 'text-amber-800', ok: 'text-emerald-800' };
+
+    estado.textContent = mensaje;
+    estado.className = 'mt-2 text-xs ' + (colores[tono] || 'text-slate-600');
+  }
+
+  if (typeof L === 'undefined') {
+    if (window.carga) {
+      window.carga.quitarSkeleton(contenedor);
+    }
+    avisar('No pudimos cargar el mapa interactivo. Verificá tu conexión y recargá la página.', 'error');
+    return;
+  }
+
   const CENTRO_ARGENTINA = [-38.5, -63.6];
   const ZOOM_PAIS = 4;
   const ZOOM_DIRECCION = 17;
+  const TIMEOUT_GEOCODING_MS = 8000;
 
   const GEOREF = 'https://apis.datos.gob.ar/georef/api/direcciones';
   const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
@@ -35,17 +55,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
   let marcador = null;
 
-  function avisar(mensaje, tono) {
-    if (!estado) {
-      return;
-    }
-
-    const colores = { error: 'text-rose-600', alerta: 'text-amber-700', ok: 'text-emerald-700' };
-
-    estado.textContent = mensaje;
-    estado.className = 'mt-2 text-xs ' + (colores[tono] || 'text-slate-500');
-  }
-
   function guardar(latitud, longitud) {
     inputLatitud.value = latitud.toFixed(6);
     inputLongitud.value = longitud.toFixed(6);
@@ -55,11 +64,15 @@ document.addEventListener('DOMContentLoaded', function () {
     if (marcador) {
       marcador.setLatLng([latitud, longitud]);
     } else {
-      marcador = L.marker([latitud, longitud], { draggable: true }).addTo(mapa);
+      marcador = L.marker([latitud, longitud], {
+        draggable: true,
+        alt: 'Marcador de ubicación seleccionada',
+        title: 'Arrastrá para ajustar la ubicación'
+      }).addTo(mapa);
       marcador.on('dragend', function () {
         const posicion = marcador.getLatLng();
         guardar(posicion.lat, posicion.lng);
-        avisar('Ubicación ajustada a mano.', 'ok');
+        avisar('Ubicación ajustada manualmente.', 'ok');
       });
     }
 
@@ -87,13 +100,25 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   async function pedirJson(url) {
-    const respuesta = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    const controlador = new AbortController();
+    const timer = setTimeout(function () {
+      controlador.abort();
+    }, TIMEOUT_GEOCODING_MS);
 
-    if (!respuesta.ok) {
-      throw new Error('respuesta ' + respuesta.status);
+    try {
+      const respuesta = await fetch(url, {
+        headers: { 'Accept': 'application/json' },
+        signal: controlador.signal
+      });
+
+      if (!respuesta.ok) {
+        throw new Error('respuesta ' + respuesta.status);
+      }
+
+      return await respuesta.json();
+    } finally {
+      clearTimeout(timer);
     }
-
-    return respuesta.json();
   }
 
   async function buscarEnGeoref() {
@@ -148,17 +173,29 @@ document.addEventListener('DOMContentLoaded', function () {
     };
   }
 
+  if (inputCalle) {
+    inputCalle.addEventListener('input', function () {
+      inputCalle.removeAttribute('aria-invalid');
+      inputCalle.classList.remove('border-rose-500');
+      inputCalle.classList.add('border-slate-300');
+    });
+  }
+
   async function buscarDireccion() {
     if (!valor(inputCalle)) {
       avisar('Escribí al menos la calle para poder ubicarla.', 'error');
+      if (inputCalle) {
+        inputCalle.setAttribute('aria-invalid', 'true');
+        inputCalle.classList.remove('border-slate-300');
+        inputCalle.classList.add('border-rose-500');
+        inputCalle.focus();
+      }
       return;
     }
 
-    // El aviso de texto sigue siendo lo que anuncia el estado por
-    // aria-live; el spinner es la señal visual sobre el mismo botón.
     if (window.carga) {
       window.carga.ocupar(botonBuscar);
-    } else {
+    } else if (botonBuscar) {
       botonBuscar.disabled = true;
     }
 
@@ -178,7 +215,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
 
       if (!encontrada) {
-        avisar('No encontramos esa dirección. Marcá el punto en el mapa haciendo clic.', 'error');
+        avisar('No encontramos esa dirección. Marcá el punto tocando o haciendo clic en el mapa.', 'error');
         return;
       }
 
@@ -186,11 +223,11 @@ document.addEventListener('DOMContentLoaded', function () {
       avisar('Encontramos: ' + encontrada.descripcion
         + '. Si el punto no es exacto, arrastrá el marcador.', 'ok');
     } catch (error) {
-      avisar('No pudimos buscar la dirección ahora. Marcá el punto en el mapa haciendo clic.', 'error');
+      avisar('No pudimos buscar la dirección ahora. Marcá el punto tocando o haciendo clic en el mapa.', 'error');
     } finally {
       if (window.carga) {
         window.carga.liberar(botonBuscar);
-      } else {
+      } else if (botonBuscar) {
         botonBuscar.disabled = false;
       }
     }
@@ -215,10 +252,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
   mapa.on('click', function (evento) {
     marcar(evento.latlng.lat, evento.latlng.lng);
-    avisar('Ubicación marcada a mano.', 'ok');
+    avisar('Ubicación marcada manualmente.', 'ok');
   });
 
   if (inputLatitud.value && inputLongitud.value) {
-    marcar(parseFloat(inputLatitud.value), parseFloat(inputLongitud.value));
+    const lat = parseFloat(inputLatitud.value);
+    const lng = parseFloat(inputLongitud.value);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      marcar(lat, lng);
+      avisar('Ubicación cargada en el mapa. Podés ajustarla arrastrando el marcador.', 'ok');
+    }
   }
 });

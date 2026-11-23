@@ -2,62 +2,52 @@
 <html th:replace="~{layout/base :: html(titulo='Acceso denegado')}">
 <div th:fragment="contenido">
 
-    <div class="flex flex-col items-center justify-center py-20 px-4 text-center min-h-[60vh]">
-        
-        <!-- Ilustración / Icono 403 -->
-        <div class="mb-10">
+    <div class="flex flex-col items-center justify-center py-12 sm:py-20 px-4 text-center min-h-[60vh]">
+
+        <div class="mb-8 sm:mb-10">
             <div class="relative w-32 h-32 mx-auto bg-slate-50 rounded-full flex items-center justify-center border-8 border-white shadow-xl shadow-slate-200/50">
-                <!-- Icono Candado / Seguridad -->
-                <svg class="w-16 h-16 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg class="w-16 h-16 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
-                <!-- Badge Flotante 403 -->
-                <div class="absolute -bottom-2 -right-2 bg-rose-500 text-white text-sm font-bold px-4 py-1.5 rounded-full shadow-lg transform rotate-12">
+                <div class="absolute -bottom-2 -right-2 bg-rose-600 text-white text-sm font-bold px-4 py-1.5 rounded-full shadow-lg transform rotate-12">
                     403
                 </div>
             </div>
         </div>
 
-        <!-- Textos -->
-        <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 mb-4 tracking-tight">Acceso restringido</h1>
-        
-        <p class="text-lg text-slate-500 max-w-md mx-auto mb-10 leading-relaxed">
+        <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 mb-4 tracking-tight">Acceso restringido</h1>
+
+        <p class="text-base sm:text-lg text-slate-600 max-w-md mx-auto mb-10 leading-relaxed">
             No tenés los permisos necesarios para acceder a esta sección o realizar esta acción.
         </p>
 
-        <!-- Mensaje de detalle si está disponible -->
-        <div th:if="${message != null and message != '' and message != 'No message available'}" 
-             class="mb-8 px-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-600 font-mono max-w-md mx-auto break-words">
-            <span th:text="${message}">Detalle del error</span>
-        </div>
-
-        <!-- Acciones -->
         <div class="flex flex-col sm:flex-row gap-4 justify-center w-full max-w-md mx-auto">
-            
-            <!-- Botón Volver al inicio usando el componente -->
+
             <div th:replace="~{fragments/button :: primary(
-                text='Ir al Inicio', 
-                url='/', 
+                text='Ir al Inicio',
+                url='/',
                 extraClass='w-full sm:w-auto px-8'
             )}"></div>
-            
-            <!-- Botón secundario para volver atrás -->
-            <button onclick="window.history.back()" class="w-full sm:w-auto px-8 py-3 rounded-xl font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-200">
+
+            <button type="button"
+                    onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href = '/'; }"
+                    class="w-full sm:w-auto min-h-[48px] px-8 py-3 rounded-xl font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                 Volver atrás
             </button>
-            
+
         </div>
 
-        <!-- Opción para iniciar sesión si no está autenticado -->
         <div th:if="${session.sesion == null}" class="mt-6">
-            <a th:href="@{/login}" class="text-sm text-primary hover:text-primary-hover font-medium underline underline-offset-4 transition-colors">
+            <a th:href="@{/login}"
+               class="inline-flex items-center min-h-[48px] px-3 rounded-xl text-sm text-primary hover:text-primary-hover font-medium underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 ¿Tenés una cuenta con permisos? Iniciá sesión acá
             </a>
         </div>
 
-        <!-- Opción para cambiar de cuenta si ya está autenticado -->
         <div th:if="${session.sesion != null}" class="mt-6">
-            <button type="button" data-abre-modal="modal-cerrar-sesion" class="text-sm text-slate-400 hover:text-slate-600 font-medium underline underline-offset-4 transition-colors">
+            <button type="button"
+                    data-abre-modal="modal-cerrar-sesion"
+                    class="inline-flex items-center min-h-[48px] px-3 rounded-xl text-sm text-slate-600 hover:text-slate-900 font-medium underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 ¿Necesitás otra cuenta? Cerrar sesión
             </button>
         </div>

@@ -2,6 +2,7 @@ package com.donatrack.frontend.controllers;
 
 import static com.donatrack.frontend.controllers.AuthController.ATRIBUTO_SESION;
 
+import com.donatrack.frontend.config.ExtractorMensajeError;
 import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
 import com.donatrack.frontend.dto.api.donaciones.NecesidadMaterialRequestDto;
 import com.donatrack.frontend.dto.vistas.CategoriaDto;
@@ -12,17 +13,17 @@ import com.donatrack.frontend.dto.vistas.NotificacionDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.dto.vistas.SubcategoriDto;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
+import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
+import com.donatrack.frontend.exceptions.DemasiadasSolicitudesException;
 import com.donatrack.frontend.forms.AumentarCantidadForm;
 import com.donatrack.frontend.forms.NecesidadForm;
 import com.donatrack.frontend.services.DonacionesService;
 import com.donatrack.frontend.services.EntidadBeneficiariaIdResolver;
 import com.donatrack.frontend.services.EntidadesBeneficiariasService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -50,7 +51,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class EntidadesBeneficiariasController {
 
   private static final Logger log = LoggerFactory.getLogger(EntidadesBeneficiariasController.class);
-  private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
   private static final Set<String> PERIODICIDADES_VALIDAS =
       Set.of("SEMANAL", "QUINCENAL", "MENSUAL");
 
@@ -217,13 +217,21 @@ public class EntidadesBeneficiariasController {
   }
 
   @GetMapping("/entidad/donacionesAsignadas/{id}/confirmar-recepcion/reclamo")
-  public String realizarReclamo(Model model, @PathVariable Long id, HttpSession session) {
+  public String realizarReclamo(
+      Model model,
+      @PathVariable Long id,
+      HttpSession session,
+      RedirectAttributes redirectAttributes) {
     Long idEntidad = idEntidadDe(session);
     Long idUsuario = idUsuarioDe(session);
     DonacionesAsignadasDto donacion = entidadesService.obtenerDonaciones(idEntidad).stream()
         .filter(a -> a.id().equals(id))
         .findFirst()
         .orElse(null);
+    if (donacion == null) {
+      redirectAttributes.addFlashAttribute("mensajeError", "No se encontró la donación indicada.");
+      return "redirect:/entidad/donacionesAsignadas";
+    }
     model.addAttribute("id", id);
     model.addAttribute("idEntidad", idEntidad);
     model.addAttribute("titulo", "Estado de donaciones");
@@ -257,16 +265,21 @@ public class EntidadesBeneficiariasController {
   public String mostrarFormularioRecepcion(
       @PathVariable Long id,
       Model model,
-      HttpSession session) {
+      HttpSession session,
+      RedirectAttributes redirectAttributes) {
     Long idEntidad = idEntidadDe(session);
     Long idUsuario = idUsuarioDe(session);
 
-    model.addAttribute("vista", "imagenes");
-    model.addAttribute("titulo", "Estado de donaciones");
     DonacionesAsignadasDto donacion = entidadesService.obtenerDonaciones(idEntidad).stream()
         .filter(a -> a.id().equals(id))
         .findFirst()
         .orElse(null);
+    if (donacion == null) {
+      redirectAttributes.addFlashAttribute("mensajeError", "No se encontró la donación indicada.");
+      return "redirect:/entidad/donacionesAsignadas";
+    }
+    model.addAttribute("vista", "imagenes");
+    model.addAttribute("titulo", "Estado de donaciones");
     model.addAttribute("donacion", donacion);
     model.addAttribute("idEntidad", idEntidad);
     cargarNotificaciones(model, idUsuario);
@@ -277,13 +290,33 @@ public class EntidadesBeneficiariasController {
   @PostMapping("/entidad/donaciones/{id}/recepcion")
   public String confirmarRecepcion(
       @PathVariable Long id,
-      @RequestParam("fotos") MultipartFile[] fotos) {
+      @RequestParam(value = "fotos", required = false) MultipartFile[] fotos,
+      RedirectAttributes redirectAttributes) {
+    if (fotos == null || fotos.length == 0
+        || Arrays.stream(fotos).allMatch(f -> f == null || f.isEmpty())) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError", "Debés adjuntar al menos una foto para confirmar la recepción.");
+      return "redirect:/entidad/donaciones/" + id + "/confirmar-recepcion";
+    }
     try {
       entidadesService.confirmacionDeDonacion(id, fotos);
+      redirectAttributes.addFlashAttribute(
+          "mensajeExito",
+          "Recepción de la donación #" + id + " confirmada correctamente.");
+      return "redirect:/entidad/donacionesAsignadas";
+    } catch (DemasiadasSolicitudesException ex) {
+      throw ex;
+    } catch (RestClientResponseException ex) {
+      log.warn("Error HTTP al confirmar recepción de donación {}: {}", id, ex.getMessage());
+      redirectAttributes.addFlashAttribute("mensajeError", extraerMensajeError(ex));
+      return "redirect:/entidad/donaciones/" + id + "/confirmar-recepcion";
     } catch (RuntimeException ex) {
       log.warn("Error al confirmar recepción de donación {}: {}", id, ex.getMessage(), ex);
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "No pudimos confirmar la recepción en este momento. Probá nuevamente en unos instantes.");
+      return "redirect:/entidad/donaciones/" + id + "/confirmar-recepcion";
     }
-    return "redirect:/entidad/donacionesAsignadas";
   }
 
   @GetMapping("/entidad/necesidades")
@@ -293,9 +326,14 @@ public class EntidadesBeneficiariasController {
     List<NecesidadDto> necesidades;
     try {
       necesidades = entidadesService.obtenerNecesidades(idEntidad);
+    } catch (DemasiadasSolicitudesException ex) {
+      throw ex;
     } catch (RuntimeException ex) {
       log.warn("Error cargando necesidades para entidad {}: {}", idEntidad, ex.getMessage());
       necesidades = List.of();
+      model.addAttribute(
+          "errorServicio",
+          "No pudimos cargar tus necesidades en este momento. Probá nuevamente en unos instantes.");
     }
     model.addAttribute("necesidades", necesidades);
     model.addAttribute("idEntidad", idEntidad);
@@ -670,8 +708,15 @@ public class EntidadesBeneficiariasController {
     if (session == null || session.getAttribute(ATRIBUTO_SESION) == null) {
       return "redirect:/login";
     }
-    entidadesService.marcarNotificacionComoLeida(id);
-    redirectAttributes.addFlashAttribute("mensajeExito", "Notificación marcada como leída.");
+    try {
+      entidadesService.marcarNotificacionComoLeida(id);
+      redirectAttributes.addFlashAttribute("mensajeExito", "Notificación marcada como leída.");
+    } catch (BackendNoDisponibleException | RestClientException ex) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "No pudimos marcar la notificación como leída en este momento. "
+              + "Probá nuevamente en unos instantes.");
+    }
     return "redirect:/entidad/notificaciones";
   }
 
@@ -683,10 +728,17 @@ public class EntidadesBeneficiariasController {
       return "redirect:/login";
     }
     Long idUsuario = idUsuarioDe(session);
-    entidadesService.marcarTodasNotificacionesComoLeidas(idUsuario);
-    redirectAttributes.addFlashAttribute(
-        "mensajeExito",
-        "Todas las notificaciones fueron marcadas como leídas.");
+    try {
+      entidadesService.marcarTodasNotificacionesComoLeidas(idUsuario);
+      redirectAttributes.addFlashAttribute(
+          "mensajeExito",
+          "Todas las notificaciones fueron marcadas como leídas.");
+    } catch (BackendNoDisponibleException | RestClientException ex) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "No pudimos actualizar las notificaciones en este momento. "
+              + "Probá nuevamente en unos instantes.");
+    }
     return "redirect:/entidad/notificaciones";
   }
 
@@ -707,30 +759,6 @@ public class EntidadesBeneficiariasController {
   }
 
   private String extraerMensajeError(RestClientResponseException ex) {
-    String body = ex.getResponseBodyAsString();
-    if (body.isBlank()) {
-      return "Error al procesar la solicitud (HTTP " + ex.getStatusCode().value() + ").";
-    }
-    try {
-      JsonNode node = OBJECT_MAPPER.readTree(body);
-      if (node.isObject()) {
-        if (node.has("message") && !node.get("message").asText().isBlank()) {
-          return node.get("message").asText();
-        }
-        StringBuilder sb = new StringBuilder();
-        node.fields().forEachRemaining(entry -> {
-          if (sb.length() > 0) {
-            sb.append(" · ");
-          }
-          sb.append(entry.getValue().asText());
-        });
-        if (sb.length() > 0) {
-          return sb.toString();
-        }
-      }
-    } catch (JsonProcessingException jsonEx) {
-      log.debug("Cuerpo de error no parseable como JSON: {}", jsonEx.getMessage());
-    }
-    return body;
+    return ExtractorMensajeError.extraer(ex, "Ocurrió un error al procesar la solicitud.");
   }
 }

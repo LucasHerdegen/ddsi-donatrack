@@ -69,39 +69,61 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const form = patenteInput.closest('form');
 
+    function marcarErrorVisible(mostrar) {
+        if (patenteError) {
+            patenteError.classList.toggle('hidden', !mostrar);
+        }
+        patenteInput.setAttribute('aria-invalid', mostrar ? 'true' : 'false');
+        patenteInput.classList.toggle('border-rose-500', mostrar);
+        patenteInput.classList.toggle('focus:ring-rose-500', mostrar);
+        patenteInput.classList.toggle('focus:border-rose-500', mostrar);
+        patenteInput.classList.toggle('border-slate-300', !mostrar);
+        patenteInput.classList.toggle('focus:ring-primary', !mostrar);
+        patenteInput.classList.toggle('focus:border-primary', !mostrar);
+    }
+
+    function calcularCursorTrasFormateo(valorPrevio, cursorPrevio, valorNuevo) {
+        const hastaCursor = valorPrevio.slice(0, cursorPrevio).replace(/[^A-Za-z0-9]/g, '').length;
+        let contados = 0;
+        for (let idx = 0; idx < valorNuevo.length; idx += 1) {
+            if (contados >= hastaCursor) {
+                return idx;
+            }
+            if (/[A-Za-z0-9]/.test(valorNuevo[idx])) {
+                contados += 1;
+            }
+        }
+        return valorNuevo.length;
+    }
+
     // Formatear valor inicial si ya viene cargado (ej. en edición)
     if (patenteInput.value) {
         patenteInput.value = formatPatente(patenteInput.value);
     }
 
     patenteInput.addEventListener('input', () => {
-        const formatted = formatPatente(patenteInput.value);
-        patenteInput.value = formatted;
+        const valorPrevio = patenteInput.value;
+        const cursorPrevio = typeof patenteInput.selectionStart === 'number'
+            ? patenteInput.selectionStart
+            : valorPrevio.length;
+        const formatted = formatPatente(valorPrevio);
+        if (formatted !== valorPrevio) {
+            patenteInput.value = formatted;
+            if (typeof patenteInput.setSelectionRange === 'function') {
+                const nuevoCursor = calcularCursorTrasFormateo(valorPrevio, cursorPrevio, formatted);
+                patenteInput.setSelectionRange(nuevoCursor, nuevoCursor);
+            }
+        }
 
-        if (esPatenteValida(formatted)) {
-            if (patenteError) patenteError.classList.add('hidden');
-            patenteInput.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
-            patenteInput.classList.add('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
-        } else if (formatted.length >= 6) {
-            // Ya tiene longitud suficiente pero aún no es válida
-            if (patenteError) patenteError.classList.remove('hidden');
-            patenteInput.classList.add('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
-            patenteInput.classList.remove('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
-        } else {
-            if (patenteError) patenteError.classList.add('hidden');
-            patenteInput.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
-            patenteInput.classList.add('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
+        if (!formatted || esPatenteValida(formatted)) {
+            marcarErrorVisible(false);
         }
     });
 
     patenteInput.addEventListener('blur', () => {
         const formatted = formatPatente(patenteInput.value);
         patenteInput.value = formatted;
-        if (formatted && !esPatenteValida(formatted)) {
-            if (patenteError) patenteError.classList.remove('hidden');
-            patenteInput.classList.add('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
-            patenteInput.classList.remove('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
-        }
+        marcarErrorVisible(Boolean(formatted) && !esPatenteValida(formatted));
     });
 
     if (form) {
@@ -110,10 +132,10 @@ document.addEventListener('DOMContentLoaded', () => {
             patenteInput.value = formatted;
             if (!esPatenteValida(formatted)) {
                 e.preventDefault();
-                if (patenteError) patenteError.classList.remove('hidden');
-                patenteInput.classList.add('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
-                patenteInput.classList.remove('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
+                marcarErrorVisible(true);
                 patenteInput.focus();
+            } else {
+                marcarErrorVisible(false);
             }
         });
     }

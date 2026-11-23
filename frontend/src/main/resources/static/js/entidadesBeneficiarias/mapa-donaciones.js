@@ -6,6 +6,52 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
+    const estadoBadge = document.getElementById("estado-telemetria-entidad");
+    const estadoPunto = document.getElementById("estado-telemetria-entidad-punto");
+    const estadoTexto = document.getElementById("estado-telemetria-entidad-texto");
+
+    function actualizarEstadoTelemetria(estado) {
+        if (!estadoBadge || !estadoPunto || !estadoTexto) return;
+        estadoBadge.classList.remove(
+            "hidden",
+            "border-emerald-200", "bg-emerald-50", "text-emerald-900",
+            "border-amber-200", "bg-amber-50", "text-amber-900",
+            "border-rose-200", "bg-rose-50", "text-rose-900",
+            "border-slate-200", "bg-slate-50", "text-slate-700"
+        );
+        estadoPunto.className = "w-2 h-2 rounded-full";
+
+        if (estado === "connected") {
+            estadoBadge.classList.add("border-emerald-200", "bg-emerald-50", "text-emerald-900");
+            estadoPunto.classList.add("bg-emerald-500");
+            estadoTexto.textContent = "Seguimiento en vivo";
+        } else if (estado === "reconnecting") {
+            estadoBadge.classList.add("border-amber-200", "bg-amber-50", "text-amber-900");
+            estadoPunto.classList.add("bg-amber-500");
+            estadoTexto.textContent = "Reconectando en vivo...";
+        } else if (estado === "closed") {
+            estadoBadge.classList.add("border-rose-200", "bg-rose-50", "text-rose-900");
+            estadoPunto.classList.add("bg-rose-500");
+            estadoTexto.textContent = "Sin conexión en vivo";
+        } else {
+            estadoBadge.classList.add("border-slate-200", "bg-slate-50", "text-slate-700");
+            estadoPunto.classList.add("bg-indigo-500");
+            estadoTexto.textContent = "Conectando en vivo...";
+        }
+    }
+
+    if (typeof L === "undefined") {
+        contenedorMapa.className = "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-12 text-center text-sm text-slate-600";
+        contenedorMapa.textContent = "No pudimos cargar el mapa en este momento.";
+        return;
+    }
+
+    function escaparHtml(valor) {
+        const div = document.createElement("div");
+        div.textContent = valor == null ? "" : String(valor);
+        return div.innerHTML;
+    }
+
     const mapa = L.map("mapa-donaciones");
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -31,13 +77,13 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     function construirPopupSede(ent) {
-        const razon = (ent && ent.razonSocial) ? ent.razonSocial : "Mi Sede";
-        const barrio = (ent && ent.ubicacion && ent.ubicacion.barrio) ? ent.ubicacion.barrio : "";
+        const razon = escaparHtml((ent && ent.razonSocial) ? ent.razonSocial : "Mi Sede");
+        const barrio = (ent && ent.ubicacion && ent.ubicacion.barrio) ? escaparHtml(ent.ubicacion.barrio) : "";
         return `
             <div style="font-family: Inter, system-ui, sans-serif; min-width: 170px; padding: 2px;">
                 <strong style="color: #0f172a; font-size: 13px;">🏛️ Sede: ${razon}</strong>
-                ${barrio ? `<div style="font-size: 11px; color: #64748b; margin-top: 2px;">Barrio: ${barrio}</div>` : ''}
-                <div style="font-size: 11px; color: #059669; font-weight: 600; margin-top: 4px; border-top: 1px solid #f1f5f9; padding-top: 4px;">
+                ${barrio ? `<div style="font-size: 11px; color: #475569; margin-top: 2px;">Barrio: ${barrio}</div>` : ''}
+                <div style="font-size: 11px; color: #047857; font-weight: 600; margin-top: 4px; border-top: 1px solid #f1f5f9; padding-top: 4px;">
                     📍 Punto de recepción de donaciones
                 </div>
             </div>
@@ -45,16 +91,19 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function construirPopupCamion(donacion, tsTexto) {
-        const patente = donacion.patente ? `🚚 Camión en tránsito: ${donacion.patente}` : "🚚 Camión en camino";
-        const ts = tsTexto || donacion.ultimaActualizacion || "En tiempo real";
+        const patente = donacion.patente
+            ? `🚚 Camión en tránsito: ${escaparHtml(donacion.patente)}`
+            : "🚚 Camión en camino";
+        const ts = escaparHtml(tsTexto || donacion.ultimaActualizacion || "En tiempo real");
+        const idEsc = escaparHtml(donacion.id);
         return `
             <div style="font-family: Inter, system-ui, sans-serif; min-width: 180px; padding: 2px;">
-                <strong style="color: #0f172a; font-size: 13px;">Donación #${donacion.id}</strong>
-                <div style="font-size: 11px; color: #2563eb; font-weight: 600; margin-top: 3px;">${patente}</div>
-                <div style="font-size: 10px; color: #64748b; margin-top: 3px;">Última actualización: ${ts}</div>
+                <strong style="color: #0f172a; font-size: 13px;">Donación #${idEsc}</strong>
+                <div style="font-size: 11px; color: #1d4ed8; font-weight: 600; margin-top: 3px;">${patente}</div>
+                <div style="font-size: 10px; color: #475569; margin-top: 3px;">Última actualización: ${ts}</div>
                 <div style="margin-top: 6px; border-top: 1px solid #f1f5f9; padding-top: 5px;">
-                    <a href="/entidad/donaciones/${donacion.id}/confirmar-recepcion"
-                       style="display: inline-block; padding: 4px 8px; font-size: 11px; font-weight: 600; background: #4f46e5; color: #fff; border-radius: 6px; text-decoration: none;">
+                    <a href="/entidad/donaciones/${encodeURIComponent(donacion.id)}/confirmar-recepcion"
+                       style="display: inline-block; padding: 6px 10px; font-size: 11px; font-weight: 600; background: #4f46e5; color: #fff; border-radius: 6px; text-decoration: none;">
                         Confirmar recepción
                     </a>
                 </div>
@@ -137,6 +186,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (window.DonaTrackGrpcCamiones && Object.keys(donacionesPorPatente).length > 0) {
         window.DonaTrackGrpcCamiones.seguirCamiones({
             camionId: '',
+            onStatusChange: actualizarEstadoTelemetria,
             onUpdate: function (coord) {
                 const pNorm = window.DonaTrackGrpcCamiones.normalizarPatente(coord.patente);
                 const lista = pNorm ? donacionesPorPatente[pNorm] : null;

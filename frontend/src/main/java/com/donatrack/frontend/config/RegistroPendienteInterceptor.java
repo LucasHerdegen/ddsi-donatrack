@@ -11,21 +11,29 @@ import org.springframework.web.servlet.HandlerInterceptor;
 public class RegistroPendienteInterceptor implements HandlerInterceptor {
 
   @Override
-  public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+  public boolean preHandle(
+      HttpServletRequest request,
+      HttpServletResponse response,
+      Object handler) throws Exception {
     HttpSession session = request.getSession(false);
 
     if (session != null && session.getAttribute(AuthController.ATRIBUTO_REGISTRO) != null) {
       String uri = request.getRequestURI();
       String contextPath = request.getContextPath();
-      String path = (contextPath != null && !contextPath.isEmpty()) ? uri.substring(contextPath.length()) : uri;
+      String path = (contextPath != null && !contextPath.isEmpty())
+          ? uri.substring(contextPath.length())
+          : uri;
 
       if (path.startsWith("/registro")
           || path.startsWith("/logout")
+          || "/legal".equals(path)
+          || "/privacidad".equals(path)
           || path.startsWith("/css/")
           || path.startsWith("/js/")
           || path.startsWith("/images/")
           || path.startsWith("/webjars/")
-          || "/favicon.ico".equals(path)) {
+          || "/favicon.ico".equals(path)
+          || "/favicon.svg".equals(path)) {
         return true;
       }
 

@@ -99,4 +99,21 @@ class RegistroPendienteInterceptorTest {
 
     assertTrue(resultado);
   }
+
+  @Test
+  @DisplayName("Permite rutas legales y favicon aunque el registro esté pendiente")
+  void permiteRutasLegalesYFavicon() throws Exception {
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute(AuthController.ATRIBUTO_REGISTRO, TipoCuenta.PERSONA_DONANTE);
+    request.setSession(session);
+
+    request.setRequestURI("/legal");
+    assertTrue(interceptor.preHandle(request, response, new Object()));
+
+    request.setRequestURI("/privacidad");
+    assertTrue(interceptor.preHandle(request, response, new Object()));
+
+    request.setRequestURI("/favicon.svg");
+    assertTrue(interceptor.preHandle(request, response, new Object()));
+  }
 }

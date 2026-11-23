@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${titulo != null ? titulo + ' - DonaTrack' : 'DonaTrack'}">DonaTrack</title>
 
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -24,18 +29,24 @@
     </script>
 
     <link rel="stylesheet" href="/css/styles.css">
+    <th:block th:if="${conLeaflet == true or vista == 'mapa-donaciones'}">
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    </th:block>
 
     <!-- defer: termina de ejecutarse antes del DOMContentLoaded que espera
          mapa.js, sin bloquear el primer dibujado. -->
     <script src="/js/carga.js" defer></script>
     <script src="/js/modales.js" defer></script>
+    <script src="/js/password-toggle.js" defer></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
 
-<!-- Barra de progreso al navegar. Es el único indicador que tienen las
-     páginas sin nada asincrónico (legal, privacidad): ahí la espera no
-     está en la página, está en llegar a ella. El z-[100] la deja por
-     encima del header, que es sticky con z-50. -->
+<a href="#contenido-principal"
+   class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:bg-primary focus:text-white focus:px-4 focus:py-3 focus:rounded-xl focus:shadow-lg focus:font-semibold">
+    Saltar al contenido principal
+</a>
+
+<!-- Barra de progreso al navegar. -->
 <div data-barra-navegacion aria-hidden="true"
      class="fixed top-0 left-0 h-0.5 w-0 bg-accent opacity-0 transition-all duration-1000 ease-out z-[100]"></div>
 
@@ -43,46 +54,65 @@
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div class="flex justify-between items-center h-16 gap-2">
             <div class="flex-shrink-0 flex items-center">
-                <a th:href="@{/home}" class="text-xl sm:text-2xl font-bold text-primary flex items-center gap-1.5 sm:gap-2 hover:opacity-80 transition-opacity whitespace-nowrap">
-                    <svg class="w-7 h-7 sm:w-8 sm:h-8 text-accent flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-                    DonaTrack
+                <a th:href="@{/home}"
+                   class="text-xl sm:text-2xl font-bold text-primary flex items-center gap-1.5 sm:gap-2 min-h-[48px] px-1 rounded-lg hover:opacity-80 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    <svg class="w-7 h-7 sm:w-8 sm:h-8 text-accent flex-shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                    <span>DonaTrack</span>
                 </a>
             </div>
-            <div th:if="${session.sesion == null}" class="flex items-center space-x-2 sm:space-x-4">
-                <a th:href="@{/login}" class="text-sm sm:text-base text-slate-600 hover:text-primary font-medium transition-colors whitespace-nowrap">LOGIN</a>
-                <a th:href="@{/registro}" class="bg-primary text-white text-sm sm:text-base px-3 sm:px-5 py-2 rounded-xl font-medium hover:bg-primary-hover shadow-sm transition-all hover-scale focus:ring-2 focus:ring-primary focus:ring-offset-2 outline-none whitespace-nowrap">REGISTER</a>
+            <div th:if="${session.sesion == null}" class="flex items-center gap-2 sm:gap-3">
+                <a th:href="@{/login}"
+                   class="inline-flex items-center justify-center min-h-[48px] px-3 sm:px-4 rounded-xl text-sm sm:text-base text-slate-700 hover:text-primary hover:bg-slate-50 font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    Iniciar sesión
+                </a>
+                <a th:href="@{/registro}"
+                   class="inline-flex items-center justify-center min-h-[48px] bg-primary text-white text-sm sm:text-base px-4 sm:px-5 rounded-xl font-medium hover:bg-primary-hover shadow-sm transition-all hover-scale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 whitespace-nowrap">
+                    Registrarse
+                </a>
             </div>
 
-            <div th:if="${session.sesion != null}" class="flex items-center space-x-2 sm:space-x-6 min-w-0">
-                <a th:if="${session.sesion.rol != null and #strings.replace(session.sesion.rol, 'ROLE_', '').toUpperCase() == 'DONANTE'}"
+            <div th:if="${session.sesion != null}"
+                 th:with="rolHeader=${session.sesion.rol != null ? #strings.replace(session.sesion.rol, 'ROLE_', '').toUpperCase() : ''}"
+                 class="flex items-center gap-1.5 sm:gap-4 min-w-0">
+                <a th:if="${rolHeader == 'DONANTE'}"
                    th:href="@{/notificaciones}"
-                   class="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-slate-400 hover:text-slate-600 focus:outline-none transition-colors"
+                   class="relative inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-xl text-slate-600 hover:text-primary hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                    aria-label="Notificaciones"
                    title="Notificaciones">
-                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
                     <span th:if="${tieneNotificacionesSinLeer}"
-                          class="absolute top-2 right-2 block h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-white"
-                          aria-label="Notificaciones sin leer"></span>
+                          class="absolute top-2.5 right-2.5 block h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-white"
+                          aria-hidden="true"></span>
+                    <span th:if="${tieneNotificacionesSinLeer}" class="sr-only">Tenés notificaciones sin leer</span>
                 </a>
-                <div class="flex items-center space-x-2 sm:space-x-4 border-l border-slate-200 pl-2 sm:pl-6 min-w-0">
+                <a th:if="${rolHeader == 'ENTIDAD_BENEFICIARIA'}"
+                   th:href="@{/entidad/notificaciones}"
+                   class="relative inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-xl text-slate-600 hover:text-primary hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                   aria-label="Notificaciones de la entidad"
+                   title="Notificaciones">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                    <span th:if="${hayNotificacionesNoLeidas}"
+                          class="absolute top-2.5 right-2.5 block h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-white"
+                          aria-hidden="true"></span>
+                    <span th:if="${hayNotificacionesNoLeidas}" class="sr-only">Tenés notificaciones sin leer</span>
+                </a>
+                <div class="flex items-center gap-1 sm:gap-3 border-l border-slate-200 pl-2 sm:pl-4 min-w-0">
                     <span class="hidden md:inline-flex items-center gap-1 text-sm text-slate-600 truncate max-w-[260px]">
                         <span th:text="${session.sesion?.username}" class="font-medium text-slate-800 truncate">usuario</span>
-                        <span th:text="'(' + ${session.sesion?.rolLegible()} + ')'" class="text-slate-400 flex-shrink-0">(Rol)</span>
+                        <span th:text="'(' + ${session.sesion?.rolLegible()} + ')'" class="text-slate-600 flex-shrink-0">(Rol)</span>
                     </span>
                     <a th:href="@{/cambiar-password}"
                        aria-label="Cambiar contraseña"
                        title="Cambiar contraseña"
-                       class="inline-flex items-center justify-center gap-1.5 text-sm text-slate-600 hover:text-primary font-medium transition-colors rounded-lg px-2 py-2 min-h-[48px] min-w-[44px] focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 whitespace-nowrap">
+                       class="inline-flex items-center justify-center gap-1.5 text-sm text-slate-700 hover:text-primary hover:bg-slate-50 font-medium transition-colors rounded-xl px-2.5 min-h-[48px] min-w-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 whitespace-nowrap">
                         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                         </svg>
                         <span class="hidden sm:inline">Cambiar contraseña</span>
                     </a>
-                    <!-- No envía: abre el modal, que es el que tiene el form.
-                         El modal vive al final del body y no acá adentro, para
-                         que el header sticky no le imponga su apilamiento. -->
+                    <!-- El modal vive al final del body, nunca dentro del header sticky. -->
                     <button type="button" data-abre-modal="modal-cerrar-sesion"
-                            class="inline-flex items-center min-h-[48px] px-2 text-xs sm:text-sm text-slate-600 hover:text-accent font-medium transition-colors whitespace-nowrap rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+                            class="inline-flex items-center justify-center min-h-[48px] px-2.5 sm:px-3 text-xs sm:text-sm text-slate-700 hover:text-rose-700 hover:bg-rose-50 font-medium transition-colors whitespace-nowrap rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                         Cerrar sesión
                     </button>
                 </div>
@@ -93,26 +123,29 @@
     <div th:replace="~{fragments/navbar-dinamica :: navbarDinamica}"></div>
 </header>
 
-<main class="flex-grow max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12 w-full">
+<main id="contenido-principal" tabindex="-1"
+      class="flex-grow max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10 sm:space-y-12 w-full focus:outline-none">
     <div th:replace="~{${contenido} :: contenido}"></div>
 </main>
 
 <footer class="bg-white border-t border-slate-200 mt-auto">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div class="flex flex-col md:flex-row justify-between items-center text-sm text-slate-500">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+        <div class="flex flex-col md:flex-row justify-between items-center gap-2 text-sm text-slate-600">
             <p>&copy; 2026 DonaTrack. UTN BA - Diseño de Sistemas de Información.</p>
-            <div class="mt-4 md:mt-0 space-x-4">
-                <a th:href="@{/legal}" class="hover:text-primary transition-colors">Cuestiones legales</a>
-                <a th:href="@{/privacidad}" class="hover:text-primary transition-colors">Política de Privacidad</a>
+            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-4">
+                <a th:href="@{/legal}"
+                   class="inline-flex items-center min-h-[48px] px-2 rounded-lg hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    Cuestiones legales
+                </a>
+                <a th:href="@{/legal#privacidad}"
+                   class="inline-flex items-center min-h-[48px] px-2 rounded-lg hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    Política de Privacidad
+                </a>
             </div>
         </div>
     </div>
 </footer>
 
-<!-- Sólo tiene sentido con sesión abierta, igual que el botón que lo abre.
-     El th:if va en un th:block que envuelve y no en el mismo tag que el
-     th:replace: la inclusión de fragmentos se procesa antes que las
-     condiciones, así que ahí el th:if quedaría ignorado. -->
 <th:block th:if="${session.sesion != null}">
     <div th:replace="~{fragments/modal-confirmacion :: modal(
              modalId='modal-cerrar-sesion',

@@ -14,6 +14,7 @@ import com.donatrack.frontend.dto.vistas.InsigniaDto;
 import com.donatrack.frontend.dto.vistas.MisionDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.services.IncentivosService;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,8 +23,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.List;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -83,8 +82,8 @@ public class IncentivosControllerTest {
     mockMvc.perform(get("/mis-incentivos").session(session))
         .andExpect(status().isOk())
         .andExpect(view().name("layout/base"))
-        .andExpect(content().string(containsString("Cuando tengas misiones para completar apareceran aqui")))
-        .andExpect(content().string(containsString("Cuando consigas insignias las veras aqui")));
+        .andExpect(content().string(containsString("Cuando tengas misiones para completar aparecerán acá.")))
+        .andExpect(content().string(containsString("Cuando consigas insignias las vas a ver acá.")));
   }
 
   @Test

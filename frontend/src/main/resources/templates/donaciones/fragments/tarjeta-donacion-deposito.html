@@ -11,27 +11,27 @@
         title=${donacion.descripcion},
         description=null,
         extraClass='bg-white border-slate-200',
-        icon=~{:: #iconDonacion},
-        body=~{:: #bodyDonacion},
-        buttons=~{:: #botonesAccion}
+        icon=~{:: .icono-donacion-card},
+        body=~{:: .body-donacion-card},
+        buttons=~{:: .botones-donacion-card}
     )}">
-        
+
         <!-- Icono de Caja / Donación -->
-        <svg id="iconDonacion" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg class="icono-donacion-card h-8 w-8 text-slate-600" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
         </svg>
 
         <!-- Body con badges, foto opcional y campos tabulados -->
-        <th:block id="bodyDonacion">
+        <th:block class="body-donacion-card">
             <div class="space-y-3 mt-1">
                 <!-- Badges consistentes de Estado y Condición -->
                 <div class="flex flex-wrap items-center justify-center gap-2 pb-2">
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200">
                         En depósito
                     </span>
                     <span th:if="${donacion.condicionBienes != null}"
                           th:text="${donacion.condicionBienes}"
-                          th:classappend="${donacion.condicionBienes == 'Nuevo' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (donacion.condicionBienes == 'Usado' ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200')}"
+                          th:classappend="${donacion.condicionBienes == 'Nuevo' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : (donacion.condicionBienes == 'Usado' ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-indigo-50 text-indigo-800 border-indigo-200')}"
                           class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border">
                     </span>
                 </div>
@@ -67,39 +67,31 @@
                     <ul class="space-y-1 max-h-28 overflow-y-auto pr-1 text-xs">
                         <li th:each="bien : ${donacion.bienes}" class="flex items-center justify-between gap-2 bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100">
                             <span class="text-slate-700 font-medium truncate" th:text="${bien.descripcion != null ? bien.descripcion : 'Sin descripción'}"></span>
-                            <span class="text-slate-500 whitespace-nowrap shrink-0" th:text="${bien.cantidad != null ? (bien.cantidad + ' ' + (bien.magnitud != null ? bien.magnitud : 'u.')) : ''}"></span>
+                            <span class="text-slate-600 whitespace-nowrap shrink-0" th:text="${bien.cantidad != null ? (bien.cantidad + ' ' + (bien.magnitud != null ? bien.magnitud : 'u.')) : ''}"></span>
                         </li>
                     </ul>
                 </div>
             </div>
         </th:block>
 
-        <!-- Botón de Acción -->
-        <th:block id="botonesAccion">
+        <!-- Botones de Acción -->
+        <th:block class="botones-donacion-card">
             <div th:replace="~{fragments/button :: primary(
-                text='Realizar Asignación', 
-                extraClass='w-full shadow-sm mt-2', 
+                text='Realizar Asignación',
+                extraClass='w-full',
                 url=@{/asignaciones/{id}(id=${donacion.id})}
             )}"></div>
 
-            <button type="button" 
-                    th:data-abre-modal="'modal-vencido-' + ${donacion.id}"
-                    class="w-full bg-red-600 text-white font-semibold rounded-xl px-4 py-3 hover:bg-red-700 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 hover-scale mt-2 text-center inline-block">
-                Marcar como vencida
-            </button>
-            
-            <div th:replace="~{fragments/modal-confirmacion :: modal(
-                modalId='modal-vencido-' + ${donacion.id},
-                titulo='Marcar donación como vencida',
-                mensaje=${donacion.fechaVencimientoProxima != null
-                    ? '¿Estás seguro de que querés marcar como vencida la donación ''' + donacion.descripcion + ''' con fecha de vencimiento ' + #temporals.format(donacion.fechaVencimientoProxima, 'dd/MM/yyyy') + '?'
-                    : '¿Estás seguro de que querés marcar como vencida la donación ''' + donacion.descripcion + '''?'},
-                textoConfirmar='Aceptar',
-                accion=@{/donaciones/{id}/vencer(id=${donacion.id})},
-                tipo='peligro',
-                icono=null,
-                httpMethod='post',
-                mensajeHtml=null
+            <div th:replace="~{fragments/button :: dangerOutline(
+                text='Marcar como vencida',
+                type='button',
+                modalId='modal-marcar-vencida',
+                modalAction='/donaciones/' + ${donacion.id} + '/vencer',
+                modalMensaje=${donacion.fechaVencimientoProxima != null
+                    ? '¿Confirmás que querés marcar como vencida la donación «' + donacion.descripcion + '» con fecha de vencimiento ' + #temporals.format(donacion.fechaVencimientoProxima, 'dd/MM/yyyy') + '?'
+                    : '¿Confirmás que querés marcar como vencida la donación «' + donacion.descripcion + '»? Dejará de estar disponible para asignación.'},
+                ariaLabel='Marcar como vencida la donación ' + ${donacion.descripcion},
+                extraClass='w-full'
             )}"></div>
         </th:block>
 

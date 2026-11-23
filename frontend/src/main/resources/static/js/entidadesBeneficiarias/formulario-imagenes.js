@@ -1,157 +1,136 @@
 const inputFotos = document.getElementById("fotos-donacion");
 const preview = document.getElementById("preview-imagenes");
+const dropzoneFotos = document.getElementById("dropzone-fotos-donacion");
+const errorFotos = document.getElementById("error-fotos-recepcion");
+const formRecepcion = document.getElementById("form-confirmar-recepcion");
 
 if (inputFotos && preview) {
-
-    console.log("✅ formulario-imagenes.js activo");
-
-
     let archivosSeleccionados = [];
 
-    inputFotos.addEventListener("change", function () {
+    function mostrarError(mensaje) {
+        if (!errorFotos) return;
+        if (!mensaje) {
+            errorFotos.textContent = "";
+            errorFotos.classList.add("hidden");
+            return;
+        }
+        errorFotos.textContent = mensaje;
+        errorFotos.classList.remove("hidden");
+    }
 
-        const nuevosArchivos = Array.from(this.files);
-
+    function agregarArchivos(fileList) {
+        const nuevosArchivos = Array.from(fileList || []);
+        let huboInvalido = false;
 
         nuevosArchivos.forEach(function (archivo) {
-
-
+            if (!archivo.type || !archivo.type.startsWith("image/")) {
+                huboInvalido = true;
+                return;
+            }
             const yaExiste = archivosSeleccionados.some(
                 archivoExistente =>
                     archivoExistente.name === archivo.name &&
                     archivoExistente.size === archivo.size &&
                     archivoExistente.lastModified === archivo.lastModified
             );
-
-            if (!yaExiste && archivo.type.startsWith("image/")) {
+            if (!yaExiste) {
                 archivosSeleccionados.push(archivo);
             }
         });
 
+        if (huboInvalido) {
+            mostrarError("Solo se permiten imágenes en formato PNG, JPG o JPEG.");
+        } else if (archivosSeleccionados.length > 0) {
+            mostrarError("");
+        }
+
         actualizarInput();
         mostrarImagenes();
+    }
 
-
-        inputFotos.value = "";
+    inputFotos.addEventListener("change", function () {
+        agregarArchivos(this.files);
     });
 
+    if (dropzoneFotos) {
+        ["dragenter", "dragover"].forEach(function (evName) {
+            dropzoneFotos.addEventListener(evName, function (e) {
+                e.preventDefault();
+                dropzoneFotos.classList.add("border-primary", "bg-indigo-50/40");
+            });
+        });
+        ["dragleave", "drop"].forEach(function (evName) {
+            dropzoneFotos.addEventListener(evName, function (e) {
+                e.preventDefault();
+                dropzoneFotos.classList.remove("border-primary", "bg-indigo-50/40");
+            });
+        });
+        dropzoneFotos.addEventListener("drop", function (e) {
+            if (e.dataTransfer && e.dataTransfer.files) {
+                agregarArchivos(e.dataTransfer.files);
+            }
+        });
+    }
 
     function mostrarImagenes() {
-
         preview.innerHTML = "";
 
         archivosSeleccionados.forEach(function (archivo, indice) {
-
             const reader = new FileReader();
 
             reader.onload = function (e) {
-
                 const contenedor = document.createElement("div");
-
                 contenedor.className =
                     "relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-square group";
 
-                contenedor.innerHTML = `
+                const img = document.createElement("img");
+                img.src = e.target.result;
+                img.alt = "Foto seleccionada: " + (archivo.name || ("imagen " + (indice + 1)));
+                img.className = "w-full h-full object-cover";
 
-                    <img
-                        src="${e.target.result}"
-                        alt="Imagen seleccionada"
-                        class="w-full h-full object-cover"
-                    >
-
-                    <button
-                        type="button"
-                        data-indice="${indice}"
-                        class="absolute top-2 right-2 w-8 h-8
-                               flex items-center justify-center
-                               rounded-full
-                               bg-red-500 text-white
-                               hover:bg-red-600
-                               shadow-md
-                               transition
-                               opacity-0 group-hover:opacity-100">
-
-                        ✕
-
-                    </button>
-                `;
-
-                preview.appendChild(contenedor);
-
-                const botonEliminar =
-                    contenedor.querySelector("button");
-
+                const botonEliminar = document.createElement("button");
+                botonEliminar.type = "button";
+                botonEliminar.setAttribute("aria-label", "Quitar imagen " + (archivo.name || (indice + 1)));
+                botonEliminar.className =
+                    "absolute top-1.5 right-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-rose-600/95 text-white hover:bg-rose-700 shadow-md transition-opacity opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+                botonEliminar.textContent = "✕";
                 botonEliminar.addEventListener("click", function () {
-
-                    const indice =
-                        parseInt(this.dataset.indice);
-
                     eliminarImagen(indice);
                 });
+
+                contenedor.appendChild(img);
+                contenedor.appendChild(botonEliminar);
+                preview.appendChild(contenedor);
             };
 
             reader.readAsDataURL(archivo);
         });
     }
 
-
     function eliminarImagen(indice) {
-
         archivosSeleccionados.splice(indice, 1);
-
         actualizarInput();
         mostrarImagenes();
     }
 
-
     function actualizarInput() {
-
         const dataTransfer = new DataTransfer();
-
         archivosSeleccionados.forEach(function (archivo) {
             dataTransfer.items.add(archivo);
         });
-
         inputFotos.files = dataTransfer.files;
     }
 
-    // Intercepta el envío del formulario para mostrar el loader
-    const form = document.getElementById("form-confirmar-recepcion");
-    const loader = document.getElementById("loader-confirmacion");
-
-    if (form && loader) {
-        form.addEventListener("submit", function (e) {
-            e.preventDefault();
-
+    if (formRecepcion) {
+        formRecepcion.addEventListener("submit", function (e) {
             if (archivosSeleccionados.length === 0) {
-                alert("Debés agregar al menos una foto para confirmar la recepción.");
+                e.preventDefault();
+                mostrarError("Debés agregar al menos una foto para confirmar la recepción.");
+                inputFotos.focus();
                 return;
             }
-
-            loader.classList.remove("hidden");
-
-            const formData = new FormData();
-            archivosSeleccionados.forEach(function (archivo) {
-                formData.append("fotos", archivo);
-            });
-
-            fetch(form.action, {
-                method: "POST",
-                body: formData,
-                credentials: "same-origin"
-            })
-            .then(function () {
-                // Marcar que viene de una confirmación para que la página de destino
-                // muestre el loader y recargue para obtener los datos actualizados
-                sessionStorage.setItem("confirmacion-pendiente", "true");
-
-                // Redirigir al listado de donaciones asignadas
-                window.location.href = "/entidad/donacionesAsignadas";
-            })
-            .catch(function () {
-                // En caso de error, igualmente redirigir al listado
-                window.location.href = "/entidad/donacionesAsignadas";
-            });
+            mostrarError("");
+            actualizarInput();
         });
     }
 }

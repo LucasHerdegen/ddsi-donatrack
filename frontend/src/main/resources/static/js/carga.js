@@ -129,20 +129,8 @@
   }
 
   function prepararFormularios() {
-    document.querySelectorAll('form').forEach(function (formulario) {
-      const boton = formulario.querySelector('[data-boton-carga]');
-
-      if (!boton) {
-        return;
-      }
-
-      // El submit sólo llega acá si la validación del navegador pasó, así
-      // que no hace falta chequear nada: si el evento se disparó, la
-      // página efectivamente se está yendo.
-      formulario.addEventListener('submit', function () {
-        ocupar(boton);
-      });
-    });
+    // La carga al enviar se gestiona en burbujeo a nivel document junto con
+    // prepararBarra() para ejecutarse después de las validaciones del formulario.
   }
 
   /* ---------- 3. Barra de progreso al navegar ---------- */
@@ -150,24 +138,25 @@
   function prepararBarra() {
     const barra = document.querySelector('[data-barra-navegacion]');
 
-    if (!barra) {
-      return;
-    }
-
     // Llega al 90% y espera: el 100% lo marca la página nueva al
     // reemplazar a esta. Fingir que terminó antes sería mentir.
     function arrancar() {
+      if (!barra) {
+        return;
+      }
       barra.classList.remove('opacity-0');
       barra.style.width = '90%';
     }
 
     function reiniciar() {
-      barra.classList.add('opacity-0');
-      barra.style.width = '0%';
+      if (barra) {
+        barra.classList.add('opacity-0');
+        barra.style.width = '0%';
+      }
     }
 
     document.addEventListener('click', function (evento) {
-      if (evento.defaultPrevented || evento.button !== 0) {
+      if (!barra || evento.defaultPrevented || evento.button !== 0) {
         return;
       }
 
@@ -201,7 +190,20 @@
       arrancar();
     });
 
-    document.addEventListener('submit', arrancar);
+    document.addEventListener('submit', function (evento) {
+      if (evento.defaultPrevented) {
+        return;
+      }
+
+      arrancar();
+
+      const formulario = evento.target;
+      const submitter = evento.submitter && evento.submitter.hasAttribute('data-boton-carga')
+        ? evento.submitter
+        : (formulario && formulario.querySelector ? formulario.querySelector('[data-boton-carga]') : null);
+
+      ocupar(submitter);
+    });
 
     // Al volver con el botón atrás la página puede salir del cache tal
     // como quedó: con la barra al 90% y el botón de enviar deshabilitado.

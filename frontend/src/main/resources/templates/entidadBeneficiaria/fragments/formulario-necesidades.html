@@ -30,23 +30,23 @@
               class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
 
             <div>
-                <p class="text-sm text-slate-500 mb-4">
+                <p class="text-sm text-slate-600 mb-4">
                     Cantidad actual:
-                    <span class="font-semibold text-slate-700" th:text="${cantidadActual}">0</span>.
+                    <span class="font-semibold text-slate-800" th:text="${cantidadActual}">0</span>.
                     Ingresá una nueva cantidad solicitada estrictamente mayor a la actual.
                 </p>
 
-                <div th:if="${#fields.hasGlobalErrors()}" class="mb-3 space-y-1">
+                <div th:if="${#fields.hasGlobalErrors()}" role="alert" class="mb-3 space-y-1">
                     <p th:each="err : ${#fields.globalErrors()}"
                        th:text="${err}"
-                       class="text-sm text-red-600"></p>
+                       class="text-sm text-rose-600"></p>
                 </div>
 
                 <label for="cantidadSolicitada"
                        class="block text-sm font-medium text-slate-700 mb-2">
-                    Nueva cantidad solicitada
+                    Nueva cantidad solicitada <span class="text-rose-600" aria-hidden="true">*</span>
                     <span th:if="${necesidadDetalle != null}"
-                          class="text-xs font-normal text-slate-500"
+                          class="text-xs font-normal text-slate-600"
                           th:text="'(' + ${necesidadDetalle.unidadMedidaSegura()} + ')'">(unidades)</span>
                 </label>
 
@@ -55,22 +55,28 @@
                        th:field="*{cantidadSolicitada}"
                        th:min="${cantidadActual != null ? cantidadActual + 1 : 1}"
                        required
-                       class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                       th:attr="aria-invalid=${#fields.hasErrors('cantidadSolicitada') ? 'true' : 'false'}"
+                       class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
 
                 <p th:if="${#fields.hasErrors('cantidadSolicitada')}"
+                   role="alert"
                    th:errors="*{cantidadSolicitada}"
-                   class="mt-1 text-sm text-red-600"></p>
+                   class="mt-1 text-sm text-rose-600"></p>
             </div>
 
-            <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+            <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-4 border-t border-slate-200">
                 <a th:href="@{/entidad/necesidades}"
-                   class="inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-4 py-2 rounded-lg text-sm font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
+                   class="w-full sm:w-auto inline-flex items-center justify-center min-h-[48px] px-5 py-2.5 rounded-xl text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     Cancelar
                 </a>
 
                 <button type="submit"
-                        class="inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-5 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">
-                    Actualizar cantidad
+                        data-boton-carga
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-2.5 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60">
+                    <span data-spinner class="hidden">
+                        <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+                    </span>
+                    <span>Actualizar cantidad</span>
                 </button>
             </div>
         </form>
@@ -78,6 +84,14 @@
 
     <!-- Modo crear y editar: formulario completo -->
     <div th:unless="${modo == 'aumentar-cantidad'}" class="max-w-3xl mx-auto">
+        <div class="mb-4">
+            <a th:href="@{/entidad/necesidades}"
+               class="inline-flex items-center gap-2 min-h-[48px] px-2 rounded-xl text-sm font-medium text-slate-600 hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span aria-hidden="true">&larr;</span>
+                <span>Volver a necesidades</span>
+            </a>
+        </div>
+
         <form id="necesidadForm"
               th:action="${modo == 'editar'}
                 ? @{/entidad/necesidades/{id}/editar(id=${idNecesidad},idCat=${idCat})}
@@ -85,28 +99,28 @@
               th:object="${necesidad}"
               method="post"
               novalidate
-              class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+              class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-8 space-y-6">
 
             <div class="border-b border-slate-100 pb-4">
-                <h1 class="text-xl font-semibold text-slate-800"
+                <h1 class="text-2xl font-bold text-slate-900"
                     th:text="${modo == 'editar'} ? 'Editar necesidad material' : 'Declarar nueva necesidad material'">
                     Declarar nueva necesidad material
                 </h1>
-                <p class="text-sm text-slate-500 mt-1">
+                <p class="text-sm text-slate-600 mt-1">
                     Definí el bien requerido, su categoría, subcategoría, cantidad y si corresponde a una demanda extraordinaria o recurrente.
                 </p>
             </div>
 
-            <div th:if="${#fields.hasGlobalErrors()}" class="space-y-1">
+            <div th:if="${#fields.hasGlobalErrors()}" role="alert" class="space-y-1">
                 <p th:each="err : ${#fields.globalErrors()}"
                    th:text="${err}"
-                   class="text-sm text-red-600"></p>
+                   class="text-sm text-rose-600"></p>
             </div>
 
             <div>
                 <label for="nombre"
                        class="block text-sm font-medium text-slate-700 mb-2">
-                    Nombre de la necesidad
+                    Nombre de la necesidad <span class="text-rose-600" aria-hidden="true">*</span>
                 </label>
 
                 <input type="text"
@@ -114,17 +128,19 @@
                        th:field="*{nombre}"
                        placeholder="Ej: Leche larga vida / Sillas escolares"
                        required
-                       class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                       th:attr="aria-invalid=${#fields.hasErrors('nombre') ? 'true' : 'false'}"
+                       class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
 
                 <p th:if="${#fields.hasErrors('nombre')}"
+                   role="alert"
                    th:errors="*{nombre}"
-                   class="mt-1 text-sm text-red-600"></p>
+                   class="mt-1 text-sm text-rose-600"></p>
             </div>
 
             <div>
                 <label for="descripcion"
                        class="block text-sm font-medium text-slate-700 mb-2">
-                    Descripción
+                    Descripción <span class="text-rose-600" aria-hidden="true">*</span>
                 </label>
 
                 <textarea id="descripcion"
@@ -132,11 +148,13 @@
                           rows="3"
                           placeholder="Describí qué bienes necesita la entidad y cualquier detalle útil..."
                           required
-                          class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                          th:attr="aria-invalid=${#fields.hasErrors('descripcion') ? 'true' : 'false'}"
+                          class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"></textarea>
 
                 <p th:if="${#fields.hasErrors('descripcion')}"
+                   role="alert"
                    th:errors="*{descripcion}"
-                   class="mt-1 text-sm text-red-600"></p>
+                   class="mt-1 text-sm text-rose-600"></p>
             </div>
 
             <!-- Categoría y Subcategoría encadenadas -->
@@ -144,13 +162,14 @@
                 <div>
                     <label for="categoria"
                            class="block text-sm font-medium text-slate-700 mb-2">
-                        Categoría
+                        Categoría <span class="text-rose-600" aria-hidden="true">*</span>
                     </label>
 
                     <select id="categoria"
                             th:field="*{categoria}"
                             required
-                            class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                            th:attr="aria-invalid=${#fields.hasErrors('categoria') ? 'true' : 'false'}"
+                            class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white">
                         <option value="">Seleccioná una categoría</option>
                         <option th:each="cat : ${categorias}"
                                 th:value="${cat.nombre()}"
@@ -160,14 +179,15 @@
                     </select>
 
                     <p th:if="${#fields.hasErrors('categoria')}"
+                       role="alert"
                        th:errors="*{categoria}"
-                       class="mt-1 text-sm text-red-600"></p>
+                       class="mt-1 text-sm text-rose-600"></p>
                 </div>
 
                 <div class="relative custom-dropdown-container" id="subcategoria-dropdown-container">
                     <label for="subcategoria"
                            class="block text-sm font-medium text-slate-700 mb-2">
-                        Subcategoría del bien
+                        Subcategoría del bien <span class="text-rose-600" aria-hidden="true">*</span>
                     </label>
 
                     <input type="hidden" id="subcategoriaId" th:field="*{subcategoriaId}"/>
@@ -178,45 +198,54 @@
                                th:field="*{subcategoria}"
                                required
                                autocomplete="off"
+                               role="combobox"
+                               aria-autocomplete="list"
+                               aria-expanded="false"
+                               aria-controls="subcategoria-listbox"
+                               th:attr="aria-invalid=${(#fields.hasErrors('subcategoria') or #fields.hasErrors('subcategoriaId')) ? 'true' : 'false'}"
                                th:placeholder="${necesidad.categoria != null && !necesidad.categoria.isEmpty()} ? 'Buscar o seleccionar subcategoría...' : 'Primero seleccioná una categoría'"
                                th:disabled="${necesidad.categoria == null || necesidad.categoria.isEmpty()}"
-                               class="dropdown-input w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white pr-10 cursor-pointer disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
+                               class="dropdown-input w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white pr-11 cursor-pointer disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed">
 
                         <button type="button"
                                 tabindex="-1"
                                 aria-label="Desplegar subcategorías"
-                                class="dropdown-toggle-btn absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors focus:outline-none cursor-pointer">
-                            <svg class="dropdown-icon h-5 w-5 transition-transform duration-200" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                class="dropdown-toggle-btn absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-700 transition-colors focus:outline-none cursor-pointer">
+                            <svg class="dropdown-icon h-5 w-5 transition-transform duration-200" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
                         </button>
                     </div>
 
-                    <ul class="dropdown-menu absolute z-50 left-0 right-0 bg-white border border-slate-200 mt-1 rounded-xl shadow-xl max-h-72 overflow-y-auto hidden divide-y divide-slate-100">
+                    <ul id="subcategoria-listbox" role="listbox"
+                        class="dropdown-menu absolute z-50 left-0 right-0 bg-white border border-slate-200 mt-1 rounded-xl shadow-xl max-h-72 overflow-y-auto hidden divide-y divide-slate-100">
                         <li th:each="subcat : ${todasSubcategorias != null ? todasSubcategorias : subcategorias}"
+                            role="option" aria-selected="false"
                             th:attr="data-id=${subcat.id()},data-nombre=${subcat.nombre()},data-unidad=${subcat.unidadMedidaSegura()},data-categoria=${subcat.categoriaNombre() ?: ''}"
                             class="dropdown-item px-4 py-3 hover:bg-indigo-50 cursor-pointer text-sm font-medium text-slate-700 transition-colors flex items-center justify-between gap-2">
                             <span class="subcat-name"
                                   th:text="${subcat.nombre() + ' (' + subcat.unidadMedidaSegura() + ')'}">Subcategoría</span>
                             <span th:if="${subcat.categoriaNombre() != null}"
                                   th:text="${subcat.categoriaNombre()}"
-                                  class="subcat-categoria text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full font-normal shrink-0"></span>
+                                  class="subcat-categoria text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full font-normal shrink-0"></span>
                         </li>
-                        <li class="no-results hidden px-4 py-4 text-center text-sm text-slate-400 italic">
+                        <li class="no-results hidden px-4 py-4 text-center text-sm text-slate-600 italic">
                             No se encontraron subcategorías
                         </li>
                     </ul>
 
                     <p id="unidad-medida-badge"
                        th:classappend="${necesidad.subcategoria == null or necesidad.subcategoria.isBlank()} ? ' hidden' : ''"
-                       class="mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700">
+                       class="mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-800">
                         Unidad de medida: unidades
                     </p>
 
-                    <p class="error-msg mt-1 text-sm text-red-600"
+                    <p class="error-msg mt-1 text-sm text-rose-600"
+                       role="alert"
                        th:if="${#fields.hasErrors('subcategoria')}"
                        th:errors="*{subcategoria}"></p>
-                    <p class="error-msg mt-1 text-sm text-red-600"
+                    <p class="error-msg mt-1 text-sm text-rose-600"
+                       role="alert"
                        th:if="${#fields.hasErrors('subcategoriaId')}"
                        th:errors="*{subcategoriaId}"></p>
                 </div>
@@ -225,7 +254,7 @@
             <div>
                 <label for="cantidadSolicitada"
                        class="block text-sm font-medium text-slate-700 mb-2">
-                    Cantidad solicitada
+                    Cantidad solicitada <span class="text-rose-600" aria-hidden="true">*</span>
                 </label>
 
                 <div class="flex items-center gap-2 sm:w-1/2">
@@ -234,27 +263,29 @@
                            th:field="*{cantidadSolicitada}"
                            min="1"
                            required
-                           class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                           th:attr="aria-invalid=${#fields.hasErrors('cantidadSolicitada') ? 'true' : 'false'}"
+                           class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
                     <span id="unidad-cantidad-sufijo"
-                          class="px-3 py-2.5 rounded-lg bg-slate-100 border border-slate-200 text-sm text-slate-600 font-medium whitespace-nowrap">
+                          class="min-h-[48px] inline-flex items-center px-3 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm text-slate-700 font-medium whitespace-nowrap">
                         unidades
                     </span>
                 </div>
 
                 <p th:if="${#fields.hasErrors('cantidadSolicitada')}"
+                   role="alert"
                    th:errors="*{cantidadSolicitada}"
-                   class="mt-1 text-sm text-red-600"></p>
+                   class="mt-1 text-sm text-rose-600"></p>
             </div>
 
             <!-- Tipo de necesidad: Extraordinaria vs Recurrente -->
-            <div class="space-y-3">
-                <span class="block text-sm font-medium text-slate-700">Tipo de necesidad</span>
+            <fieldset class="space-y-3">
+                <legend class="block text-sm font-medium text-slate-700">Tipo de necesidad</legend>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <label class="flex items-start gap-3 p-4 rounded-xl bg-amber-50/50 border border-amber-200 cursor-pointer hover:border-amber-400 transition">
+                    <label class="flex items-start gap-3 min-h-[48px] p-4 rounded-xl bg-amber-50/50 border border-amber-200 cursor-pointer hover:border-amber-400 transition">
                         <input type="radio"
                                th:field="*{tipoNecesidad}"
                                value="EXTRAORDINARIA"
-                               class="mt-1 w-4 h-4 text-indigo-600">
+                               class="mt-1 w-5 h-5 text-primary focus:ring-primary">
                         <div>
                             <p class="text-sm font-semibold text-slate-800">Extraordinaria</p>
                             <p class="text-xs text-slate-600 mt-0.5">
@@ -263,11 +294,11 @@
                         </div>
                     </label>
 
-                    <label class="flex items-start gap-3 p-4 rounded-xl bg-blue-50/50 border border-blue-200 cursor-pointer hover:border-blue-400 transition">
+                    <label class="flex items-start gap-3 min-h-[48px] p-4 rounded-xl bg-blue-50/50 border border-blue-200 cursor-pointer hover:border-blue-400 transition">
                         <input type="radio"
                                th:field="*{tipoNecesidad}"
                                value="RECURRENTE"
-                               class="mt-1 w-4 h-4 text-indigo-600">
+                               class="mt-1 w-5 h-5 text-primary focus:ring-primary">
                         <div>
                             <p class="text-sm font-semibold text-slate-800">Recurrente</p>
                             <p class="text-xs text-slate-600 mt-0.5">
@@ -276,7 +307,7 @@
                         </div>
                     </label>
                 </div>
-            </div>
+            </fieldset>
 
             <!-- Bloque específico Extraordinaria -->
             <div id="bloque-extraordinaria" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
@@ -284,16 +315,18 @@
                     <div>
                         <label for="motivo"
                                class="block text-sm font-medium text-slate-700 mb-1.5">
-                            Motivo puntual o emergencia *
+                            Motivo puntual o emergencia <span class="text-rose-600" aria-hidden="true">*</span>
                         </label>
                         <input type="text"
                                id="motivo"
                                th:field="*{motivo}"
                                placeholder="Ej: Apertura de nueva aula / Campaña invierno"
-                               class="w-full px-3.5 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                               th:attr="aria-invalid=${#fields.hasErrors('motivo') ? 'true' : 'false'}"
+                               class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary bg-white">
                         <p th:if="${#fields.hasErrors('motivo')}"
+                           role="alert"
                            th:errors="*{motivo}"
-                           class="mt-1 text-sm text-red-600"></p>
+                           class="mt-1 text-sm text-rose-600"></p>
                     </div>
 
                     <div>
@@ -304,20 +337,22 @@
                         <input type="date"
                                id="fechaLimite"
                                th:field="*{fechaLimite}"
-                               class="w-full px-3.5 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                               th:attr="aria-invalid=${#fields.hasErrors('fechaLimite') ? 'true' : 'false'}"
+                               class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary bg-white">
                         <p th:if="${#fields.hasErrors('fechaLimite')}"
+                           role="alert"
                            th:errors="*{fechaLimite}"
-                           class="mt-1 text-sm text-red-600"></p>
+                           class="mt-1 text-sm text-rose-600"></p>
                     </div>
                 </div>
 
-                <label class="flex items-center gap-3 p-3 rounded-lg bg-white border border-slate-200 cursor-pointer">
+                <label class="flex items-center gap-3 min-h-[48px] p-3 rounded-xl bg-white border border-slate-200 cursor-pointer">
                     <input type="checkbox"
                            th:field="*{esUrgente}"
-                           class="w-4 h-4 text-indigo-600 rounded">
+                           class="w-5 h-5 text-primary rounded focus:ring-primary">
                     <div>
                         <p class="text-sm font-medium text-slate-800">Marcar como urgencia prioritaria</p>
-                        <p class="text-xs text-slate-500">Aumenta la prioridad en los rankings de matchmaking.</p>
+                        <p class="text-xs text-slate-600">Aumenta la prioridad en los rankings de matchmaking.</p>
                     </div>
                 </label>
             </div>
@@ -327,34 +362,40 @@
                 <div>
                     <label for="periodicidad"
                            class="block text-sm font-medium text-slate-700 mb-1.5">
-                        Periodicidad de renovación *
+                        Periodicidad de renovación <span class="text-rose-600" aria-hidden="true">*</span>
                     </label>
                     <select id="periodicidad"
                             th:field="*{periodicidad}"
-                            class="w-full px-3.5 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                            class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary bg-white">
                         <option value="SEMANAL">Semanal (cada 7 días)</option>
                         <option value="QUINCENAL">Quincenal (cada 15 días)</option>
                         <option value="MENSUAL">Mensual (cada mes calendario)</option>
                     </select>
-                    <p class="text-xs text-slate-500 mt-1.5">
+                    <p class="text-xs text-slate-600 mt-1.5">
                         Al finalizar cada período, la cantidad recibida se reinicia a 0 y se abre automáticamente un nuevo ciclo de demanda.
                     </p>
                     <p th:if="${#fields.hasErrors('periodicidad')}"
+                       role="alert"
                        th:errors="*{periodicidad}"
-                       class="mt-1 text-sm text-red-600"></p>
+                       class="mt-1 text-sm text-rose-600"></p>
                 </div>
             </div>
 
-            <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+            <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-4 border-t border-slate-200">
                 <a th:href="@{/entidad/necesidades}"
-                   class="inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-4 py-2 rounded-lg text-sm font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
+                   class="w-full sm:w-auto inline-flex items-center justify-center min-h-[48px] px-5 py-2.5 rounded-xl text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     Cancelar
                 </a>
 
                 <button type="submit"
-                        class="inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-5 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition"
-                        th:text="${modo == 'editar'} ? 'Guardar cambios' : 'Agregar necesidad'">
-                    Agregar necesidad
+                        data-boton-carga
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-2.5 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60">
+                    <span data-spinner class="hidden">
+                        <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+                    </span>
+                    <span th:text="${modo == 'editar'} ? 'Guardar cambios' : 'Agregar necesidad'">
+                        Agregar necesidad
+                    </span>
                 </button>
             </div>
         </form>

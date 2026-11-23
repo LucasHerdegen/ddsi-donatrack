@@ -1,38 +1,36 @@
 <!DOCTYPE html>
-<html th:replace="~{layout/base :: html}">
-<div th:fragment="contenido">
+<html th:replace="~{layout/base :: html(conLeaflet=true)}">
+<div th:fragment="contenido" class="space-y-6">
 
-    <section class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
+    <section class="bg-white p-5 sm:p-8 rounded-2xl shadow-sm border border-slate-200">
         <h1 class="text-3xl font-bold text-slate-900 mb-2">Donaciones entregadas</h1>
         <p class="text-slate-600 leading-relaxed">
-            Cada marcador es una entidad beneficiaria que recibió donaciones. Hacé clic para ver
+            Cada marcador es una entidad beneficiaria que recibió donaciones. Tocá o hacé clic para ver
             qué recibió y cuándo.
         </p>
     </section>
 
-    <div th:if="${datosDeEjemplo}" class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-        <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-        <span>
-            Estás viendo <strong>donaciones de ejemplo</strong>: el servicio de donaciones no está disponible en este momento.
-        </span>
+    <div th:if="${datosDeEjemplo}">
+        <div th:replace="~{fragments/alerta :: advertencia('Estás viendo donaciones de ejemplo: el servicio de donaciones no está disponible en este momento.')}"></div>
     </div>
 
-    <section class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-        <div th:replace="~{donaciones/fragments/mapa :: mapa('h-[32rem]')}"></div>
+    <section class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+        <div th:replace="~{donaciones/fragments/mapa :: mapa('h-[24rem] sm:h-[32rem]')}"></div>
         <div th:replace="~{donaciones/fragments/mapa :: vacio}"></div>
     </section>
 
-    <section th:if="${!#lists.isEmpty(marcadores)}" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+    <section th:if="${!#lists.isEmpty(marcadores)}" class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
         <h2 class="text-xl font-bold mb-4 text-slate-800">Entidades que recibieron donaciones</h2>
 
         <ul class="space-y-3">
             <li th:each="marcador : ${marcadores}"
                 class="flex items-start p-3 hover:bg-slate-50 rounded-xl transition-colors border border-transparent hover:border-slate-100">
-                <div class="w-2 h-2 rounded-full bg-accent mr-3 mt-2 flex-shrink-0"></div>
+                <div class="w-2 h-2 rounded-full bg-accent mr-3 mt-2 flex-shrink-0" aria-hidden="true"></div>
                 <div>
-                    <span class="text-slate-800 font-medium" th:text="${marcador.entidad}">Entidad</span>
-                    <span class="text-sm text-slate-500"
-                          th:text="'· ' + ${#lists.size(marcador.donaciones)} + ' donación/es'">· 1 donación</span>
+                    <span class="text-slate-800 font-semibold" th:text="${marcador.entidad}">Entidad</span>
+                    <span class="text-sm text-slate-600"
+                          th:with="cant=${#lists.size(marcador.donaciones)}"
+                          th:text="' · ' + ${cant} + (${cant == 1} ? ' donación' : ' donaciones')"> · 1 donación</span>
                     <ul class="mt-1 text-sm text-slate-600 list-disc list-inside">
                         <li th:each="donacion : ${marcador.donaciones}" th:text="${donacion.descripcion}">Qué se donó</li>
                     </ul>

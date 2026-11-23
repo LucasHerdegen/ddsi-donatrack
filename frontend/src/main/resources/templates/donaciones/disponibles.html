@@ -5,61 +5,68 @@
     <div class="max-w-7xl mx-auto space-y-8">
         
         <!-- Mensajes de feedback -->
-        <div th:if="${mensajeExito}" class="p-4 text-sm text-green-800 rounded-xl bg-green-50 border border-green-200 flex items-center" role="alert">
-            <svg class="w-5 h-5 mr-2 text-green-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-            </svg>
-            <span th:text="${mensajeExito}"></span>
-        </div>
-        <div th:if="${mensajeError}" class="p-4 text-sm text-red-800 rounded-xl bg-red-50 border border-red-200 flex items-center" role="alert">
-            <svg class="w-5 h-5 mr-2 text-red-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-            </svg>
-            <span th:text="${mensajeError}"></span>
-        </div>
+        <div th:replace="~{fragments/alerta :: exito(${mensajeExito})}"></div>
+        <div th:replace="~{fragments/alerta :: error(${mensajeError})}"></div>
+        <div th:replace="~{fragments/alerta :: advertencia(${errorServicio})}"></div>
 
         <!-- Encabezado de la página -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-            <div class="flex flex-col md:flex-row items-center justify-between gap-4 border-b border-slate-100 pb-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div class="text-center md:text-left">
                     <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Donaciones en Depósito</h1>
-                    <p class="text-slate-500 mt-2">Listado de donaciones que se encuentran disponibles en los depósitos de la fundación.</p>
+                    <p class="text-slate-600 mt-2">Listado de donaciones que se encuentran disponibles en los depósitos de la fundación.</p>
                 </div>
 
                 <!-- Botón de Ejecutar Asignación -->
                 <form th:action="@{/asignaciones/ejecucion}" method="post">
                     <div th:replace="~{fragments/button :: primary(
-                        text='Ejecutar asignación', 
-                        type='submit', 
-                        extraClass='w-full md:w-auto min-h-[44px] sm:min-h-0 text-sm !px-5 !py-2.5 shadow-sm'
+                        text='Ejecutar asignación',
+                        type='submit',
+                        conCarga=true,
+                        extraClass='w-full md:w-auto px-5 text-sm shadow-sm'
                     )}"></div>
                 </form>
             </div>
         </div>
 
         <!-- Grilla de Tarjetas -->
-        <div th:if="${donaciones != null and !donaciones.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div th:if="${donaciones != null and !donaciones.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             <div th:each="donacion : ${donaciones}">
-                <!-- Inyectamos nuestra Tarjeta de Donación en Depósito -->
                 <div th:replace="~{donaciones/fragments/tarjeta-donacion-deposito :: tarjeta(donacion=${donacion})}"></div>
             </div>
         </div>
-        
+
+        <!-- Modal compartido de Marcar como Vencida (fuera de las tarjetas) -->
+        <div th:if="${donaciones != null and !donaciones.isEmpty()}"
+             th:replace="~{fragments/modal-confirmacion :: modal(
+                modalId='modal-marcar-vencida',
+                titulo='Marcar donación como vencida',
+                mensaje='¿Confirmás que querés marcar esta donación como vencida? Dejará de estar disponible para asignación.',
+                textoConfirmar='Aceptar',
+                accion='/donaciones',
+                tipo='peligro',
+                icono=null,
+                httpMethod='post',
+                mensajeHtml=null
+            )}"></div>
+
         <!-- Estado Vacío -->
-        <div th:if="${donaciones == null or donaciones.isEmpty()}" class="text-center py-12 bg-slate-50 rounded-2xl border border-slate-200">
-            <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div th:if="${donaciones == null or donaciones.isEmpty()}" class="text-center py-12 px-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <svg class="mx-auto h-12 w-12 text-slate-400" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
             </svg>
-            <h3 class="mt-2 text-sm font-semibold text-slate-900">No se encontraron donaciones</h3>
-            <p class="mt-1 text-sm text-slate-500">No hay donaciones en depósito en este momento.</p>
+            <h2 class="mt-3 text-base font-semibold text-slate-900">No se encontraron donaciones</h2>
+            <p class="mt-1 text-sm text-slate-600">No hay donaciones en depósito en este momento.</p>
         </div>
 
         <!-- Paginación Manual -->
-        <div th:replace="~{fragments/page-selector :: pagination(
-            currentPage=${currentPage}, 
-            totalPages=${totalPages}, 
-            urlTemplate=@{/disponibles(page=${'_' + '_' + 'PAGE' + '_' + '_'})}
-        )}"></div>
+        <div th:if="${totalPages != null and totalPages > 1}" class="mt-8">
+            <div th:replace="~{fragments/page-selector :: pagination(
+                currentPage=${currentPage},
+                totalPages=${totalPages},
+                urlTemplate=@{/disponibles(page=${'_' + '_' + 'PAGE' + '_' + '_'})}
+            )}"></div>
+        </div>
 
     </div>
 

@@ -1,5 +1,6 @@
 package com.donatrack.frontend.services.implems;
 
+import com.donatrack.frontend.config.ExtractorMensajeError;
 import com.donatrack.frontend.dto.api.logistica.EntregaFallidaRequestDto;
 import com.donatrack.frontend.dto.api.logistica.RutaChoferApiDto;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
@@ -51,9 +52,9 @@ public class ChoferServiceImplem implements ChoferService {
           .retrieve()
           .toBodilessEntity();
     } catch (HttpClientErrorException.BadRequest e) {
-      String detalle = e.getResponseBodyAsString();
-      throw new IllegalArgumentException(
-          detalle.isBlank() ? "No se pudo iniciar el recorrido para esa ruta." : detalle, e);
+      String detalle = ExtractorMensajeError.extraer(
+          e, "No se pudo iniciar el recorrido para esa ruta.");
+      throw new IllegalArgumentException(detalle, e);
     } catch (HttpClientErrorException.NotFound e) {
       throw new IllegalArgumentException("No se encontró la ruta indicada.", e);
     } catch (HttpClientErrorException.Forbidden | HttpClientErrorException.Unauthorized e) {
@@ -75,9 +76,9 @@ public class ChoferServiceImplem implements ChoferService {
           .retrieve()
           .toBodilessEntity();
     } catch (HttpClientErrorException.BadRequest e) {
-      String detalle = e.getResponseBodyAsString();
-      throw new IllegalArgumentException(
-          detalle.isBlank() ? "No se pudo registrar la falla de la entrega." : detalle, e);
+      String detalle = ExtractorMensajeError.extraer(
+          e, "No se pudo registrar la falla de la entrega.");
+      throw new IllegalArgumentException(detalle, e);
     } catch (HttpClientErrorException.NotFound e) {
       throw new IllegalArgumentException("No se encontró la entrega indicada.", e);
     } catch (HttpClientErrorException.Forbidden | HttpClientErrorException.Unauthorized e) {

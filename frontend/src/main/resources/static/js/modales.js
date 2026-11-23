@@ -2,12 +2,9 @@
   Modales de confirmación (ver templates/fragments/modal-confirmacion.html).
 
   Un botón con data-abre-modal="<id>" abre el modal con ese id. Lo cierran
-  el fondo, el botón Cancelar —los dos marcados con data-cierra-modal— y la
-  tecla Escape.
-
-  La mitad del archivo es manejo del foco, y no es adorno: un modal que no
-  lo maneja se puede "atravesar" con el tabulador y deja de bloquear nada
-  para quien no usa mouse.
+  el fondo, los botones con data-cierra-modal y la tecla Escape.
+  Opcionalmente soporta atributos data-modal-action / data-modal-mensaje /
+  data-modal-titulo para reutilizar un único modal compartido en listados.
 */
 (function () {
   'use strict';
@@ -23,6 +20,7 @@
 
   let abierto = null;
   let disparador = null;
+  let elementosInert = [];
 
   function focusables(modal) {
     return Array.from(modal.querySelectorAll(FOCUSABLES)).filter(function (elemento) {
@@ -30,15 +28,65 @@
     });
   }
 
+  function bloquearFondo(modal) {
+    elementosInert = [];
+    document.querySelectorAll('header, main, footer').forEach(function (region) {
+      if (!region.contains(modal) && !region.hasAttribute('inert')) {
+        region.setAttribute('inert', '');
+        elementosInert.push(region);
+      }
+    });
+    document.body.classList.add('overflow-hidden');
+  }
+
+  function liberarFondo() {
+    elementosInert.forEach(function (region) {
+      region.removeAttribute('inert');
+    });
+    elementosInert = [];
+    document.body.classList.remove('overflow-hidden');
+  }
+
+  function aplicarOverrides(modal, boton) {
+    const accion = boton.getAttribute('data-modal-action');
+    if (accion) {
+      const form = modal.querySelector('[data-modal-form], form');
+      if (form) {
+        form.setAttribute('action', accion);
+      }
+    }
+
+    const titulo = boton.getAttribute('data-modal-titulo');
+    if (titulo) {
+      const elTitulo = modal.querySelector('h3');
+      if (elTitulo) {
+        elTitulo.textContent = titulo;
+      }
+    }
+
+    const mensaje = boton.getAttribute('data-modal-mensaje');
+    if (mensaje) {
+      const elMensaje = modal.querySelector('[data-modal-mensaje]');
+      if (elMensaje) {
+        elMensaje.textContent = mensaje;
+      }
+    }
+  }
+
   function abrir(modal, boton) {
     abierto = modal;
     disparador = boton;
 
-    modal.classList.remove('hidden');
+    if (boton) {
+      aplicarOverrides(modal, boton);
+    }
 
-    // Arranca parado en Cancelar y no en Confirmar: si alguien abrió con
-    // Enter y lo vuelve a apretar por inercia, cancela en vez de confirmar.
-    const cancelar = modal.querySelector('[data-cierra-modal]:not(div)');
+    modal.classList.remove('hidden');
+    bloquearFondo(modal);
+
+    // Arranca parado en Cancelar y no en Confirmar para evitar envíos accidentales.
+    const cancelar = modal.querySelector('button[data-cierra-modal]:not([aria-label="Cerrar diálogo"])')
+      || modal.querySelector('[data-cierra-modal]:not(div)');
     const primero = cancelar || focusables(modal)[0];
 
     if (primero) {
@@ -46,20 +94,20 @@
     }
   }
 
-  function cerrar() {
-    if (!abierto) {
+  function cerrar(modalObjetivo) {
+    const target = abierto || modalObjetivo;
+    if (!target) {
       return;
     }
 
-    abierto.classList.add('hidden');
+    target.classList.add('hidden');
     abierto = null;
+    liberarFondo();
 
-    // Devolver el foco al botón que lo abrió: si no, queda en el <body> y
-    // quien navega con teclado tiene que recorrer la página de nuevo.
-    if (disparador) {
+    if (disparador && document.contains(disparador) && disparador.getClientRects().length > 0) {
       disparador.focus();
-      disparador = null;
     }
+    disparador = null;
   }
 
   document.addEventListener('click', function (evento) {
@@ -75,8 +123,12 @@
       return;
     }
 
-    if (abierto && evento.target.closest('[data-cierra-modal]')) {
-      cerrar();
+    const cierre = evento.target.closest('[data-cierra-modal]');
+    if (cierre) {
+      const dialogPadre = cierre.closest('[role="dialog"]:not(.hidden)');
+      if (abierto || dialogPadre) {
+        cerrar(dialogPadre);
+      }
     }
   });
 
@@ -103,8 +155,6 @@
     const primero = elementos[0];
     const ultimo = elementos[elementos.length - 1];
 
-    // Al llegar a la punta, el tabulador vuelve al otro extremo del modal
-    // en vez de seguir hacia el resto de la página.
     if (evento.shiftKey && document.activeElement === primero) {
       evento.preventDefault();
       ultimo.focus();

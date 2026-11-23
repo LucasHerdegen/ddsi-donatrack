@@ -16,6 +16,15 @@ document.addEventListener('DOMContentLoaded', function () {
   const CENTRO_ARGENTINA = [-38.5, -63.6];
   const ZOOM_PAIS = 4;
 
+  if (typeof L === 'undefined') {
+    if (window.carga) {
+      window.carga.quitarSkeleton(contenedor);
+    }
+    contenedor.className = 'rounded-xl border border-slate-200 bg-slate-50 px-4 py-10 text-center text-sm text-slate-600';
+    contenedor.textContent = 'No pudimos cargar el mapa en este momento. Verificá tu conexión e intentá nuevamente.';
+    return;
+  }
+
   const mapa = L.map(contenedor).setView(CENTRO_ARGENTINA, ZOOM_PAIS);
 
   const capaDeTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -51,19 +60,21 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function popupDe(marcador) {
+    const cantidad = marcador.donaciones.length;
+    const etiqueta = cantidad === 1 ? ' donación entregada' : ' donaciones entregadas';
     const titulo = '<p class="font-semibold text-slate-900">' + escapar(marcador.entidad) + '</p>'
-      + '<p class="text-xs text-slate-500 mb-2">'
-      + marcador.donaciones.length + ' donación/es entregada/s</p>';
+      + '<p class="text-xs text-slate-600 mb-2">'
+      + cantidad + etiqueta + '</p>';
 
     const items = marcador.donaciones.map(function (donacion) {
       const foto = donacion.foto
-        ? '<img src="' + escapar(donacion.foto) + '" alt="" class="w-full h-20 object-cover rounded mb-1">'
+        ? '<img src="' + escapar(donacion.foto) + '" alt="" onerror="this.remove()" class="w-full h-20 object-cover rounded mb-1">'
         : '';
 
       return '<li class="border-t border-slate-100 pt-2 mt-2">'
         + foto
         + '<span class="block text-slate-800">' + escapar(donacion.descripcion) + '</span>'
-        + '<span class="block text-xs text-slate-500">Entregada el '
+        + '<span class="block text-xs text-slate-600">Entregada el '
         + escapar(fechaLegible(donacion.fechaEntrega)) + '</span>'
         + '</li>';
     }).join('');

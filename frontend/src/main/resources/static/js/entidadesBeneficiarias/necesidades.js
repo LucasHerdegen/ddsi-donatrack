@@ -30,9 +30,13 @@ document.addEventListener("DOMContentLoaded", () => {
         filtroCategoria.appendChild(option);
       });
 
+      const sinResultados = document.getElementById("sin-resultados-necesidades");
+      const btnLimpiarFiltros = document.getElementById("limpiar-filtros-necesidades");
+
       const aplicarFiltros = () => {
         const categoriaSeleccionada = filtroCategoria.value;
         const subcategoriaSeleccionada = filtroSubcategoria.value;
+        let visibles = 0;
 
         tarjetas.forEach((tarjeta) => {
           const categoria = tarjeta.dataset.categoria || "";
@@ -46,7 +50,14 @@ document.addEventListener("DOMContentLoaded", () => {
             visible = false;
           }
           tarjeta.style.display = visible ? "" : "none";
+          if (visible) {
+            visibles += 1;
+          }
         });
+
+        if (sinResultados) {
+          sinResultados.classList.toggle("hidden", visibles > 0);
+        }
       };
 
       filtroCategoria.addEventListener("change", () => {
@@ -65,6 +76,15 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       filtroSubcategoria.addEventListener("change", aplicarFiltros);
+
+      if (btnLimpiarFiltros) {
+        btnLimpiarFiltros.addEventListener("click", () => {
+          filtroCategoria.value = "";
+          filtroSubcategoria.innerHTML = '<option value="">Todas las subcategorías</option>';
+          aplicarFiltros();
+          filtroCategoria.focus();
+        });
+      }
     }
   }
 

@@ -3,48 +3,38 @@
 <div th:fragment="contenido">
     <div class="max-w-4xl mx-auto space-y-8 py-8">
         
-        <div th:if="${mensajeExito}" class="p-4 text-sm text-green-800 rounded-xl bg-green-50 border border-green-200 flex items-center" role="alert">
-            <svg class="w-5 h-5 mr-2 text-green-600 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-            </svg>
-            <span th:text="${mensajeExito}"></span>
-        </div>
-        <div th:if="${mensajeError}" class="p-4 text-sm text-red-800 rounded-xl bg-red-50 border border-red-200 flex items-center" role="alert">
-            <svg class="w-5 h-5 mr-2 text-red-600 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-            </svg>
-            <span th:text="${mensajeError}"></span>
-        </div>
+        <div th:replace="~{fragments/alerta :: exito(${mensajeExito})}"></div>
+        <div th:replace="~{fragments/alerta :: error(${mensajeError})}"></div>
+        <div th:replace="~{fragments/alerta :: advertencia(${errorServicio})}"></div>
 
         <!-- Encabezado y Filtros -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                 <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Ranking de Donantes</h1>
-                <form method="POST" th:action="@{/rankings/calcular}">
-                    <button type="submit" data-boton-carga
-                            title="Recalcula el ranking del mes en curso según las misiones cumplidas"
-                            class="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 text-sm font-medium text-primary bg-white border border-primary rounded-xl hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
-                        <span data-spinner class="hidden">
-                            <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
-                        </span>
-                        Calcular ranking del mes
-                    </button>
-                </form>
+                <button type="button"
+                        data-abre-modal="modal-calcular-ranking"
+                        class="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2.5 text-sm font-semibold text-primary bg-white border border-primary rounded-xl hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors">
+                    Calcular ranking del mes
+                </button>
             </div>
-            
-            <form id="rankingSearchForm" method="GET" th:action="@{/rankings}" class="flex flex-col sm:flex-row items-end gap-4" onsubmit="event.preventDefault(); buscarRanking();">
-                <div class="w-full sm:w-1/3">
-                    <label for="mesSelect" class="block text-sm font-medium text-slate-700 mb-1">Mes</label>
-                    <select id="mesSelect" name="mes" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700">
-                    </select>
-                </div>
+
+            <form id="rankingSearchForm" method="GET" th:action="@{/rankings}"
+                  class="flex flex-col sm:flex-row sm:items-end gap-4">
                 <div class="w-full sm:w-1/3">
                     <label for="anioSelect" class="block text-sm font-medium text-slate-700 mb-1">Año</label>
-                    <select id="anioSelect" name="anio" onchange="actualizarMeses()" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700">
+                    <select id="anioSelect" name="anio"
+                            class="w-full min-h-[48px] rounded-xl border border-slate-300 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700 disabled:bg-slate-100 disabled:text-slate-500">
                     </select>
                 </div>
                 <div class="w-full sm:w-1/3">
-                    <button type="submit" class="w-full px-4 py-2.5 text-sm font-medium text-white bg-primary rounded-xl hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors shadow-sm">
+                    <label for="mesSelect" class="block text-sm font-medium text-slate-700 mb-1">Mes</label>
+                    <select id="mesSelect" name="mes"
+                            class="w-full min-h-[48px] rounded-xl border border-slate-300 px-4 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700 disabled:bg-slate-100 disabled:text-slate-500">
+                    </select>
+                </div>
+                <div class="w-full sm:w-1/3">
+                    <button id="rankingSearchSubmit" type="submit"
+                            class="w-full min-h-[48px] px-4 py-2.5 text-sm font-semibold text-white bg-primary rounded-xl hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
                         Buscar
                     </button>
                 </div>
@@ -58,37 +48,49 @@
         </div>
 
         <!-- Estado cuando no existe ningún ranking en el sistema -->
-        <div th:if="${rankingsExistentes == null or rankingsExistentes.isEmpty()}" class="text-center py-12 bg-slate-50 rounded-2xl border border-slate-200">
-            <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div th:if="${rankingsExistentes == null or rankingsExistentes.isEmpty()}" class="text-center py-12 px-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <svg class="mx-auto h-12 w-12 text-slate-400" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <h3 class="mt-2 text-sm font-semibold text-slate-900">Todavía no existe ningún ranking</h3>
-            <p class="mt-1 text-sm text-slate-500">Actualmente no hay rankings registrados en el sistema.</p>
+            <h2 class="mt-3 text-base font-semibold text-slate-900">Todavía no existe ningún ranking</h2>
+            <p class="mt-1 text-sm text-slate-600">Actualmente no hay rankings registrados en el sistema.</p>
         </div>
 
         <!-- Lista de Tarjetas de Ranking -->
-        <div th:if="${rankingsExistentes != null and !rankingsExistentes.isEmpty() and donante != null and !donante.isEmpty()}" class="space-y-0">
-            <!-- Iterar sobre los donantes. Funciona tanto si es List como si es Page (Spring Data) delegando a donante.content si es necesario,
-                 pero Thymeleaf itera sobre Iterable que Page implementa directamente -->
+        <div th:if="${rankingsExistentes != null and !rankingsExistentes.isEmpty() and donante != null and !donante.isEmpty()}" class="space-y-4">
             <div th:each="don : ${donante}">
                 <div th:replace="~{ranking/fragments/tarjeta-ranking :: tarjeta(donante=${don})}"></div>
             </div>
         </div>
 
         <!-- Estado Vacío para período seleccionado -->
-        <div th:if="${rankingsExistentes != null and !rankingsExistentes.isEmpty() and (donante == null or donante.isEmpty())}" class="text-center py-12 bg-slate-50 rounded-2xl border border-slate-200">
-            <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div th:if="${rankingsExistentes != null and !rankingsExistentes.isEmpty() and (donante == null or donante.isEmpty())}" class="text-center py-12 px-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <svg class="mx-auto h-12 w-12 text-slate-400" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <h3 class="mt-2 text-sm font-semibold text-slate-900">No hay datos de ranking</h3>
-            <p class="mt-1 text-sm text-slate-500">No se encontraron resultados para el período seleccionado.</p>
+            <h2 class="mt-3 text-base font-semibold text-slate-900">No hay datos de ranking</h2>
+            <p class="mt-1 text-sm text-slate-600">No se encontraron resultados para el período seleccionado.</p>
         </div>
 
         <!-- Paginación Manual -->
-        <div th:if="${rankingsExistentes != null and !rankingsExistentes.isEmpty() and donante != null and !donante.isEmpty()}" th:replace="~{fragments/page-selector :: pagination(
-            currentPage=${currentPage}, 
-            totalPages=${totalPages}, 
-            urlTemplate=@{/rankings(mes=${mes}, anio=${anio}, page=${'_' + '_' + 'PAGE' + '_' + '_'})}
+        <div th:if="${rankingsExistentes != null and !rankingsExistentes.isEmpty() and donante != null and !donante.isEmpty() and totalPages != null and totalPages > 1}" class="mt-8">
+            <div th:replace="~{fragments/page-selector :: pagination(
+                currentPage=${currentPage},
+                totalPages=${totalPages},
+                urlTemplate=@{/rankings(mes=${mes}, anio=${anio}, page=${'_' + '_' + 'PAGE' + '_' + '_'})}
+            )}"></div>
+        </div>
+
+        <div th:replace="~{fragments/modal-confirmacion :: modal(
+            modalId='modal-calcular-ranking',
+            titulo='¿Calcular el ranking del mes?',
+            mensaje='Se va a recalcular el ranking del período en curso según las misiones cumplidas por los donantes.',
+            textoConfirmar='Calcular ranking',
+            accion=@{/rankings/calcular},
+            tipo='normal',
+            icono=null,
+            httpMethod='post',
+            mensajeHtml=null
         )}"></div>
     </div>
 </div>

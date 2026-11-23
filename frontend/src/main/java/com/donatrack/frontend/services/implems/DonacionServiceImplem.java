@@ -11,6 +11,7 @@ import com.donatrack.frontend.dto.api.donaciones.TipoEstadoDonacion;
 import com.donatrack.frontend.dto.vistas.BienDto;
 import com.donatrack.frontend.dto.vistas.DonacionDto;
 import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
+import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.forms.AsignacionForm;
 import com.donatrack.frontend.forms.DonacionForm;
 import com.donatrack.frontend.services.DonacionService;
@@ -252,6 +253,8 @@ public class DonacionServiceImplem implements DonacionService {
           .toBodilessEntity();
     } catch (RestClientException e) {
       log.warn("Error cambiando estado de donación {}: {}", donacionId, e.getMessage());
+      throw new BackendNoDisponibleException(
+          "No pudimos actualizar el estado de la donación en este momento.");
     }
   }
 }

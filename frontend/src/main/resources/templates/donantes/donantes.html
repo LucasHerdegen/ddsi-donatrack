@@ -20,52 +20,58 @@
     <div class="max-w-7xl mx-auto space-y-8">
         
         <!-- Mensajes de feedback -->
-        <div th:if="${mensajeExito}" class="p-4 mb-4 text-sm text-green-800 rounded-xl bg-green-50 border border-green-200 flex items-center" role="alert">
-            <svg class="w-5 h-5 mr-2 text-green-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-            </svg>
-            <span th:text="${mensajeExito}"></span>
-        </div>
-        <div th:if="${mensajeError}" class="p-4 mb-4 text-sm text-red-800 rounded-xl bg-red-50 border border-red-200 flex items-center" role="alert">
-            <svg class="w-5 h-5 mr-2 text-red-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-            </svg>
-            <span th:text="${mensajeError}"></span>
-        </div>
+        <div th:replace="~{fragments/alerta :: exito(${mensajeExito})}"></div>
+        <div th:replace="~{fragments/alerta :: error(${mensajeError})}"></div>
+        <div th:replace="~{fragments/alerta :: advertencia(${errorServicio})}"></div>
 
         <!-- Encabezado y Buscador -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-            <div class="flex flex-col md:flex-row items-center justify-between mb-6 gap-4 border-b border-slate-100 pb-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4 border-b border-slate-100 pb-6">
                 <div class="text-center md:text-left">
                     <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Directorio de Donantes</h1>
-                    <p class="text-slate-500 mt-2">Busca y filtra entre todos nuestros donantes registrados.</p>
+                    <p class="text-slate-600 mt-2">Buscá y filtrá entre todos los donantes registrados.</p>
                 </div>
-                
-                <!-- Formulario de Importación CSV (Un solo botón) -->
-                <form th:action="@{/donantes/importar}" method="post" enctype="multipart/form-data">
-                    <input type="file" id="csvFileInput" name="file" accept=".csv" class="hidden" onchange="if(this.value) this.form.submit();" />
-                    <button type="button" onclick="document.getElementById('csvFileInput').click()" class="flex items-center px-5 py-2.5 bg-white text-slate-700 text-sm font-semibold rounded-xl border border-slate-300 shadow-sm hover:bg-slate-50 hover:text-primary transition-all">
-                        <svg class="w-5 h-5 mr-2 text-slate-400 group-hover:text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+
+                <!-- Formulario de Importación CSV accesible -->
+                <form th:action="@{/donantes/importar}" method="post" enctype="multipart/form-data"
+                      class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
+                    <label for="csvFileInput"
+                           class="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2.5 bg-white text-slate-700 text-sm font-semibold rounded-xl border border-slate-300 shadow-sm hover:bg-slate-50 hover:text-primary cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
+                        <input type="file" id="csvFileInput" name="file" accept=".csv,text/csv"
+                               class="sr-only"
+                               onchange="var nombre = (this.files && this.files[0]) ? this.files[0].name : ''; var span = document.getElementById('csvFileNombre'); var btn = document.getElementById('csvSubmitBtn'); if (span) { span.textContent = nombre || 'Elegir archivo CSV'; } if (btn) { btn.classList.toggle('hidden', !nombre); }" />
+                        <svg class="w-5 h-5 text-slate-500 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                         </svg>
-                        Importar CSV
+                        <span id="csvFileNombre" class="truncate max-w-[200px]">Elegir archivo CSV</span>
+                    </label>
+                    <button id="csvSubmitBtn" type="submit" data-boton-carga
+                            class="hidden min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl shadow-sm hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60">
+                        <span data-spinner class="hidden">
+                            <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+                        </span>
+                        <span>Importar CSV</span>
                     </button>
                 </form>
             </div>
-            
+
             <!-- Reutilizando el Search-Bar modificado para soportar filtros -->
             <div th:replace="~{fragments/search-bar :: search(
-                actionUrl=${actionUrl}, 
-                placeholderText='Buscar por nombre, apellido o razón social...', 
-                paramName='q', 
-                inputValue=${query?.q}, 
+                actionUrl=${actionUrl},
+                placeholderText='Buscar por nombre, apellido o razón social...',
+                paramName='q',
+                inputValue=${query?.q},
+                clearUrl=${actionUrl},
+                hasActiveFilters=${query?.tipoDonante != null},
                 showButton=true,
                 filters=~{:: #filtroTipo}
             )}">
-                
+
                 <!-- Filtro Tipo de Donante -->
                 <th:block id="filtroTipo">
-                    <select name="tipoDonante" class="w-full md:w-48 rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white shadow-sm text-slate-700">
+                    <label for="filtroTipoDonante" class="sr-only">Tipo de donante</label>
+                    <select id="filtroTipoDonante" name="tipoDonante"
+                            class="w-full md:w-48 min-h-[48px] rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white shadow-sm text-slate-700">
                         <option value="">Todos los tipos</option>
                         <option value="PERSONA" th:selected="${query?.tipoDonante?.name() == 'PERSONA'}">Persona Física</option>
                         <option value="ONG" th:selected="${query?.tipoDonante?.name() == 'ONG'}">ONG</option>
@@ -74,36 +80,37 @@
                         <option value="INSTITUCION" th:selected="${query?.tipoDonante?.name() == 'INSTITUCION'}">Institución</option>
                     </select>
                 </th:block>
-                
+
             </div>
         </div>
 
         <!-- Grilla de Tarjetas -->
-        <div th:if="${donantes != null and !donantes.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div th:if="${donantes != null and !donantes.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             <div th:each="donante : ${donantes}">
-                <!-- Inyectamos nuestra Tarjeta Donante -->
                 <div th:replace="~{donantes/fragments/tarjeta-donante :: tarjeta(
                     donante=${donante},
                     botones=${botonesTarjeta}
                 )}"></div>
             </div>
         </div>
-        
+
         <!-- Estado Vacío -->
-        <div th:if="${donantes == null or donantes.isEmpty()}" class="text-center py-12 bg-slate-50 rounded-2xl border border-slate-200">
-            <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div th:if="${donantes == null or donantes.isEmpty()}" class="text-center py-12 px-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <svg class="mx-auto h-12 w-12 text-slate-400" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
             </svg>
-            <h3 class="mt-2 text-sm font-semibold text-slate-900">No se encontraron donantes</h3>
-            <p class="mt-1 text-sm text-slate-500">Prueba ajustando los filtros de búsqueda.</p>
+            <h2 class="mt-3 text-lg font-semibold text-slate-900">No se encontraron donantes</h2>
+            <p class="mt-1 text-sm text-slate-600">Probá ajustando los filtros de búsqueda.</p>
         </div>
 
         <!-- Paginación Manual -->
-        <div th:replace="~{fragments/page-selector :: pagination(
-            currentPage=${currentPage}, 
-            totalPages=${totalPages}, 
-            urlTemplate=@{${actionUrl}(q=${query?.q}, tipoDonante=${query?.tipoDonante}, page=${'_' + '_' + 'PAGE' + '_' + '_'})}
-        )}"></div>
+        <div th:if="${totalPages != null and totalPages > 1}" class="mt-8">
+            <div th:replace="~{fragments/page-selector :: pagination(
+                currentPage=${currentPage},
+                totalPages=${totalPages},
+                urlTemplate=@{${actionUrl}(q=${query?.q}, tipoDonante=${query?.tipoDonante}, page=${'_' + '_' + 'PAGE' + '_' + '_'})}
+            )}"></div>
+        </div>
 
     </div>
 </div>

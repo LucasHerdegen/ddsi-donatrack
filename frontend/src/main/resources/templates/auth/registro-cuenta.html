@@ -2,92 +2,206 @@
 <html th:replace="~{layout/auth :: html}">
 <div th:fragment="contenido">
 
-    <div class="flex justify-between items-center mb-2">
-        <h2 class="text-3xl font-bold text-slate-900">Crear cuenta</h2>
+    <div th:if="${session.sesion != null}" class="mb-4 max-w-lg w-full mx-auto md:mx-0">
+        <a th:href="@{/home}"
+           class="inline-flex items-center min-h-[44px] px-2 -ml-2 rounded-xl text-sm font-medium text-slate-600 hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            Volver al inicio
+        </a>
+    </div>
+
+    <div class="flex justify-between items-center mb-2 max-w-lg w-full mx-auto md:mx-0">
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900"
+            th:text="${session.sesion != null ? 'Registrar usuario' : 'Crear cuenta'}">Crear cuenta</h1>
         <div class="hidden sm:flex items-center text-slate-700 font-bold text-xl tracking-tighter">
-            <div class="w-10 h-10 border-4 border-slate-800 rounded-full flex items-center justify-center mr-2">
+            <div class="w-10 h-10 border-4 border-slate-800 rounded-full flex items-center justify-center mr-2" aria-hidden="true">
                 <span class="text-xl">❋</span>
             </div>
             UTN.BA
         </div>
     </div>
-    <p class="text-sm text-slate-500 mb-8">Paso 1 de 2 — datos de acceso</p>
+    <p class="text-sm text-slate-600 mb-6 sm:mb-8 max-w-lg w-full mx-auto md:mx-0"
+       th:text="${session.sesion != null ? 'Paso 1 de 2 para donantes o entidades · Alta directa para choferes' : 'Paso 1 de 2 — datos de acceso'}">
+        Paso 1 de 2 — datos de acceso
+    </p>
 
-    <div th:if="${mensajeExito}" class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-        <span th:text="${mensajeExito}">Cuenta creada correctamente.</span>
-    </div>
-
-    <div th:if="${error}" class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-        <span th:text="${error}">No pudimos crear tu cuenta.</span>
+    <div class="mb-6 max-w-lg w-full mx-auto md:mx-0 space-y-3" th:if="${mensajeExito != null or error != null}">
+        <div th:replace="~{fragments/alerta :: exito(${mensajeExito})}"></div>
+        <div th:replace="~{fragments/alerta :: error(${error})}"></div>
     </div>
 
     <form th:action="@{/registro}" th:object="${registroCuentaForm}" method="post" class="space-y-5 max-w-lg w-full mx-auto md:mx-0">
 
         <div>
-            <label for="username" class="block text-sm font-medium text-slate-700 mb-1">Nombre de usuario</label>
-            <input type="text" id="username" th:field="*{username}" placeholder="Ej: jperez"
-                   class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
-            <p th:if="${#fields.hasErrors('username')}" th:errors="*{username}" class="mt-1 text-sm text-rose-600">Error</p>
+            <label for="username" class="block text-sm font-medium text-slate-700 mb-1">
+                Nombre de usuario <span class="text-rose-600" aria-hidden="true">*</span>
+            </label>
+            <input type="text"
+                   id="username"
+                   th:field="*{username}"
+                   required
+                   aria-required="true"
+                   minlength="3"
+                   maxlength="50"
+                   autocomplete="username"
+                   placeholder="Ej: jperez"
+                   th:attr="aria-invalid=${#fields.hasErrors('username') ? 'true' : null},
+                            aria-describedby=${#fields.hasErrors('username') ? 'ayuda-username username-error' : 'ayuda-username'}"
+                   th:classappend="${#fields.hasErrors('username')} ? ' border-rose-500' : ' border-slate-300'"
+                   class="w-full min-h-[48px] rounded-xl border px-4 py-3 text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+            <p id="ayuda-username" class="mt-1 text-xs text-slate-600">Entre 3 y 50 caracteres.</p>
+            <p id="username-error"
+               role="alert"
+               th:if="${#fields.hasErrors('username')}"
+               th:errors="*{username}"
+               class="mt-1 text-sm text-rose-600">Error</p>
         </div>
 
         <div>
-            <label for="email" class="block text-sm font-medium text-slate-700 mb-1">Correo electrónico</label>
+            <label for="email" class="block text-sm font-medium text-slate-700 mb-1">
+                Correo electrónico <span class="text-rose-600" aria-hidden="true">*</span>
+            </label>
             <!-- type="text" a propósito: con type="email" el navegador corta
-                 el envío con su propio cartel en inglés y nunca se llega a
-                 ver el mensaje del form. inputmode y autocomplete mantienen
-                 el teclado con arroba en celulares y el autocompletado. -->
-            <input type="text" inputmode="email" autocomplete="email"
-                   id="email" th:field="*{email}" placeholder="Ej: jperez@ejemplo.com"
-                   class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
-            <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="mt-1 text-sm text-rose-600">Error</p>
+                 el envío con su propio cartel y nunca se llega a ver el del form. -->
+            <input type="text"
+                   inputmode="email"
+                   autocomplete="email"
+                   id="email"
+                   th:field="*{email}"
+                   required
+                   aria-required="true"
+                   placeholder="Ej: jperez@ejemplo.com"
+                   th:attr="aria-invalid=${#fields.hasErrors('email') ? 'true' : null},
+                            aria-describedby=${#fields.hasErrors('email') ? 'email-error' : null}"
+                   th:classappend="${#fields.hasErrors('email')} ? ' border-rose-500' : ' border-slate-300'"
+                   class="w-full min-h-[48px] rounded-xl border px-4 py-3 text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+            <p id="email-error"
+               role="alert"
+               th:if="${#fields.hasErrors('email')}"
+               th:errors="*{email}"
+               class="mt-1 text-sm text-rose-600">Error</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-                <label for="password" class="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
-                <input type="password" id="password" th:field="*{password}" placeholder="••••••••"
-                       class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
-                <p th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="mt-1 text-sm text-rose-600">Error</p>
+                <label for="password" class="block text-sm font-medium text-slate-700 mb-1">
+                    Contraseña <span class="text-rose-600" aria-hidden="true">*</span>
+                </label>
+                <div class="relative">
+                    <input type="password"
+                           id="password"
+                           th:field="*{password}"
+                           required
+                           aria-required="true"
+                           minlength="8"
+                           autocomplete="new-password"
+                           placeholder="••••••••"
+                           th:attr="aria-invalid=${#fields.hasErrors('password') ? 'true' : null},
+                                    aria-describedby=${#fields.hasErrors('password') ? 'ayuda-password-reg password-error' : 'ayuda-password-reg'}"
+                           th:classappend="${#fields.hasErrors('password')} ? ' border-rose-500' : ' border-slate-300'"
+                           class="w-full min-h-[48px] rounded-xl border pl-4 pr-12 py-3 text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                    <button type="button"
+                            data-toggle-password="password"
+                            aria-label="Mostrar contraseña"
+                            aria-pressed="false"
+                            class="absolute inset-y-0 right-0 flex items-center justify-center min-w-[48px] px-3 text-slate-600 hover:text-primary rounded-r-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                        <svg data-icono-mostrar class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                        </svg>
+                        <svg data-icono-ocultar class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                        </svg>
+                    </button>
+                </div>
+                <p id="ayuda-password-reg" class="mt-1 text-xs text-slate-600">Mínimo 8 caracteres.</p>
+                <p id="password-error"
+                   role="alert"
+                   th:if="${#fields.hasErrors('password')}"
+                   th:errors="*{password}"
+                   class="mt-1 text-sm text-rose-600">Error</p>
             </div>
             <div>
-                <label for="confirmacionPassword" class="block text-sm font-medium text-slate-700 mb-1">Repetir contraseña</label>
-                <input type="password" id="confirmacionPassword" th:field="*{confirmacionPassword}" placeholder="••••••••"
-                       class="w-full rounded-xl border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
-                <p th:if="${#fields.hasErrors('confirmacionPassword')}" th:errors="*{confirmacionPassword}" class="mt-1 text-sm text-rose-600">Error</p>
+                <label for="confirmacionPassword" class="block text-sm font-medium text-slate-700 mb-1">
+                    Repetir contraseña <span class="text-rose-600" aria-hidden="true">*</span>
+                </label>
+                <div class="relative">
+                    <input type="password"
+                           id="confirmacionPassword"
+                           th:field="*{confirmacionPassword}"
+                           required
+                           aria-required="true"
+                           minlength="8"
+                           autocomplete="new-password"
+                           placeholder="••••••••"
+                           th:attr="aria-invalid=${#fields.hasErrors('confirmacionPassword') ? 'true' : null},
+                                    aria-describedby=${#fields.hasErrors('confirmacionPassword') ? 'confirmacionPassword-error' : null}"
+                           th:classappend="${#fields.hasErrors('confirmacionPassword')} ? ' border-rose-500' : ' border-slate-300'"
+                           class="w-full min-h-[48px] rounded-xl border pl-4 pr-12 py-3 text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
+                    <button type="button"
+                            data-toggle-password="confirmacionPassword"
+                            aria-label="Mostrar contraseña"
+                            aria-pressed="false"
+                            class="absolute inset-y-0 right-0 flex items-center justify-center min-w-[48px] px-3 text-slate-600 hover:text-primary rounded-r-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                        <svg data-icono-mostrar class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                        </svg>
+                        <svg data-icono-ocultar class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                        </svg>
+                    </button>
+                </div>
+                <p id="confirmacionPassword-error"
+                   role="alert"
+                   th:if="${#fields.hasErrors('confirmacionPassword')}"
+                   th:errors="*{confirmacionPassword}"
+                   class="mt-1 text-sm text-rose-600">Error</p>
             </div>
         </div>
 
         <fieldset class="pt-2">
-            <legend class="block text-sm font-medium text-slate-700 mb-2">¿Qué tipo de cuenta querés crear?</legend>
+            <legend class="block text-sm font-medium text-slate-700 mb-2">
+                ¿Qué tipo de cuenta querés crear? <span class="text-rose-600" aria-hidden="true">*</span>
+            </legend>
 
-            <div class="space-y-2">
+            <div class="space-y-2.5">
                 <label th:each="tipo : ${tiposDeCuenta}"
-                       class="flex items-start gap-3 rounded-xl border border-slate-300 px-4 py-3 cursor-pointer hover:border-primary hover:bg-slate-50 transition-colors has-[:checked]:border-primary has-[:checked]:bg-indigo-50">
-                    <input type="radio" th:field="*{tipoCuenta}" th:value="${tipo}" class="mt-1 accent-indigo-600">
+                       class="flex items-start gap-3 min-h-[48px] rounded-xl border border-slate-300 px-4 py-3 cursor-pointer hover:border-primary hover:bg-slate-50 transition-colors focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 has-[:checked]:border-primary has-[:checked]:bg-indigo-50">
+                    <input type="radio" th:field="*{tipoCuenta}" th:value="${tipo}" required class="mt-1 accent-[#4f46e5]">
                     <span>
-                        <span class="block font-medium text-slate-800" th:text="${tipo.etiqueta}">Tipo</span>
-                        <span class="block text-sm text-slate-500" th:text="${tipo.descripcion}">Descripción</span>
+                        <span class="block font-medium text-slate-900" th:text="${tipo.etiqueta}">Tipo</span>
+                        <span class="block text-sm text-slate-600" th:text="${tipo.descripcion}">Descripción</span>
                     </span>
                 </label>
             </div>
 
-            <p th:if="${#fields.hasErrors('tipoCuenta')}" th:errors="*{tipoCuenta}" class="mt-1 text-sm text-rose-600">Error</p>
+            <p id="tipoCuenta-error"
+               role="alert"
+               th:if="${#fields.hasErrors('tipoCuenta')}"
+               th:errors="*{tipoCuenta}"
+               class="mt-1 text-sm text-rose-600">Error</p>
         </fieldset>
 
-        <div class="pt-4">
+        <div class="pt-3">
             <button type="submit" data-boton-carga
-                    class="w-full flex items-center justify-center gap-2 bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 hover-scale disabled:opacity-60 disabled:cursor-not-allowed">
+                    class="w-full min-h-[48px] flex items-center justify-center gap-2 bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 hover-scale disabled:opacity-60 disabled:cursor-not-allowed">
                 <span data-spinner class="hidden">
                     <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
                 </span>
-                Continuar
+                <span>Continuar</span>
             </button>
         </div>
     </form>
 
-    <div class="mt-6 text-center text-sm text-slate-500">
+    <div th:if="${session.sesion == null}" class="mt-6 text-center text-sm text-slate-600 max-w-lg w-full mx-auto md:mx-0">
         ¿Ya tenés cuenta?
-        <a th:href="@{/login}" class="text-primary hover:text-primary-hover font-medium transition-colors">Iniciá sesión</a>
+        <a th:href="@{/login}"
+           class="inline-flex items-center min-h-[44px] px-1.5 rounded-lg text-primary hover:text-primary-hover font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            Iniciá sesión
+        </a>
     </div>
 
 </div>

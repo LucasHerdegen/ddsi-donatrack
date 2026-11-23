@@ -3,11 +3,16 @@ package com.donatrack.frontend.controllers;
 import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.dto.api.donaciones.DonanteQuery;
 import com.donatrack.frontend.dto.api.donaciones.PaginaDeDonantes;
+import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
+import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.services.DonanteService;
 import jakarta.servlet.http.HttpSession;
+import java.util.List;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -16,11 +21,14 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class DonanteController {
+
+  private static final Logger log = LoggerFactory.getLogger(DonanteController.class);
 
   private final DonanteService donanteService;
 
@@ -52,9 +60,19 @@ public class DonanteController {
     queryFinal.setPage(paginaValida);
     queryFinal.setSize(tamanoValido);
 
-    PaginaDeDonantes paginaDonantes = donanteService.obtenerDontantes(queryFinal);
-    model.addAttribute("donantes", paginaDonantes.content());
-    model.addAttribute("totalPages", paginaDonantes.totalPages());
+    try {
+      PaginaDeDonantes paginaDonantes = donanteService.obtenerDontantes(queryFinal);
+      model.addAttribute("donantes", paginaDonantes.content());
+      model.addAttribute("totalPages", paginaDonantes.totalPages());
+    } catch (BackendNoDisponibleException | RestClientException ex) {
+      log.warn("No se pudieron cargar donantes: {}", ex.getMessage());
+      model.addAttribute(
+          "errorServicio",
+          "No pudimos comunicarnos con el servicio de donaciones en este momento. "
+              + "Probá nuevamente en unos instantes.");
+      model.addAttribute("donantes", List.of());
+      model.addAttribute("totalPages", 1);
+    }
     model.addAttribute("currentPage", paginaValida);
 
     return "donantes/donantes";
@@ -94,7 +112,8 @@ public class DonanteController {
     } catch (Exception e) {
       redirectAttributes.addFlashAttribute(
           "mensajeError",
-          "No se pudo importar el archivo CSV en este momento. Verificá el archivo e intentá nuevamente.");
+          "No se pudo importar el archivo CSV en este momento. "
+              + "Verificá el archivo e intentá nuevamente.");
     }
 
     return "redirect:/donantes";
@@ -104,7 +123,8 @@ public class DonanteController {
   public String obtenerVistaDonante(
       HttpSession session,
       @PathVariable Long donanteId,
-      Model model) {
+      Model model,
+      RedirectAttributes redirectAttributes) {
     if (!SeguridadUtil.estaAutenticado(session)) {
       return "redirect:/login";
     }
@@ -112,9 +132,19 @@ public class DonanteController {
       return "redirect:/forbidden";
     }
 
+    DonanteDto donante = donanteService.obtenerDonantePorId(donanteId);
+    if (donante == null) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError", "No se encontró el perfil del donante solicitado.");
+      return "redirect:/donantes";
+    }
+
+    Optional<MetricasDonanteDto> metricas = donanteService.buscarMetricasDeDonante(donanteId);
+
     model.addAttribute("titulo", "Perfil Donante");
-    model.addAttribute("datos_usuario", donanteService.obtenerDonantePorId(donanteId));
-    model.addAttribute("datos_incentivos", donanteService.obtenerMetricasDeDonante(donanteId));
+    model.addAttribute("datos_usuario", donante);
+    model.addAttribute("metricasDisponibles", metricas.isPresent());
+    model.addAttribute("datos_incentivos", metricas.orElse(null));
 
     return "donantes/perfil";
   }

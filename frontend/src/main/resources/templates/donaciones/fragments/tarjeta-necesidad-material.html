@@ -13,28 +13,28 @@
                     #1
                 </span>
 
-                <span class="text-sm font-semibold text-indigo-700"
+                <span class="text-sm font-semibold text-primary"
                       th:text="${necesidad.entidadBeneficiariaNombre != null ? necesidad.entidadBeneficiariaNombre : ('Entidad #' + necesidad.entidadBeneficiariaId)}">
                     Entidad Beneficiaria
                 </span>
 
                 <span th:if="${necesidad.esConsenso()}"
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-900 border border-emerald-200">
                     Consenso Top 10
                 </span>
 
                 <span th:if="${necesidad.esUrgente}"
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
                     Urgente
                 </span>
 
                 <span th:if="${necesidad.esRecurrente}"
                       th:text="'Recurrente · ' + ${necesidad.etiquetaPeriodicidad()}"
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-100 text-blue-700">
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-100 text-blue-800">
                     Recurrente
                 </span>
                 <span th:unless="${necesidad.esRecurrente}"
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800">
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-900">
                     Extraordinaria
                 </span>
             </div>
@@ -45,41 +45,53 @@
             </p>
 
             <p th:if="${necesidad.nombre != null and !necesidad.nombre.isBlank() and necesidad.descripcion != null}"
-               class="text-slate-500 text-xs"
+               class="text-slate-600 text-xs"
                th:text="${necesidad.descripcion}">
                 Descripción de la necesidad
             </p>
 
             <p th:if="${!necesidad.esRecurrente and necesidad.motivo != null and !necesidad.motivo.isBlank()}"
-               class="text-xs text-amber-800"
+               class="text-xs text-amber-900"
                th:text="'Motivo: ' + ${necesidad.motivo}">
                 Motivo
             </p>
 
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 pt-1">
-                <span>
-                    Cobertura:
-                    <strong class="text-slate-800"
-                            th:text="${necesidad.cantidadRecibida + ' / ' + necesidad.cantidadSolicitada + ' ' + necesidad.unidadMedida()}">
-                        0 / 10 unidades
-                    </strong>
-                    (<span th:text="${necesidad.porcentajeCobertura}">0</span>%)
-                </span>
+            <div class="space-y-1.5 pt-1">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                    <span>
+                        Cobertura:
+                        <strong class="text-slate-800"
+                                th:text="${necesidad.cantidadRecibida + ' / ' + necesidad.cantidadSolicitada + ' ' + necesidad.unidadMedida()}">
+                            0 / 10 unidades
+                        </strong>
+                        (<span th:text="${necesidad.porcentajeCobertura}">0</span>%)
+                    </span>
 
-                <span th:if="${necesidad.puntaje != null}" class="inline-flex items-center gap-1">
-                    Puntaje:
-                    <strong class="text-indigo-700"
-                            th:text="${necesidad.puntajeFormateado() + ' (' + necesidad.puntajePorcentaje() + '%)'}">
-                        0.85 (85%)
-                    </strong>
-                </span>
+                    <span th:if="${necesidad.puntaje != null}" class="inline-flex items-center gap-1">
+                        Puntaje:
+                        <strong class="text-primary"
+                                th:text="${necesidad.puntajeFormateado() + ' (' + necesidad.puntajePorcentaje() + '%)'}">
+                            0.85 (85%)
+                        </strong>
+                    </span>
+                </div>
+                <div class="w-full max-w-xs bg-slate-200 rounded-full h-2 overflow-hidden">
+                    <div class="bg-primary h-2 rounded-full transition-all"
+                         role="progressbar"
+                         th:attr="aria-valuenow=${necesidad.porcentajeCobertura}, aria-valuemin=0, aria-valuemax=100, aria-label='Cobertura de la necesidad: ' + ${necesidad.porcentajeCobertura} + '%'"
+                         th:style="'width: ' + ${necesidad.porcentajeCobertura} + '%'"></div>
+                </div>
             </div>
 
-            <p th:if="${necesidad.detallePuntaje != null and !necesidad.detallePuntaje.isBlank()}"
-               class="text-[11px] text-slate-500 font-mono"
-               th:text="${necesidad.detallePuntaje}">
-                Detalle del puntaje
-            </p>
+            <details th:if="${necesidad.detallePuntaje != null and !necesidad.detallePuntaje.isBlank()}" class="pt-1">
+                <summary class="cursor-pointer text-xs font-medium text-slate-600 hover:text-primary inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+                    Ver detalle del cálculo
+                </summary>
+                <p class="mt-1 text-[11px] text-slate-600 font-mono bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5"
+                   th:text="${necesidad.detallePuntaje}">
+                    Detalle del puntaje
+                </p>
+            </details>
         </div>
 
         <div class="flex items-center gap-3 shrink-0">
@@ -90,7 +102,7 @@
                     th:data-necesidad-id="${necesidad.id}"
                     th:data-entidad-nombre="${necesidad.entidadBeneficiariaNombre != null ? necesidad.entidadBeneficiariaNombre : ('Entidad #' + necesidad.entidadBeneficiariaId)}"
                     th:data-necesidad-nombre="${necesidad.nombre != null and !necesidad.nombre.isBlank() ? necesidad.nombre : necesidad.descripcion}"
-                    class="inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+                    class="w-full sm:w-auto inline-flex items-center justify-center min-h-[48px] px-4 py-2.5 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary-hover transition-colors shadow-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                 Confirmar asignación
             </button>
         </div>

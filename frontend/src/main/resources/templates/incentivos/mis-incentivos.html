@@ -1,40 +1,73 @@
-<div th:fragment="contenido">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-[600px]">
-        
+<div th:fragment="contenido" class="space-y-6">
+    <section>
+        <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Mis Incentivos</h1>
+        <p class="text-sm text-slate-600 mt-1">
+            Seguí tu categoría solidaria, completá misiones y desbloqueá insignias con tus entregas.
+        </p>
+    </section>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-[540px]">
+
         <!-- Tab Headers -->
-        <div class="grid grid-cols-3 border-b border-slate-200 bg-slate-50">
-            <button onclick="showTab('categorias')" id="tab-btn-categorias" class="py-4 text-center text-lg font-medium outline-none transition-colors tab-btn text-primary bg-white border-b-2 border-primary focus:bg-slate-50">
+        <div role="tablist" aria-label="Secciones de incentivos" class="grid grid-cols-3 border-b border-slate-200 bg-slate-50">
+            <button type="button"
+                    role="tab"
+                    id="tab-btn-categorias"
+                    aria-selected="true"
+                    aria-controls="tab-content-categorias"
+                    tabindex="0"
+                    onclick="showTab('categorias')"
+                    class="tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg font-semibold transition-colors text-primary bg-white border-b-2 border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
                 Categorías
             </button>
-            <button onclick="showTab('misiones')" id="tab-btn-misiones" class="py-4 text-center text-lg font-medium outline-none transition-colors border-l border-slate-200 tab-btn text-slate-500 hover:text-slate-700 hover:bg-slate-100 border-b-2 border-transparent">
+            <button type="button"
+                    role="tab"
+                    id="tab-btn-misiones"
+                    aria-selected="false"
+                    aria-controls="tab-content-misiones"
+                    tabindex="-1"
+                    onclick="showTab('misiones')"
+                    class="tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg font-medium transition-colors border-l border-slate-200 text-slate-600 hover:text-slate-800 hover:bg-slate-100 border-b-2 border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
                 Misiones
             </button>
-            <button onclick="showTab('insignias')" id="tab-btn-insignias" class="py-4 text-center text-lg font-medium outline-none transition-colors border-l border-slate-200 tab-btn text-slate-500 hover:text-slate-700 hover:bg-slate-100 border-b-2 border-transparent">
+            <button type="button"
+                    role="tab"
+                    id="tab-btn-insignias"
+                    aria-selected="false"
+                    aria-controls="tab-content-insignias"
+                    tabindex="-1"
+                    onclick="showTab('insignias')"
+                    class="tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg font-medium transition-colors border-l border-slate-200 text-slate-600 hover:text-slate-800 hover:bg-slate-100 border-b-2 border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
                 Insignias
             </button>
         </div>
 
         <!-- Tab Content: Categorias -->
-        <div id="tab-content-categorias" class="tab-content flex-grow p-8 bg-slate-50 block">
+        <div id="tab-content-categorias"
+             role="tabpanel"
+             aria-labelledby="tab-btn-categorias"
+             tabindex="0"
+             class="tab-content flex-grow p-5 sm:p-8 bg-slate-50 block">
             <div th:if="${categorias != null and !categorias.isEmpty()}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                <div th:each="categoria : ${categorias}" 
+                <div th:each="categoria : ${categorias}"
                      class="border rounded-2xl p-6 flex flex-col items-center justify-between text-center transition-all min-h-[220px]"
-                     th:classappend="${categoria.actual()} ? 'bg-white border-2 border-primary shadow-md ring-2 ring-primary/20 scale-[1.02]' : 'bg-white/60 border-slate-200 opacity-50 grayscale hover:opacity-75 hover:grayscale-0 shadow-2xs'">
+                     th:classappend="${categoria.actual()} ? 'bg-white border-2 border-primary shadow-md ring-2 ring-primary/20' : 'bg-white border-slate-200 text-slate-600 shadow-sm'">
                     <div class="flex flex-col items-center w-full">
                         <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-3 transition-colors"
-                             th:classappend="${categoria.actual()} ? 'bg-primary/10 text-primary' : 'bg-slate-100 text-slate-400'">
+                             aria-hidden="true"
+                             th:classappend="${categoria.actual()} ? 'bg-primary/10 text-primary' : 'bg-slate-100 text-slate-500'">
                             <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
                         </div>
-                        <h3 class="text-lg font-bold text-slate-800 mb-2" th:text="${categoria.nombre()}"></h3>
-                        <p class="text-xs text-slate-500 leading-relaxed px-2" th:text="${categoria.descripcion()}"></p>
+                        <h2 class="text-lg font-bold text-slate-800 mb-2" th:text="${categoria.nombre()}"></h2>
+                        <p class="text-xs text-slate-600 leading-relaxed px-2" th:text="${categoria.descripcion()}"></p>
                     </div>
 
                     <div class="mt-4 pt-3 w-full border-t border-slate-100 flex items-center justify-center">
-                        <span th:if="${categoria.actual()}" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-primary text-white shadow-2xs">
-                            <span class="w-1.5 h-1.5 rounded-full bg-white mr-1.5 animate-pulse"></span>
+                        <span th:if="${categoria.actual()}" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-primary text-white shadow-sm">
+                            <span class="w-1.5 h-1.5 rounded-full bg-white mr-1.5 animate-pulse" aria-hidden="true"></span>
                             Categoría Actual
                         </span>
-                        <span th:unless="${categoria.actual()}" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-400">
+                        <span th:unless="${categoria.actual()}" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
                             No alcanzada
                         </span>
                     </div>
@@ -42,104 +75,147 @@
             </div>
 
             <!-- Empty state categorias -->
-            <div th:if="${categorias == null or categorias.isEmpty()}" class="flex flex-col items-center justify-center py-16 text-center text-slate-400">
-                <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-4">
+            <div th:if="${categorias == null or categorias.isEmpty()}" class="flex flex-col items-center justify-center py-16 text-center text-slate-600">
+                <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-500 mb-4" aria-hidden="true">
                     <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
                 </div>
-                <h4 class="text-base font-semibold text-slate-700 mb-1">Sin categorías</h4>
-                <p class="text-sm text-slate-500 max-w-sm">No se encontraron categorías disponibles en este momento.</p>
+                <h2 class="text-base font-semibold text-slate-800 mb-1">Sin categorías</h2>
+                <p class="text-sm text-slate-600 max-w-sm">No se encontraron categorías disponibles en este momento.</p>
             </div>
         </div>
 
         <!-- Tab Content: Misiones -->
-        <div id="tab-content-misiones" class="tab-content flex-grow p-8 bg-slate-50 hidden">
+        <div id="tab-content-misiones"
+             role="tabpanel"
+             aria-labelledby="tab-btn-misiones"
+             tabindex="0"
+             class="tab-content flex-grow p-5 sm:p-8 bg-slate-50 hidden">
             <div th:if="${misiones != null and !misiones.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <div th:each="mision : ${misiones}" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
-                    <div class="flex items-start justify-between mb-2">
-                        <h3 class="font-bold text-slate-800" th:text="${mision.titulo()}"></h3>
-                        <svg th:if="${mision.completada()}" class="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    </div>
-                    <p class="text-sm text-slate-500 mb-4 h-10" th:text="${mision.descripcion()}"></p>
+                <div th:each="mision : ${misiones}" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
                     <div>
-                        <div class="flex justify-between text-xs font-medium text-slate-500 mb-1">
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <h2 class="font-bold text-slate-800" th:text="${mision.titulo()}"></h2>
+                            <svg th:if="${mision.completada()}" class="w-6 h-6 text-emerald-600 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <p class="text-sm text-slate-600 mb-4 leading-relaxed" th:text="${mision.descripcion()}"></p>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
                             <span>Progreso</span>
                             <span th:text="${mision.progresoActual()} + ' / ' + ${mision.meta()}"></span>
                         </div>
-                        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                            <div class="bg-primary h-2.5 rounded-full transition-all duration-500" th:style="'width: ' + ${mision.porcentaje()} + '%'"
-                                 role="progressbar" th:attr="aria-valuenow=${mision.porcentaje()},aria-valuemin=0,aria-valuemax=100"></div>
+                        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                            <div class="bg-primary h-2.5 rounded-full transition-all duration-500"
+                                 th:style="'width: ' + ${mision.porcentaje()} + '%'"
+                                 role="progressbar"
+                                 th:attr="aria-valuenow=${mision.porcentaje()},aria-valuemin=0,aria-valuemax=100,aria-label='Progreso de ' + ${mision.titulo()} + ': ' + ${mision.porcentaje()} + '%'"></div>
                         </div>
-                        <p class="mt-2 text-xs text-slate-500">
+                        <p class="mt-2 text-xs text-slate-600">
                             <span th:if="${mision.restante() > 0}" th:text="'Te faltan ' + ${mision.restante()} + ' para completarla'"></span>
-                            <span th:unless="${mision.restante() > 0}" class="font-semibold text-green-600">¡Objetivo alcanzado!</span>
+                            <span th:unless="${mision.restante() > 0}" class="font-semibold text-emerald-700">¡Objetivo alcanzado!</span>
                         </p>
                     </div>
                 </div>
             </div>
 
             <!-- Empty state misiones -->
-            <div th:if="${misiones == null or misiones.isEmpty()}" class="flex flex-col items-center justify-center py-16 text-center text-slate-400">
-                <div class="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-primary mb-4">
+            <div th:if="${misiones == null or misiones.isEmpty()}" class="flex flex-col items-center justify-center py-16 text-center text-slate-600">
+                <div class="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-primary mb-4" aria-hidden="true">
                     <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
                 </div>
-                <h4 class="text-base font-semibold text-slate-700 mb-1">Sin misiones activas</h4>
-                <p class="text-sm text-slate-500 max-w-sm">Cuando tengas misiones para completar apareceran aqui</p>
+                <h2 class="text-base font-semibold text-slate-800 mb-1">Sin misiones activas</h2>
+                <p class="text-sm text-slate-600 max-w-sm">Cuando tengas misiones para completar aparecerán acá.</p>
             </div>
         </div>
 
         <!-- Tab Content: Insignias -->
-        <div id="tab-content-insignias" class="tab-content flex-grow p-8 bg-slate-50 hidden">
+        <div id="tab-content-insignias"
+             role="tabpanel"
+             aria-labelledby="tab-btn-insignias"
+             tabindex="0"
+             class="tab-content flex-grow p-5 sm:p-8 bg-slate-50 hidden">
             <div th:if="${insignias != null and !insignias.isEmpty()}" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-                <div th:each="insignia : ${insignias}" 
+                <div th:each="insignia : ${insignias}"
                      class="flex flex-col items-center p-5 border rounded-xl text-center transition-all bg-white shadow-sm"
-                     th:classappend="${insignia.desbloqueada()} ? 'border-primary/20 bg-primary/5 shadow-md scale-105' : 'border-slate-200 opacity-60 grayscale'">
-                    <img th:src="${insignia.urlIcono()}" alt="Insignia" class="w-16 h-16 mb-4 drop-shadow-sm">
-                    <span class="font-medium text-sm text-slate-800" th:text="${insignia.nombre()}"></span>
-                    <span th:if="${insignia.desbloqueada()}" class="mt-2 text-xs font-bold text-green-600 bg-green-100 px-2 py-1 rounded-full">Desbloqueada</span>
-                    <span th:unless="${insignia.desbloqueada()}" class="mt-2 text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded-full">Bloqueada</span>
+                     th:classappend="${insignia.desbloqueada()} ? 'border-primary/30 bg-indigo-50/30 shadow-md' : 'border-slate-200'">
+                    <img th:src="${insignia.urlIcono()}"
+                         th:alt="${insignia.nombre()}"
+                         th:classappend="${!insignia.desbloqueada()} ? 'opacity-60 grayscale' : ''"
+                         onerror="this.classList.add('hidden')"
+                         class="w-16 h-16 mb-4 drop-shadow-sm">
+                    <span class="font-semibold text-sm text-slate-800" th:text="${insignia.nombre()}"></span>
+                    <span th:if="${insignia.desbloqueada()}" class="mt-2 text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full">Desbloqueada</span>
+                    <span th:unless="${insignia.desbloqueada()}" class="mt-2 text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">Bloqueada</span>
                 </div>
             </div>
 
             <!-- Empty state insignias -->
-            <div th:if="${insignias == null or insignias.isEmpty()}" class="flex flex-col items-center justify-center py-16 text-center text-slate-400">
-                <div class="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-500 mb-4">
+            <div th:if="${insignias == null or insignias.isEmpty()}" class="flex flex-col items-center justify-center py-16 text-center text-slate-600">
+                <div class="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 mb-4" aria-hidden="true">
                     <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
                 </div>
-                <h4 class="text-base font-semibold text-slate-700 mb-1">Sin insignias aún</h4>
-                <p class="text-sm text-slate-500 max-w-sm">Cuando consigas insignias las veras aqui</p>
+                <h2 class="text-base font-semibold text-slate-800 mb-1">Sin insignias aún</h2>
+                <p class="text-sm text-slate-600 max-w-sm">Cuando consigas insignias las vas a ver acá.</p>
             </div>
         </div>
     </div>
 
     <script>
-        function showTab(tabId) {
-            // Hide all tab contents
+        const TAB_IDS = ['categorias', 'misiones', 'insignias'];
+
+        function showTab(tabId, enfocarTab) {
             const contents = document.querySelectorAll('.tab-content');
-            contents.forEach(el => {
-                el.classList.remove('block');
-                el.classList.remove('flex');
+            contents.forEach(function (el) {
+                el.classList.remove('block', 'flex');
                 el.classList.add('hidden');
             });
-            
-            // Reset all tab buttons styling
+
             const buttons = document.querySelectorAll('.tab-btn');
-            buttons.forEach(el => {
-                el.className = 'py-4 text-center text-lg font-medium outline-none transition-colors border-l border-slate-200 tab-btn text-slate-500 hover:text-slate-700 hover:bg-slate-100 border-b-2 border-transparent';
+            buttons.forEach(function (el) {
+                el.setAttribute('aria-selected', 'false');
+                el.setAttribute('tabindex', '-1');
+                el.className = 'tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg font-medium transition-colors border-l border-slate-200 text-slate-600 hover:text-slate-800 hover:bg-slate-100 border-b-2 border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset';
             });
 
-            // Show selected content
             const targetContent = document.getElementById('tab-content-' + tabId);
-            targetContent.classList.remove('hidden');
-            targetContent.classList.add('block');
-            
-            // Highlight selected button
+            if (targetContent) {
+                targetContent.classList.remove('hidden');
+                targetContent.classList.add('block');
+            }
+
             const targetBtn = document.getElementById('tab-btn-' + tabId);
-            targetBtn.className = 'py-4 text-center text-lg font-medium outline-none transition-colors tab-btn text-primary bg-white border-b-2 border-primary focus:bg-slate-50';
-            
-            // Remove left border if it's the first button just to match exactly the layout
-            if(tabId === 'categorias') {
-                targetBtn.classList.remove('border-l', 'border-slate-200');
+            if (targetBtn) {
+                targetBtn.setAttribute('aria-selected', 'true');
+                targetBtn.setAttribute('tabindex', '0');
+                targetBtn.className = 'tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg font-semibold transition-colors border-l border-slate-200 text-primary bg-white border-b-2 border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset';
+                if (tabId === 'categorias') {
+                    targetBtn.classList.remove('border-l', 'border-slate-200');
+                }
+                if (enfocarTab) {
+                    targetBtn.focus();
+                }
             }
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('[role="tab"]').forEach(function (tab, index) {
+                tab.addEventListener('keydown', function (event) {
+                    let siguiente = null;
+                    if (event.key === 'ArrowRight') {
+                        siguiente = (index + 1) % TAB_IDS.length;
+                    } else if (event.key === 'ArrowLeft') {
+                        siguiente = (index - 1 + TAB_IDS.length) % TAB_IDS.length;
+                    } else if (event.key === 'Home') {
+                        siguiente = 0;
+                    } else if (event.key === 'End') {
+                        siguiente = TAB_IDS.length - 1;
+                    }
+                    if (siguiente !== null) {
+                        event.preventDefault();
+                        showTab(TAB_IDS[siguiente], true);
+                    }
+                });
+            });
+        });
     </script>
 </div>

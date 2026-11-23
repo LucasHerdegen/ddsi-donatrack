@@ -1,35 +1,52 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<!-- 
-  Componente Button
-  
-  Uso como botón de formulario: 
-  <th:block th:replace="~{components/button :: primary(text='Iniciar sesión', type='submit')}"></th:block>
-  
-  Uso como enlace:
-  <th:block th:replace="~{components/button :: primary(text='Registrate acá', url='/registro')}"></th:block>
-  
-  Uso con clases adicionales (ej. full width):
-  <th:block th:replace="~{components/button :: primary(text='Enviar', extraClass='w-full')}"></th:block>
--->
-
 <th:block th:fragment="primary">
-    
-    <!-- Se renderiza como botón si no se pasa una 'url' -->
-    <button th:if="${url == null}" 
+    <th:block th:replace="~{fragments/button :: render(
+        baseClass='bg-primary text-white hover:bg-primary-hover shadow-md focus-visible:ring-primary'
+    )}"></th:block>
+</th:block>
+
+<th:block th:fragment="secondary">
+    <th:block th:replace="~{fragments/button :: render(
+        baseClass='bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 shadow-sm focus-visible:ring-primary'
+    )}"></th:block>
+</th:block>
+
+<th:block th:fragment="danger">
+    <th:block th:replace="~{fragments/button :: render(
+        baseClass='bg-rose-600 text-white hover:bg-rose-700 shadow-md focus-visible:ring-rose-600'
+    )}"></th:block>
+</th:block>
+
+<th:block th:fragment="dangerOutline">
+    <th:block th:replace="~{fragments/button :: render(
+        baseClass='bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 shadow-sm focus-visible:ring-rose-600'
+    )}"></th:block>
+</th:block>
+
+<th:block th:fragment="render(baseClass)">
+    <button th:if="${url == null}"
             th:type="${type ?: 'button'}"
-            th:text="${text}"
-            th:class="'bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 hover-scale ' + (${extraClass ?: ''})">
+            th:attr="aria-label=${ariaLabel},
+                     data-abre-modal=${modalId},
+                     data-modal-action=${modalAction},
+                     data-modal-titulo=${modalTitulo},
+                     data-modal-mensaje=${modalMensaje},
+                     data-boton-carga=${conCarga == true ? '' : null}"
+            th:class="'inline-flex items-center justify-center gap-2 min-h-[48px] font-semibold rounded-xl px-4 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 hover-scale disabled:opacity-60 disabled:cursor-not-allowed ' + ${baseClass} + ' ' + (${extraClass ?: ''})">
+        <span th:if="${conCarga == true}" data-spinner class="hidden">
+            <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+        </span>
+        <span th:text="${text}">Botón</span>
     </button>
 
-    <!-- Se renderiza como un enlace si se pasa una 'url' -->
-    <a th:unless="${url == null}" 
+    <a th:unless="${url == null}"
        th:href="${url}"
+       th:attr="aria-label=${ariaLabel}"
        th:text="${text}"
-       th:class="'inline-block text-center bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-hover transition-colors shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 hover-scale ' + (${extraClass ?: ''})">
+       th:class="'inline-flex items-center justify-center gap-2 min-h-[48px] text-center font-semibold rounded-xl px-4 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 hover-scale ' + ${baseClass} + ' ' + (${extraClass ?: ''})">
     </a>
-
 </th:block>
 
 </html>
