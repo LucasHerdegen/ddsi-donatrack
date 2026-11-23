@@ -32,6 +32,7 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-010](#adr-010-optimización-validación-síncrona-e-idempotencia-de-la-migración-masiva-csv-de-donantes) | Optimización, Validación Síncrona e Idempotencia de la Migración Masiva CSV de Donantes | Aceptado | 2026-11-22 |
 | [ADR-011](#adr-011-contrato-enriquecido-y-compatible-de-asignación-de-donaciones-para-logística-y-notificaciones) | Contrato Enriquecido y Compatible de Asignación de Donaciones para Logística y Notificaciones | Aceptado | 2026-11-22 |
 | [ADR-012](#adr-012-disparador-a-demanda-de-planificación-de-rutas-asincrónico-y-exposición-en-gestión-de-logística) | Disparador a Demanda de Planificación de Rutas Asincrónico y Exposición en Gestión de Logística | Aceptado | 2026-11-22 |
+| [ADR-013](#adr-013-unificación-de-propiedades-y-credenciales-del-generador-de-rutas-externo) | Unificación de Propiedades y Credenciales del Generador de Rutas Externo | Aceptado | 2026-11-23 |
 
 ---
 
@@ -521,3 +522,39 @@ La optimización y asignación de rutas mediante el motor matemático externo (`
 - `frontend/src/main/java/com/donatrack/frontend/services/CamionesService.java`
 - `frontend/src/main/java/com/donatrack/frontend/services/implems/CamionesServiceImplem.java`
 - `frontend/src/main/resources/templates/camiones/camiones.html`
+
+---
+
+## ADR-013: Unificación de Propiedades y Credenciales del Generador de Rutas Externo
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-23
+
+### Contexto
+En `servicio-logistica` convivían dos propiedades de configuración distintas para referenciar la clave de API (Bearer token) requerida por el generador de rutas externo (`Route Generator API`):
+1. `routing.api.key=no-tengo-ahora` en `application.properties`, inyectada en `RoutingApiClient.java` vía `@Value("${routing.api.key}")`.
+2. `route-generator.api-key=${ROUTE_GENERATOR_API_KEY:dummy_key}` en `application.properties`, utilizada en `HMACServiceImpl.java` como fallback ante la ausencia de `route-generator.client-secret`.
+
+Esta duplicidad generaba inconsistencia en el nombramiento de propiedades, impedía la parametrización homogénea mediante variables de entorno en despliegues e inducía a confusión sobre qué credencial gobernaba la autenticación saliente frente al motor matemático.
+
+### Decisión
+1. **Unificación en `route-generator.api-key` para llamadas salientes:**
+   - Estandarizar la propiedad de API key bajo el prefijo común `route-generator.*`, vinculada a la variable de entorno `ROUTE_GENERATOR_API_KEY` con valor por defecto para desarrollo (`${ROUTE_GENERATOR_API_KEY:dummy_key}`).
+   - Eliminar la propiedad redundante `routing.api.key=no-tengo-ahora` de `application.properties`.
+   - Actualizar el constructor de `RoutingApiClient` para inyectar `@Value("${route-generator.api-key}") String apiKey`.
+2. **Separación Estricta de Responsabilidades en `HMACServiceImpl`:**
+   - Eliminar el fallback hacia `route-generator.api-key` en `HMACServiceImpl`.
+   - Inyectar estrictamente `@Value("${route-generator.client-secret:dummy_secret}") String secret`, de modo que la validación de la firma HMAC de los webhooks entrantes dependa exclusivamente del secreto simétrico `route-generator.client-secret` (`ROUTE_GENERATOR_CLIENT_SECRET`).
+
+### Alternativas Consideradas
+1. **Estandarizar sobre `routing.api.key`:** descartada porque no seguía la convención de prefijo del resto de las propiedades del integrador (`route-generator.client-secret`, `route-generator.algorithm`) y carecía de variable de entorno configurada.
+2. **Mantener un fallback de `api-key` para la firma HMAC:** descartada porque `apiKey` (Bearer token) y `clientSecret` (secreto criptográfico HMAC) son credenciales con propósitos y ciclos de vida completamente disjuntos en la especificación OpenAPI de la cátedra; mezclar ambas genera acoplamiento espurio y oculta errores de configuración.
+
+### Consecuencias
+- **Positivas:** Cero propiedades redundantes; estricta separación de responsabilidades criptográficas y de autenticación; configuración limpia y uniforme alineada a las variables de entorno `ROUTE_GENERATOR_API_KEY` y `ROUTE_GENERATOR_CLIENT_SECRET`.
+- **Negativas / Trade-offs:** Cualquier entorno o script externo que dependiera del nombre de propiedad obsoleto `routing.api.key` debe migrar a `route-generator.api-key`.
+
+### Referencias
+- `servicio-logistica/src/main/resources/application.properties`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/clients/RoutingApiClient.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/HMACServiceImpl.java`

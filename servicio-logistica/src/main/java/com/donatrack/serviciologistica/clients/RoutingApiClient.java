@@ -21,7 +21,7 @@ public class RoutingApiClient {
   public RoutingApiClient(
       RestTemplateBuilder restTemplateBuilder,
       @Value("${routing.api.url}") String apiUrl,
-      @Value("${routing.api.key}") String apiKey) {
+      @Value("${route-generator.api-key}") String apiKey) {
     this.restTemplate = restTemplateBuilder.build();
     this.apiUrl = apiUrl;
     this.apiKey = apiKey;

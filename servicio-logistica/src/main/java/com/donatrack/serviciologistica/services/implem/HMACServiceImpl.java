@@ -19,8 +19,7 @@ public class HMACServiceImpl implements HMACService {
   private final String algorithm;
 
   public HMACServiceImpl(
-      @Value("${route-generator.client-secret:${route-generator.api-key:dummy_secret}}")
-          String secret,
+      @Value("${route-generator.client-secret:dummy_secret}") String secret,
       @Value("${route-generator.algorithm:HmacSHA256}") String algorithm) {
     this.secret = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), algorithm);
     this.algorithm = algorithm;
