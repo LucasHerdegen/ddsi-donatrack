@@ -1,5 +1,6 @@
 package com.donatrack.scriptcamiones.config;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -17,7 +18,9 @@ public record Configuracion(
     double intervaloMaxSegundos,
     double velocidadKmh,
     double velocidadMultiplicador,
-    double paradaEsperaSegundos
+    double paradaEsperaSegundos,
+    boolean loop,
+    boolean osrmFallback
 ) {
 
   public static final String DEFAULT_LOGISTICA_URL = "http://localhost:8083";
@@ -34,6 +37,44 @@ public record Configuracion(
   public static final double DEFAULT_VELOCIDAD_KMH = 40.0;
   public static final double DEFAULT_MULTIPLICADOR = 10.0;
   public static final double DEFAULT_PARADA_ESPERA = 120.0;
+  public static final boolean DEFAULT_LOOP = false;
+  public static final boolean DEFAULT_OSRM_FALLBACK = false;
+
+  public Configuracion(
+      String logisticaUrl,
+      String osrmUrl,
+      String rabbitHost,
+      int rabbitPort,
+      String rabbitUser,
+      String rabbitPass,
+      String rabbitExchange,
+      String rabbitRoutingKey,
+      String rabbitQueue,
+      double intervaloMinSegundos,
+      double intervaloMaxSegundos,
+      double velocidadKmh,
+      double velocidadMultiplicador,
+      double paradaEsperaSegundos
+  ) {
+    this(
+        logisticaUrl,
+        osrmUrl,
+        rabbitHost,
+        rabbitPort,
+        rabbitUser,
+        rabbitPass,
+        rabbitExchange,
+        rabbitRoutingKey,
+        rabbitQueue,
+        intervaloMinSegundos,
+        intervaloMaxSegundos,
+        velocidadKmh,
+        velocidadMultiplicador,
+        paradaEsperaSegundos,
+        DEFAULT_LOOP,
+        DEFAULT_OSRM_FALLBACK
+    );
+  }
 
   public Configuracion {
     logisticaUrl = normalizarUrl(Objects.requireNonNull(logisticaUrl, "logisticaUrl"));
@@ -101,7 +142,11 @@ public record Configuracion(
         leerDecimal(propiedades, variablesEntorno,
             "velocidad.multiplicador", "VELOCIDAD_MULTIPLICADOR", DEFAULT_MULTIPLICADOR),
         leerDecimal(propiedades, variablesEntorno,
-            "parada.espera.segundos", "PARADA_ESPERA_SEGUNDOS", DEFAULT_PARADA_ESPERA)
+            "parada.espera.segundos", "PARADA_ESPERA_SEGUNDOS", DEFAULT_PARADA_ESPERA),
+        leerBooleano(propiedades, variablesEntorno,
+            "loop", "LOOP", DEFAULT_LOOP),
+        leerBooleano(propiedades, variablesEntorno,
+            "osrm.fallback", "OSRM_FALLBACK", DEFAULT_OSRM_FALLBACK)
     );
   }
 
@@ -159,6 +204,28 @@ public record Configuracion(
       throw new IllegalArgumentException(
           "Valor numerico invalido para " + clavePropiedad + ": " + crudo, ex);
     }
+  }
+
+  private static boolean leerBooleano(
+      Function<String, String> propiedades,
+      Function<String, String> variablesEntorno,
+      String clavePropiedad,
+      String claveEntorno,
+      boolean valorPorDefecto
+  ) {
+    String crudo = leerTexto(propiedades, variablesEntorno, clavePropiedad, claveEntorno, null);
+    if (crudo == null) {
+      return valorPorDefecto;
+    }
+    String normalizado = crudo.trim().toLowerCase(Locale.ROOT);
+    if ("true".equals(normalizado)) {
+      return true;
+    }
+    if ("false".equals(normalizado)) {
+      return false;
+    }
+    throw new IllegalArgumentException(
+        "Valor booleano invalido para " + clavePropiedad + ": " + crudo);
   }
 
   private static String normalizarUrl(String url) {

@@ -1,5 +1,7 @@
 package com.donatrack.servicioincentivos.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
@@ -140,7 +142,8 @@ public class RabbitMQConfig {
 
   @Bean
   public MessageConverter jsonMessageConverter() {
-    Jackson2JsonMessageConverter converter = new Jackson2JsonMessageConverter();
+    ObjectMapper objectMapper = JsonMapper.builder().findAndAddModules().build();
+    Jackson2JsonMessageConverter converter = new Jackson2JsonMessageConverter(objectMapper);
     converter.setTypePrecedence(Jackson2JavaTypeMapper.TypePrecedence.INFERRED);
     return converter;
   }

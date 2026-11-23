@@ -1,6 +1,7 @@
 package com.donatrack.apigateway.security;
 
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 
@@ -23,6 +24,8 @@ public class PoliticaRutasPublicas {
       "/api/auth/refresh");
 
   private static final String RUTA_ENTREGAS_DIARIAS_HOY = "/api/entregas/diarias/hoy";
+  private static final Pattern RUTA_FOTO_ENTREGA_PUBLICA =
+      Pattern.compile("^/api/entregas/\\d+/fotos/\\d+$");
 
   public boolean esRutaPublica(HttpMethod method, String path) {
     if (HttpMethod.OPTIONS.equals(method)) {
@@ -52,7 +55,8 @@ public class PoliticaRutasPublicas {
           || coincidePrefijoRuta(path, "/api/subcategorias")
           || coincidePrefijoRuta(path, "/api/donaciones/segmentadas")
           || esRutaPublicaEntidades(path)
-          || RUTA_ENTREGAS_DIARIAS_HOY.equals(path);
+          || RUTA_ENTREGAS_DIARIAS_HOY.equals(path)
+          || RUTA_FOTO_ENTREGA_PUBLICA.matcher(path).matches();
     }
 
     return false;

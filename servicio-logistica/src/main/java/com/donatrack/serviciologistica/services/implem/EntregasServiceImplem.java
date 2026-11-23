@@ -12,6 +12,7 @@ import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.dtos.donaciones.DonacionAsignadaRequest;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
+import com.donatrack.serviciologistica.dtos.entregas.FotoEntregaDto;
 import com.donatrack.serviciologistica.dtos.rutas.ParadaChoferDto;
 import com.donatrack.serviciologistica.dtos.rutas.ParadaRutaDto;
 import com.donatrack.serviciologistica.dtos.rutas.PuntoDto;
@@ -20,15 +21,21 @@ import com.donatrack.serviciologistica.dtos.rutas.RutaDiariaDto;
 import com.donatrack.serviciologistica.events.EntregaConfirmadaEvent;
 import com.donatrack.serviciologistica.events.EntregaFallidaEvent;
 import com.donatrack.serviciologistica.events.EntregaIniciadaEvent;
+import com.donatrack.serviciologistica.exceptions.AccesoDenegadoException;
 import com.donatrack.serviciologistica.exceptions.EntregaNullException;
 import com.donatrack.serviciologistica.exceptions.InvalidTransitionException;
 import com.donatrack.serviciologistica.mappers.EntregasMapper;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
+import com.donatrack.serviciologistica.security.UsuarioAutenticadoJwt;
 import com.donatrack.serviciologistica.services.EntregasService;
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
@@ -132,17 +139,153 @@ public class EntregasServiceImplem implements EntregasService {
       throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
     }
 
+    return procesarCargaFotos(entregaId, entrega, entregaConfirmadaDto);
+  }
+
+  @Override
+  public EntregaDto cargarFotos(
+      Long entregaId,
+      EntregaConfirmadaDto entregaConfirmadaDto,
+      UsuarioAutenticadoJwt usuario) {
+    Entrega entrega = this.entregasRepository.getEntrega(entregaId);
+
+    if (entrega == null) {
+      throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
+    }
+
+    boolean autorizado = usuario != null
+        && (usuario.esAdmin()
+            || (usuario.esEntidad()
+                && usuario.id() != null
+                && Objects.equals(usuario.id(), entrega.getEntidadUsuarioIdEfectivo())));
+    if (!autorizado) {
+      throw new AccesoDenegadoException(
+          "No tenés permisos para confirmar la recepción de esta entrega");
+    }
+
+    return procesarCargaFotos(entregaId, entrega, entregaConfirmadaDto);
+  }
+
+  private EntregaDto procesarCargaFotos(
+      Long entregaId,
+      Entrega entrega,
+      EntregaConfirmadaDto entregaConfirmadaDto) {
+    int indiceInicial = entrega.getFotos().size();
     entrega.pasarSiguienteEstado(TipoEstado.ENTREGADA);
     entrega.agregarFotos(entregaConfirmadaDto.getFotos());
     entrega.setFechaEntregada(LocalDate.now());
 
     this.entregasRepository.guardarEntrega(entrega);
 
+    int cantidadAgregadas = entregaConfirmadaDto.getFotos().size();
+    List<String> fotosUrls = IntStream.range(indiceInicial, indiceInicial + cantidadAgregadas)
+        .mapToObj(i -> "/api/entregas/" + entregaId + "/fotos/" + i)
+        .toList();
+
+    int cantidadItems = entrega.getBienes().stream().mapToInt(Bien::getCantidad).sum();
+    if (cantidadItems <= 0) {
+      cantidadItems = 1;
+    }
+
     this.eventPublisher.publishEvent(
         new EntregaConfirmadaEvent(entregaId, entregaConfirmadaDto.getFotos()));
-    this.publicadorService.publicarDonacionEntregada(entregaId);
+    this.publicadorService.publicarDonacionEntregada(
+        entregaId,
+        entrega.getDonanteId(),
+        entrega.getEntidadBeneficiariaId(),
+        cantidadItems,
+        entrega.getFechaEntregada(),
+        fotosUrls);
 
     return this.entregasMapper.entregaToEntregaDto(entrega);
+  }
+
+  @Override
+  public FotoEntregaDto obtenerFoto(Long entregaId, int index) {
+    Entrega entrega = this.entregasRepository.getEntrega(entregaId);
+    if (entrega == null) {
+      throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
+    }
+    List<String> fotos = entrega.getFotos();
+    if (index < 0 || index >= fotos.size()) {
+      throw new EntregaNullException(
+          "Foto no encontrada para entrega " + entregaId + " en índice " + index);
+    }
+    return decodificarFoto(entregaId, fotos.get(index));
+  }
+
+  private FotoEntregaDto decodificarFoto(Long entregaId, String raw) {
+    if (raw == null || raw.isBlank()) {
+      throw new EntregaNullException("Contenido de foto inválido para entrega " + entregaId);
+    }
+    String trimmed = raw.trim();
+    String base64Payload = trimmed;
+    String contentType = null;
+
+    if (trimmed.startsWith("data:")) {
+      int comaIdx = trimmed.indexOf(',');
+      if (comaIdx < 0) {
+        throw new EntregaNullException("Contenido de foto inválido para entrega " + entregaId);
+      }
+      String header = trimmed.substring(5, comaIdx);
+      int semiIdx = header.indexOf(';');
+      String mime = (semiIdx >= 0 ? header.substring(0, semiIdx) : header)
+          .trim()
+          .toLowerCase(Locale.ROOT);
+      if (mime.startsWith("image/")) {
+        contentType = mime;
+      }
+      base64Payload = trimmed.substring(comaIdx + 1).trim();
+    }
+
+    byte[] bytes;
+    try {
+      bytes = Base64.getDecoder().decode(base64Payload);
+    } catch (IllegalArgumentException ex) {
+      throw new EntregaNullException("Contenido de foto inválido para entrega " + entregaId);
+    }
+    if (bytes.length == 0) {
+      throw new EntregaNullException("Contenido de foto inválido para entrega " + entregaId);
+    }
+    if (contentType == null) {
+      contentType = detectarContentType(bytes);
+    }
+    return new FotoEntregaDto(bytes, contentType);
+  }
+
+  private String detectarContentType(byte[] bytes) {
+    if (bytes.length >= 4
+        && (bytes[0] & 0xFF) == 0x89
+        && bytes[1] == 0x50
+        && bytes[2] == 0x4E
+        && bytes[3] == 0x47) {
+      return "image/png";
+    }
+    if (bytes.length >= 3
+        && (bytes[0] & 0xFF) == 0xFF
+        && (bytes[1] & 0xFF) == 0xD8
+        && (bytes[2] & 0xFF) == 0xFF) {
+      return "image/jpeg";
+    }
+    if (bytes.length >= 4
+        && bytes[0] == 'G'
+        && bytes[1] == 'I'
+        && bytes[2] == 'F'
+        && bytes[3] == '8') {
+      return "image/gif";
+    }
+    if (bytes.length >= 12
+        && bytes[0] == 'R'
+        && bytes[1] == 'I'
+        && bytes[2] == 'F'
+        && bytes[3] == 'F'
+        && bytes[8] == 'W'
+        && bytes[9] == 'E'
+        && bytes[10] == 'B'
+        && bytes[11] == 'P') {
+      return "image/webp";
+    }
+    return "image/jpeg";
   }
 
   @Override
@@ -156,11 +299,55 @@ public class EntregasServiceImplem implements EntregasService {
   @Override
   public List<RutaDiariaDto> obtenerRutasDiarias(LocalDate fecha) {
     PuntoDto deposito = new PuntoDto(Deposito.LATITUD, Deposito.LONGITUD);
+    List<EntregaDiaria> entregasDiarias = this.entregasRepository.getEntregasDiarias(fecha);
+    if (entregasDiarias == null || entregasDiarias.isEmpty()) {
+      entregasDiarias = resolverRutasDiariasFallback();
+    }
+    if (entregasDiarias == null || entregasDiarias.isEmpty()) {
+      return List.of();
+    }
 
-    return this.entregasRepository.getEntregasDiarias(fecha).stream()
+    return entregasDiarias.stream()
         .filter(ed -> ed != null && ed.getCamion() != null && ed.getCamion().getId() != null)
         .map(ed -> toRutaDiariaDto(ed, deposito))
         .toList();
+  }
+
+  private List<EntregaDiaria> resolverRutasDiariasFallback() {
+    List<EntregaDiaria> todas = this.entregasRepository.getEntregasDiarias();
+    if (todas == null || todas.isEmpty()) {
+      return List.of();
+    }
+
+    List<EntregaDiaria> activas = todas.stream()
+        .filter(this::tieneEntregasActivas)
+        .toList();
+    if (!activas.isEmpty()) {
+      return activas;
+    }
+
+    LocalDate fechaMasReciente = todas.stream()
+        .map(EntregaDiaria::getFechaEntrega)
+        .filter(Objects::nonNull)
+        .max(LocalDate::compareTo)
+        .orElse(null);
+
+    if (fechaMasReciente == null) {
+      return todas;
+    }
+    return todas.stream()
+        .filter(ed -> fechaMasReciente.equals(ed.getFechaEntrega()))
+        .toList();
+  }
+
+  private boolean tieneEntregasActivas(EntregaDiaria ed) {
+    if (ed == null) {
+      return false;
+    }
+    return ed.getEntregas().stream()
+        .filter(Objects::nonNull)
+        .anyMatch(e -> e.getTipoEstado() == TipoEstado.EN_TRASLADO
+            || e.getTipoEstado() == TipoEstado.PENDIENTE);
   }
 
   @Override
@@ -270,7 +457,36 @@ public class EntregasServiceImplem implements EntregasService {
       throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
     }
 
-    String motivoLimpio = motivo.trim();
+    return procesarFalla(entregaId, entrega, motivo.trim());
+  }
+
+  @Override
+  public EntregaDto registrarFalla(Long entregaId, String motivo, UsuarioAutenticadoJwt usuario) {
+    if (motivo == null || motivo.isBlank()) {
+      throw new IllegalArgumentException("El motivo de la entrega fallida es obligatorio");
+    }
+
+    Entrega entrega = this.entregasRepository.getEntrega(entregaId);
+
+    if (entrega == null) {
+      throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
+    }
+
+    boolean autorizado = usuario != null
+        && (usuario.esAdmin()
+            || usuario.esChofer()
+            || (usuario.esEntidad()
+                && usuario.id() != null
+                && Objects.equals(usuario.id(), entrega.getEntidadUsuarioIdEfectivo())));
+    if (!autorizado) {
+      throw new AccesoDenegadoException(
+          "No tenés permisos para reportar una falla sobre esta entrega");
+    }
+
+    return procesarFalla(entregaId, entrega, motivo.trim());
+  }
+
+  private EntregaDto procesarFalla(Long entregaId, Entrega entrega, String motivoLimpio) {
     entrega.pasarSiguienteEstado(TipoEstado.NO_RECIBIDA);
     entrega.setMotivoFalla(motivoLimpio);
 

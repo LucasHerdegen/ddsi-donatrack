@@ -173,7 +173,7 @@ services:
     environment:
       - OTEL_SERVICE_NAME=servicio-autenticacion
       - TZ=America/Argentina/Buenos_Aires
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=America/Argentina/Buenos_Aires&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
     healthcheck:
@@ -208,7 +208,7 @@ services:
     environment:
       - OTEL_SERVICE_NAME=servicio-donaciones
       - TZ=America/Argentina/Buenos_Aires
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=America/Argentina/Buenos_Aires&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
       - ASIGNACION_CRON=${ASIGNACION_CRON:-0 0 2 * * *}
@@ -321,7 +321,7 @@ services:
     environment:
       - OTEL_SERVICE_NAME=servicio-incentivos
       - TZ=America/Argentina/Buenos_Aires
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_servicio-incentivos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_servicio-incentivos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Argentina/Buenos_Aires&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
       - N8N_URL=http://n8n:5678
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
@@ -474,6 +474,34 @@ services:
       AUTOHEAL_DEFAULT_STOP_TIMEOUT: 10
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  script-camiones:
+    profiles: ["simulador"]
+    build:
+      context: .
+      dockerfile: script-camiones/Dockerfile
+    container_name: donatrack-script-camiones
+    environment:
+      - TZ=America/Argentina/Buenos_Aires
+      - LOGISTICA_URL=http://servicio-logistica:8083
+      - OSRM_URL=${OSRM_URL:-https://router.project-osrm.org}
+      - RABBIT_HOST=rabbitmq
+      - RABBIT_PORT=5672
+      - RABBIT_USER=guest
+      - RABBIT_PASS=guest
+      - INTERVALO_MIN_SEGUNDOS=${SIM_INTERVALO_MIN:-2.0}
+      - INTERVALO_MAX_SEGUNDOS=${SIM_INTERVALO_MAX:-4.0}
+      - VELOCIDAD_KMH=${SIM_VELOCIDAD_KMH:-40.0}
+      - VELOCIDAD_MULTIPLICADOR=${SIM_VELOCIDAD_MULTIPLICADOR:-15.0}
+      - PARADA_ESPERA_SEGUNDOS=${SIM_PARADA_ESPERA:-60.0}
+      - LOOP=${SIM_LOOP:-true}
+      - OSRM_FALLBACK=${SIM_OSRM_FALLBACK:-true}
+    depends_on:
+      servicio-logistica:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

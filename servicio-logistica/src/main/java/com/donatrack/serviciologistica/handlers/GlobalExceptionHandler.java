@@ -1,5 +1,6 @@
 package com.donatrack.serviciologistica.handlers;
 
+import com.donatrack.serviciologistica.exceptions.AccesoDenegadoException;
 import com.donatrack.serviciologistica.exceptions.CamionNullException;
 import com.donatrack.serviciologistica.exceptions.EntregaNullException;
 import com.donatrack.serviciologistica.exceptions.InvalidTransitionException;
@@ -56,5 +57,10 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(CamionNullException.class)
   public ResponseEntity<String> handleCamionException(CamionNullException ex) {
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+  }
+
+  @ExceptionHandler(AccesoDenegadoException.class)
+  public ResponseEntity<Map<String, String>> handleAccesoDenegado(AccesoDenegadoException ex) {
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", ex.getMessage()));
   }
 }

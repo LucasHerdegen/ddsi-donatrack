@@ -11,6 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.donatrack.servicioincentivos.config.RabbitMQConfig;
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
 import com.donatrack.servicioincentivos.domain.donante.CategoriaDonante;
@@ -30,6 +31,7 @@ import com.donatrack.servicioincentivos.exceptions.DonacionNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.repositories.categoriaDonateJpaRepository;
 import com.donatrack.servicioincentivos.services.implem.DonacionServiceImplem;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +41,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.amqp.core.AmqpTemplate;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -163,5 +168,49 @@ class DonacionServiceTest {
     assertTrue(donante.tieneDonacion(2L));
     assertEquals(18L, donante.getDonaciones().getFirst().getEntidadBeneficiariaId());
     verify(donanteRepository).guardar(donante);
+  }
+
+  @Test
+  void entregaDeDonacionFaltanteConDonanteIdHaceUpsertYMarcaEntregada() {
+    Donante donante = valentina();
+    when(donanteRepository.getDonante(7L)).thenReturn(donante);
+
+    donacionService.procesarDonacionEntregada(
+        11L,
+        new DonacionEntregadaRequest(11L, 7L, 17L, "Alimentos", 20, LocalDate.of(2026, 11, 23)));
+
+    assertTrue(donante.tieneDonacion(11L));
+    assertEquals(EstadoDonacion.ENTREGADA, donante.getHistorialDonaciones().getFirst().getEstado());
+    assertEquals(17L, donante.getHistorialDonaciones().getFirst().getEntidadBeneficiariaId());
+    verify(donanteRepository).guardar(donante);
+  }
+
+  @Test
+  void messageConverterDeserializaPayloadEnriquecidoConFotosYFechaIso() {
+    MessageConverter converter = new RabbitMQConfig().jsonMessageConverter();
+    String json = """
+        {
+          "donacionId": 11,
+          "donanteId": 3,
+          "entidadBeneficiariaId": 17,
+          "cantidadItems": 20,
+          "fecha": "2026-11-23",
+          "fotos": ["/api/entregas/11/fotos/0"]
+        }
+        """;
+    MessageProperties props = new MessageProperties();
+    props.setContentType(MessageProperties.CONTENT_TYPE_JSON);
+    props.setInferredArgumentType(DonacionEntregadaRequest.class);
+    Message message = new Message(json.getBytes(StandardCharsets.UTF_8), props);
+
+    Object resultado = converter.fromMessage(message);
+
+    assertTrue(resultado instanceof DonacionEntregadaRequest);
+    DonacionEntregadaRequest req = (DonacionEntregadaRequest) resultado;
+    assertEquals(11L, req.donacionId());
+    assertEquals(3L, req.donanteId());
+    assertEquals(17L, req.entidadBeneficiariaId());
+    assertEquals(20, req.cantidadItems());
+    assertEquals(LocalDate.of(2026, 11, 23), req.fecha());
   }
 }

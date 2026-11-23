@@ -26,6 +26,8 @@ class ConfiguracionTest {
     assertThat(config.velocidadKmh()).isEqualTo(40.0);
     assertThat(config.velocidadMultiplicador()).isEqualTo(10.0);
     assertThat(config.paradaEsperaSegundos()).isEqualTo(120.0);
+    assertThat(config.loop()).isFalse();
+    assertThat(config.osrmFallback()).isFalse();
   }
 
   @Test
@@ -33,12 +35,14 @@ class ConfiguracionTest {
     Map<String, String> props = Map.of(
         "logistica.url", "http://127.0.0.1:9090///",
         "velocidad.multiplicador", "25",
-        "parada.espera.segundos", "60"
+        "parada.espera.segundos", "60",
+        "loop", "true"
     );
     Map<String, String> env = Map.of(
         "LOGISTICA_URL", "http://ignorado:8083",
         "RABBIT_HOST", "broker-interno",
-        "RABBIT_PORT", "5673"
+        "RABBIT_PORT", "5673",
+        "OSRM_FALLBACK", "TRUE"
     );
 
     Configuracion config = Configuracion.desde(props::get, env::get);
@@ -48,6 +52,8 @@ class ConfiguracionTest {
     assertThat(config.rabbitPort()).isEqualTo(5673);
     assertThat(config.velocidadMultiplicador()).isEqualTo(25.0);
     assertThat(config.paradaEsperaSegundos()).isEqualTo(60.0);
+    assertThat(config.loop()).isTrue();
+    assertThat(config.osrmFallback()).isTrue();
   }
 
   @Test
@@ -64,6 +70,11 @@ class ConfiguracionTest {
 
     assertThatThrownBy(() -> Configuracion.desde(
         Map.of("rabbit.port", "no-es-numero")::get,
+        k -> null
+    )).isInstanceOf(IllegalArgumentException.class);
+
+    assertThatThrownBy(() -> Configuracion.desde(
+        Map.of("loop", "talvez")::get,
         k -> null
     )).isInstanceOf(IllegalArgumentException.class);
   }

@@ -86,10 +86,32 @@ public class DonacionServiceImplem implements DonacionService {
   @Override
   @Transactional
   public void procesarDonacionEntregada(Long donacionId, DonacionEntregadaRequest request) {
-    Long id = donacionId != null ? donacionId : request.donacionId();
-    Donante donante = donanteDeLaDonacion(id, request.donanteId());
+    Long id = donacionId != null ? donacionId : (request != null ? request.donacionId() : null);
+    Long donanteId = request != null ? request.donanteId() : null;
+    Long entidadId = request != null ? request.entidadBeneficiariaId() : null;
 
-    Mision misionCumplida = donante.donacionEntregada(id, request.entidadBeneficiariaId());
+    Donante donante = null;
+    if (donanteId != null) {
+      donante = donanteRepository.getDonante(donanteId);
+      if (donante != null && !donante.tieneDonacion(id)) {
+        int items = request.cantidadItems() > 0 ? request.cantidadItems() : 1;
+        LocalDate fecha = request.fecha() != null ? request.fecha() : LocalDate.now();
+        Donacion donacionFaltante = new Donacion(
+            id,
+            entidadId,
+            request.categoriaBienes(),
+            EstadoDonacion.EN_DEPOSITO,
+            fecha,
+            items);
+        donante.registrarDonacionAsignadaSiFalta(donacionFaltante);
+      }
+    }
+
+    if (donante == null) {
+      donante = donanteDeLaDonacion(id, donanteId);
+    }
+
+    Mision misionCumplida = donante.donacionEntregada(id, entidadId);
     if (misionCumplida != null) {
       aplicarMisionCumplida(misionCumplida, donante);
     }

@@ -944,6 +944,12 @@ INSERT INTO `donacion` (`id`, `id_donante`, `donante_id`, `categoria`, `estado`,
 (10, 6, 20, 'Indumentaria', 'FALLIDA', CURDATE() - INTERVAL 5 DAY, 25),
 (12, 3, 20, 'Higiene Personal', 'ENTREGADA', LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 18 DAY, 40),
 (14, 5, 21, 'Alimentos', 'ENTREGADA', LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 20 DAY, 60),
+(11, 3, 17, 'Alimentos', 'EN_DEPOSITO', CURDATE() - INTERVAL 3 DAY, 20),
+(13, 4, 18, 'Mobiliario', 'EN_DEPOSITO', CURDATE() - INTERVAL 3 DAY, 15),
+(16, 5, 17, 'Indumentaria', 'EN_DEPOSITO', CURDATE() - INTERVAL 2 DAY, 25),
+(17, 9, 19, 'Higiene Personal', 'EN_DEPOSITO', CURDATE() - INTERVAL 2 DAY, 30),
+(18, 9, 20, 'Higiene Personal', 'EN_DEPOSITO', CURDATE() - INTERVAL 2 DAY, 20),
+(20, 8, 20, 'Indumentaria', 'EN_DEPOSITO', CURDATE() - INTERVAL 1 DAY, 18),
 (21, 14, NULL, 'Alimentos', 'EN_DEPOSITO', CURDATE() - INTERVAL 1 DAY, 80);
 
 -- Historial de Valentina García (Flujo 8): la 15 replica su donación segmentada entregada a la Escuela Rural N° 10;

@@ -328,6 +328,7 @@ db.entregas.insertMany([
     _id: NumberLong("14"),
     donanteId: NumberLong("5"),
     entidadBeneficiariaId: NumberLong("21"),
+    entidadUsuarioId: NumberLong("23"),
     destino: "Plumerillo 3995, CABA",
     latitud: -34.66480,
     longitud: -58.44220,

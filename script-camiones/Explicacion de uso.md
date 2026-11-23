@@ -31,3 +31,19 @@ mvn -pl script-camiones exec:java "-Dlogistica.url=http://localhost:8083" "-Dvel
 | `velocidad.kmh` | `VELOCIDAD_KMH` | `40.0` | Velocidad base simulada en km/h |
 | `velocidad.multiplicador` | `VELOCIDAD_MULTIPLICADOR` | `10.0` | Factor de aceleración del tiempo simulado |
 | `parada.espera.segundos` | `PARADA_ESPERA_SEGUNDOS` | `120.0` | Espera simulada en cada parada (en segundos) |
+| `loop` | `LOOP` | `false` | Reinicia el recorrido desde el depósito al finalizar (`true` en Docker) |
+| `osrm.fallback` | `OSRM_FALLBACK` | `false` | Usa trayecto interpolado si OSRM falla o da timeout (`true` en Docker) |
+
+### Ejecución con Docker Compose (Perfil `simulador`)
+
+Para iniciar el simulador continuo en contenedor junto al stack ya levantado:
+
+```powershell
+docker compose --profile simulador up -d --build script-camiones
+```
+
+Para detenerlo al finalizar la demo:
+
+```powershell
+docker compose --profile simulador stop script-camiones
+```

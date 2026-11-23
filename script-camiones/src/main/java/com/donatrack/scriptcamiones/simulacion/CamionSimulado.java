@@ -26,6 +26,7 @@ public final class CamionSimulado {
   private final CoordenadaPublisher publicador;
   private final LongSupplier relojNanos;
   private final DoubleSupplier generadorIntervaloSegundos;
+  private final boolean loop;
 
   private boolean iniciado;
   private boolean terminado;
@@ -46,6 +47,33 @@ public final class CamionSimulado {
       LongSupplier relojNanos,
       DoubleSupplier generadorIntervaloSegundos
   ) {
+    this(
+        camionId,
+        patente,
+        trayecto,
+        velocidadKmh,
+        velocidadMultiplicador,
+        paradaEsperaSimuladaSegundos,
+        publicador,
+        relojNanos,
+        generadorIntervaloSegundos,
+        false
+    );
+  }
+
+  @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "Colaboradores inyectados")
+  public CamionSimulado(
+      String camionId,
+      String patente,
+      Trayecto trayecto,
+      double velocidadKmh,
+      double velocidadMultiplicador,
+      double paradaEsperaSimuladaSegundos,
+      CoordenadaPublisher publicador,
+      LongSupplier relojNanos,
+      DoubleSupplier generadorIntervaloSegundos,
+      boolean loop
+  ) {
     this.camionId = Objects.requireNonNull(camionId, "camionId");
     this.patente = Objects.requireNonNull(patente, "patente");
     this.trayecto = Objects.requireNonNull(trayecto, "trayecto");
@@ -61,6 +89,7 @@ public final class CamionSimulado {
     this.relojNanos = Objects.requireNonNull(relojNanos, "relojNanos");
     this.generadorIntervaloSegundos =
         Objects.requireNonNull(generadorIntervaloSegundos, "generadorIntervaloSegundos");
+    this.loop = loop;
   }
 
   public synchronized boolean ejecutarTick() {
@@ -80,12 +109,22 @@ public final class CamionSimulado {
     double deltaSegundos = Math.max(0.0, (ahora - ultimoTickNanos) / NANOS_POR_SEGUNDO);
     ultimoTickNanos = ahora;
 
-    avanzarSegunTiempo(deltaSegundos);
+    boolean vueltaCompletada = avanzarSegunTiempo(deltaSegundos);
 
     String estadoLog = describirEstado();
     publicarPosicionActual(estadoLog);
 
-    if (terminado) {
+    if (vueltaCompletada) {
+      if (loop) {
+        LOG.info("Camion {} ({}) completo una vuelta ({} km) — reiniciando en modo loop",
+            patente, camionId,
+            String.format(Locale.ROOT, "%.2f", trayecto.distanciaTotalMetros() / 1000.0));
+        distanciaActualMetros = 0.0;
+        indiceProximaParada = 0;
+        pausaRestanteSegundos = 0.0;
+        terminado = false;
+        return true;
+      }
       LOG.info("Camion {} ({}) regreso al deposito y completo su ruta ({} km)",
           patente, camionId,
           String.format(Locale.ROOT, "%.2f", trayecto.distanciaTotalMetros() / 1000.0));
@@ -95,20 +134,20 @@ public final class CamionSimulado {
     return true;
   }
 
-  private void avanzarSegunTiempo(double deltaSegundos) {
+  private boolean avanzarSegunTiempo(double deltaSegundos) {
     double restante = deltaSegundos;
 
     if (pausaRestanteSegundos > 0.0) {
       if (restante < pausaRestanteSegundos) {
         pausaRestanteSegundos -= restante;
-        return;
+        return false;
       }
       restante -= pausaRestanteSegundos;
       pausaRestanteSegundos = 0.0;
     }
 
     if (restante <= 0.0) {
-      return;
+      return false;
     }
 
     int totalParadas = trayecto.distanciasParadas().size();
@@ -125,17 +164,18 @@ public final class CamionSimulado {
       } else {
         distanciaActualMetros += avance;
       }
-      return;
+      return false;
     }
 
     double total = trayecto.distanciaTotalMetros();
     double nuevaDistancia = distanciaActualMetros + velocidadEfectivaMps * restante;
     if (nuevaDistancia >= total) {
       distanciaActualMetros = total;
-      terminado = true;
-    } else {
-      distanciaActualMetros = nuevaDistancia;
+      terminado = !loop;
+      return true;
     }
+    distanciaActualMetros = nuevaDistancia;
+    return false;
   }
 
   private void publicarPosicionActual(String detalle) {
@@ -156,6 +196,9 @@ public final class CamionSimulado {
   private String describirEstado() {
     if (terminado) {
       return "en deposito (finalizado)";
+    }
+    if (distanciaActualMetros >= trayecto.distanciaTotalMetros()) {
+      return "en deposito (reiniciando vuelta)";
     }
     if (pausaRestanteSegundos > 0.0) {
       return "detenido en parada " + indiceProximaParada;

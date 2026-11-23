@@ -129,7 +129,12 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
       if (fotos != null) {
         for (MultipartFile foto : fotos) {
           if (foto != null && !foto.isEmpty()) {
-            listFotos.add(Base64.getEncoder().encodeToString(foto.getBytes()));
+            String contentType = foto.getContentType();
+            if (contentType == null || !contentType.startsWith("image/")) {
+              contentType = "image/jpeg";
+            }
+            String base64 = Base64.getEncoder().encodeToString(foto.getBytes());
+            listFotos.add("data:" + contentType + ";base64," + base64);
           }
         }
       }

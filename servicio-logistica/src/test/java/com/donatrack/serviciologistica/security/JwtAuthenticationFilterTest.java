@@ -99,6 +99,27 @@ class JwtAuthenticationFilterTest {
   }
 
   @Test
+  @DisplayName("GET /api/entregas/{id}/fotos/{index} pasa sin JWT y POST exige JWT")
+  void fotoEntregaGetPublicoYPostProtegido() throws Exception {
+    request.setRequestURI("/api/entregas/11/fotos/0");
+    request.setMethod("GET");
+
+    filter.doFilter(request, response, filterChain);
+
+    assertEquals(HttpServletResponse.SC_OK, response.getStatus());
+    verify(filterChain).doFilter(request, response);
+
+    MockHttpServletRequest postReq = new MockHttpServletRequest();
+    postReq.setRequestURI("/api/entregas/11/fotos");
+    postReq.setMethod("POST");
+    MockHttpServletResponse postResp = new MockHttpServletResponse();
+
+    filter.doFilter(postReq, postResp, filterChain);
+
+    assertEquals(HttpServletResponse.SC_UNAUTHORIZED, postResp.getStatus());
+  }
+
+  @Test
   @DisplayName("POST /api/webhook/rutas y GET /api/health pasan sin JWT")
   void webhookAndHealthPasanSinJwt() throws Exception {
     request.setRequestURI("/api/webhook/rutas");

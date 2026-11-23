@@ -21,6 +21,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
 
@@ -248,5 +250,14 @@ class CamionTrackingServiceImplTest {
         );
 
         assertEquals(1, streamDispatcher.getCantidadSubscriptores());
+    }
+
+    @Test
+    @DisplayName("formatUtcTimestamp convierte LocalDateTime usando ZoneId del sistema hacia UTC")
+    void testFormatUtcTimestampUsaZonaDelSistema() {
+        LocalDateTime local = LocalDateTime.of(2026, 11, 23, 17, 30, 0);
+        String esperado = local.atZone(ZoneId.systemDefault()).toInstant().toString();
+
+        assertEquals(esperado, CamionStreamDispatcher.formatUtcTimestamp(local));
     }
 }
