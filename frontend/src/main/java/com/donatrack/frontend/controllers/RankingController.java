@@ -74,7 +74,11 @@ public class RankingController {
         List<DonanteRankingDto> donantes = List.of();
         int totalPages = 1;
 
-        if (rankingsExistentes != null && !rankingsExistentes.isEmpty()) {
+        boolean mesInvalido = mes != null && (mes < 1 || mes > 12);
+        model.addAttribute("mesInvalido", mesInvalido);
+        if (mesInvalido) {
+            model.addAttribute("mensajeError", "Elegí un mes entre 1 y 12");
+        } else if (rankingsExistentes != null && !rankingsExistentes.isEmpty()) {
             if (anio == null) {
                 anio = (long) rankingsExistentes.get(0).anio();
             }

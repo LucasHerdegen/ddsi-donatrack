@@ -2,6 +2,7 @@ package com.donatrack.servicioincentivos.handlers;
 
 import com.donatrack.servicioincentivos.exceptions.DonacionNotFoundException;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
+import com.donatrack.servicioincentivos.exceptions.PeriodoRankingInvalidoException;
 import com.donatrack.servicioincentivos.exceptions.RankingNotFoundException;
 import com.donatrack.servicioincentivos.exceptions.Top3NotFoundException;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,11 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(DonacionNotFoundException.class)
   public ResponseEntity<String> handleDonacionNotFound(DonacionNotFoundException ex) {
     return ResponseEntity.status(404).body(ex.getMessage());
+  }
+
+  @ExceptionHandler(PeriodoRankingInvalidoException.class)
+  public ResponseEntity<String> handlePeriodoRankingInvalido(PeriodoRankingInvalidoException ex) {
+    return ResponseEntity.badRequest().body(ex.getMessage());
   }
 
   @ExceptionHandler(RankingNotFoundException.class)

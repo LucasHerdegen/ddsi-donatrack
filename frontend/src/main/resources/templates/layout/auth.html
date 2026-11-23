@@ -41,11 +41,6 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex items-center justify-center p-3 sm:p-4 antialiased">
 
-<a href="#contenido-principal"
-   class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:bg-primary focus:text-white focus:px-4 focus:py-3 focus:rounded-xl focus:shadow-lg focus:font-semibold">
-    Saltar al contenido principal
-</a>
-
 <div data-barra-navegacion aria-hidden="true"
      class="fixed top-0 left-0 h-0.5 w-0 bg-accent opacity-0 transition-all duration-1000 ease-out z-[100]"></div>
 
@@ -82,8 +77,7 @@
         </div>
     </div>
 
-    <main id="contenido-principal" tabindex="-1"
-          class="w-full md:w-1/2 p-5 sm:p-8 md:p-12 flex flex-col justify-center overflow-y-auto focus:outline-none">
+    <main class="w-full md:w-1/2 p-5 sm:p-8 md:p-12 flex flex-col justify-center overflow-y-auto">
         <div th:replace="~{${contenido} :: contenido}"></div>
         <div class="flex md:hidden items-center justify-center gap-4 mt-6 pt-4 border-t border-slate-100 text-xs text-slate-600">
             <a th:href="@{/legal}" class="inline-flex items-center min-h-[44px] px-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Cuestiones legales</a>

@@ -1,5 +1,5 @@
 <div th:fragment="contenido">
-    <div class="max-w-4xl mx-auto space-y-8 mt-8">
+    <div class="w-full min-w-0 max-w-4xl mx-auto space-y-8 mt-8">
 
         <div>
             <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Mi impacto</h1>
@@ -53,7 +53,7 @@
             <div th:replace="~{donantes/fragments/tabla-actividad :: tabla}"></div>
 
             <div class="text-center">
-                <a th:href="@{/mis-incentivos}" class="inline-flex items-center justify-center min-h-[48px] px-5 text-sm font-medium text-white bg-primary rounded-xl hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shadow-sm">
+                <a th:href="@{/mis-incentivos}" class="inline-flex items-center justify-center min-h-[48px] max-w-full whitespace-normal px-5 text-sm font-medium text-white bg-primary rounded-xl hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shadow-sm">
                     Ver mis misiones e insignias
                 </a>
             </div>

@@ -9,11 +9,13 @@ import com.donatrack.servicioincentivos.dto.RankingResponse;
 import com.donatrack.servicioincentivos.dto.Top3Request;
 import com.donatrack.servicioincentivos.dto.Top3Response;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
+import com.donatrack.servicioincentivos.exceptions.PeriodoRankingInvalidoException;
 import com.donatrack.servicioincentivos.exceptions.RankingNotFoundException;
 import com.donatrack.servicioincentivos.exceptions.Top3NotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.repositories.RankingRepository;
 import com.donatrack.servicioincentivos.services.RankingService;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -31,17 +33,25 @@ public class RankingServiceImplem implements RankingService {
   private final RankingRepository rankingRepository;
   private final DonanteRepository donanteRepository;
 
+  private LocalDate fechaDelPeriodo(int anio, int mes) {
+    try {
+      return LocalDate.of(anio, mes, 1);
+    } catch (DateTimeException ex) {
+      throw new PeriodoRankingInvalidoException(anio, mes, ex);
+    }
+  }
+
   @Override
   public void guardarRanking(int anio, int mes, RankingResponse request) {
     List<RankingItem> items = request.donantes().stream()
         .map(d -> aRankingItem(d, false))
         .toList();
-    rankingRepository.guardarRanking(new Ranking(LocalDate.of(anio, mes, 1), items));
+    rankingRepository.guardarRanking(new Ranking(fechaDelPeriodo(anio, mes), items));
   }
 
   @Override
   public RankingResponse getRanking(int anio, int mes) {
-    Ranking ranking = rankingRepository.getRanking(LocalDate.of(anio, mes, 1))
+    Ranking ranking = rankingRepository.getRanking(fechaDelPeriodo(anio, mes))
         .orElseThrow(() -> new RankingNotFoundException(anio, mes));
 
     List<DonanteRankingItemResponse> donantes = (ranking.getItems() != null ? ranking.getItems() : List.<RankingItem>of())
@@ -66,7 +76,7 @@ public class RankingServiceImplem implements RankingService {
 
   @Override
   public Page<DonanteRankingItemResponse> getRanking(int anio, int mes, Pageable pageable) {
-    Ranking ranking = rankingRepository.getRanking(LocalDate.of(anio, mes, 1))
+    Ranking ranking = rankingRepository.getRanking(fechaDelPeriodo(anio, mes))
         .orElseThrow(() -> new RankingNotFoundException(anio, mes));
 
     List<DonanteRankingItemResponse> donantes = (ranking.getItems() != null ? ranking.getItems() : List.<RankingItem>of())
@@ -94,12 +104,12 @@ public class RankingServiceImplem implements RankingService {
     List<RankingItem> items = request.top3().stream()
         .map(d -> aRankingItem(d, true))
         .toList();
-    rankingRepository.guardarTop3(LocalDate.of(request.anio(), request.mes(), 1), items);
+    rankingRepository.guardarTop3(fechaDelPeriodo(request.anio(), request.mes()), items);
   }
 
   @Override
   public Top3Response getTop3(int anio, int mes) {
-    List<RankingItem> items = rankingRepository.getTop3(LocalDate.of(anio, mes, 1))
+    List<RankingItem> items = rankingRepository.getTop3(fechaDelPeriodo(anio, mes))
         .orElseThrow(() -> new Top3NotFoundException(anio, mes));
 
     List<DonanteRankingItemResponse> top3 = items.stream()
