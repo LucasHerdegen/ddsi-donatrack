@@ -37,9 +37,9 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-015](#adr-015-idempotencia-en-máquina-de-estados-y-resiliencia-en-listeners-de-eventos-de-logística) | Idempotencia en Máquina de Estados y Resiliencia en Listeners de Eventos de Logística | Aceptado | 2026-11-23 |
 | [ADR-016](#adr-016-patrón-transactional-inbox-para-ingesta-resiliente-y-desacoplada-de-rutas-en-servicio-logistica) | Patrón Transactional Inbox para Ingesta Resiliente y Desacoplada de Rutas en `servicio-logistica` | Aceptado | 2026-11-23 |
 | [ADR-017](#adr-017-preservación-de-sesión-administrativa-en-registro-asistido-y-selección-visual-en-directorio-de-donantes) | Preservación de Sesión Administrativa en Registro Asistido y Selección Visual en Directorio de Donantes | Aceptado | 2026-11-23 |
-| [ADR-018](#adr-016-distribución-de-fotos-de-comprobante-vía-url-relativa-en-logística-y-enriquecimiento-idempotente-del-evento-donacionentregada) | Distribución de Fotos de Comprobante vía URL Relativa en Logística y Enriquecimiento Idempotente del Evento `donacion.entregada` | Aceptado | 2026-11-23 |
-| [ADR-019](#adr-017-autorización-de-pertenencia-anti-idor-validación-geoespacial-estricta-y-unificación-horaria-art-en-logística-y-persistencia) | Autorización de Pertenencia (Anti-IDOR), Validación Geoespacial Estricta y Unificación Horaria ART en Logística y Persistencia | Aceptado | 2026-11-23 |
-| [ADR-020](#adr-018-operación-resiliente-y-contenerizada-del-simulador-de-flota-script-camiones-con-perfil-docker-simulador) | Operación Resiliente y Contenerizada del Simulador de Flota (`script-camiones`) con Perfil Docker `simulador` | Aceptado | 2026-11-23 |
+| [ADR-018](#adr-018-distribución-de-fotos-de-comprobante-vía-url-relativa-en-logística-y-enriquecimiento-idempotente-del-evento-donacionentregada) | Distribución de Fotos de Comprobante vía URL Relativa en Logística y Enriquecimiento Idempotente del Evento `donacion.entregada` | Aceptado | 2026-11-23 |
+| [ADR-019](#adr-019-autorización-de-pertenencia-anti-idor-validación-geoespacial-estricta-y-unificación-horaria-art-en-logística-y-persistencia) | Autorización de Pertenencia (Anti-IDOR), Validación Geoespacial Estricta y Unificación Horaria ART en Logística y Persistencia | Aceptado | 2026-11-23 |
+| [ADR-020](#adr-020-operación-resiliente-y-contenerizada-del-simulador-de-flota-script-camiones-con-perfil-docker-simulador) | Operación Resiliente y Contenerizada del Simulador de Flota (`script-camiones`) con Perfil Docker `simulador` | Aceptado | 2026-11-23 |
 
 ---
 
