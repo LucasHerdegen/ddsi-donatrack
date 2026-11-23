@@ -17,7 +17,6 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Slf4j
@@ -40,7 +39,6 @@ public class RutasServiceImpl implements RutasService {
   }
 
   @Override
-  @Async
   public void gestionarRutasErroneas(RequestWebhookError request) {
     estadoRutasService.actualizarEstado(request.getRequestId(), "FAILED");
     if (request.getError() != null) {
@@ -50,7 +48,6 @@ public class RutasServiceImpl implements RutasService {
   }
 
   @Override
-  @Async
   public void gestionarRutasExitosas(RequestWebhookSuccess request) {
     estadoRutasService.actualizarEstado(request.getRequestId(), "COMPLETED");
 

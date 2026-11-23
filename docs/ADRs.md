@@ -645,3 +645,61 @@ Asimismo, al recibir `donacion.asignada` en `servicio-logistica`, la coexistenci
 - `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/events/listeners/RabbitMQEventListener.java`
 - `servicio-logistica/src/main/java/com/donatrack/serviciologistica/dtos/donaciones/DonacionAsignadaRequest.java`
 
+---
+
+## ADR-016: Patrón Transactional Inbox para Ingesta Resiliente y Desacoplada de Rutas en `servicio-logistica`
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-23
+
+### Contexto
+En `servicio-logistica`, la recepción de rutas planificadas vía webhook (`POST /api/webhook/rutas`) invocaba de forma inmediata métodos asíncronos en memoria (`@Async` en `RutasServiceImpl`). Esta práctica presentaba serios problemas arquitectónicos:
+1. **Riesgo de Pérdida de Datos Irrecuperable:** Si el servicio se reiniciaba, colapsaba el pool de hilos o sufría un microcorte con MongoDB o RabbitMQ inmediatamente después de responder HTTP 200 OK, el payload del generador externo se perdía de manera permanente (el proveedor externo no reenvía al haber recibido éxito HTTP).
+2. **Falta de Idempotencia y Deduplicación:** Ante reintentos de red del proveedor (*at-least-once delivery*), los mismos lotes de rutas eran reprocesados pudiendo generar duplicaciones de entidades o eventos repetidos en RabbitMQ.
+3. **Ausencia de Reintentos Sistemáticos y Dead Letter:** Ante excepciones temporales en la resolución de camiones o guardado de `EntregaDiaria`, el hilo `@Async` moría sin política de reintento con backoff exponencial ni clasificación de fallos.
+
+### Decisión
+1. **Ingesta Inmediata y Persistencia Atómica en Inbox (`inbox_rutas`):**
+   - Al recibir el webhook, se valida la firma criptográfica HMAC-SHA256 (`X-Signature` vs `ROUTE_GENERATOR_CLIENT_SECRET`) y la estructura básica del payload (rechazando con 401 y 400 respectivamente).
+   - Se persiste el payload JSON crudo intacto en la colección MongoDB `inbox_rutas` (entidad Morphia `RutaInbox`) con estado `PENDIENTE`, `intentos = 0`, `maxIntentos = 5`, `requestId`, `eventType`, `payload` y timestamps.
+   - Si ya existe un registro con el mismo `requestId`, se detecta la idempotencia y se responde de inmediato HTTP 200 OK sin duplicar datos ni arrojar error.
+   - El endpoint responde HTTP 200 OK al proveedor externo en menos de 15 ms.
+2. **Worker Desacoplado con Polling y Bloqueo Atómico (`RutaInboxWorker`):**
+   - Implementar un proceso periódico programado (`@Scheduled(fixedDelayString = "${inbox.rutas.fixed-delay:3000}")`) que sondea lotes de mensajes pendientes (`estado == PENDIENTE && proximoIntento <= ahora`) ordenados por fecha de recepción.
+   - Bloqueo atómico multinstancia garantizado mediante la operación `findOneAndUpdate` (`modify` con `ReturnDocument.AFTER`) en MongoDB cambiando el estado a `PROCESANDO`.
+   - Deserialización sincrónica del payload e invocación de `rutasService.gestionarRutasExitosas` o `gestionarRutasErroneas`.
+   - Al finalizar exitosamente, el registro pasa a estado `PROCESADO` registrando `fechaProcesamiento`.
+3. **Resiliencia, Reintentos con Backoff Exponencial y Dead Letter Inbox:**
+   - Fallos de JSON corrupto (`JsonProcessingException`) marcan el registro de inmediato como `FALLIDO` (Dead Letter Inbox) ya que no son recuperables.
+   - Excepciones operacionales (`RuntimeException`, fallos temporales de conexión o base de datos) incrementan el contador de `intentos` y calculan un retroceso exponencial ($30s \times 2^{\text{intentos}-1}$ segundos, hasta un tope de 15 minutos), programando `proximoIntento` y devolviendo el estado a `PENDIENTE`.
+   - Al alcanzar `maxIntentos = 5`, el registro pasa a estado `FALLIDO` para inspección técnica sin bloquear el despacho de mensajes subsiguientes.
+4. **Política de Purga:**
+   - Un cron programado (`@Scheduled(cron = "${inbox.rutas.purge-cron:0 0 3 * * *}")`) depura periódicamente registros en estado `PROCESADO` con más de 7 días de antigüedad.
+
+### Alternativas Consideradas
+1. **Mantener procesamiento en memoria `@Async`:** descartada por el riesgo crítico de pérdida de datos y falta de resiliencia ante caídas del pod.
+2. **Transactional Inbox Relacional (MySQL / JPA):** descartada porque `servicio-logistica` persiste exclusivamente en MongoDB con Morphia ODM; forzar un datasource MySQL viola la persistencia políglota y los estándares del monorepo.
+3. **Disparo Reactivo Híbrido por Evento RabbitMQ Interno:** descartada para evitar complejidad innecesaria de sincronización y posibles condiciones de carrera entre hilos de ingestión y de despacho, manteniendo consistencia con el patrón adoptado en ADR-014.
+
+### Consecuencias
+- **Positivas:**
+  - Garantía de tolerancia a fallos (*At-Least-Once Delivery* y procesamiento durable).
+  - Tiempo de respuesta HTTP del webhook ultra-bajo (< 15 ms).
+  - Idempotencia nativa frente a llamadas duplicadas.
+  - Concurrencia segura entre réplicas mediante operaciones atómicas de MongoDB (`modify` / `findOneAndUpdate`).
+- **Negativas / Trade-offs:**
+  - Introduce una latencia de desacoplamiento de 1 a 3 segundos (el intervalo de sondeo del worker).
+
+### Referencias
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/domain/inbox/RutaInbox.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/domain/inbox/EstadoInbox.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/repositories/RutaInboxRepository.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/repositories/implem/RutaInboxRepositoryImplem.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/RutaInboxService.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/RutaInboxServiceImpl.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/workers/RutaInboxWorker.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/controllers/RutasController.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/RutasServiceImpl.java`
+- `seeds/seed-mongo.js`
+
+
