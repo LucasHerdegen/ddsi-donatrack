@@ -13,6 +13,7 @@ db.camiones.drop();
 db.entregas.drop();
 db.entregas_diarias.drop();
 db.coordenadas.drop();
+db.inbox_rutas.drop();
 
 // --------------------------------------------------------------------
 // 1. CAMIONES (4 camiones según especificación del enunciado)
@@ -769,4 +770,11 @@ db.coordenadas.insertMany([
   }
 ]);
 
+// --------------------------------------------------------------------
+// 5. INBOX DE RUTAS (Transactional Inbox)
+// --------------------------------------------------------------------
+db.inbox_rutas.createIndex({ requestId: 1 }, { unique: true });
+db.inbox_rutas.createIndex({ estado: 1, proximoIntento: 1 });
+
 print(">>> Seed de MongoDB completado exitosamente para ServicioLogisticaDB <<<");
+

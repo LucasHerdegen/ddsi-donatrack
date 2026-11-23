@@ -86,7 +86,9 @@
 
         <!-- Grilla de Tarjetas -->
         <div th:if="${donantes != null and !donantes.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            <div th:each="donante : ${donantes}">
+            <div th:each="donante : ${donantes}"
+                 th:id="'donante-card-' + ${donante.id()}"
+                 class="h-full">
                 <div th:replace="~{donantes/fragments/tarjeta-donante :: tarjeta(
                     donante=${donante},
                     botones=${botonesTarjeta}
@@ -111,6 +113,16 @@
                 urlTemplate=@{${actionUrl}(q=${query?.q}, tipoDonante=${query?.tipoDonante}, page=${'_' + '_' + 'PAGE' + '_' + '_'})}
             )}"></div>
         </div>
+
+        <!-- Auto-scroll accesible si hay un donante seleccionado -->
+        <script th:if="${seleccionadoId != null}">
+            document.addEventListener('DOMContentLoaded', function() {
+                var el = document.getElementById('donante-card-[[${seleccionadoId}]]');
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
+        </script>
 
     </div>
 </div>
