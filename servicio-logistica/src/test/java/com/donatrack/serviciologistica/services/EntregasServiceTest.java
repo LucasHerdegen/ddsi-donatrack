@@ -5,10 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.donatrack.serviciologistica.batch.AsignacionRutasJob;
+import com.donatrack.serviciologistica.batch.logging.BatchJobLogger;
 import com.donatrack.serviciologistica.config.Deposito;
 import com.donatrack.serviciologistica.domain.entregas.Bien;
 import com.donatrack.serviciologistica.domain.entregas.Entrega;
@@ -59,6 +62,12 @@ class EntregasServiceTest {
 
   @Mock
   private PublicadorService publicadorService;
+
+  @Mock
+  private AsignacionRutasJob asignacionJob;
+
+  @Mock
+  private BatchJobLogger batchJobLogger;
 
   @InjectMocks
   private EntregasServiceImplem entregasService;
@@ -343,9 +352,53 @@ class EntregasServiceTest {
     assertThat(guardada.getEntidadUsuarioId()).isEqualTo(17L);
     assertThat(guardada.getTipoEstado()).isEqualTo(TipoEstado.PENDIENTE);
     assertThat(guardada.getBienes()).hasSize(1);
+    assertThat(guardada.getCodigo()).isEqualTo("ENT-002");
 
     when(entregasRepository.getEntrega(2L)).thenReturn(guardada);
     entregasService.crearEntregaConDonacion(req);
     verify(entregasRepository, times(1)).guardarEntrega(any());
+  }
+
+  @Test
+  @DisplayName("crearEntregaConDonacion genera bien por defecto y codigo cuando bienes viene vacio")
+  void crearEntregaConDonacion_ConCamposOpcionalesYFallback_CreaBienPorDefectoYCodigo() {
+    DonacionAsignadaRequest req = new DonacionAsignadaRequest(
+        9L,
+        null,
+        List.of(),
+        null,
+        -34.60,
+        -58.38,
+        0.0,
+        0.0,
+        18L,
+        25L,
+        "ENT-009-CUSTOM",
+        "Ropa de abrigo",
+        "Comedor San Cayetano");
+
+    when(entregasRepository.getEntrega(9L)).thenReturn(null);
+    entregasService.crearEntregaConDonacion(req);
+
+    ArgumentCaptor<Entrega> captor = ArgumentCaptor.forClass(Entrega.class);
+    verify(entregasRepository).guardarEntrega(captor.capture());
+    Entrega guardada = captor.getValue();
+    assertThat(guardada.getId()).isEqualTo(9L);
+    assertThat(guardada.getCodigo()).isEqualTo("ENT-009-CUSTOM");
+    assertThat(guardada.getDestino()).isEqualTo("Comedor San Cayetano");
+    assertThat(guardada.getPesoKg()).isEqualTo(1.0);
+    assertThat(guardada.getVolumenM3()).isEqualTo(0.1);
+    assertThat(guardada.getBienes()).hasSize(1);
+    assertThat(guardada.getBienes().get(0).getDescripcion()).isEqualTo("Ropa de abrigo");
+  }
+
+  @Test
+  @DisplayName("Happy Path: planificarRutasAsync ejecuta AsignacionRutasJob")
+  void planificarRutasAsync_ShouldExecuteJob() {
+    when(asignacionJob.ejecutar()).thenReturn(null);
+
+    entregasService.planificarRutasAsync();
+
+    verify(asignacionJob, timeout(2000).times(1)).ejecutar();
   }
 }

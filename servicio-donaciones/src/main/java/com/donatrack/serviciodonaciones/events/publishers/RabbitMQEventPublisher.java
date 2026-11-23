@@ -52,11 +52,20 @@ public class RabbitMQEventPublisher {
     try {
       Map<String, Object> notificacion = new HashMap<>();
       notificacion.put("idUsuario", event.getDonanteId());
+      notificacion.put("donanteId", event.getDonanteId());
       notificacion.put("entidad", event.getEntidadNombre());
+      notificacion.put("entidadNombre", event.getEntidadNombre());
       notificacion.put("entidadBeneficiariaId", event.getEntidadBeneficiariaId());
       notificacion.put("entidadUsuarioId", event.getEntidadUsuarioId());
       notificacion.put("donacionId", event.getDonacionId());
       notificacion.put("descripcionDonacion", event.getDescripcionDonacion());
+      notificacion.put("destino", event.getDestino());
+      notificacion.put("latitud", event.getLatitud());
+      notificacion.put("longitud", event.getLongitud());
+      notificacion.put("pesoKg", event.getPesoKg());
+      notificacion.put("volumenM3", event.getVolumenM3());
+      notificacion.put("codigo", event.getCodigo());
+      notificacion.put("bienes", event.getBienes());
 
       rabbitTemplate.convertAndSend(
           RabbitMQConfig.EXCHANGE_EVENTS_NAME,

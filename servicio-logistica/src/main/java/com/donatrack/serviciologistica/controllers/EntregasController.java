@@ -4,6 +4,7 @@ import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaFallidaRequestDto;
+import com.donatrack.serviciologistica.dtos.rutas.PlanificacionAceptadaDto;
 import com.donatrack.serviciologistica.dtos.rutas.RutaChoferDto;
 import com.donatrack.serviciologistica.dtos.rutas.RutaDiariaDto;
 import com.donatrack.serviciologistica.security.RolesPermitidos;
@@ -86,5 +87,15 @@ public class EntregasController {
     EntregaDto entrega = this.entregasService.regresarDeposito(id);
 
     return ResponseEntity.status(HttpStatus.OK).body(entrega);
+  }
+
+  @SoloAdmin
+  @PostMapping("/planificaciones")
+  public ResponseEntity<PlanificacionAceptadaDto> planificarRutas() {
+    this.entregasService.planificarRutasAsync();
+    return ResponseEntity.status(HttpStatus.ACCEPTED)
+        .body(new PlanificacionAceptadaDto(
+            "Solicitud de planificación de rutas aceptada para procesamiento asíncrono",
+            "ACEPTADA"));
   }
 }

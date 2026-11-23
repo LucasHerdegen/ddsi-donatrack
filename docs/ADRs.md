@@ -27,8 +27,11 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-005](#adr-005-publicación-social-de-insignias-real-en-mastodon-vía-n8n)                                        | Publicación social de insignias real en Mastodon vía n8n | Aceptado | 2026-11-21 |
 | [ADR-006](#adr-006-identidad-de-entidades-beneficiarias-matchmaking-dual-y-propagación-asincrónica-de-asignaciones) | Identidad de Entidades Beneficiarias (`id_usuario`), Matchmaking Dual y Propagación Asincrónica de Asignaciones | Aceptado | 2026-11-21 |
 | [ADR-007](#adr-007-alineación-de-contratos-e-integración-asincrónica-con-el-optimizador-de-rutas-externo)           | Alineación de Contratos e Integración Asincrónica con el Optimizador de Rutas Externo | Aceptado | 2026-11-22 |
-| [ADR-008](#adr-008-observabilidad-con-opentelemetry-y-stack-grafana-prometheus-loki-tempo) | Observabilidad con OpenTelemetry y stack Grafana (Prometheus, Loki, Tempo) | Aceptado | 2026-11-22 |
-| [ADR-009](#adr-009-monitoreo-proactivo-y-políticas-de-autorestart) | Monitoreo proactivo y políticas de autorestart | Aceptado | 2026-11-22 |
+| [ADR-008](#adr-008-observabilidad-con-opentelemetry-y-stack-grafana-prometheus-loki-tempo) | Observabilidad con OpenTelemetry y stack Grafana (Prometheus, Loki, Tempo) | Aceptado | 2026-11-21 |
+| [ADR-009](#adr-009-monitoreo-proactivo-y-políticas-de-autorestart) | Monitoreo proactivo y políticas de autorestart | Aceptado | 2026-11-21 |
+| [ADR-010](#adr-010-optimización-validación-síncrona-e-idempotencia-de-la-migración-masiva-csv-de-donantes) | Optimización, Validación Síncrona e Idempotencia de la Migración Masiva CSV de Donantes | Aceptado | 2026-11-22 |
+| [ADR-011](#adr-011-contrato-enriquecido-y-compatible-de-asignación-de-donaciones-para-logística-y-notificaciones) | Contrato Enriquecido y Compatible de Asignación de Donaciones para Logística y Notificaciones | Aceptado | 2026-11-22 |
+| [ADR-012](#adr-012-disparador-a-demanda-de-planificación-de-rutas-asincrónico-y-exposición-en-gestión-de-logística) | Disparador a Demanda de Planificación de Rutas Asincrónico y Exposición en Gestión de Logística | Aceptado | 2026-11-22 |
 
 ---
 
@@ -418,3 +421,103 @@ Al auditar el Flujo Principal 1 (carga de un archivo CSV UTF-8 con BOM de 20.000
 - `servicio-autenticacion/src/main/java/com/donatrack/servicioautenticacion/services/implem/AuthServiceImplem.java`
 - `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/service/senders/Email/EmailSendGridSender.java`
 - `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/converters/TipoMisionConverter.java`
+
+---
+
+## ADR-011: Contrato Enriquecido y Compatible de Asignación de Donaciones para Logística y Notificaciones
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-22
+
+### Contexto
+Al completarse la asignación de una donación en `servicio-donaciones`, el ciclo de vida del sistema requiere la participación simultánea de múltiples microservicios a través de mensajería asincrónica en RabbitMQ (`donaciones.topic` con `donacion.asignada` y `eventos` con `donacion.asignacion`):
+1. `servicio-logistica` debe registrar de forma automática e idempotente la entidad `Entrega` en MongoDB (`ServicioLogisticaDB`), incluyendo destino, georreferenciación (lat/lng), peso en kg, volumen en m³, desglose de bienes (`bienes`) y un código comercial unívoco de entrega (`codigo`, ej. `ENT-004`).
+2. Originalmente, el evento `DonacionAsignadaEvent` únicamente transmitía `donacionId`, `donanteId` y `entidadBeneficiariaId`, omitiendo las propiedades operativas requeridas por logística y forzando valores nulos o incompletos al planificar rutas.
+3. Al enriquecer el payload emitido en `donaciones.topic`, debe garantizarse la compatibilidad regresiva con los consumidores existentes, en particular `servicio-notificaciones` (que escucha o puede vincularse a la asignación esperando campos como `idUsuario`, `entidad`, `entidadUsuarioId`, `donacionId` y `descripcionDonacion`) y `servicio-incentivos` (que actualiza misiones y métricas).
+4. En `servicio-logistica`, `BienDto` carecía de constructor deserializable por Jackson (`@JsonCreator`), provocando fallos `InvalidDefinitionException` al procesar listas de bienes serializadas desde RabbitMQ.
+
+### Decisión
+1. **Enriquecimiento del Contrato de Dominio en `servicio-donaciones`:**
+   - Extender `DonacionAsignadaEvent` con `destino`, `latitud`, `longitud`, `pesoKg`, `volumenM3`, `codigo` y `bienes` (`BienAsignadoPayload`).
+   - Exponer getters de compatibilidad `getIdUsuario()` (delegando en `donanteId`) y `getEntidad()` (delegando en `entidadNombre`) para que la serialización JSON provea tanto la nomenclatura operativa de logística (`donanteId`, `entidadNombre`) como la histórica esperada por notificaciones (`idUsuario`, `entidad`).
+   - En `AsignarStrategy`, generar automáticamente un código de seguimiento unívoco `ENT-<id>` (`String.format("ENT-%03d", donacion.getId())`) y calcular peso/volumen a partir de los bienes de la donación.
+   - En `RabbitMQEventPublisher`, mantener la emisión enriquecida en `donaciones.topic` (`donacion.asignada`) y en `eventos` (`donacion.asignacion`) asegurando que ambos exchanges transporten la totalidad de atributos.
+2. **Compatibilidad Polimórfica en `servicio-notificaciones`:**
+   - Anotar `NotificacionAsignacionRequest` con `@JsonAlias({"donanteId", "idDonante"})` en `idUsuario` y `@JsonAlias({"entidadNombre", "nombreEntidad"})` en `entidad`.
+   - Mantener `@JsonIgnoreProperties(ignoreUnknown = true)` para absorber sin fricción cualquier atributo logístico adicional.
+3. **Consumidor Robusto e Idempotente en `servicio-logistica`:**
+   - Dotar a `BienDto` de constructor `@JsonCreator` con `@JsonProperty` en sus atributos para deserialización limpia desde RabbitMQ.
+   - Enriquecer `DonacionAsignadaRequest` con `codigo`, `descripcionDonacion`, `entidadNombre` y aliases correspondientes (`@JsonAlias({"idUsuario", "idDonante"})`, `@JsonAlias({"deliveryCode", "codigoEntrega"})`, etc.).
+   - En `EntregasServiceImplem.crearEntregaConDonacion`:
+     - Respetar idempotencia: si la entrega ya existe en el repositorio MongoDB, registrar aviso y omitir re-inserción.
+     - Asignar `codigo` recibido o generar `ENT-<id>` como fallback.
+     - Si la lista de bienes viene vacía, construir un `Bien` por defecto a partir de la descripción de la donación.
+     - Garantizar valores mínimos de peso (`1.0 kg`) y volumen (`0.1 m³`) para el cálculo de rutas.
+   - En `DonacionesRabbitMQConfig`, declarar `ASIGNACION_QUEUE` como durable (`QueueBuilder.durable(...)`) y parametrizar exchange con default `donaciones.topic`.
+
+### Alternativas Consideradas
+1. **Llamadas sincrónicas HTTP desde Logística a Donaciones para pedir los datos faltantes:** descartada por violar la resiliencia y aumentar la latencia/acoplamiento temporal.
+2. **Crear un exchange exclusivo nuevo solo para logística:** descartada para respetar la topología oficial de `donaciones.topic` y evitar colisiones de exchanges en RabbitMQ.
+3. **Cambiar los nombres de campos en `servicio-notificaciones` rompiendo APIs existentes:** descartada; el uso de `@JsonAlias` y getters duales preserva 100% la compatibilidad sin alterar el código de clientes externos.
+
+### Consecuencias
+- **Positivas:** Creación automática y completa de `Entrega` en MongoDB al momento de la asignación; cero llamadas HTTP adicionales entre microservicios; compatibilidad total y transparente con `servicio-notificaciones` y `servicio-incentivos`; eliminación de errores de deserialización Jackson en `BienDto`.
+- **Negativas / Trade-offs:** El payload JSON de `donacion.asignada` incluye campos redundantes (`donanteId` e `idUsuario`, `entidadNombre` y `entidad`) para garantizar compatibilidad retroactiva.
+
+### Referencias
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/events/DonacionAsignadaEvent.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/strategies/AsignarStrategy.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/events/publishers/RabbitMQEventPublisher.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/dto/notificaciones/NotificacionAsignacionRequest.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/config/DonacionesRabbitMQConfig.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/dtos/donaciones/DonacionAsignadaRequest.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/dtos/bienes/BienDto.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/EntregasServiceImplem.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/listeners/DonacionAsignadaListener.java`
+
+---
+
+## ADR-012: Disparador a Demanda de Planificación de Rutas Asincrónico y Exposición en Gestión de Logística
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-22
+
+### Contexto
+La optimización y asignación de rutas mediante el motor matemático externo (`POST /api/v1/plan-route`) únicamente se ejecutaba a través del cron programado nocturno (`@Scheduled(cron = "0 0 3 * * *")` en `BatchScheduler`), impidiendo a los administradores calcular rutas durante el día ante nuevas donaciones asignadas en depósito o para pruebas operativas (Bug 4). Asimismo:
+1. `AsignacionRutasJob` retornaba `null` si no había entregas pendientes o camiones disponibles, lo cual provocaba potenciales `NullPointerException` en el logger de finalización de job.
+2. La variable `procesados` se mantenía fija en 0, no reflejando la cantidad de entregas sometidas a planificación.
+3. No se disponía de un endpoint REST ni de controles en el Frontend para invocar la planificación a demanda.
+
+### Decisión
+1. **Endpoint Asincrónico en Backend (`servicio-logistica`):**
+   - Exponer `POST /api/entregas/planificaciones` en `EntregasController`, protegido con `@SoloAdmin`.
+   - Responder inmediatamente con **HTTP 202 Accepted** y payload `PlanificacionAceptadaDto("Solicitud de planificación de rutas aceptada para procesamiento asíncrono", "ACEPTADA")`.
+   - Desacoplar la ejecución del job en un hilo asíncrono en segundo plano (`CompletableFuture.runAsync(...)`) en `EntregasServiceImplem.planificarRutasAsync()`, evitando bloquear el hilo HTTP de la solicitud y previniendo timeouts en clientes y gateways.
+   - En `AsignacionRutasJob`: registrar correctamente `procesados = entregasPendientes.size()`, proteger `BatchScheduler` ante retornos nulos (`if (resultado != null)`), y preservar el control atómico de concurrencia (`ejecutando.compareAndSet(false, true)`).
+2. **Enrutamiento Perimetral en `api-gateway`:**
+   - La ruta `/api/entregas/**` ya se encuentra enrutada hacia `lb://servicio-logistica` con filtro de validación JWT perimetral.
+   - Petición sin JWT o token inválido $\rightarrow$ **HTTP 401 Unauthorized**.
+   - Petición con usuario autenticado pero rol distinto de `ADMIN` (ej. `CHOFER`, `DONANTE`) $\rightarrow$ **HTTP 403 Forbidden** (aplicado por `AdminAuthorizationInterceptor`).
+3. **Integración en `frontend`:**
+   - Incorporar `planificarRutas()` en `CamionesService` y `CamionesServiceImplem` ejecutando `restClientLogistica.post().uri("/api/entregas/planificaciones").retrieve().toBodilessEntity()`. Al esperar 202 Accepted, no se asume un DTO sincrónico de resultado final.
+   - En `CamionController`: exponer `POST /camiones/planificaciones` (y alias `/admin/camiones/planificaciones`) restringido con `SeguridadUtil.esAdmin(session)` (redirect a `/forbidden` si no es admin). Ante 202 Accepted, redirigir a `/camiones` con flash attribute `mensajeExito` informando que la solicitud fue aceptada y se procesa en segundo plano.
+   - En `camiones/camiones.html`: agregar el botón `"Ejecutar Asignación de Rutas"` con componente de formulario y clases Tailwind idénticas al botón de asignación de donaciones en depósito (`/disponibles`), junto a los bloques de alerta para `${mensajeExito}` y `${mensajeError}`.
+
+### Alternativas Consideradas
+1. **Ejecución sincrónica bloqueante en el endpoint:** descartada porque el motor matemático externo procesa de forma asíncrona y responde vía webhook (`POST /api/webhook/rutas`), lo que provocaría timeouts HTTP en el Gateway o en el navegador.
+2. **Ubicar el botón en `/chofer/rutas`:** descartada para no mezclar la operativa de transporte del chofer con las facultades administrativas de planificación.
+
+### Consecuencias
+- **Positivas:** Disparo de planificación de rutas a demanda con respuesta inmediata (202 Accepted); experiencia de usuario fluida con mensajes de feedback consistentes en la UI; protección contra ejecuciones concurrentes y control RBAC estricto (401/403).
+- **Negativas / Trade-offs:** Al ser una operación asíncrona, el usuario en la pantalla de camiones no ve inmediatamente las paradas calculadas, sino que debe esperar a que el webhook externo complete la generación de rutas.
+
+### Referencias
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/controllers/EntregasController.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/EntregasService.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/EntregasServiceImplem.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/batch/AsignacionRutasJob.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/batch/BatchScheduler.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/CamionController.java`
+- `frontend/src/main/java/com/donatrack/frontend/services/CamionesService.java`
+- `frontend/src/main/java/com/donatrack/frontend/services/implems/CamionesServiceImplem.java`
+- `frontend/src/main/resources/templates/camiones/camiones.html`

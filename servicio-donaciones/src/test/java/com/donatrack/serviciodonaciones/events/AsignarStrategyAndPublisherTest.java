@@ -77,6 +77,9 @@ class AsignarStrategyAndPublisherTest {
     assertEquals("Comedor Escobar Sonrisas", evento.getEntidadNombre());
     assertEquals("10 unidades de Sillas y Bancos", evento.getDescripcionDonacion());
     assertEquals(1, evento.getBienes().size());
+    assertEquals("ENT-002", evento.getCodigo());
+    assertEquals(4L, evento.getIdUsuario());
+    assertEquals("Comedor Escobar Sonrisas", evento.getEntidad());
   }
 
   @Test
@@ -114,9 +117,14 @@ class AsignarStrategyAndPublisherTest {
 
     Map<String, Object> payload = notifCaptor.getValue();
     assertEquals(4L, payload.get("idUsuario"));
+    assertEquals(4L, payload.get("donanteId"));
     assertEquals(17L, payload.get("entidadUsuarioId"));
     assertEquals("Comedor Escobar Sonrisas", payload.get("entidad"));
+    assertEquals("Comedor Escobar Sonrisas", payload.get("entidadNombre"));
     assertEquals(2L, payload.get("donacionId"));
+    assertEquals("ENT-002", payload.get("codigo"));
+    assertEquals("Calle Asborno 840", payload.get("destino"));
+    assertEquals(15.0, payload.get("pesoKg"));
 
     RabbitTemplate failingTemplate = mock(RabbitTemplate.class);
     doThrow(new RuntimeException("Broker error"))

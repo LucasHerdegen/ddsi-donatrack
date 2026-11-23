@@ -10,13 +10,12 @@ import com.donatrack.serviciologistica.mappers.RoutingRequestMapper;
 import com.donatrack.serviciologistica.repositories.CamionRepository;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
 import com.donatrack.serviciologistica.services.EstadoRutasService;
-import org.springframework.stereotype.Component;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.springframework.stereotype.Component;
 
 @Component
 public class AsignacionRutasJob implements BatchJob {
@@ -27,7 +26,7 @@ public class AsignacionRutasJob implements BatchJob {
   private final RoutingApiClient routingApiClient;
   private final EstadoRutasService estadoRutasService;
   private final AtomicBoolean ejecutando = new AtomicBoolean(false);
-  private final static double maximoLotes = 100.0;
+  private static final double MAXIMO_LOTES = 100.0;
 
   public AsignacionRutasJob(
       EntregasRepository entregasRepo,
@@ -44,11 +43,12 @@ public class AsignacionRutasJob implements BatchJob {
   }
 
   @Override
-  public String getNombre() { return "Asignacion Rutas"; }
+  public String getNombre() {
+    return "Asignacion Rutas";
+  }
 
   @Override
-  public BatchJobResult ejecutar()
-  {
+  public BatchJobResult ejecutar() {
     if (!ejecutando.compareAndSet(false, true)) {
       var ahora = LocalDateTime.now();
       return new BatchJobResult(
@@ -61,41 +61,48 @@ public class AsignacionRutasJob implements BatchJob {
     int procesados = 0;
     int errores = 0;
 
-    try
-    {
-      var entregasPendientes = entregasRepo.getEntregas(e -> e.getEstado().getTipoEstado() == TipoEstado.PENDIENTE);
+    try {
+      var entregasPendientes = entregasRepo.getEntregas(
+          e -> e.getEstado().getTipoEstado() == TipoEstado.PENDIENTE);
       var camionesDisponibles = camionRepo.getCamionesDisponibles();
 
-      if (entregasPendientes == null || entregasPendientes.isEmpty() ||
-          camionesDisponibles == null || camionesDisponibles.isEmpty()) {
+      if (entregasPendientes == null || entregasPendientes.isEmpty()
+          || camionesDisponibles == null || camionesDisponibles.isEmpty()) {
         return null;
       }
-      if (entregasPendientes.size() <= maximoLotes) {
+      procesados = entregasPendientes.size();
+      if (entregasPendientes.size() <= MAXIMO_LOTES) {
         String requestId = UUID.randomUUID().toString();
 
-        PlanRouteRequest requestPayload = requestMapper.crearRequest(requestId, entregasPendientes, camionesDisponibles);
+        PlanRouteRequest requestPayload = requestMapper.crearRequest(
+            requestId, entregasPendientes, camionesDisponibles);
 
         PlanRouteResponse response = routingApiClient.solicitarPlanificacion(requestPayload);
 
         estadoRutasService.registrarSolicitud(requestId, response.status());
       } else {
-        int cantidadSublistasEntregas = (int) Math.ceil((double) entregasPendientes.size() / maximoLotes);
+        int cantidadSublistasEntregas = (int) Math.ceil(
+            (double) entregasPendientes.size() / MAXIMO_LOTES);
 
-        int cantidadSublistasCamiones = Math.min(cantidadSublistasEntregas, camionesDisponibles.size());
+        int cantidadSublistasCamiones = Math.min(
+            cantidadSublistasEntregas, camionesDisponibles.size());
 
-        List<List<Entrega>> lotesEntregas = dividirEquitativamente(entregasPendientes, cantidadSublistasEntregas);
+        List<List<Entrega>> lotesEntregas = dividirEquitativamente(
+            entregasPendientes, cantidadSublistasEntregas);
 
         lotesEntregas = lotesEntregas.subList(0, cantidadSublistasCamiones);
 
-        List<List<Camion>> lotesCamiones = dividirEquitativamente(camionesDisponibles, cantidadSublistasCamiones);
+        List<List<Camion>> lotesCamiones = dividirEquitativamente(
+            camionesDisponibles, cantidadSublistasCamiones);
 
         for (int i = 0; i < cantidadSublistasCamiones; i++) {
           List<Entrega> loteEntregas = lotesEntregas.get(i);
-          List<Camion> loteCamiones  = lotesCamiones.get(i);
+          List<Camion> loteCamiones = lotesCamiones.get(i);
 
           String requestId = UUID.randomUUID().toString();
 
-          PlanRouteRequest requestPayload = requestMapper.crearRequest(requestId, loteEntregas, loteCamiones);
+          PlanRouteRequest requestPayload = requestMapper.crearRequest(
+              requestId, loteEntregas, loteCamiones);
 
           PlanRouteResponse response = routingApiClient.solicitarPlanificacion(requestPayload);
 

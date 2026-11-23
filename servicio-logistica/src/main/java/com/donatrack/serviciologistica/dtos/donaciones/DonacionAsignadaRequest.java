@@ -10,6 +10,7 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record DonacionAsignadaRequest(
     Long donacionId,
+    @JsonAlias({"idUsuario", "idDonante"})
     Long donanteId,
     List<BienDto> bienes,
     String destino,
@@ -17,12 +18,45 @@ public record DonacionAsignadaRequest(
     double longitud,
     double pesoKg,
     double volumenM3,
-    @JsonAlias("entidadBeneficiriaId")
+    @JsonAlias({"entidadBeneficiriaId", "entidadId"})
     Long entidadBeneficiariaId,
-    Long entidadUsuarioId) {
+    Long entidadUsuarioId,
+    @JsonAlias({"deliveryCode", "codigoEntrega"})
+    String codigo,
+    @JsonAlias({"descripcion", "detalle"})
+    String descripcionDonacion,
+    @JsonAlias({"entidad", "nombreEntidad"})
+    String entidadNombre) {
 
   public DonacionAsignadaRequest {
     bienes = bienes == null ? List.of() : List.copyOf(bienes);
+  }
+
+  public DonacionAsignadaRequest(
+      Long donacionId,
+      Long donanteId,
+      List<BienDto> bienes,
+      String destino,
+      double latitud,
+      double longitud,
+      double pesoKg,
+      double volumenM3,
+      Long entidadBeneficiariaId,
+      Long entidadUsuarioId) {
+    this(
+        donacionId,
+        donanteId,
+        bienes,
+        destino,
+        latitud,
+        longitud,
+        pesoKg,
+        volumenM3,
+        entidadBeneficiariaId,
+        entidadUsuarioId,
+        null,
+        null,
+        null);
   }
 
   public DonacionAsignadaRequest(
@@ -45,6 +79,9 @@ public record DonacionAsignadaRequest(
         pesoKg,
         volumenM3,
         entidadBeneficiariaId,
+        null,
+        null,
+        null,
         null);
   }
 }

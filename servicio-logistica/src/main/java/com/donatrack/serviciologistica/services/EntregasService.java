@@ -26,4 +26,6 @@ public interface EntregasService {
   EntregaDto registrarFalla(Long entregaId, String motivo);
 
   EntregaDto regresarDeposito(Long entregaId);
+
+  void planificarRutasAsync();
 }

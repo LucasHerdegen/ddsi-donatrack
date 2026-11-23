@@ -64,6 +64,7 @@ public class AsignarStrategy implements TransicionStrategy {
     int cantidadTotal = Math.max(1, donacion.cantidad());
     double pesoKg = Math.max(1.0, cantidadTotal * 1.5);
     double volumenM3 = Math.max(0.1, cantidadTotal * 0.05);
+    String codigo = "ENT-" + String.format("%03d", donacion.getId());
 
     DonacionAsignadaEvent evento = new DonacionAsignadaEvent(
         donacion.getId(),
@@ -77,6 +78,7 @@ public class AsignarStrategy implements TransicionStrategy {
         longitud,
         pesoKg,
         volumenM3,
+        codigo,
         bienesPayload);
     eventPublisher.publishEvent(evento);
   }

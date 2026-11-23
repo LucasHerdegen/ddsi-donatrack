@@ -246,4 +246,37 @@ public class CamionController {
 
     return "redirect:/camiones";
   }
+
+  @PostMapping({"/camiones/planificaciones", "/admin/camiones/planificaciones"})
+  public String planificarRutas(HttpSession session, RedirectAttributes redirectAttributes) {
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
+
+    try {
+      camionesService.planificarRutas();
+      redirectAttributes.addFlashAttribute(
+          "mensajeExito",
+          "La solicitud de asignación de rutas fue aceptada "
+              + "y se está procesando en segundo plano.");
+    } catch (RestClientResponseException ex) {
+      log.warn("Error HTTP al planificar rutas: {}", ex.getMessage());
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "Error al solicitar la asignación de rutas: "
+              + ExtractorMensajeError.extraer(ex, "HTTP " + ex.getStatusCode().value()));
+    } catch (BackendNoDisponibleException | RestClientException ex) {
+      log.warn("Error de servicio al planificar rutas: {}", ex.getMessage());
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "Error al solicitar la asignación de rutas: " + SERVICIO_CAIDO);
+    } catch (Exception e) {
+      log.warn("Error inesperado al planificar rutas: {}", e.getMessage());
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "Error al solicitar la asignación de rutas: " + e.getMessage());
+    }
+
+    return "redirect:/camiones";
+  }
 }

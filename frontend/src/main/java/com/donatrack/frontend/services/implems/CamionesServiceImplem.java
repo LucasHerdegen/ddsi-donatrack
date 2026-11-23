@@ -103,4 +103,12 @@ public class CamionesServiceImplem implements CamionesService {
         .retrieve()
         .toBodilessEntity();
   }
+
+  @Override
+  public void planificarRutas() {
+    restClientLogistica.post()
+        .uri("/api/entregas/planificaciones")
+        .retrieve()
+        .toBodilessEntity();
+  }
 }

@@ -265,4 +265,36 @@ class EntregasControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.length()").value(1));
   }
+
+  @Test
+  @DisplayName("Happy Path: POST /api/entregas/planificaciones con rol ADMIN retorna 202 Accepted")
+  void planificarRutas_ConRolAdmin_RetornaAccepted() throws Exception {
+    doNothing().when(entregasService).planificarRutasAsync();
+
+    mockMvc.perform(post("/api/entregas/planificaciones")
+            .requestAttr("jwtClaims", claimsConRol("ADMIN")))
+        .andExpect(status().isAccepted())
+        .andExpect(jsonPath("$.estado").value("ACEPTADA"));
+
+    verify(entregasService).planificarRutasAsync();
+  }
+
+  @Test
+  @DisplayName("Failing Path: POST /api/entregas/planificaciones sin claims retorna 403 Forbidden")
+  void planificarRutas_SinClaims_RetornaForbidden() throws Exception {
+    mockMvc.perform(post("/api/entregas/planificaciones"))
+        .andExpect(status().isForbidden());
+
+    verify(entregasService, never()).planificarRutasAsync();
+  }
+
+  @Test
+  @DisplayName("Failing Path: POST /api/entregas/planificaciones con rol CHOFER retorna 403 Forbidden")
+  void planificarRutas_ConRolChofer_RetornaForbidden() throws Exception {
+    mockMvc.perform(post("/api/entregas/planificaciones")
+            .requestAttr("jwtClaims", claimsConRol("CHOFER")))
+        .andExpect(status().isForbidden());
+
+    verify(entregasService, never()).planificarRutasAsync();
+  }
 }

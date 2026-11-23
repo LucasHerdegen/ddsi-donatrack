@@ -1,5 +1,8 @@
 package com.donatrack.serviciologistica.services.implem;
 
+import com.donatrack.serviciologistica.batch.AsignacionRutasJob;
+import com.donatrack.serviciologistica.batch.BatchJobResult;
+import com.donatrack.serviciologistica.batch.logging.BatchJobLogger;
 import com.donatrack.serviciologistica.config.Deposito;
 import com.donatrack.serviciologistica.domain.entregas.Bien;
 import com.donatrack.serviciologistica.domain.entregas.Entrega;
@@ -25,11 +28,14 @@ import com.donatrack.serviciologistica.services.EntregasService;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class EntregasServiceImplem implements EntregasService {
@@ -37,6 +43,8 @@ public class EntregasServiceImplem implements EntregasService {
   private final EntregasMapper entregasMapper;
   private final ApplicationEventPublisher eventPublisher;
   private final PublicadorService publicadorService;
+  private final AsignacionRutasJob asignacionJob;
+  private final BatchJobLogger batchJobLogger;
 
   @Override
   public void crearEntregaConDonacion(DonacionAsignadaRequest donacion) {
@@ -47,21 +55,43 @@ public class EntregasServiceImplem implements EntregasService {
       return;
     }
 
-    List<Bien> bienes = donacion.bienes().stream()
-        .map(b -> new Bien(b.getDescripcion(), "", b.getMagnitud(), b.getCantidad()))
-        .toList();
+    List<Bien> bienes;
+    if (donacion.bienes() != null && !donacion.bienes().isEmpty()) {
+      bienes = donacion.bienes().stream()
+          .map(b -> new Bien(b.getDescripcion(), "", b.getMagnitud(), b.getCantidad()))
+          .toList();
+    } else {
+      String descripcion = donacion.descripcionDonacion() != null
+          && !donacion.descripcionDonacion().isBlank()
+          ? donacion.descripcionDonacion()
+          : "Donación #" + donacion.donacionId();
+      bienes = List.of(new Bien(descripcion, "", "unidades", 1));
+    }
+
+    String destino = donacion.destino() != null && !donacion.destino().isBlank()
+        ? donacion.destino()
+        : (donacion.entidadNombre() != null && !donacion.entidadNombre().isBlank()
+            ? donacion.entidadNombre()
+            : "Destino asignado");
+
+    double peso = donacion.pesoKg() > 0 ? donacion.pesoKg() : 1.0;
+    double volumen = donacion.volumenM3() > 0 ? donacion.volumenM3() : 0.1;
+    String codigo = donacion.codigo() != null && !donacion.codigo().isBlank()
+        ? donacion.codigo()
+        : ("ENT-" + String.format("%03d", donacion.donacionId()));
 
     Entrega entrega = new Entrega(
         donacion.donacionId(),
         donacion.donanteId(),
         bienes,
-        donacion.destino(),
+        destino,
         donacion.latitud(),
         donacion.longitud(),
-        donacion.pesoKg(),
-        donacion.volumenM3(),
+        peso,
+        volumen,
         donacion.entidadBeneficiariaId());
     entrega.setEntidadUsuarioId(donacion.entidadUsuarioId());
+    entrega.setCodigo(codigo);
 
     this.entregasRepository.guardarEntrega(entrega);
   }
@@ -268,5 +298,19 @@ public class EntregasServiceImplem implements EntregasService {
     this.publicadorService.publicarDonacionEnDeposito(entregaId);
 
     return this.entregasMapper.entregaToEntregaDto(entrega);
+  }
+
+  @Override
+  public void planificarRutasAsync() {
+    CompletableFuture.runAsync(() -> {
+      try {
+        BatchJobResult resultado = this.asignacionJob.ejecutar();
+        if (resultado != null) {
+          this.batchJobLogger.finJob(resultado);
+        }
+      } catch (Exception e) {
+        this.batchJobLogger.errorJob(this.asignacionJob.getNombre(), e);
+      }
+    });
   }
 }
