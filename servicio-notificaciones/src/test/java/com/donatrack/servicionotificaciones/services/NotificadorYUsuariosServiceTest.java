@@ -13,10 +13,12 @@ import com.donatrack.servicionotificaciones.domain.MedioDeContacto;
 import com.donatrack.servicionotificaciones.domain.Notificacion;
 import com.donatrack.servicionotificaciones.domain.TipoContacto;
 import com.donatrack.servicionotificaciones.domain.Usuario;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionInsignia;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificationRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
 import com.donatrack.servicionotificaciones.repositories.NotificacionRepository;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
+import com.donatrack.servicionotificaciones.service.impl.IncentivosServiceImpl;
 import com.donatrack.servicionotificaciones.service.impl.UsuariosServiceImpl;
 import com.donatrack.servicionotificaciones.service.notificadores.NotificacionEstrategias;
 import com.donatrack.servicionotificaciones.service.notificadores.Notificador;
@@ -121,5 +123,49 @@ class NotificadorYUsuariosServiceTest {
         "dummy-sendgrid-api-key", "notificaciones@donatrack.org");
     sender.enviar("nuevo@donatrack.org", "Mensaje de prueba", 101L);
     assertNotNull(sender);
+  }
+
+  @Test
+  void incentivosService_NotificarInsigniaIncluyeUrlPublicacionCuandoExiste() {
+    UsuarioRepository usuarioRepo = mock(UsuarioRepository.class);
+    Notificador notificador = mock(Notificador.class);
+    Usuario usuario = new Usuario();
+    usuario.setId(7L);
+    when(usuarioRepo.findById(TipoUser.DONANTE, 7L)).thenReturn(Optional.of(usuario));
+
+    NotificacionInsignia dto = new NotificacionInsignia();
+    dto.setIdUsuario(7L);
+    dto.setNombreInsignia("Hábil Donador");
+    dto.setUrlPublicacion("https://mastodon.social/@donatrack/123456");
+
+    IncentivosServiceImpl service = new IncentivosServiceImpl(notificador, usuarioRepo);
+    service.notificarInsignia(dto);
+
+    verify(notificador).notificar(
+        eq("Felicidades conseguiste una nueva insignia: Hábil Donador"
+            + "\nMirá tu publicación en Mastodon: https://mastodon.social/@donatrack/123456"),
+        eq(usuario),
+        eq("Nueva insignia"));
+  }
+
+  @Test
+  void incentivosService_NotificarInsigniaSinUrlMantieneMensajeBase() {
+    UsuarioRepository usuarioRepo = mock(UsuarioRepository.class);
+    Notificador notificador = mock(Notificador.class);
+    Usuario usuario = new Usuario();
+    usuario.setId(8L);
+    when(usuarioRepo.findById(TipoUser.DONANTE, 8L)).thenReturn(Optional.of(usuario));
+
+    NotificacionInsignia dto = new NotificacionInsignia();
+    dto.setIdUsuario(8L);
+    dto.setNombreInsignia("Primera Donación");
+
+    IncentivosServiceImpl service = new IncentivosServiceImpl(notificador, usuarioRepo);
+    service.notificarInsignia(dto);
+
+    verify(notificador).notificar(
+        eq("Felicidades conseguiste una nueva insignia: Primera Donación"),
+        eq(usuario),
+        eq("Nueva insignia"));
   }
 }

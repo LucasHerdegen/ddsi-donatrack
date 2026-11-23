@@ -69,16 +69,16 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ aceptado: true, red: 'mastodon', idUsuario: ($json.body ?? $json).idUsuario }) }}",
+        "responseBody": "={{ JSON.stringify({ aceptado: true, red: 'mastodon', idUsuario: $('Armar Publicación').item.json.idUsuario, urlPublicacion: $json.url ?? $json.uri ?? null }) }}",
         "options": {
-          "responseCode": 202
+          "responseCode": 200
         }
       },
       "id": "3f1c2a10-5b7e-4c1a-9e2d-0a1b2c3d4e06",
       "name": "Responder Aceptado",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [-660, 64]
+      "position": [660, 64]
     },
     {
       "parameters": {
@@ -227,12 +227,9 @@
     },
     "¿Payload válido?": {
       "main": [
-        [{ "node": "Responder Aceptado", "type": "main", "index": 0 }],
+        [{ "node": "Armar Publicación", "type": "main", "index": 0 }],
         [{ "node": "Responder Error", "type": "main", "index": 0 }]
       ]
-    },
-    "Responder Aceptado": {
-      "main": [[{ "node": "Armar Publicación", "type": "main", "index": 0 }]]
     },
     "Armar Publicación": {
       "main": [[{ "node": "Generar Tarjeta", "type": "main", "index": 0 }]]
@@ -245,6 +242,9 @@
     },
     "Subir Imagen a Mastodon": {
       "main": [[{ "node": "Publicar en Mastodon", "type": "main", "index": 0 }]]
+    },
+    "Publicar en Mastodon": {
+      "main": [[{ "node": "Responder Aceptado", "type": "main", "index": 0 }]]
     }
   },
   "active": true,

@@ -93,6 +93,8 @@ class DonacionServiceTest {
     when(donanteRepository.getDonante(7L)).thenReturn(donante);
     when(donanteRepository.getMision(3L)).thenReturn(rachaConstante);
     when(categoriaRepository.findById(2L)).thenReturn(Optional.of(sostenedor));
+    when(notificacionInsigniaN8nService.publicarInsignia(any(InsigniaObtenidaEvento.class)))
+        .thenReturn(Optional.of("https://mastodon.social/@donatrack/123456"));
 
     donacionService.procesarEventoDonacion(new DonacionEventoRequest(500L, 7L, "Alimentos", 60, LocalDate.now()));
 
@@ -101,7 +103,11 @@ class DonacionServiceTest {
     assertEquals(1, donante.getInsigniasObtenidas().size());
     assertEquals(0, donante.getMisionActual().estadoActual(donante));
     verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("mision.cumplida"), any(MisionCumplidaEvento.class));
-    verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("insignia.cumplida"), any(InsigniaObtenidaEvento.class));
+    verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("insignia.cumplida"),
+        argThat((Object payload) -> payload instanceof InsigniaObtenidaEvento e
+            && e.idUsuario() == 7L
+            && "Hábil Donador".equals(e.nombreInsignia())
+            && "https://mastodon.social/@donatrack/123456".equals(e.urlPublicacion())));
     verify(rabbitTemplate).convertAndSend(eq("eventos"), eq("cambio.categoria"), any(CategoriaCambiadaEvento.class));
     verify(notificacionInsigniaN8nService).publicarInsignia(argThat(evento -> evento.idUsuario() == 7L
         && "Valentina García".equals(evento.nombreDonante())

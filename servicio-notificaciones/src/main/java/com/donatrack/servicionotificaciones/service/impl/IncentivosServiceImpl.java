@@ -48,6 +48,9 @@ public class IncentivosServiceImpl implements IncentivosService {
     public void notificarInsignia(NotificacionInsignia notificacion){
         Usuario usuario = obtenerOCrearDonante(notificacion.getIdUsuario());
         String mensaje = "Felicidades conseguiste una nueva insignia: " + notificacion.getNombreInsignia();
+        if (notificacion.getUrlPublicacion() != null && !notificacion.getUrlPublicacion().isBlank()) {
+            mensaje = mensaje + "\nMirá tu publicación en Mastodon: " + notificacion.getUrlPublicacion().trim();
+        }
         String titulo = "Nueva insignia";
         this.notificador.notificar(mensaje, usuario, titulo);
     }

@@ -162,10 +162,14 @@ public class DonacionServiceImplem implements DonacionService {
     if (insignia == null) {
       return;
     }
-    InsigniaObtenidaEvento evento = new InsigniaObtenidaEvento(donante.getId(), donante.getNombre(),
-        insignia.getNombre(), insignia.getDescripcion(), insignia.getFoto());
-    publicarDespuesDelCommit(routingKeyInsignia, evento);
-    ejecutarDespuesDelCommit(() -> notificacionInsigniaN8nService.publicarInsignia(evento));
+    InsigniaObtenidaEvento eventoBase = new InsigniaObtenidaEvento(donante.getId(),
+        donante.getNombre(), insignia.getNombre(), insignia.getDescripcion(), insignia.getFoto());
+    ejecutarDespuesDelCommit(() -> {
+      String urlPublicacion = notificacionInsigniaN8nService.publicarInsignia(eventoBase)
+          .orElse(null);
+      InsigniaObtenidaEvento eventoFinal = eventoBase.conUrlPublicacion(urlPublicacion);
+      rabbitTemplate.convertAndSend(exchange, routingKeyInsignia, eventoFinal);
+    });
   }
 
   private void notificarCategoria(Donante donante, String categoria) {

@@ -700,38 +700,38 @@ INSERT INTO `registro_estado` (`id_donacion_segmentada`, `estado`, `fecha`) VALU
 -- Cada notificación apunta OBLIGATORIAMENTE a un id_medio válido.
 -- --------------------------------------------------------------------
 INSERT INTO `medio_contacto` (`id`, `id_usuario`, `medio`, `tipo`, `predeterminado`) VALUES
--- Donantes Personas Humanas
-(1, 3, 'laura.gomez@mail.com', 'EMAIL', b'1'),
+-- Donantes Personas Humanas (todos los EMAIL apuntan al correo real de pruebas/demo)
+(1, 3, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
 (2, 3, '+54 11 5555-1234', 'WHATSAPP', b'0'),
-(3, 4, 'martin.rodriguez@mail.com', 'EMAIL', b'1'),
+(3, 4, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
 (4, 4, '+54 11 5555-5678', 'WHATSAPP', b'0'),
-(5, 5, 'sofia.lopez@mail.com', 'EMAIL', b'1'),
-(6, 6, 'lucas.fernandez@mail.com', 'EMAIL', b'1'),
-(7, 7, 'valentina.garcia@mail.com', 'EMAIL', b'1'),
-(8, 8, 'diego.ramirez@mail.com', 'EMAIL', b'1'),
-(9, 9, 'camila.torres@mail.com', 'EMAIL', b'1'),
-(10, 10, 'facundo.diaz@mail.com', 'EMAIL', b'1'),
-(11, 11, 'florencia.ruiz@mail.com', 'EMAIL', b'1'),
-(12, 12, 'matias.benitez@mail.com', 'EMAIL', b'1'),
+(5, 5, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(6, 6, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(7, 7, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(8, 8, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(9, 9, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(10, 10, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(11, 11, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(12, 12, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
 -- Donantes Empresas
-(13, 13, 'donaciones@techcorp.com.ar', 'EMAIL', b'1'),
-(14, 14, 'rsolidaria@elahorro.com.ar', 'EMAIL', b'1'),
-(15, 15, 'contacto@arcosplateados.com', 'EMAIL', b'1'),
-(16, 16, 'ayuda@fundacionsolidaria.org', 'EMAIL', b'1'),
+(13, 13, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(14, 14, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(15, 15, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(16, 16, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
 -- Entidades Beneficiarias
-(17, 17, 'contacto@escobarsonrisas.org', 'EMAIL', b'1'),
-(18, 18, 'direccion@escuelarural10.edu.ar', 'EMAIL', b'1'),
-(19, 19, 'donaciones@hospitalgandulfo.gob.ar', 'EMAIL', b'1'),
-(20, 20, 'hogarsanmartin@solidaridad.org', 'EMAIL', b'1'),
-(21, 23, 'contacto@lospiletones.org', 'EMAIL', b'1'),
-(22, 24, 'hola@rinconcitodeluz.org', 'EMAIL', b'1'),
-(23, 25, 'bibliotecarivadavia@cultura.org', 'EMAIL', b'1'),
-(24, 26, 'contacto@hogarsanjose.org', 'EMAIL', b'1'),
-(25, 27, 'esperanzaviva@comunidad.org', 'EMAIL', b'1'),
-(26, 28, 'contacto@chicosdelbajo.org', 'EMAIL', b'1'),
-(27, 29, 'huellasdelsur@solidaridad.org', 'EMAIL', b'1'),
-(28, 30, 'santaclara@hogarmaternal.org', 'EMAIL', b'1'),
-(29, 31, 'contacto@centroquilmes.org', 'EMAIL', b'1');
+(17, 17, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(18, 18, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(19, 19, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(20, 20, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(21, 23, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(22, 24, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(23, 25, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(24, 26, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(25, 27, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(26, 28, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(27, 29, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(28, 30, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(29, 31, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1');
 
 INSERT INTO `notificacion` (`id`, `id_usuario`, `id_medio`, `titulo_mensaje`, `contenido_mensaje`, `completada`, `fecha_creacion`) VALUES
 -- Notificaciones para Laura Gómez (ID 3)

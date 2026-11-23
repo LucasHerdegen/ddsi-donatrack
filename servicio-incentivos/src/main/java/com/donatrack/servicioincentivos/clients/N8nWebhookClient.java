@@ -1,7 +1,9 @@
 package com.donatrack.servicioincentivos.clients;
 
 import com.donatrack.servicioincentivos.dto.N8nInsigniaPayload;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.Duration;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -10,8 +12,8 @@ import org.springframework.web.client.RestClient;
 
 @Component
 public class N8nWebhookClient {
-  private static final Duration TIMEOUT_CONEXION = Duration.ofSeconds(2);
-  private static final Duration TIMEOUT_LECTURA = Duration.ofSeconds(5);
+  private static final Duration TIMEOUT_CONEXION = Duration.ofSeconds(3);
+  private static final Duration TIMEOUT_LECTURA = Duration.ofSeconds(25);
   private final RestClient restClient;
   private final String webhookPath;
 
@@ -26,12 +28,21 @@ public class N8nWebhookClient {
     this.webhookPath = webhookPath;
   }
 
-  public void publicarInsignia(N8nInsigniaPayload payload) {
-    restClient.post()
+  public Optional<String> publicarInsignia(N8nInsigniaPayload payload) {
+    N8nPublicacionResponse response = restClient.post()
         .uri(webhookPath)
         .contentType(MediaType.APPLICATION_JSON)
         .body(payload)
         .retrieve()
-        .toBodilessEntity();
+        .body(N8nPublicacionResponse.class);
+    if (response == null || response.urlPublicacion() == null
+        || response.urlPublicacion().isBlank()) {
+      return Optional.empty();
+    }
+    return Optional.of(response.urlPublicacion().trim());
+  }
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  private record N8nPublicacionResponse(String urlPublicacion) {
   }
 }
