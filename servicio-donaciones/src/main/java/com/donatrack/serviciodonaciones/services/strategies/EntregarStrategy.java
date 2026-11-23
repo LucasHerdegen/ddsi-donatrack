@@ -21,6 +21,15 @@ public class EntregarStrategy implements TransicionStrategy
   @Override
   public void ejecutar(DonacionSegmentada donacion, ComandoTransicionDto comandoTransicion)
   {
+    if (donacion.getTipoEstado() == TipoEstadoDonacion.ENTREGADA)
+    {
+      if (comandoTransicion.getFotos() != null)
+      {
+        donacion.agregarFotos(comandoTransicion.getFotos());
+      }
+      return;
+    }
+
     EstadosDonacion.getEstado(donacion.getTipoEstado()).pasarEstado(donacion, TipoEstadoDonacion.ENTREGADA);
 
     if (comandoTransicion.getFotos() != null)

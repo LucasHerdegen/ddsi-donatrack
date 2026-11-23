@@ -4,24 +4,25 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.donatrack.servicionotificaciones.domain.MedioDeContacto;
 import com.donatrack.servicionotificaciones.domain.Notificacion;
+import com.donatrack.servicionotificaciones.domain.OutboxNotificacion;
 import com.donatrack.servicionotificaciones.domain.TipoContacto;
 import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificationRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
 import com.donatrack.servicionotificaciones.repositories.NotificacionRepository;
+import com.donatrack.servicionotificaciones.repositories.OutboxNotificacionRepository;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.impl.UsuariosServiceImpl;
-import com.donatrack.servicionotificaciones.service.notificadores.NotificacionEstrategias;
 import com.donatrack.servicionotificaciones.service.notificadores.Notificador;
+import com.donatrack.servicionotificaciones.service.notificadores.NotificadorImpl;
 import com.donatrack.servicionotificaciones.service.senders.Email.EmailSendGridSender;
-import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -31,48 +32,53 @@ class NotificadorYUsuariosServiceTest {
   @Test
   void notificar_SinMedioDeContacto_GuardaNotificacionSinLanzarExcepcion() {
     NotificacionRepository repo = mock(NotificacionRepository.class);
+    OutboxNotificacionRepository outboxRepo = mock(OutboxNotificacionRepository.class);
     when(repo.save(any(Notificacion.class))).thenAnswer(inv -> {
       Notificacion n = inv.getArgument(0);
       n.setId(10L);
       return n;
     });
 
-    Notificador notificador = new Notificador(List.of(), repo);
+    Notificador notificador = new NotificadorImpl(repo, outboxRepo);
     Usuario usuario = new Usuario();
     usuario.setId(5L);
 
-    Notificacion resultado = notificador.notificar("Tu entrega está en camino", usuario, "Entrega en camino");
+    Notificacion resultado = notificador.notificar(
+        "Tu entrega está en camino",
+        usuario,
+        "Entrega en camino");
 
     assertNotNull(resultado);
     assertEquals(10L, resultado.getId());
     verify(repo).save(any(Notificacion.class));
+    verify(outboxRepo, never()).save(any(OutboxNotificacion.class));
   }
 
   @Test
-  void notificar_CuandoFallaEnvioExterno_ConservaNotificacionGuardada() {
+  void notificar_CuandoTieneMedioExterno_EncolaEnOutbox() {
     NotificacionRepository repo = mock(NotificacionRepository.class);
+    OutboxNotificacionRepository outboxRepo = mock(OutboxNotificacionRepository.class);
     when(repo.save(any(Notificacion.class))).thenAnswer(inv -> {
       Notificacion n = inv.getArgument(0);
       n.setId(11L);
       return n;
     });
 
-    NotificacionEstrategias emailEstrategia = mock(NotificacionEstrategias.class);
-    when(emailEstrategia.obtenerRegistro()).thenReturn(TipoContacto.EMAIL);
-    doThrow(new RuntimeException("SendGrid caído"))
-        .when(emailEstrategia).enviar(eq("test@example.com"), any(), eq(11L));
-
-    Notificador notificador = new Notificador(List.of(emailEstrategia), repo);
+    Notificador notificador = new NotificadorImpl(repo, outboxRepo);
     Usuario usuario = new Usuario();
     usuario.setId(7L);
     usuario.getGestorContactos().agregarMedioDeContacto(
         new MedioDeContacto("test@example.com", TipoContacto.EMAIL, true));
 
-    Notificacion resultado = notificador.notificar("Entrega confirmada", usuario, "Entrega confirmada");
+    Notificacion resultado = notificador.notificar(
+        "Entrega confirmada",
+        usuario,
+        "Entrega confirmada");
 
     assertNotNull(resultado);
     assertEquals(11L, resultado.getId());
     verify(repo).save(any(Notificacion.class));
+    verify(outboxRepo).save(any(OutboxNotificacion.class));
   }
 
   @Test
