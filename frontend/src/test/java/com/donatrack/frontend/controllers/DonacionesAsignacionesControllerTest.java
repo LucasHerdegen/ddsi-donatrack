@@ -1,6 +1,7 @@
 package com.donatrack.frontend.controllers;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -24,6 +25,7 @@ import com.donatrack.frontend.services.DonacionService;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -116,13 +118,17 @@ class DonacionesAsignacionesControllerTest {
     mockMvc.perform(get("/asignaciones/2")
             .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin()))
         .andExpect(status().isOk())
+        .andExpect(model().attribute("permiteMatchmaking", true))
         .andExpect(model().attribute("rankingConsenso", consenso))
         .andExpect(model().attribute("rankingsAlgoritmos", List.of(semantica, subatendidos)))
+        .andExpect(content().string(containsString("En depósito")))
         .andExpect(content().string(containsString("Coincidencias Top 10 (Consenso)")))
         .andExpect(content().string(containsString("Compatibilidad Semántica")))
         .andExpect(content().string(containsString("Prioridad a Entidades Sub-atendidas")))
         .andExpect(content().string(containsString("Comedor Escobar Sonrisas")))
-        .andExpect(content().string(containsString("0.92 (92%)")));
+        .andExpect(content().string(containsString("0.92 (92%)")))
+        .andExpect(content().string(containsString("modal-confirmar-asignacion")))
+        .andExpect(content().string(containsString("name=\"necesidadMaterialId\"")));
   }
 
   @Test
@@ -169,5 +175,46 @@ class DonacionesAsignacionesControllerTest {
             .sessionAttr(AuthController.ATRIBUTO_SESION, sesionDonante()))
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl("/forbidden"));
+  }
+
+  @Test
+  @DisplayName("Admin al consultar /asignaciones/999999 inexistente redirige a /disponibles")
+  void verRanking_DonacionInexistente_RedirigeDisponibles() throws Exception {
+    when(donacionService.obtenerRankingAlgoritmos(999999L)).thenReturn(List.of());
+
+    mockMvc.perform(get("/asignaciones/999999")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin()))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/disponibles"))
+        .andExpect(flash().attribute("mensajeError", "No se encontró la donación #999999."));
+  }
+
+  @Test
+  @DisplayName("Admin al consultar /asignaciones/6 ya entregada bloquea matchmaking")
+  void verRanking_DonacionEntregada_BloqueaMatchmaking() throws Exception {
+    DonacionSegmentadaDto entregada = new DonacionSegmentadaDto(
+        6L,
+        "Frazadas",
+        "ENTREGADA",
+        List.of(),
+        List.of(),
+        null,
+        List.of(),
+        5,
+        LocalDate.now(),
+        new SubcategoriaDto(31L, "Ropa de abrigo", 4L, "Indumentaria", "unidades"));
+
+    when(donacionService.obtenerRankingAlgoritmos(6L)).thenReturn(List.of());
+    when(donacionService.obtenerDonacionSegmentadaPorId(6L))
+        .thenReturn(Optional.of(entregada));
+
+    mockMvc.perform(get("/asignaciones/6")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin()))
+        .andExpect(status().isOk())
+        .andExpect(model().attribute("permiteMatchmaking", false))
+        .andExpect(content().string(containsString("Entregada")))
+        .andExpect(content().string(containsString(
+            "Esta donación ya no está disponible para matchmaking")))
+        .andExpect(content().string(not(containsString("Recalcular matchmaking"))));
   }
 }

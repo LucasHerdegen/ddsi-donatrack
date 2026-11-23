@@ -19,6 +19,7 @@ import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.repositories.categoriaDonateJpaRepository;
 import com.donatrack.servicioincentivos.services.DonacionService;
 import com.donatrack.servicioincentivos.services.NotificacionInsigniaN8nService;
+import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.beans.factory.annotation.Value;
@@ -98,7 +99,23 @@ public class DonacionServiceImplem implements DonacionService {
   @Override
   @Transactional
   public void procesarDonacionAsignada(DonacionAsignadaEvento evento) {
-    Donante donante = donanteDeLaDonacion(evento.donacionId(), evento.donanteId());
+    if (evento == null || evento.donacionId() == null) {
+      return;
+    }
+    Donante donante = donanteRepository.getDonante(evento.donanteId());
+    if (donante != null && !donante.tieneDonacion(evento.donacionId())) {
+      Donacion donacionFaltante = new Donacion(
+          evento.donacionId(),
+          evento.entidadBeneficiariaId(),
+          null,
+          EstadoDonacion.EN_DEPOSITO,
+          LocalDate.now(),
+          1);
+      donante.registrarDonacionAsignadaSiFalta(donacionFaltante);
+      donanteRepository.guardar(donante);
+      return;
+    }
+    donante = donanteDeLaDonacion(evento.donacionId(), evento.donanteId());
     donante.asignarEntidadBeneficiaria(evento.donacionId(), evento.entidadBeneficiariaId());
     donanteRepository.guardar(donante);
   }

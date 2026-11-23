@@ -7,6 +7,7 @@ import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
 import com.donatrack.frontend.forms.AsignacionForm;
 import com.donatrack.frontend.forms.DonacionForm;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 
 public interface DonacionService {
@@ -14,6 +15,10 @@ public interface DonacionService {
   int crearDonacion(DonacionForm donacionForm);
 
   Page<DonacionSegmentadaDto> obtenerDonacionesEnDeposito(Long numPag);
+
+  default Optional<DonacionSegmentadaDto> obtenerDonacionSegmentadaPorId(Long donacionSegmentadaId) {
+    return Optional.empty();
+  }
 
   List<RankingNecesidadesDto> obtenerRankingAlgoritmos(Long donacionSegmentadaId);
 

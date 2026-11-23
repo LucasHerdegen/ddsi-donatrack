@@ -20,15 +20,15 @@
              class="tarjeta-donacion-item group border border-slate-200 hover:border-primary/60 rounded-xl p-3.5 transition-all duration-200 bg-white hover:shadow-sm cursor-pointer select-none">
 
             <!-- Fila superior: ID y Estado -->
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center space-x-2 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex items-center space-x-2">
                     <span class="w-2.5 h-2.5 rounded-full flex-shrink-0"
                           th:classappend="${donacion.estado.nombre == 'Entregada' ? 'bg-emerald-500' :
                                           (donacion.estado.nombre == 'En traslado' ? 'bg-blue-500' :
                                           (donacion.estado.nombre == 'En depósito' ? 'bg-amber-500' :
                                           (donacion.estado.nombre == 'Lista para entregar' or donacion.estado.nombre == 'Asignación realizada' ? 'bg-indigo-500' : 'bg-slate-400')))}">
                     </span>
-                    <h4 class="font-bold text-slate-800 text-sm tracking-tight truncate" th:text="'Donación #' + ${donacion.id}"></h4>
+                    <h4 class="font-bold text-slate-800 text-sm tracking-tight whitespace-nowrap" th:text="'Donación #' + ${donacion.id}"></h4>
                 </div>
 
                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold flex-shrink-0"
@@ -104,6 +104,7 @@
                             <img th:if="${bien.foto != null and !bien.foto.isBlank()}"
                                  th:src="${bien.foto}"
                                  th:alt="${bien.descripcion != null ? bien.descripcion : 'Foto del bien'}"
+                                 onerror="this.classList.add('hidden')"
                                  class="w-10 h-10 object-cover rounded-md border border-slate-200 flex-shrink-0">
                             <div class="min-w-0 flex-1">
                                 <p class="font-medium text-slate-800 leading-snug break-words" th:text="${bien.descripcion != null ? bien.descripcion : 'Bien sin descripción'}"></p>

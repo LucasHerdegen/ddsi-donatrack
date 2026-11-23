@@ -83,14 +83,16 @@
         </div>
 
         <div class="flex items-center gap-3 shrink-0">
-            <form th:action="@{/asignaciones}" method="post">
-                <input type="hidden" name="donacionId" th:value="${donacionId != null ? donacionId : donacionSegmentadaId}" />
-                <input type="hidden" name="necesidadMaterialId" th:value="${necesidad.id}" />
-                <button type="submit"
-                        class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm whitespace-nowrap">
-                    Confirmar asignación
-                </button>
-            </form>
+            <button th:if="${permiteMatchmaking == null or permiteMatchmaking}"
+                    type="button"
+                    data-abre-modal="modal-confirmar-asignacion"
+                    th:data-donacion-id="${donacionId != null ? donacionId : donacionSegmentadaId}"
+                    th:data-necesidad-id="${necesidad.id}"
+                    th:data-entidad-nombre="${necesidad.entidadBeneficiariaNombre != null ? necesidad.entidadBeneficiariaNombre : ('Entidad #' + necesidad.entidadBeneficiariaId)}"
+                    th:data-necesidad-nombre="${necesidad.nombre != null and !necesidad.nombre.isBlank() ? necesidad.nombre : necesidad.descripcion}"
+                    class="inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+                Confirmar asignación
+            </button>
         </div>
 
     </div>

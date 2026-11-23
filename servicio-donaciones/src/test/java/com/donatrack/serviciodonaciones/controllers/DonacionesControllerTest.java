@@ -19,6 +19,7 @@ import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmenta
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
+import com.donatrack.serviciodonaciones.exceptions.DonacionNullException;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
@@ -325,5 +326,24 @@ class DonacionesControllerTest {
         .andExpect(status().isForbidden());
 
     verify(donacionService, never()).deleteDonacionEntrante(any());
+  }
+
+  @Test
+  @DisplayName("GET /api/donaciones/segmentadas/{id} retorna 200 cuando existe y 404 cuando falta")
+  void getDonacionSegmentadaById_RetornaOkONotFound() throws Exception {
+    DonacionSegmentadaDto dto = new DonacionSegmentadaDto(
+        LocalDate.now(), null, "Sillas tapizadas", null, null, null, 10, 2L,
+        "EN_DEPOSITO", null, List.of(), null);
+    when(donacionService.getDonacionSegmentadaById(2L)).thenReturn(dto);
+    when(donacionService.getDonacionSegmentadaById(999999L))
+        .thenThrow(new DonacionNullException("La donación segmentada no fue encontrada"));
+
+    mockMvc.perform(get("/api/donaciones/segmentadas/2"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(2))
+        .andExpect(jsonPath("$.estado").value("EN_DEPOSITO"));
+
+    mockMvc.perform(get("/api/donaciones/segmentadas/999999"))
+        .andExpect(status().isNotFound());
   }
 }

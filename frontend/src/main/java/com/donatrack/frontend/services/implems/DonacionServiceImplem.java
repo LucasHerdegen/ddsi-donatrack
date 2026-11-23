@@ -18,6 +18,7 @@ import com.donatrack.frontend.services.GraphQLDonacionesService;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -140,6 +142,28 @@ public class DonacionServiceImplem implements DonacionService {
     } catch (RestClientException e) {
       log.warn("Error consultando donaciones en depósito vía REST: {}", e.getMessage());
       return Page.empty();
+    }
+  }
+
+  @Override
+  public Optional<DonacionSegmentadaDto> obtenerDonacionSegmentadaPorId(Long donacionSegmentadaId) {
+    if (donacionSegmentadaId == null) {
+      return Optional.empty();
+    }
+    try {
+      DonacionSegmentadaDto dto = this.restClient.get()
+          .uri("/api/donaciones/segmentadas/{id}", donacionSegmentadaId)
+          .retrieve()
+          .body(DonacionSegmentadaDto.class);
+      return Optional.ofNullable(dto);
+    } catch (HttpClientErrorException.NotFound e) {
+      return Optional.empty();
+    } catch (RestClientException e) {
+      log.warn(
+          "Error consultando donación segmentada {} vía REST: {}",
+          donacionSegmentadaId,
+          e.getMessage());
+      return Optional.empty();
     }
   }
 

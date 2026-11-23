@@ -400,7 +400,8 @@ public class DonacionesController {
   public String obtenerVistaRankingAlgoritmos(
       HttpSession session,
       @PathVariable Long donacionSegmentadaId,
-      Model model) {
+      Model model,
+      RedirectAttributes redirectAttributes) {
     if (!SeguridadUtil.esAdmin(session)) {
       return "redirect:/forbidden";
     }
@@ -421,11 +422,21 @@ public class DonacionesController {
         .map(RankingNecesidadesDto::donacion)
         .filter(Objects::nonNull)
         .findFirst()
-        .orElse(null);
+        .orElseGet(() -> donacionService
+            .obtenerDonacionSegmentadaPorId(donacionSegmentadaId)
+            .orElse(null));
+
+    if (donacion == null) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "No se encontró la donación #" + donacionSegmentadaId + ".");
+      return "redirect:/disponibles";
+    }
 
     model.addAttribute("titulo", "Ranking de Algoritmos");
     model.addAttribute("donacionSegmentadaId", donacionSegmentadaId);
     model.addAttribute("donacion", donacion);
+    model.addAttribute("permiteMatchmaking", donacion.esEnDeposito());
     model.addAttribute("rankings", rankings);
     model.addAttribute("rankingConsenso", rankingConsenso);
     model.addAttribute("rankingsAlgoritmos", rankingsAlgoritmos);

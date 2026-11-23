@@ -111,6 +111,7 @@ services:
       - path: observabilidad/otel.env
     environment:
       - OTEL_SERVICE_NAME=service-registry
+      - TZ=America/Argentina/Buenos_Aires
     ports:
       - "8761:8761"
     healthcheck:
@@ -137,6 +138,7 @@ services:
       - path: observabilidad/otel.env
     environment:
       - OTEL_SERVICE_NAME=api-gateway
+      - TZ=America/Argentina/Buenos_Aires
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
       - SPRING_DATA_REDIS_HOST=redis
       - SPRING_DATA_REDIS_PORT=6379
@@ -170,6 +172,7 @@ services:
       - path: observabilidad/otel.env
     environment:
       - OTEL_SERVICE_NAME=servicio-autenticacion
+      - TZ=America/Argentina/Buenos_Aires
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
@@ -204,6 +207,7 @@ services:
       - path: observabilidad/otel.env
     environment:
       - OTEL_SERVICE_NAME=servicio-donaciones
+      - TZ=America/Argentina/Buenos_Aires
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSsl=false&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
@@ -240,6 +244,7 @@ services:
       - path: observabilidad/otel.env
     environment:
       - OTEL_SERVICE_NAME=servicio-logistica
+      - TZ=America/Argentina/Buenos_Aires
       - SPRING_DATA_MONGODB_URI=mongodb://admin:SangucheDePaltaConTomateYQueso@mongodb:27017/?authSource=admin
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/
@@ -315,6 +320,7 @@ services:
       - path: observabilidad/otel.env
     environment:
       - OTEL_SERVICE_NAME=servicio-incentivos
+      - TZ=America/Argentina/Buenos_Aires
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_servicio-incentivos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
       - N8N_URL=http://n8n:5678

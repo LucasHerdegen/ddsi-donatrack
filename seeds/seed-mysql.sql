@@ -498,7 +498,7 @@ INSERT INTO `bien` (`id`, `id_donacion_segmentada`, `id_subcategoria`, `descripc
 (2, 1, 11, 'Potes de dulce de leche 400g', 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?q=80&w=800', 'unidades', 15, TRUE, TRUE, CURDATE() + INTERVAL 30 DAY),
 
 -- Donación 2: Mobiliario en depósito (Martín Rodríguez)
-(3, 2, 30, 'Sillas ergonómicas de oficina tapizadas', 'https://images.unsplash.com/photo-1580481077195-c22ae0134766?q=80&w=800', 'unidades', 10, FALSE, FALSE, NULL),
+(3, 2, 30, 'Sillas ergonómicas de oficina tapizadas', 'https://images.unsplash.com/photo-1503602642458-232111445657?q=80&w=800', 'unidades', 10, FALSE, FALSE, NULL),
 
 -- Donación 3: Asignación realizada (Abrigo TechCorp)
 (4, 3, 20, 'Camperas de pluma e impermeables talle L/XL', 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?q=80&w=800', 'unidades', 30, FALSE, TRUE, NULL),
@@ -531,7 +531,7 @@ INSERT INTO `bien` (`id`, `id_donacion_segmentada`, `id_subcategoria`, `descripc
 (13, 12, 40, 'Kits familiares de higiene y desinfección completa', 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?q=80&w=800', 'unidades', 40, FALSE, TRUE, NULL),
 
 -- Donación 13: En traslado (Martín Rodríguez -> Escuela Rural 10)
-(14, 13, 30, 'Bancos individuales de estudio escolar de madera', 'https://images.unsplash.com/photo-1580481077195-c22ae0134766?q=80&w=800', 'unidades', 15, FALSE, FALSE, NULL),
+(14, 13, 30, 'Bancos individuales de estudio escolar de madera', 'https://images.unsplash.com/photo-1503602642458-232111445657?q=80&w=800', 'unidades', 15, FALSE, FALSE, NULL),
 
 -- Donación 14: Entregada (Sofía López -> Centro Los Piletones)
 (15, 14, 12, 'Bolsas de legumbres secas: lentejas y garbanzos 1kg', 'https://images.unsplash.com/photo-1515543237350-b3eea1ec8082?q=80&w=800', 'unidades', 60, FALSE, TRUE, CURDATE() + INTERVAL 200 DAY),
@@ -936,12 +936,15 @@ INSERT INTO `insignia` (`id`, `nombre`, `descripcion`, `foto`, `fecha`, `id_dona
 
 -- Donaciones registradas en incentivos (correlacionadas con donacion_segmentada.id reales de donatrack_db)
 INSERT INTO `donacion` (`id`, `id_donante`, `donante_id`, `categoria`, `estado`, `fecha`, `cantidad_items`) VALUES
+(1, 3, NULL, 'Alimentos', 'EN_DEPOSITO', CURDATE() - INTERVAL 2 DAY, 40),
+(2, 4, NULL, 'Mobiliario', 'EN_DEPOSITO', CURDATE() - INTERVAL 4 DAY, 10),
 (6, 14, 17, 'Alimentos', 'ENTREGADA', LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 10 DAY, 100),
 (7, 4, 18, 'Mobiliario', 'ENTREGADA', LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 12 DAY, 20),
 (8, 13, 19, 'Indumentaria', 'ENTREGADA', LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 15 DAY, 50),
 (10, 6, 20, 'Indumentaria', 'FALLIDA', CURDATE() - INTERVAL 5 DAY, 25),
 (12, 3, 20, 'Higiene Personal', 'ENTREGADA', LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 18 DAY, 40),
-(14, 5, 21, 'Alimentos', 'ENTREGADA', LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 20 DAY, 60);
+(14, 5, 21, 'Alimentos', 'ENTREGADA', LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 20 DAY, 60),
+(21, 14, NULL, 'Alimentos', 'EN_DEPOSITO', CURDATE() - INTERVAL 1 DAY, 80);
 
 -- Historial de Valentina García (Flujo 8): la 15 replica su donación segmentada entregada a la Escuela Rural N° 10;
 -- la 9001 es histórica, sólo de incentivos, para que el panel de impacto muestre más de un mes

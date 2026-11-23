@@ -65,9 +65,9 @@
                           aria-label="Notificaciones sin leer"></span>
                 </a>
                 <div class="flex items-center space-x-2 sm:space-x-4 border-l border-slate-200 pl-2 sm:pl-6 min-w-0">
-                    <span class="hidden md:inline-flex items-center gap-1 text-sm text-slate-600 truncate max-w-[220px]">
+                    <span class="hidden md:inline-flex items-center gap-1 text-sm text-slate-600 truncate max-w-[260px]">
                         <span th:text="${session.sesion?.username}" class="font-medium text-slate-800 truncate">usuario</span>
-                        <span th:text="'(' + ${session.sesion?.rol} + ')'" class="text-slate-400 flex-shrink-0">(ROL)</span>
+                        <span th:text="'(' + ${session.sesion?.rolLegible()} + ')'" class="text-slate-400 flex-shrink-0">(Rol)</span>
                     </span>
                     <a th:href="@{/cambiar-password}"
                        aria-label="Cambiar contraseña"

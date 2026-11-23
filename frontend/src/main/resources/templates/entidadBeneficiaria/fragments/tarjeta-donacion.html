@@ -49,9 +49,10 @@
                                 <span th:text="${donacion.id}">1</span>
                             </h2>
 
-                            <span class="px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-700"
-                                  th:text="${donacion.estado}">
-                                RECIBIDA
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold"
+                                  th:classappend="${donacion.estadoBadgeClases()}"
+                                  th:text="${donacion.estadoLegible()}">
+                                En traslado
                             </span>
 
                         </div>
@@ -72,8 +73,8 @@
                                 <span class="font-medium text-slate-700">
                                     Fecha de ingreso:
                                 </span>
-                                <span th:text="${donacion.fechaIngreso}">
-                                    2026-10-01
+                                <span th:text="${donacion.fechaIngresoFormateada()}">
+                                    01/10/2026
                                 </span>
                             </p>
 

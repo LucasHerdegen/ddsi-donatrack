@@ -2,16 +2,13 @@ package com.donatrack.serviciodonaciones.services.implem;
 
 import com.donatrack.serviciodonaciones.domain.donaciones.Bien;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
-import com.donatrack.serviciodonaciones.domain.donaciones.SegmentadorDonaciones;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
+import com.donatrack.serviciodonaciones.domain.donaciones.SegmentadorDonaciones;
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
-import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaQuery;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.PageRequest;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
+import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaQuery;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
@@ -31,14 +28,16 @@ import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.donatrack.serviciodonaciones.services.strategies.TransicionStrategy;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
@@ -126,6 +125,28 @@ public class DonacionServiceImplem implements DonacionService
         .orElseThrow(() -> new DonacionNullException("La donacion no fue encontrada"));
 
     return this.donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(donacion);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public DonacionSegmentadaDto getDonacionSegmentadaById(Long id)
+  {
+    if (id == null) {
+      throw new DonacionNullException("La donación segmentada no fue encontrada");
+    }
+    DonacionSegmentada donacion = this.donacionSegmentadaRepository.findById(id)
+        .orElseThrow(() -> new DonacionNullException("La donación segmentada no fue encontrada"));
+    DonacionEntrante entrante = this.donacionEntranteRepository
+        .findByDonacionSegmentadaId(id)
+        .orElse(null);
+    DonanteDto donanteDto = (entrante != null && entrante.getDonante() != null)
+        ? this.donanteMapper.donanteToDonanteDto(entrante.getDonante())
+        : null;
+    String descripcion = entrante != null ? entrante.getDescripcion() : null;
+    return this.donacionSegmentadaMapper.donacionSegmentadaToDonacionSegmentadaDto(
+        donacion,
+        donanteDto,
+        descripcion);
   }
 
   @Override

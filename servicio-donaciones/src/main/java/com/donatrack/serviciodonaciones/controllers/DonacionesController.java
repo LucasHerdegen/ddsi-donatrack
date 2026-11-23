@@ -92,6 +92,11 @@ class DonacionesController {
     return ResponseEntity.ok(donaciones);
   }
 
+  @GetMapping("/segmentadas/{id}")
+  public ResponseEntity<DonacionSegmentadaDto> getDonacionSegmentadaById(@PathVariable Long id) {
+    return ResponseEntity.ok(this.donacionService.getDonacionSegmentadaById(id));
+  }
+
   @SoloAdmin
   @DeleteMapping("/{id}")
   public ResponseEntity<DonacionEntranteDto> deleteDonacionEntrante(@PathVariable Long id) {

@@ -1,5 +1,16 @@
 package com.donatrack.servicioincentivos.services;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
 import com.donatrack.servicioincentivos.domain.donante.CategoriaDonante;
@@ -10,6 +21,7 @@ import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
 import com.donatrack.servicioincentivos.domain.mision.Racha;
 import com.donatrack.servicioincentivos.dto.CategoriaCambiadaEvento;
+import com.donatrack.servicioincentivos.dto.DonacionAsignadaEvento;
 import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
 import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
 import com.donatrack.servicioincentivos.dto.InsigniaObtenidaEvento;
@@ -18,6 +30,8 @@ import com.donatrack.servicioincentivos.exceptions.DonacionNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.repositories.categoriaDonateJpaRepository;
 import com.donatrack.servicioincentivos.services.implem.DonacionServiceImplem;
+import java.time.LocalDate;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,17 +40,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
-
-import java.time.LocalDate;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class DonacionServiceTest {
@@ -148,5 +151,17 @@ class DonacionServiceTest {
     assertThrows(DonacionNotFoundException.class, () ->
         donacionService.procesarDonacionEntregada(999L, new DonacionEntregadaRequest(999L, null, null, null, 0, null)));
     verify(donanteRepository, never()).guardar(any());
+  }
+
+  @Test
+  void asignacionDeDonacionSemillaFaltanteLaRegistraYVinculaEntidad() {
+    Donante donante = valentina();
+    when(donanteRepository.getDonante(7L)).thenReturn(donante);
+
+    donacionService.procesarDonacionAsignada(new DonacionAsignadaEvento(2L, 7L, 18L));
+
+    assertTrue(donante.tieneDonacion(2L));
+    assertEquals(18L, donante.getDonaciones().getFirst().getEntidadBeneficiariaId());
+    verify(donanteRepository).guardar(donante);
   }
 }

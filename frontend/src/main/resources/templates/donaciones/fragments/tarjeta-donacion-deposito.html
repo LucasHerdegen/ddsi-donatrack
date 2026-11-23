@@ -40,6 +40,7 @@
                 <div th:if="${donacion.primeraFoto != null}" class="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
                     <img th:src="${donacion.primeraFoto}"
                          th:alt="'Fotografía de ' + ${donacion.descripcion}"
+                         onerror="this.closest('div').classList.add('hidden')"
                          class="w-full h-36 object-cover">
                 </div>
 

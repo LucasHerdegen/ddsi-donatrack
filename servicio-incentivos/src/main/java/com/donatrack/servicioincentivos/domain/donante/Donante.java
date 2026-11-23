@@ -4,12 +4,6 @@ import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
 import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,6 +13,11 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -110,6 +109,17 @@ public class Donante {
     this.historialDonaciones.stream()
         .filter(d -> Objects.equals(d.getId(), donacionId))
         .forEach(d -> d.setEntidadBeneficiariaId(entidadBeneficiariaId));
+  }
+
+  public void registrarDonacionAsignadaSiFalta(Donacion donacion) {
+    if (donacion == null || donacion.getId() == null) {
+      return;
+    }
+    if (this.tieneDonacion(donacion.getId())) {
+      this.asignarEntidadBeneficiaria(donacion.getId(), donacion.getEntidadBeneficiariaId());
+      return;
+    }
+    this.historialDonaciones.add(donacion);
   }
 
   private Mision misionCumplidaCon(Donacion donacion) {
