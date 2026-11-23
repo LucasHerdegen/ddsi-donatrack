@@ -3,24 +3,25 @@ package com.donatrack.serviciologistica.grpc;
 import com.donatrack.logistica.grpc.CoordenadaCamionResponse;
 import com.donatrack.serviciologistica.domain.transportes.Camion;
 import com.donatrack.serviciologistica.repositories.CamionRepository;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.ServerCallStreamObserver;
 import io.grpc.stub.StreamObserver;
-import lombok.extern.slf4j.Slf4j;
-import org.bson.types.ObjectId;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
-
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 /**
  * Thread-safe telemetry streaming broadcaster and subscriber registry.
@@ -29,7 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 @Slf4j
 @Component
-@edu.umd.cs.findbugs.annotations.SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
+@SuppressFBWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
 public class CamionStreamDispatcher {
 
     private final CamionRepository camionRepository;
@@ -212,7 +213,7 @@ public class CamionStreamDispatcher {
         if (timestamp == null) {
             return Instant.now().toString();
         }
-        return timestamp.atZone(ZoneOffset.UTC).toInstant().toString();
+        return timestamp.atZone(ZoneId.systemDefault()).toInstant().toString();
     }
 
     /**
@@ -253,7 +254,7 @@ public class CamionStreamDispatcher {
             return false;
         }
 
-        public void emit(CoordenadaCamionResponse frame, java.util.function.Consumer<CamionSubscription> onDisconnect) {
+        public void emit(CoordenadaCamionResponse frame, Consumer<CamionSubscription> onDisconnect) {
             if (!matches(frame.getCamionId())) {
                 return;
             }

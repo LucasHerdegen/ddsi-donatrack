@@ -88,6 +88,50 @@ class CamionSimuladoTest {
     }
   }
 
+  @Test
+  void enModoLoopReiniciaDesdeDepositoAlCompletarVuelta() {
+    CoordenadaGeo deposito = new CoordenadaGeo(-34.6037, -58.3845);
+    CoordenadaGeo parada = new CoordenadaGeo(-34.5950, -58.3845);
+    List<CoordenadaGeo> vertices = List.of(deposito, parada, deposito);
+    Trayecto trayecto = new Trayecto(vertices, List.of(deposito.distanciaMetrosA(parada)));
+
+    List<CoordenadaMensaje> publicados = new ArrayList<>();
+    CoordenadaPublisher publisher = new CoordenadaPublisher() {
+      @Override
+      public void publicar(CoordenadaMensaje mensaje) {
+        publicados.add(mensaje);
+      }
+
+      @Override
+      public void close() {
+      }
+    };
+
+    AtomicLong relojNanos = new AtomicLong(0L);
+    CamionSimulado camion = new CamionSimulado(
+        "6520a0000000000000000001",
+        "AB 123 CD",
+        trayecto,
+        100.0,
+        50.0,
+        0.0,
+        publisher,
+        relojNanos::get,
+        () -> 1.0,
+        true
+    );
+
+    for (int i = 0; i < 20; i++) {
+      boolean sigue = camion.ejecutarTick();
+      assertThat(sigue).isTrue();
+      assertThat(camion.haTerminado()).isFalse();
+      relojNanos.addAndGet(1_000_000_000L);
+    }
+
+    assertThat(publicados).hasSize(20);
+    assertThat(indicesEnPunto(publicados, parada).size()).isGreaterThanOrEqualTo(2);
+  }
+
   private static List<Integer> indicesEnPunto(
       List<CoordenadaMensaje> mensajes,
       CoordenadaGeo objetivo

@@ -54,7 +54,7 @@ class AdminAuthorizationInterceptorTest {
         mock(CoordenadaService.class), mock(TelemetriaService.class));
     seguimientoHandler = new HandlerMethod(
         telemetriaController,
-        TelemetriaController.class.getMethod("getSeguimiento", Long.class));
+        TelemetriaController.class.getMethod("getSeguimiento", Long.class, Claims.class));
 
     EntregasController entregasController = new EntregasController(mock(EntregasService.class));
     panelChoferHandler = new HandlerMethod(
@@ -66,11 +66,11 @@ class AdminAuthorizationInterceptorTest {
     registrarFallaHandler = new HandlerMethod(
         entregasController,
         EntregasController.class.getMethod(
-            "registrarFalla", Long.class, EntregaFallidaRequestDto.class));
+            "registrarFalla", Long.class, EntregaFallidaRequestDto.class, Claims.class));
     cargarFotosHandler = new HandlerMethod(
         entregasController,
         EntregasController.class.getMethod(
-            "cargarFotos", Long.class, EntregaConfirmadaDto.class));
+            "cargarFotos", Long.class, EntregaConfirmadaDto.class, Claims.class));
     regresarDepositoHandler = new HandlerMethod(
         entregasController,
         EntregasController.class.getMethod("regresarDeposito", Long.class));
@@ -127,14 +127,22 @@ class AdminAuthorizationInterceptorTest {
   }
 
   @Test
-  @DisplayName("Happy Path: rol DONANTE puede consultar seguimiento de telemetría (no restringido)")
-  void rolDonantePuedeConsultarSeguimiento() throws Exception {
+  @DisplayName("Happy Path: DONANTE, ENTIDAD, CHOFER y ADMIN pueden consultar seguimiento y sin claims retorna 403")
+  void seguimientoPermiteRolesValidosYRechazaSinClaims() throws Exception {
+    assertFalse(interceptor.preHandle(request, response, seguimientoHandler));
+    assertEquals(HttpServletResponse.SC_FORBIDDEN, response.getStatus());
+
     request.setAttribute("jwtClaims", claimsConRol("DONANTE"));
+    assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), seguimientoHandler));
 
-    boolean permitido = interceptor.preHandle(request, response, seguimientoHandler);
+    request.setAttribute("jwtClaims", claimsConRol("ENTIDAD_BENEFICIARIA"));
+    assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), seguimientoHandler));
 
-    assertTrue(permitido);
-    assertEquals(HttpServletResponse.SC_OK, response.getStatus());
+    request.setAttribute("jwtClaims", claimsConRol("CHOFER"));
+    assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), seguimientoHandler));
+
+    request.setAttribute("jwtClaims", claimsConRol("ADMIN"));
+    assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), seguimientoHandler));
   }
 
   @Test

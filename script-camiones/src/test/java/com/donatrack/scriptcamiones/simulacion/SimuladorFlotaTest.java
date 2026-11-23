@@ -103,5 +103,62 @@ class SimuladorFlotaTest {
         .contains("6520a0000000000000000001", "6520a0000000000000000003")
         .doesNotContain("6520a0000000000000000002", "6520a0000000000000000004");
   }
+
+  @Test
+  void conOsrmFallbackHabilitadoSimulaCamionConTrayectoInterpoladoCuandoFallaOsrm()
+      throws Exception {
+    PuntoDto dep = new PuntoDto(-34.6037, -58.3845);
+    RutaDiariaDto rutaFallida = new RutaDiariaDto(
+        "6520a0000000000000000002",
+        "EF 456 GH",
+        dep,
+        List.of(new ParadaRutaDto(1, "Escobar", -34.5950, -58.3845))
+    );
+
+    OsrmClient osrmClient = mock(OsrmClient.class);
+    when(osrmClient.obtenerTrayectoPorCalles(rutaFallida))
+        .thenThrow(new ClienteRemotoException("OSRM timeout"));
+
+    List<CoordenadaMensaje> publicados = new CopyOnWriteArrayList<>();
+    CoordenadaPublisher publisher = new CoordenadaPublisher() {
+      @Override
+      public void publicar(CoordenadaMensaje mensaje) {
+        publicados.add(mensaje);
+      }
+
+      @Override
+      public void close() {
+      }
+    };
+
+    Configuracion config = Configuracion.desde(
+        Map.of(
+            "intervalo.min.segundos", "0.005",
+            "intervalo.max.segundos", "0.010",
+            "velocidad.kmh", "100",
+            "velocidad.multiplicador", "1000",
+            "parada.espera.segundos", "0",
+            "osrm.fallback", "true"
+        )::get,
+        k -> null
+    );
+
+    SimuladorFlota simulador = new SimuladorFlota(
+        config,
+        osrmClient,
+        publisher,
+        ms -> {},
+        System::nanoTime,
+        () -> 0.005
+    );
+
+    int simulados = simulador.ejecutar(List.of(rutaFallida));
+
+    assertThat(simulados).isEqualTo(1);
+    assertThat(publicados)
+        .isNotEmpty()
+        .extracting(CoordenadaMensaje::camionId)
+        .containsOnly("6520a0000000000000000002");
+  }
 }
 

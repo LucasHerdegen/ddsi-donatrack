@@ -3,6 +3,8 @@ package com.donatrack.serviciologistica.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
@@ -24,19 +26,23 @@ import com.donatrack.serviciologistica.dtos.bienes.BienDto;
 import com.donatrack.serviciologistica.dtos.donaciones.DonacionAsignadaRequest;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
+import com.donatrack.serviciologistica.dtos.entregas.FotoEntregaDto;
 import com.donatrack.serviciologistica.dtos.rutas.RutaChoferDto;
 import com.donatrack.serviciologistica.dtos.rutas.RutaDiariaDto;
 import com.donatrack.serviciologistica.events.EntregaConfirmadaEvent;
 import com.donatrack.serviciologistica.events.EntregaFallidaEvent;
 import com.donatrack.serviciologistica.events.EntregaIniciadaEvent;
+import com.donatrack.serviciologistica.exceptions.AccesoDenegadoException;
 import com.donatrack.serviciologistica.exceptions.EntregaNullException;
 import com.donatrack.serviciologistica.exceptions.InvalidTransitionException;
 import com.donatrack.serviciologistica.mappers.EntregasMapper;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
+import com.donatrack.serviciologistica.security.UsuarioAutenticadoJwt;
 import com.donatrack.serviciologistica.services.implem.EntregasServiceImplem;
 import com.donatrack.serviciologistica.services.implem.PublicadorService;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Base64;
 import java.util.List;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.DisplayName;
@@ -150,7 +156,104 @@ class EntregasServiceTest {
     verify(entregaMock, times(1)).pasarSiguienteEstado(TipoEstado.ENTREGADA);
     verify(entregaMock, times(1)).agregarFotos(fotos);
     verify(eventPublisher, times(1)).publishEvent(any(EntregaConfirmadaEvent.class));
-    verify(publicadorService, times(1)).publicarDonacionEntregada(entregaId);
+    verify(publicadorService, times(1)).publicarDonacionEntregada(
+        eq(entregaId),
+        any(),
+        any(),
+        anyInt(),
+        any(),
+        eq(List.of("/api/entregas/1/fotos/0", "/api/entregas/1/fotos/1")));
+  }
+
+  @Test
+  @DisplayName("Happy Path: cargarFotos publica payload enriquecido con URLs relativas y metadata")
+  void cargarFotos_PublicaEventoEnriquecidoConUrlsRelativasYMetadata() {
+    Entrega entrega = new Entrega(
+        11L,
+        3L,
+        List.of(new Bien("Quesos", "", "unidades", 20)),
+        "Calle Asborno 840",
+        -34.35115,
+        -58.7898,
+        10.0,
+        0.5,
+        17L);
+    entrega.setEstado(Estados.getEstado(TipoEstado.EN_TRASLADO));
+    EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("data:image/png;base64,iVBORw=="));
+    EntregaDto esperado = new EntregaDto();
+
+    when(entregasRepository.getEntrega(11L)).thenReturn(entrega);
+    when(entregasMapper.entregaToEntregaDto(entrega)).thenReturn(esperado);
+
+    entregasService.cargarFotos(11L, dto);
+
+    verify(publicadorService).publicarDonacionEntregada(
+        11L,
+        3L,
+        17L,
+        20,
+        LocalDate.now(),
+        List.of("/api/entregas/11/fotos/0"));
+  }
+
+  @Test
+  @DisplayName("Happy Path: obtenerFoto decodifica Data URI PNG y Base64 crudo legacy")
+  void obtenerFoto_DecodificaDataUriYBase64Legacy() {
+    byte[] pngBytes = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A};
+    byte[] jpgBytes = new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0};
+    Entrega entrega = new Entrega(
+        11L, 3L, List.of(), "Escobar", -34.35, -58.78, 1.0, 0.1, 17L);
+    entrega.agregarFotos(List.of(
+        "data:image/png;base64," + Base64.getEncoder().encodeToString(pngBytes),
+        Base64.getEncoder().encodeToString(jpgBytes)));
+
+    when(entregasRepository.getEntrega(11L)).thenReturn(entrega);
+
+    FotoEntregaDto fotoPng = entregasService.obtenerFoto(11L, 0);
+    FotoEntregaDto fotoJpg = entregasService.obtenerFoto(11L, 1);
+
+    assertThat(fotoPng.contentType()).isEqualTo("image/png");
+    assertThat(fotoPng.contenido()).isEqualTo(pngBytes);
+    assertThat(fotoJpg.contentType()).isEqualTo("image/jpeg");
+    assertThat(fotoJpg.contenido()).isEqualTo(jpgBytes);
+  }
+
+  @Test
+  @DisplayName("Failing Path: obtenerFoto lanza EntregaNullException si indice no existe")
+  void obtenerFoto_IndiceFueraDeRango_LanzaEntregaNullException() {
+    Entrega entrega = new Entrega(
+        11L, 3L, List.of(), "Escobar", -34.35, -58.78, 1.0, 0.1, 17L);
+    when(entregasRepository.getEntrega(11L)).thenReturn(entrega);
+
+    assertThatThrownBy(() -> entregasService.obtenerFoto(11L, 0))
+        .isInstanceOf(EntregaNullException.class);
+  }
+
+  @Test
+  @DisplayName("Happy Path: obtenerRutasDiarias usa fallback cuando hoy no tiene rutas y Deposito CABA")
+  void obtenerRutasDiarias_SinRutasHoy_UsaFallbackYDepositoCaba() {
+    LocalDate hoy = LocalDate.now();
+    Camion camion = new Camion(new ObjectId("6520a0000000000000000001"), 20.0, 3.0, 2000.0, "AB 123 CD");
+    Entrega entregaActiva = new Entrega(
+        11L, 3L, List.of(), "Escobar", -34.35115, -58.7898, 40.0, 0.8, 17L);
+    entregaActiva.setEstado(Estados.getEstado(TipoEstado.EN_TRASLADO));
+    EntregaDiaria diaria = new EntregaDiaria(
+        hoy.minusDays(2),
+        camion,
+        List.of(new Parada(1, entregaActiva, OffsetDateTime.now())),
+        OffsetDateTime.now(),
+        OffsetDateTime.now(),
+        120,
+        50);
+
+    when(entregasRepository.getEntregasDiarias(hoy)).thenReturn(List.of());
+    when(entregasRepository.getEntregasDiarias()).thenReturn(List.of(diaria));
+
+    List<RutaDiariaDto> resultado = entregasService.obtenerRutasDiarias(hoy);
+
+    assertThat(resultado).hasSize(1);
+    assertThat(resultado.get(0).deposito().latitud()).isEqualTo(-34.6037);
+    assertThat(resultado.get(0).deposito().longitud()).isEqualTo(-58.3845);
   }
 
   @Test
@@ -400,5 +503,62 @@ class EntregasServiceTest {
     entregasService.planificarRutasAsync();
 
     verify(asignacionJob, timeout(2000).times(1)).ejecutar();
+  }
+
+  @Test
+  @DisplayName("Failing Path: cargarFotos rechaza entidad no asignada sin mutar estado")
+  void cargarFotos_OtraEntidad_LanzaAccesoDenegado() {
+    Entrega entrega = new Entrega(
+        11L, 3L, List.of(), "Escobar", -34.35, -58.78, 1.0, 0.1, 17L);
+    entrega.setEstado(Estados.getEstado(TipoEstado.EN_TRASLADO));
+    when(entregasRepository.getEntrega(11L)).thenReturn(entrega);
+
+    EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("data:image/png;base64,AA=="));
+    UsuarioAutenticadoJwt otraEntidad = new UsuarioAutenticadoJwt(18L, "ENTIDAD_BENEFICIARIA");
+
+    assertThatThrownBy(() -> entregasService.cargarFotos(11L, dto, otraEntidad))
+        .isInstanceOf(AccesoDenegadoException.class);
+    verify(entregasRepository, never()).guardarEntrega(any());
+  }
+
+  @Test
+  @DisplayName("Happy Path: cargarFotos permite entidad por entidadUsuarioId y ADMIN")
+  void cargarFotos_EntidadUsuarioIdYAdmin_Permitidos() {
+    Entrega entrega = new Entrega(
+        14L, 5L, List.of(), "Piletones", -34.66, -58.44, 1.0, 0.1, 21L);
+    entrega.setEntidadUsuarioId(23L);
+    entrega.setEstado(Estados.getEstado(TipoEstado.EN_TRASLADO));
+    when(entregasRepository.getEntrega(14L)).thenReturn(entrega);
+    when(entregasMapper.entregaToEntregaDto(entrega)).thenReturn(new EntregaDto());
+
+    EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("data:image/png;base64,AA=="));
+    entregasService.cargarFotos(14L, dto, new UsuarioAutenticadoJwt(23L, "ENTIDAD_BENEFICIARIA"));
+
+    verify(entregasRepository).guardarEntrega(entrega);
+
+    entrega.setEstado(Estados.getEstado(TipoEstado.EN_TRASLADO));
+    entregasService.cargarFotos(14L, dto, new UsuarioAutenticadoJwt(1L, "ADMIN"));
+    verify(entregasRepository, times(2)).guardarEntrega(entrega);
+  }
+
+  @Test
+  @DisplayName("Ownership en registrarFalla: rechaza otra entidad, permite entidad asignada y chofer")
+  void registrarFalla_ValidaOwnership() {
+    Entrega entrega = new Entrega(
+        11L, 3L, List.of(), "Escobar", -34.35, -58.78, 1.0, 0.1, 17L);
+    entrega.setEstado(Estados.getEstado(TipoEstado.EN_TRASLADO));
+    when(entregasRepository.getEntrega(11L)).thenReturn(entrega);
+    when(entregasMapper.entregaToEntregaDto(entrega)).thenReturn(new EntregaDto());
+
+    assertThatThrownBy(() -> entregasService.registrarFalla(
+        11L, "Cerrado", new UsuarioAutenticadoJwt(18L, "ENTIDAD_BENEFICIARIA")))
+        .isInstanceOf(AccesoDenegadoException.class);
+
+    entregasService.registrarFalla(
+        11L, "Cerrado", new UsuarioAutenticadoJwt(17L, "ENTIDAD_BENEFICIARIA"));
+    entrega.setEstado(Estados.getEstado(TipoEstado.EN_TRASLADO));
+    entregasService.registrarFalla(11L, "Cerrado", new UsuarioAutenticadoJwt(21L, "CHOFER"));
+
+    verify(entregasRepository, times(2)).guardarEntrega(entrega);
   }
 }

@@ -92,6 +92,10 @@ public class Entrega {
     return this.bienes != null ? Collections.unmodifiableList(this.bienes) : Collections.emptyList();
   }
 
+  public List<String> getFotos() {
+    return this.fotos != null ? Collections.unmodifiableList(this.fotos) : Collections.emptyList();
+  }
+
   public void agregarFotos(List<String> nuevasFotos) {
     if (this.fotos == null) {
       this.fotos = new ArrayList<>();
@@ -103,5 +107,11 @@ public class Entrega {
 
   public TipoEstado getTipoEstado() {
     return this.estado != null ? this.estado.getTipoEstado() : TipoEstado.PENDIENTE;
+  }
+
+  public Long getEntidadUsuarioIdEfectivo() {
+    return this.entidadUsuarioId != null
+        ? this.entidadUsuarioId
+        : this.entidadBeneficiariaId;
   }
 }

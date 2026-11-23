@@ -10,6 +10,7 @@ import com.mongodb.client.MongoClients;
 import dev.morphia.Datastore;
 import dev.morphia.Morphia;
 import dev.morphia.config.MorphiaConfig;
+import dev.morphia.mapping.DateStorage;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -53,12 +54,15 @@ public class MorphiaConfigClass {
 
     @Bean
     public Datastore datastore(MongoClient mongoClient) {
-        MorphiaConfig config = MorphiaConfig.load()
+        return Morphia.createDatastore(mongoClient, crearMorphiaConfig(databaseName));
+    }
+
+    static MorphiaConfig crearMorphiaConfig(String databaseName) {
+        return MorphiaConfig.load()
                 .database(databaseName)
                 .applyIndexes(true)
+                .dateStorage(DateStorage.SYSTEM_DEFAULT)
                 .packages(List.of("com.donatrack.serviciologistica.domain.*"));
-
-        return Morphia.createDatastore(mongoClient, config);
     }
 
     static final class OffsetDateTimeCodec implements Codec<OffsetDateTime> {

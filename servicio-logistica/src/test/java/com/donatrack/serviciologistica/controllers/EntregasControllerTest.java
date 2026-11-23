@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,13 +20,17 @@ import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaConfirmadaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaDto;
 import com.donatrack.serviciologistica.dtos.entregas.EntregaFallidaRequestDto;
+import com.donatrack.serviciologistica.dtos.entregas.FotoEntregaDto;
 import com.donatrack.serviciologistica.dtos.rutas.ParadaChoferDto;
 import com.donatrack.serviciologistica.dtos.rutas.ParadaRutaDto;
 import com.donatrack.serviciologistica.dtos.rutas.PuntoDto;
 import com.donatrack.serviciologistica.dtos.rutas.RutaChoferDto;
 import com.donatrack.serviciologistica.dtos.rutas.RutaDiariaDto;
+import com.donatrack.serviciologistica.exceptions.AccesoDenegadoException;
+import com.donatrack.serviciologistica.exceptions.EntregaNullException;
 import com.donatrack.serviciologistica.handlers.GlobalExceptionHandler;
 import com.donatrack.serviciologistica.security.AdminAuthorizationInterceptor;
+import com.donatrack.serviciologistica.security.UsuarioAutenticadoJwt;
 import com.donatrack.serviciologistica.services.EntregasService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
@@ -67,6 +72,12 @@ class EntregasControllerTest {
   private Claims claimsConRol(String rol) {
     Claims claims = mock(Claims.class);
     when(claims.get("rol", String.class)).thenReturn(rol);
+    return claims;
+  }
+
+  private Claims claimsConRolYId(String rol, Long id) {
+    Claims claims = claimsConRol(rol);
+    when(claims.get("id")).thenReturn(id);
     return claims;
   }
 
@@ -155,15 +166,31 @@ class EntregasControllerTest {
     Long entregaId = 1L;
     EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("foto1.jpg", "foto2.jpg"));
     EntregaDto responseDto = new EntregaDto();
+    UsuarioAutenticadoJwt usuario = new UsuarioAutenticadoJwt(17L, "ENTIDAD_BENEFICIARIA");
 
-    when(entregasService.cargarFotos(eq(entregaId), any(EntregaConfirmadaDto.class)))
+    when(entregasService.cargarFotos(eq(entregaId), any(EntregaConfirmadaDto.class), eq(usuario)))
         .thenReturn(responseDto);
 
     mockMvc.perform(post("/api/entregas/{id}/fotos", entregaId)
-            .requestAttr("jwtClaims", claimsConRol("ENTIDAD_BENEFICIARIA"))
+            .requestAttr("jwtClaims", claimsConRolYId("ENTIDAD_BENEFICIARIA", 17L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(dto)))
         .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("Failing Path: POST /api/entregas/{id}/fotos de entrega ajena retorna 403")
+  void cargarFotos_EntregaAjena_Retorna403() throws Exception {
+    EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("foto1.jpg"));
+    when(entregasService.cargarFotos(eq(11L), any(EntregaConfirmadaDto.class), any()))
+        .thenThrow(new AccesoDenegadoException("Acceso denegado"));
+
+    mockMvc.perform(post("/api/entregas/{id}/fotos", 11L)
+            .requestAttr("jwtClaims", claimsConRolYId("ENTIDAD_BENEFICIARIA", 18L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(dto)))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.error").value("Acceso denegado"));
   }
 
   @Test
@@ -177,7 +204,30 @@ class EntregasControllerTest {
             .content(objectMapper.writeValueAsString(dto)))
         .andExpect(status().isForbidden());
 
-    verify(entregasService, never()).cargarFotos(anyLong(), any());
+    verify(entregasService, never()).cargarFotos(anyLong(), any(), any());
+  }
+
+  @Test
+  @DisplayName("Happy Path: GET /api/entregas/{id}/fotos/{index} devuelve binario con Content-Type")
+  void obtenerFoto_CuandoExiste_RetornaBytesYContentType() throws Exception {
+    byte[] bytes = new byte[] {1, 2, 3, 4};
+    when(entregasService.obtenerFoto(11L, 0))
+        .thenReturn(new FotoEntregaDto(bytes, "image/png"));
+
+    mockMvc.perform(get("/api/entregas/11/fotos/0"))
+        .andExpect(status().isOk())
+        .andExpect(header().string("Content-Type", "image/png"))
+        .andExpect(content().bytes(bytes));
+  }
+
+  @Test
+  @DisplayName("Failing Path: GET /api/entregas/{id}/fotos/{index} inexistente retorna 404")
+  void obtenerFoto_CuandoNoExiste_Retorna404() throws Exception {
+    when(entregasService.obtenerFoto(11L, 9))
+        .thenThrow(new EntregaNullException("Foto no encontrada"));
+
+    mockMvc.perform(get("/api/entregas/11/fotos/9"))
+        .andExpect(status().isNotFound());
   }
 
   @Test
@@ -190,15 +240,31 @@ class EntregasControllerTest {
         .estado(TipoEstado.NO_RECIBIDA)
         .motivoFalla(motivo)
         .build();
+    UsuarioAutenticadoJwt usuario = new UsuarioAutenticadoJwt(21L, "CHOFER");
 
-    when(entregasService.registrarFalla(entregaId, motivo)).thenReturn(responseDto);
+    when(entregasService.registrarFalla(entregaId, motivo, usuario)).thenReturn(responseDto);
 
     mockMvc.perform(post("/api/entregas/{id}/falla", entregaId)
-            .requestAttr("jwtClaims", claimsConRol("CHOFER"))
+            .requestAttr("jwtClaims", claimsConRolYId("CHOFER", 21L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(requestDto)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.motivoFalla").value(motivo));
+  }
+
+  @Test
+  @DisplayName("Failing Path: POST /api/entregas/{id}/falla de entrega ajena retorna 403")
+  void registrarFalla_EntregaAjena_Retorna403() throws Exception {
+    EntregaFallidaRequestDto requestDto = new EntregaFallidaRequestDto("Sede cerrada");
+    when(entregasService.registrarFalla(eq(11L), eq("Sede cerrada"), any()))
+        .thenThrow(new AccesoDenegadoException("Sin permiso"));
+
+    mockMvc.perform(post("/api/entregas/{id}/falla", 11L)
+            .requestAttr("jwtClaims", claimsConRolYId("ENTIDAD_BENEFICIARIA", 18L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(requestDto)))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.error").value("Sin permiso"));
   }
 
   @Test

@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.lang.NonNull;
@@ -18,6 +19,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
   private static final String RUTAS_DIARIAS_HOY_PATH = "/api/entregas/diarias/hoy";
+  private static final Pattern RUTA_FOTO_ENTREGA =
+      Pattern.compile("^/api/entregas/\\d+/fotos/\\d+$");
 
   private static final String DEFAULT_EXCLUDED =
       "/v3/api-docs,/swagger-ui,/actuator,/api/health,/api/hello,/api/webhook/rutas";
@@ -44,7 +47,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     return "GET".equalsIgnoreCase(request.getMethod())
-        && RUTAS_DIARIAS_HOY_PATH.equals(path);
+        && (RUTAS_DIARIAS_HOY_PATH.equals(path)
+            || RUTA_FOTO_ENTREGA.matcher(path).matches());
   }
 
   @Override

@@ -408,7 +408,7 @@ public class DonacionesServiceImplem implements DonacionesService {
   }
 
   public ResultadoMarcadores marcadores() {
-    ResultadoDonaciones entregadas = entregadas();
+    ResultadoDonaciones entregadas = todasLasEntregadas();
 
     return new ResultadoMarcadores(agruparPorEntidad(entregadas.donaciones()),
         entregadas.datosDeEjemplo());
@@ -476,18 +476,32 @@ public class DonacionesServiceImplem implements DonacionesService {
     }
   }
 
-  private List<DonacionDestacadaDto> pedirEntregadas(int anio, int mes) {
+  private ResultadoDonaciones todasLasEntregadas() {
+    try {
+      return new ResultadoDonaciones(pedirEntregadas(null, null), false);
+    } catch (BackendNoDisponibleException e) {
+      return new ResultadoDonaciones(DatosDeEjemplo.entregadas(), true);
+    }
+  }
+
+  private List<DonacionDestacadaDto> pedirEntregadas(Integer anio, Integer mes) {
     PaginaDeDonaciones pagina;
 
     try {
       pagina = this.restClient.get()
-          .uri(builder -> builder.path(RUTA_SEGMENTADAS)
-              .queryParam("estado", ESTADO_ENTREGADA)
-              .queryParam("anio", anio)
-              .queryParam("mes", mes)
-              .queryParam("page", PRIMERA_PAGINA)
-              .queryParam("size", TOPE_POR_PAGINA)
-              .build())
+          .uri(builder -> {
+            var uri = builder.path(RUTA_SEGMENTADAS)
+                .queryParam("estado", ESTADO_ENTREGADA)
+                .queryParam("page", PRIMERA_PAGINA)
+                .queryParam("size", TOPE_POR_PAGINA);
+            if (anio != null) {
+              uri.queryParam("anio", anio);
+            }
+            if (mes != null) {
+              uri.queryParam("mes", mes);
+            }
+            return uri.build();
+          })
           .retrieve()
           .body(PaginaDeDonaciones.class);
     } catch (RestClientException e) {

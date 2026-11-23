@@ -52,6 +52,36 @@ document.addEventListener("DOMContentLoaded", function () {
         return div.innerHTML;
     }
 
+    function formatearTimestampArgentina(valor) {
+        if (!valor) {
+            return '';
+        }
+        try {
+            const fecha = new Date(valor);
+            if (isNaN(fecha.getTime())) {
+                return String(valor);
+            }
+            const partes = new Intl.DateTimeFormat('es-AR', {
+                timeZone: 'America/Argentina/Buenos_Aires',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            }).formatToParts(fecha);
+            const mapaPartes = {};
+            partes.forEach(function (parte) {
+                mapaPartes[parte.type] = parte.value;
+            });
+            return mapaPartes.day + '/' + mapaPartes.month + '/' + mapaPartes.year
+                + ' ' + mapaPartes.hour + ':' + mapaPartes.minute + ':' + mapaPartes.second;
+        } catch (e) {
+            return String(valor);
+        }
+    }
+
     const mapa = L.map("mapa-donaciones");
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -94,7 +124,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const patente = donacion.patente
             ? `🚚 Camión en tránsito: ${escaparHtml(donacion.patente)}`
             : "🚚 Camión en camino";
-        const ts = escaparHtml(tsTexto || donacion.ultimaActualizacion || "En tiempo real");
+        const ts = escaparHtml(tsTexto || formatearTimestampArgentina(donacion.ultimaActualizacion) || "En tiempo real");
         const idEsc = escaparHtml(donacion.id);
         return `
             <div style="font-family: Inter, system-ui, sans-serif; min-width: 180px; padding: 2px;">
@@ -182,6 +212,13 @@ document.addEventListener("DOMContentLoaded", function () {
         mapa.setView([-34.6037, -58.3816], 12);
     }
 
+    setTimeout(function () {
+        mapa.invalidateSize();
+    }, 100);
+    window.addEventListener("load", function () {
+        mapa.invalidateSize();
+    });
+
     // 4. Suscripción gRPC-Web para actualización en tiempo real de los camiones
     if (window.DonaTrackGrpcCamiones && Object.keys(donacionesPorPatente).length > 0) {
         window.DonaTrackGrpcCamiones.seguirCamiones({
@@ -193,15 +230,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!lista) {
                     return;
                 }
-                let tsFormateado = coord.timestamp || '';
-                try {
-                    const fecha = new Date(coord.timestamp);
-                    if (!isNaN(fecha.getTime())) {
-                        tsFormateado = fecha.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                    }
-                } catch (e) {
-                    // conservar texto original
-                }
+                const tsFormateado = formatearTimestampArgentina(coord.timestamp) || coord.timestamp || '';
 
                 lista.forEach(function (donacion) {
                     const existente = marcadoresPorId[donacion.id];

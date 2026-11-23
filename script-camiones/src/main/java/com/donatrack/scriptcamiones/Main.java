@@ -37,9 +37,12 @@ public final class Main {
       return 1;
     }
 
-    LOG.info("Iniciando script-camiones | logistica={} | osrm={} | rabbit={}:{} | vel={} km/h x{}",
+    LOG.info(
+        "Iniciando script-camiones | logistica={} | osrm={} | rabbit={}:{} | vel={} km/h x{} "
+            + "| loop={} | osrmFallback={}",
         config.logisticaUrl(), config.osrmUrl(), config.rabbitHost(), config.rabbitPort(),
-        config.velocidadKmh(), config.velocidadMultiplicador());
+        config.velocidadKmh(), config.velocidadMultiplicador(), config.loop(),
+        config.osrmFallback());
 
     RutasClient rutasClient = new RutasClient(config.logisticaUrl());
     List<RutaDiariaDto> rutas;

@@ -4,11 +4,15 @@ import com.donatrack.scriptcamiones.cliente.ClienteRemotoException;
 import com.donatrack.scriptcamiones.cliente.OsrmClient;
 import com.donatrack.scriptcamiones.cliente.Pausa;
 import com.donatrack.scriptcamiones.config.Configuracion;
+import com.donatrack.scriptcamiones.dto.ParadaRutaDto;
+import com.donatrack.scriptcamiones.dto.PuntoDto;
 import com.donatrack.scriptcamiones.dto.RutaDiariaDto;
+import com.donatrack.scriptcamiones.modelo.CoordenadaGeo;
 import com.donatrack.scriptcamiones.modelo.Trayecto;
 import com.donatrack.scriptcamiones.publicador.CoordenadaPublisher;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
@@ -96,27 +100,87 @@ public final class SimuladorFlota {
 
       try {
         Trayecto trayecto = osrmClient.obtenerTrayectoPorCalles(ruta);
-        CamionSimulado camion = new CamionSimulado(
-            ruta.camionId(),
-            ruta.patente(),
-            trayecto,
-            configuracion.velocidadKmh(),
-            configuracion.velocidadMultiplicador(),
-            configuracion.paradaEsperaSegundos(),
-            publicador,
-            relojNanos,
-            generadorIntervaloSegundos
-        );
-        camiones.add(camion);
+        camiones.add(crearCamionSimulado(ruta, trayecto));
         LOG.info("Ruta vial lista para camion {} ({}): {} paradas, {} vertices",
             ruta.patente(), ruta.camionId(), ruta.paradas().size(), trayecto.vertices().size());
       } catch (ClienteRemotoException ex) {
-        LOG.error("Omitiendo camion {} ({}) — OSRM fallo y no se degrada a linea recta: {}",
-            ruta.patente(), ruta.camionId(), ex.getMessage());
+        if (configuracion.osrmFallback()) {
+          LOG.warn("OSRM fallo para camion {} ({}): {}. Usando trayecto interpolado",
+              ruta.patente(), ruta.camionId(), ex.getMessage());
+          Trayecto trayectoInterpolado = construirTrayectoInterpolado(ruta);
+          camiones.add(crearCamionSimulado(ruta, trayectoInterpolado));
+        } else {
+          LOG.error("Omitiendo camion {} ({}) — OSRM fallo y no se degrada a linea recta: {}",
+              ruta.patente(), ruta.camionId(), ex.getMessage());
+        }
       }
     }
 
     return List.copyOf(camiones);
+  }
+
+  private CamionSimulado crearCamionSimulado(RutaDiariaDto ruta, Trayecto trayecto) {
+    return new CamionSimulado(
+        ruta.camionId(),
+        ruta.patente(),
+        trayecto,
+        configuracion.velocidadKmh(),
+        configuracion.velocidadMultiplicador(),
+        configuracion.paradaEsperaSegundos(),
+        publicador,
+        relojNanos,
+        generadorIntervaloSegundos,
+        configuracion.loop()
+    );
+  }
+
+  static Trayecto construirTrayectoInterpolado(RutaDiariaDto ruta) {
+    PuntoDto deposito = Objects.requireNonNull(ruta.deposito(), "ruta.deposito");
+    CoordenadaGeo coordDeposito = new CoordenadaGeo(deposito.latitud(), deposito.longitud());
+
+    List<ParadaRutaDto> paradasOrdenadas = ruta.paradas().stream()
+        .sorted(Comparator.comparingInt(ParadaRutaDto::numero))
+        .toList();
+
+    List<CoordenadaGeo> puntosClave = new ArrayList<>();
+    puntosClave.add(coordDeposito);
+    for (ParadaRutaDto parada : paradasOrdenadas) {
+      puntosClave.add(new CoordenadaGeo(parada.latitud(), parada.longitud()));
+    }
+    puntosClave.add(coordDeposito);
+
+    List<CoordenadaGeo> vertices = new ArrayList<>();
+    vertices.add(coordDeposito);
+    List<Double> distanciasParadas = new ArrayList<>();
+    double distanciaAcumulada = 0.0;
+
+    for (int i = 0; i < puntosClave.size() - 1; i++) {
+      CoordenadaGeo origen = puntosClave.get(i);
+      CoordenadaGeo destino = puntosClave.get(i + 1);
+      double distanciaTramo = origen.distanciaMetrosA(destino);
+
+      if (distanciaTramo > 0.0) {
+        int pasos = (int) Math.max(10L, Math.min(200L, Math.ceil(distanciaTramo / 200.0)));
+        for (int paso = 1; paso <= pasos; paso++) {
+          CoordenadaGeo punto = (paso == pasos)
+              ? destino
+              : origen.interpolarHacia(destino, (double) paso / pasos);
+          CoordenadaGeo anterior = vertices.get(vertices.size() - 1);
+          distanciaAcumulada += anterior.distanciaMetrosA(punto);
+          vertices.add(punto);
+        }
+      }
+
+      if (i < paradasOrdenadas.size()) {
+        distanciasParadas.add(distanciaAcumulada);
+      }
+    }
+
+    if (vertices.size() < 2) {
+      vertices.add(coordDeposito);
+    }
+
+    return new Trayecto(vertices, distanciasParadas);
   }
 
   public int ejecutar(List<RutaDiariaDto> rutas) throws InterruptedException {

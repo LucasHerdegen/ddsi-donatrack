@@ -73,16 +73,18 @@
                         <span class="text-slate-600">Última actualización</span>
                         <span class="font-medium text-slate-800"
                               th:attr="data-donacion-ts=${donacion.id}"
-                              th:text="${donacion.ultimaActualizacion != null ? #temporals.format(donacion.ultimaActualizacion, 'dd/MM/yyyy HH:mm') : 'Sin información'}">
-                            07/10/2026
+                              th:text="${donacion.ultimaActualizacion != null ? #temporals.format(donacion.ultimaActualizacion, 'dd/MM/yyyy HH:mm:ss') : 'Sin información'}">
+                            07/10/2026 12:00:00
                         </span>
                     </div>
 
                     <div class="flex justify-between gap-2 text-xs text-slate-600 pt-1">
                         <span>Coordenadas GPS</span>
                         <span>
-                            <span th:attr="data-donacion-lat=${donacion.id}" th:text="${donacion.latitud}">-34.6037</span>,
-                            <span th:attr="data-donacion-lng=${donacion.id}" th:text="${donacion.longitud}">-58.3816</span>
+                            <span th:attr="data-donacion-lat=${donacion.id}"
+                                  th:text="${donacion.latitud != null ? #numbers.formatDecimal(donacion.latitud, 1, 5, 'POINT') : '-'}">-34.60370</span>,
+                            <span th:attr="data-donacion-lng=${donacion.id}"
+                                  th:text="${donacion.longitud != null ? #numbers.formatDecimal(donacion.longitud, 1, 5, 'POINT') : '-'}">-58.38160</span>
                         </span>
                     </div>
 

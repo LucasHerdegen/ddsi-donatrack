@@ -69,10 +69,15 @@ public class NotificacionesClient {
       return;
     }
 
-    String mensajeDonante = "Tu donación ha sido entregada con éxito";
+    String detalleDestino = (entrega.getDestino() != null && !entrega.getDestino().isBlank())
+        ? " con destino " + entrega.getDestino().trim()
+        : "";
+    String mensajeDonante = "Tu donación #" + entrega.getId()
+        + detalleDestino + " ha sido entregada con éxito";
     this.enviarNotificacion(entrega.getDonanteId(), TipoUser.DONANTE, mensajeDonante);
 
-    String mensajeEntidad = "La entrega ha sido confirmada";
+    String mensajeEntidad = "La recepción de la donación #" + entrega.getId()
+        + " fue confirmada";
     this.enviarNotificacion(
         resolverUsuarioEntidad(entrega),
         TipoUser.ENTIDAD_BENEFICIARIA,
@@ -80,9 +85,7 @@ public class NotificacionesClient {
   }
 
   private Long resolverUsuarioEntidad(Entrega entrega) {
-    return entrega.getEntidadUsuarioId() != null
-        ? entrega.getEntidadUsuarioId()
-        : entrega.getEntidadBeneficiariaId();
+    return entrega.getEntidadUsuarioIdEfectivo();
   }
 
   private void enviarNotificacion(Long idUsuario, TipoUser tipo, String mensaje) {

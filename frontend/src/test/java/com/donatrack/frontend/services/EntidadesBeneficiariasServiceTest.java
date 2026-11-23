@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
@@ -13,15 +14,17 @@ import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
 import com.donatrack.frontend.dto.vistas.CoordenadasDto;
 import com.donatrack.frontend.services.GraphQLDonacionesService;
 import com.donatrack.frontend.services.implems.EntidadesBeneficiariasServiceImplem;
+import java.util.Base64;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
-
-import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
 
 class EntidadesBeneficiariasServiceTest {
 
@@ -152,6 +155,24 @@ class EntidadesBeneficiariasServiceTest {
     assertEquals("AB 123 CD", coords.get(0).patente());
     assertEquals(16L, coords.get(1).id());
     assertEquals("IJ 789 KL", coords.get(1).patente());
+    mockServer.verify();
+  }
+
+  @Test
+  @DisplayName("confirmacionDeDonacion codifica fotos con prefijo Data URI MIME")
+  void testConfirmacionDeDonacionCodificaDataUri() {
+    byte[] contenido = new byte[] {10, 20, 30};
+    MockMultipartFile archivo = new MockMultipartFile(
+        "fotos", "evidencia.png", "image/png", contenido);
+    String esperado = "data:image/png;base64," + Base64.getEncoder().encodeToString(contenido);
+
+    mockServer.expect(requestTo("http://localhost:8081/api/entregas/11/fotos"))
+        .andExpect(method(HttpMethod.POST))
+        .andExpect(content().json("{\"fotos\":[\"" + esperado + "\"]}"))
+        .andRespond(withSuccess());
+
+    service.confirmacionDeDonacion(11L, new MultipartFile[] {archivo});
+
     mockServer.verify();
   }
 }

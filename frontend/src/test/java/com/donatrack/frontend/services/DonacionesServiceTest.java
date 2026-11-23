@@ -14,12 +14,14 @@ import com.donatrack.frontend.dto.api.donaciones.BienDto;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
 import com.donatrack.frontend.dto.api.donaciones.RegistroEstadoDto;
-import com.donatrack.frontend.dto.vistas.CategoriaDto;
-import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 import com.donatrack.frontend.dto.api.donaciones.UbicacionDto;
+import com.donatrack.frontend.dto.vistas.CategoriaDto;
 import com.donatrack.frontend.dto.vistas.DonacionFiltroDto;
 import com.donatrack.frontend.dto.vistas.PaginaDonacionesFiltradasDto;
+import com.donatrack.frontend.dto.vistas.ResultadoLanding;
+import com.donatrack.frontend.dto.vistas.ResultadoMarcadores;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
+import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.services.GraphQLDonacionesService;
 import com.donatrack.frontend.services.implems.DonacionesServiceImplem;
@@ -213,5 +215,66 @@ public class DonacionesServiceTest {
 
     assertNotNull(donaciones);
     assertTrue(donaciones.isEmpty());
+  }
+
+  @Test
+  @DisplayName("Happy Path: marcadores consulta todas las entregadas sin filtro de anio ni mes")
+  void marcadoresConsultaTodasLasEntregadasSinFiltroMensual() {
+    String hoy = LocalDate.now().toString();
+    String json = """
+        {
+          "content": [
+            {
+              "id": 11,
+              "descripcion": "Quesos cremosos",
+              "estado": "ENTREGADA",
+              "fotos": ["/api/entregas/11/fotos/0"],
+              "bienes": [],
+              "entidadBeneficiaria": {
+                "id": 17,
+                "razonSocial": "Comedor Escobar Sonrisas",
+                "ubicacion": { "latitud": -34.35115, "longitud": -58.78980, "barrio": "Escobar" }
+              },
+              "historialEstados": [
+                { "nombre": "ENTREGADA", "fecha": "%sT14:00:00" }
+              ],
+              "cantidadItems": 20,
+              "fechaIngreso": "%s"
+            }
+          ]
+        }
+        """.formatted(hoy, hoy);
+
+    mockServer.expect(requestTo(
+            "http://localhost:8086/api/donaciones/segmentadas?estado=ENTREGADA&page=1&size=200"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
+
+    ResultadoMarcadores resultado = service.marcadores();
+
+    mockServer.verify();
+    assertEquals(1, resultado.marcadores().size());
+    assertEquals("Comedor Escobar Sonrisas", resultado.marcadores().get(0).entidad());
+    assertEquals(
+        "/api/entregas/11/fotos/0",
+        resultado.marcadores().get(0).donaciones().get(0).foto());
+  }
+
+  @Test
+  @DisplayName("Happy Path: landing conserva la consulta por anio y mes del mes calendario anterior")
+  void landingMantieneConsultaMesAnterior() {
+    LocalDate mesAnterior = LocalDate.now().minusMonths(1);
+    String expectedUrl = "http://localhost:8086/api/donaciones/segmentadas?estado=ENTREGADA"
+        + "&page=1&size=200&anio=" + mesAnterior.getYear()
+        + "&mes=" + mesAnterior.getMonthValue();
+
+    mockServer.expect(requestTo(expectedUrl))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess("{\"content\":[]}", MediaType.APPLICATION_JSON));
+
+    ResultadoLanding resultado = service.landing();
+
+    mockServer.verify();
+    assertTrue(resultado.destacadas().isEmpty());
   }
 }

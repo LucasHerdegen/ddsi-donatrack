@@ -61,8 +61,12 @@ public class RestClientConfig {
                 || path.endsWith("/api/auth/register")
                 || path.endsWith("/api/auth/social-login")
                 || path.endsWith("/api/auth/refresh"));
+        boolean esRutaFotoPublica = path != null
+            && path.matches("^/api/entregas/\\d+/fotos/\\d+$");
 
-        if (!esRutaAuthPublica && !request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
+        if (!esRutaAuthPublica
+            && !esRutaFotoPublica
+            && !request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
           HttpSession session = servletRequest.getSession(false);
           if (session != null) {
             Object sesionObj = session.getAttribute(AuthController.ATRIBUTO_SESION);

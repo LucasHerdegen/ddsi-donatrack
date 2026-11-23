@@ -52,7 +52,8 @@ public class DonanteControllerTest {
   @BeforeEach
   void setUp() {
     adminSession = new MockHttpSession();
-    adminSession.setAttribute(AuthController.ATRIBUTO_SESION, new SesionUsuario(1L, "admin", "ADMIN", "token123"));
+    adminSession.setAttribute(AuthController.ATRIBUTO_SESION,
+        new SesionUsuario(1L, "admin", "ADMIN", "token123"));
   }
 
   private List<DonanteDto> crearDonantes(int cantidad) {
@@ -112,7 +113,7 @@ public class DonanteControllerTest {
   }
 
   @Test
-  @DisplayName("Edge Case: parametro page con guiones bajos '__2__' es saneado exitosamente al entero 2")
+  @DisplayName("Edge Case: parametro page con guiones bajos '__2__' es saneado a 2")
   void verDonantesParametroConGuionesBajos() throws Exception {
     PaginaDeDonantes pagina = new PaginaDeDonantes(crearDonantes(6), 2, 12, 6, 2);
     when(donanteService.obtenerDontantes(any())).thenReturn(pagina);
@@ -148,7 +149,7 @@ public class DonanteControllerTest {
   }
 
   @Test
-  @DisplayName("Verificacion HTML: los enlaces de paginacion estan limpios y no contienen 'page=PAGE' ni 'page=__2__'")
+  @DisplayName("Verificacion HTML: enlaces de paginacion estan limpios sin 'PAGE' ni '__2__'")
   void verDonantesRenderizadoPaginacionLimpia() throws Exception {
     PaginaDeDonantes pagina = new PaginaDeDonantes(crearDonantes(6), 2, 12, 6, 1);
     when(donanteService.obtenerDontantes(any())).thenReturn(pagina);
@@ -167,7 +168,7 @@ public class DonanteControllerTest {
 
   @Test
   @DisplayName("Seguridad: GET /donantes sin sesión redirige a /login")
-  void verDonantesSinSesionRedirigeALogin() throws Exception {
+  void verDonantesSinSesionRedirigeHaciaLogin() throws Exception {
     mockMvc.perform(get("/donantes"))
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl("/login"));
@@ -188,5 +189,58 @@ public class DonanteControllerTest {
         .andExpect(redirectedUrl("/donantes"))
         .andExpect(flash().attribute(
             "mensajeError", "El archivo seleccionado debe tener extensión .csv."));
+  }
+
+  @Test
+  @DisplayName("Happy Path: GET /donantes con seleccionadoId ausente lo antepone al inicio")
+  void verDonantesConSeleccionadoIdAusenteEnPagina() throws Exception {
+    PaginaDeDonantes pagina = new PaginaDeDonantes(crearDonantes(6), 2, 12, 6, 1);
+    when(donanteService.obtenerDontantes(any())).thenReturn(pagina);
+
+    DonanteDto donanteNuevo = new DonanteDto(
+        99L,
+        "Maria",
+        "Perez",
+        LocalDateTime.of(1995, 5, 20, 0, 0),
+        38123456L,
+        "FEMENINO",
+        new UbicacionDto(-34.6037, -58.3816, "Caballito"),
+        null,
+        null,
+        TipoDonante.PERSONA
+    );
+    when(donanteService.obtenerDonantePorId(99L)).thenReturn(donanteNuevo);
+
+    mockMvc.perform(get("/donantes")
+            .session(adminSession)
+            .param("seleccionadoId", "99"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("donantes/donantes"))
+        .andExpect(model().attribute("seleccionadoId", 99L))
+        .andExpect(model().attribute("donantes", hasSize(7)))
+        .andExpect(content().string(containsString("Seleccionado / Recién registrado")))
+        .andExpect(content().string(containsString("donante-card-99")));
+
+    verify(donanteService).obtenerDontantes(any());
+    verify(donanteService).obtenerDonantePorId(99L);
+  }
+
+  @Test
+  @DisplayName("Happy Path: GET /donantes con seleccionadoId presente lo mueve a primera posicion")
+  void verDonantesConSeleccionadoIdPresenteEnPagina() throws Exception {
+    PaginaDeDonantes pagina = new PaginaDeDonantes(crearDonantes(6), 2, 12, 6, 1);
+    when(donanteService.obtenerDontantes(any())).thenReturn(pagina);
+
+    mockMvc.perform(get("/donantes")
+            .session(adminSession)
+            .param("seleccionadoId", "3"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("donantes/donantes"))
+        .andExpect(model().attribute("seleccionadoId", 3L))
+        .andExpect(model().attribute("donantes", hasSize(6)))
+        .andExpect(content().string(containsString("Seleccionado / Recién registrado")))
+        .andExpect(content().string(containsString("donante-card-3")));
+
+    verify(donanteService).obtenerDontantes(any());
   }
 }

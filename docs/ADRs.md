@@ -33,6 +33,13 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-011](#adr-011-contrato-enriquecido-y-compatible-de-asignación-de-donaciones-para-logística-y-notificaciones) | Contrato Enriquecido y Compatible de Asignación de Donaciones para Logística y Notificaciones | Aceptado | 2026-11-22 |
 | [ADR-012](#adr-012-disparador-a-demanda-de-planificación-de-rutas-asincrónico-y-exposición-en-gestión-de-logística) | Disparador a Demanda de Planificación de Rutas Asincrónico y Exposición en Gestión de Logística | Aceptado | 2026-11-22 |
 | [ADR-013](#adr-013-unificación-de-propiedades-y-credenciales-del-generador-de-rutas-externo) | Unificación de Propiedades y Credenciales del Generador de Rutas Externo | Aceptado | 2026-11-23 |
+| [ADR-014](#adr-014-patrón-transactional-outbox-para-despacho-resiliente-y-asíncrono-en-servicio-notificaciones) | Patrón Transactional Outbox para Despacho Resiliente y Asíncrono en `servicio-notificaciones` | Aceptado | 2026-11-23 |
+| [ADR-015](#adr-015-idempotencia-en-máquina-de-estados-y-resiliencia-en-listeners-de-eventos-de-logística) | Idempotencia en Máquina de Estados y Resiliencia en Listeners de Eventos de Logística | Aceptado | 2026-11-23 |
+| [ADR-016](#adr-016-patrón-transactional-inbox-para-ingesta-resiliente-y-desacoplada-de-rutas-en-servicio-logistica) | Patrón Transactional Inbox para Ingesta Resiliente y Desacoplada de Rutas en `servicio-logistica` | Aceptado | 2026-11-23 |
+| [ADR-017](#adr-017-preservación-de-sesión-administrativa-en-registro-asistido-y-selección-visual-en-directorio-de-donantes) | Preservación de Sesión Administrativa en Registro Asistido y Selección Visual en Directorio de Donantes | Aceptado | 2026-11-23 |
+| [ADR-018](#adr-018-distribución-de-fotos-de-comprobante-vía-url-relativa-en-logística-y-enriquecimiento-idempotente-del-evento-donacionentregada) | Distribución de Fotos de Comprobante vía URL Relativa en Logística y Enriquecimiento Idempotente del Evento `donacion.entregada` | Aceptado | 2026-11-23 |
+| [ADR-019](#adr-019-autorización-de-pertenencia-anti-idor-validación-geoespacial-estricta-y-unificación-horaria-art-en-logística-y-persistencia) | Autorización de Pertenencia (Anti-IDOR), Validación Geoespacial Estricta y Unificación Horaria ART en Logística y Persistencia | Aceptado | 2026-11-23 |
+| [ADR-020](#adr-020-operación-resiliente-y-contenerizada-del-simulador-de-flota-script-camiones-con-perfil-docker-simulador) | Operación Resiliente y Contenerizada del Simulador de Flota (`script-camiones`) con Perfil Docker `simulador` | Aceptado | 2026-11-23 |
 
 ---
 
@@ -702,4 +709,182 @@ En `servicio-logistica`, la recepción de rutas planificadas vía webhook (`POST
 - `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/RutasServiceImpl.java`
 - `seeds/seed-mongo.js`
 
+---
+
+## ADR-017: Preservación de Sesión Administrativa en Registro Asistido y Selección Visual en Directorio de Donantes
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-23
+
+### Contexto
+En `frontend`, el flujo de creación de cuentas (`/registro` -> `/registro/perfil/*`) guardaba la instancia de `SesionUsuario` del nuevo usuario directamente en el atributo de sesión `AuthController.ATRIBUTO_SESION` (`"sesion"`).
+Cuando un usuario con rol `ADMIN` ingresaba a "Registrar Usuario" para registrar a un donante (`PERSONA_DONANTE` o `DONANTE_JURIDICO`), su sesión administrativa original era sobrescrita en memoria HTTP. Esto provocaba que:
+1. El administrador fuera degradado y deslogueado silenciosamente, quedando autenticado como el nuevo donante creado.
+2. Al intentar acceder o ser redirigido a rutas restringidas a administradores (como el directorio de donantes `/donantes`), el interceptor `AdminAuthorizationInterceptor` o los chequeos de rol arrojaban `403 Forbidden` (`redirect:/forbidden`).
+3. El administrador perdía visibilidad del donante recién registrado, debiendo desloguearse y volver a iniciar sesión como admin para buscar manualmente al nuevo usuario.
+
+### Decisión
+1. **Preservación de Sesión Administrativa en Dos Capas (`AuthController`):**
+   - En `POST /registro`, si `SeguridadUtil.esAdmin(session)` es verdadero, la sesión activa del administrador (`ATRIBUTO_SESION`) se conserva intacta y se respalda en `ATRIBUTO_SESION_ADMIN` (`"sesionAdminOriginal"`), mientras que las credenciales temporales del nuevo usuario se almacenan en `ATRIBUTO_SESION_NUEVO_USUARIO` (`"sesionNuevoUsuario"`).
+   - En `POST /registro/perfil/*`, las llamadas a microservicios para completar perfiles (`donacionesService.registrarPersonaDonante`, `registrarDonanteJuridico`, `registrarEntidadBeneficiaria`) utilizan el token JWT del nuevo usuario resuelto vía `sesionParaCompletarPerfil(session)`.
+   - Al finalizar el registro (`finalizarRegistro`), si `sesionAdmin` está presente, se restaura atómicamente en `ATRIBUTO_SESION`, se limpian los atributos temporales y se redirige al administrador a la pantalla correspondiente.
+2. **Redirección Contextual y Detección de Donante Seleccionado (`DonanteController`):**
+   - Para donantes (`PERSONA_DONANTE` y `DONANTE_JURIDICO`), se redirige a `/donantes?seleccionadoId={id}` acompañando un flash attribute `mensajeExito`.
+   - En `DonanteController.obtenerVistaDonantes`, se resuelve `idSeleccionado` (desde `@RequestParam` o flash attribute en el modelo).
+   - Si `idSeleccionado` está presente en la página actual de donantes, se reordena al inicio de la lista (índice 0). Si no está en la página actual (por paginación), se consulta `donanteService.obtenerDonantePorId(idSeleccionado)` y se antepone al inicio de la grilla en memoria de la respuesta HTTP, garantizando su visualización inmediata sin alterar la persistencia subyacente.
+3. **Indicador Visual y Foco Accesible (`tarjeta-donante.html` y `donantes.html`):**
+   - La tarjeta que coincide con `seleccionadoId` se renderiza con un anillo destacado de alta visibilidad (`ring-4 ring-primary ring-offset-2 border-primary shadow-lg`), badge superior distintivo (*"Seleccionado / Recién registrado"* con icono SVG) y atributo semántico `id="donante-card-{id}"`.
+   - Se inyecta un script progresivo en `donantes.html` que ejecuta `scrollIntoView({ behavior: 'smooth', block: 'center' })` para enfocar suavemente al donante en el viewport del navegador.
+
+### Alternativas Consideradas
+1. **Reemplazar la sesión del admin y forzar reautenticación:** descartada por degradar severamente la experiencia de usuario del operador administrativo.
+2. **Redirigir a `/donantes` aplicando filtro de búsqueda por nombre (`q=...`):** descartada porque oculta al resto de los donantes del directorio e impide ver la grilla completa con el nuevo elemento seleccionado.
+3. **Modificar el ordenamiento predeterminado en `servicio-donaciones` a `ID DESC`:** descartada porque alteraría el ordenamiento histórico del directorio para todas las consultas del sistema.
+
+### Consecuencias
+- **Positivas:**
+  - El administrador permanece autenticado con su rol y privilegios intactos durante y después del registro.
+  - El donante recién creado es visible y reconocible de forma inmediata en la pantalla `/donantes`.
+  - Experiencia accesible con foco suave y cero inconsistencias de seguridad (evita 403 Forbidden).
+- **Negativas / Trade-offs:**
+  - Cuando el donante seleccionado no pertenecía a la página 1, la primera página renderiza temporalmente 7 tarjetas en lugar de 6 para esa petición puntual.
+
+### Referencias
+- `frontend/src/main/java/com/donatrack/frontend/controllers/AuthController.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/DonanteController.java`
+- `frontend/src/main/resources/templates/donantes/donantes.html`
+- `frontend/src/main/resources/templates/donantes/fragments/tarjeta-donante.html`
+- `frontend/src/test/java/com/donatrack/frontend/controllers/AuthControllerTest.java`
+- `frontend/src/test/java/com/donatrack/frontend/controllers/DonanteControllerTest.java`
+
+
+
+---
+
+## ADR-018: Distribución de Fotos de Comprobante vía URL Relativa en Logística y Enriquecimiento Idempotente del Evento `donacion.entregada`
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-23
+
+### Contexto
+Durante la auditoría end-to-end del Flujo Principal 6 se detectaron tres rupturas en el cierre de entrega:
+1. `frontend` codificaba las fotos de confirmación como Base64 crudo sin prefijo `data:<mime>;base64,` y `servicio-logistica` (`PublicadorService.publicarDonacionEntregada`) publicaba `donacion.entregada` únicamente con `donacionId`, omitiendo `fotos`, `donanteId`, `entidadBeneficiariaId`, `cantidadItems` y `fecha`.
+2. Como consecuencia, `servicio-donaciones` no recibía las fotos (`donacion_segmentada_fotos` tenía columna `VARCHAR(255)` sin soporte para data URIs extensos) y `servicio-incentivos` registraba errores (`Donacion no encontrada`) ante donaciones precargadas o eventos sin `donanteId`.
+3. Además, `/donaciones/mapa` reutilizaba el filtro del mes calendario anterior (`entregadas()`), ocultando las donaciones confirmadas en el mes en curso.
+
+### Decisión
+1. **Almacenamiento único de imágenes en `servicio-logistica` y exposición por URL relativa:**
+   - `frontend` envía cada imagen con prefijo Data URI (`data:image/...;base64,...`) al confirmar la recepción.
+   - `servicio-logistica` persiste la imagen en MongoDB (`entregas.fotos`) y expone `GET /api/entregas/{id}/fotos/{index}` devolviendo el binario decodificado con `Content-Type` real y `Cache-Control: public, max-age=86400`.
+   - `PoliticaRutasPublicas` en `api-gateway` y `JwtAuthenticationFilter` en `servicio-logistica` eximen estrictamente `GET /api/entregas/{id}/fotos/{index}`, manteniendo `POST /api/entregas/{id}/fotos` y `GET /api/entregas/{id}/fotos` protegidos por JWT.
+   - `frontend` expone un proxy passthrough homónimo (`EntregasFotosProxyController`) en `GET /api/entregas/{id}/fotos/{index}` (exento de `RegistroPendienteInterceptor` y de envío de JWT en `RestClientConfig`) para que el navegador resuelva rutas relativas `/api/entregas/{id}/fotos/{idx}` tanto desde `:8085` como vía Gateway `:8086`.
+2. **Enriquecimiento del evento `donacion.entregada` e idempotencia en `servicio-incentivos`:**
+   - `PublicadorService.publicarDonacionEntregada` emite `donacionId`, `donanteId`, `entidadBeneficiariaId`, `cantidadItems`, `fecha` (ISO-8601 string) y `fotos` como lista de URLs relativas (`/api/entregas/{id}/fotos/{index}`), compatibles con `VARCHAR(255)` en `donacion_segmentada_fotos`.
+   - `DonacionEntregadaRequest` en `servicio-incentivos` ignora propiedades desconocidas (`@JsonIgnoreProperties(ignoreUnknown = true)`), `RabbitMQConfig` registra módulos Jackson (`findAndAddModules()`) y `DonacionServiceImplem.procesarDonacionEntregada` realiza *upsert* idempotente de la donación cuando `donanteId` existe pero la donación aún no estaba registrada localmente.
+3. **Mapa público de entregas sin filtro mensual:**
+   - `DonacionesServiceImplem.marcadores()` consulta `estado=ENTREGADA` sin restringir `anio`/`mes` para reflejar inmediatamente las entregas del día, preservando intacta la lógica de la landing pública (`/` y `/home`).
+
+### Alternativas Consideradas
+1. **Propagar Data URIs Base64 completos por RabbitMQ y cambiar `foto_url` a `LONGTEXT` en MySQL:** descartada por sobrecargar mensajes AMQP y filas SQL en `servicio-donaciones`.
+2. **Persistir URLs absolutas del API Gateway (`http://localhost:8086/...`) en MySQL:** descartada porque acopla los registros persistidos a un host/puerto concreto del entorno local.
+
+### Consecuencias
+- **Positivas:** Payloads RabbitMQ y tabla `donacion_segmentada_fotos` livianos (`VARCHAR(255)` preservado); portabilidad de URLs entre navegador (`:8085`) y Gateway (`:8086`); cero errores en `servicio-incentivos` al confirmar entregas de seeds o en vuelo.
+- **Negativas / Trade-offs:** La visualización de fotos de comprobante depende de la disponibilidad de `servicio-logistica` (mitigado con `503` controlado en proxy y `onerror` en `<img>`).
+
+### Referencias
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/controllers/EntregasController.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/EntregasServiceImplem.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/PublicadorService.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/security/JwtAuthenticationFilter.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/security/PoliticaRutasPublicas.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/services/implem/DonacionServiceImplem.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/dto/DonacionEntregadaRequest.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/EntregasFotosProxyController.java`
+- `frontend/src/main/java/com/donatrack/frontend/services/implems/DonacionesServiceImplem.java`
+- `frontend/src/main/java/com/donatrack/frontend/services/implems/EntidadesBeneficiariasServiceImplem.java`
+
+---
+
+## ADR-019: Autorización de Pertenencia (Anti-IDOR), Validación Geoespacial Estricta y Unificación Horaria ART en Logística y Persistencia
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-23
+
+### Contexto
+En la auditoría de seguridad y consistencia del Flujo Principal 6 se identificaron tres brechas:
+1. `servicio-logistica` verificaba el rol (`@RolesPermitidos`, `@SoloAdmin`), pero no validaba la pertenencia (*ownership*) del recurso: una entidad beneficiaria o donante autenticado podía consultar `GET /api/telemetria/seguimiento/{id}` o confirmar/reportar entregas ajenas (`POST /api/entregas/{id}/fotos`, `POST /api/entregas/{id}/falla`).
+2. `POST /api/telemetria/camiones/{camionId}/coordenadas` aceptaba coordenadas fuera de rango WGS84 (`latitud=999`) con HTTP `202 Accepted` antes de descartarlas asincrónicamente en el listener RabbitMQ.
+3. Existía un desfasaje horario de 3 horas entre servicios y vistas: `mysql-db` en Docker Compose tenía `serverTimezone=UTC` en `servicio-autenticacion`, `servicio-donaciones` y `servicio-incentivos`, y `CamionStreamDispatcher.formatUtcTimestamp` interpretaba un `LocalDateTime` en hora Argentina como `ZoneOffset.UTC` al convertirlo a ISO-8601 `Z`.
+
+### Decisión
+1. **Control de pertenencia (Anti-IDOR) basado en claims JWT en `servicio-logistica`:**
+   - Introducir `UsuarioAutenticadoJwt` extrayendo el ID numérico del claim `"id"` (con fallback a `sub` numérico) y el rol normalizado.
+   - `TelemetriaService.getSeguimiento`: permite acceso a `ADMIN` y `CHOFER`, a `DONANTE` únicamente cuando coincide con `entrega.getDonanteId()`, y a `ENTIDAD_BENEFICIARIA` únicamente cuando coincide con `entrega.getEntidadUsuarioIdEfectivo()` (resolviendo entidades `1:1` y `id_usuario` conforme `ADR-006`).
+   - `EntregasServiceImplem.cargarFotos`: exige `ADMIN` o `ENTIDAD_BENEFICIARIA` asignada (`entidadUsuarioIdEfectivo`); `registrarFalla` exige `ADMIN`, `CHOFER` o `ENTIDAD_BENEFICIARIA` asignada. Ante violación responde HTTP `403 Forbidden` mediante `AccesoDenegadoException` y `GlobalExceptionHandler`.
+2. **Validación síncrona de coordenadas WGS84:**
+   - Anotar `CoordenadaRequestDto` con `@NotNull`, `@DecimalMin`/`@DecimalMax` (`[-90, 90]` / `[-180, 180]`) y validar con `@Valid` + `CoordinateSanitizer.isValid` en `TelemetriaController.recibirCoordenada` devolviendo HTTP `400 Bad Request` antes de publicar en RabbitMQ.
+3. **Unificación horaria ART (`America/Argentina/Buenos_Aires`):**
+   - Configurar `serverTimezone=America/Argentina/Buenos_Aires` en todas las URLs JDBC de `docker-compose.yml`.
+   - Utilizar `ZoneId.systemDefault()` en `CamionStreamDispatcher.formatUtcTimestamp` para emitir instantes UTC exactos desde timestamps locales del contenedor.
+   - Estandarizar en `mapa-donaciones.html` y `mapa-donaciones.js` el formato `dd/MM/yyyy HH:mm:ss` (24h ART) y 5 decimales en coordenadas, invocando además `mapa.invalidateSize()` tras el renderizado.
+
+### Alternativas Consideradas
+1. **Validar ownership consultando sincrónicamente por HTTP a `servicio-donaciones`:** descartada para evitar latencia y acoplamiento síncrono en rutas críticas; los documentos `Entrega` en MongoDB ya replican `donanteId`, `entidadBeneficiariaId` y `entidadUsuarioId`.
+2. **Mantener `serverTimezone=UTC` en JDBC y compensar en el frontend:** descartada por generar inconsistencias entre historiales de estado, notificaciones y timestamps gRPC-Web.
+
+### Consecuencias
+- **Positivas:** Cierre completo de vectores IDOR entre donantes/entidades en logística; rechazo inmediato `400` de coordenadas inválidas; coherencia horaria y visual entre SSR, notificaciones y streaming gRPC-Web.
+- **Negativas / Trade-offs:** Todo JWT emitido para consumir `servicio-logistica` debe incluir el claim `"id"` numérico (ya garantizado por `servicio-autenticacion`) o un `sub` numérico.
+
+### Referencias
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/security/UsuarioAutenticadoJwt.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/TelemetriaService.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/EntregasServiceImplem.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/controllers/TelemetriaController.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/controllers/EntregasController.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/dtos/coordenadas/CoordenadaRequestDto.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/grpc/CamionStreamDispatcher.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/clients/NotificacionesClient.java`
+- `frontend/src/main/resources/templates/entidadBeneficiaria/fragments/mapa-donaciones.html`
+- `frontend/src/main/resources/static/js/entidadesBeneficiarias/mapa-donaciones.js`
+- `docker-compose.yml`
+
+---
+
+## ADR-020: Operación Resiliente y Contenerizada del Simulador de Flota (`script-camiones`) con Perfil Docker `simulador`
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-23
+
+### Contexto
+El simulador `script-camiones` presentaba tres limitaciones operativas para demos y defensa del sistema:
+1. Solo podía ejecutarse manualmente vía Maven en el host (`mvn -pl script-camiones exec:java`), requiriendo JDK/Maven instalados localmente y exponiendo dependencias de puertos locales.
+2. Ejecutaba una única vuelta y terminaba el proceso (`exit 0`), deteniendo la telemetría en vivo durante demostraciones prolongadas.
+3. Ante indisponibilidad o rate limit del servidor público `router.project-osrm.org`, omitía al camión sin alternativa, dejando el mapa sin movimiento.
+
+### Decisión
+1. **Servicio Docker bajo perfil opcional `simulador`:**
+   - Empaquetar `script-camiones` como shaded executable JAR (`maven-shade-plugin` con clasificador `all`) y definir `script-camiones/Dockerfile`.
+   - Declarar el servicio `script-camiones` en `docker-compose.yml` bajo `profiles: ["simulador"]`, conectado internamente a `servicio-logistica:8083` y `rabbitmq:5672`, sin afectar el arranque estándar (`docker compose up -d`).
+2. **Modo `loop` continuo (`loop` / `LOOP`) y fallback interpolado (`osrm.fallback` / `OSRM_FALLBACK`):**
+   - `Configuracion` incorpora `loop` y `osrmFallback` con default `false` para preservar el contrato estricto de ejecución única por calles reales en el CLI.
+   - El perfil Docker `simulador` activa por defecto `LOOP=true` (reinicio limpio desde depósito al completar todas las paradas) y `OSRM_FALLBACK=true` (generación de trayecto interpolado suave por tramos cada ~200 m cuando OSRM falle).
+
+### Alternativas Consideradas
+1. **Botón de simulación controlado desde el backend/UI:** descartada por mezclar lógica de simulación de flota en el microservicio de producción `servicio-logistica`.
+2. **Habilitar `osrm.fallback=true` también por defecto en CLI:** descartada para no enmascarar fallos de integración con OSRM en ejecuciones locales explícitas.
+
+### Consecuencias
+- **Positivas:** Encendido y apagado en un comando (`docker compose --profile simulador up -d script-camiones`); telemetría continua durante la defensa; resiliencia ante caídas de OSRM público.
+- **Negativas / Trade-offs:** Cuando se activa el fallback interpolado, los marcadores avanzan en segmentos rectos subdivididos en lugar de seguir la traza exacta de calles.
+
+### Referencias
+- `script-camiones/src/main/java/com/donatrack/scriptcamiones/config/Configuracion.java`
+- `script-camiones/src/main/java/com/donatrack/scriptcamiones/simulacion/CamionSimulado.java`
+- `script-camiones/src/main/java/com/donatrack/scriptcamiones/simulacion/SimuladorFlota.java`
+- `script-camiones/pom.xml`
+- `script-camiones/Dockerfile`
+- `script-camiones/Explicacion de uso.md`
+- `docker-compose.yml`
 
