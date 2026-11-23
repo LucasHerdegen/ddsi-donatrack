@@ -17,7 +17,8 @@
         <div th:replace="~{fragments/alerta :: error(${error})}"></div>
     </div>
 
-    <form th:action="@{/login}" th:object="${loginForm}" method="post" class="space-y-5 max-w-md w-full mx-auto md:mx-0">
+    <form th:action="@{/login}" th:object="${loginForm}" method="post" novalidate
+          class="space-y-5 max-w-md w-full mx-auto md:mx-0">
 
         <div>
             <label for="identificador" class="block text-sm font-medium text-slate-700 mb-1">
@@ -33,7 +34,8 @@
                    autocomplete="username"
                    placeholder="Tu usuario o tu correo"
                    th:attr="aria-invalid=${#fields.hasErrors('identificador') ? 'true' : null},
-                            aria-describedby=${#fields.hasErrors('identificador') ? 'identificador-error' : null}"
+                            aria-describedby=${#fields.hasErrors('identificador') ? 'identificador-error' : null},
+                            autofocus=${#fields.hasErrors('identificador') ? 'autofocus' : null}"
                    th:classappend="${#fields.hasErrors('identificador')} ? ' border-rose-500' : ' border-slate-300'"
                    class="w-full min-h-[48px] rounded-xl border px-4 py-3 text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
             <p id="identificador-error"
@@ -56,7 +58,8 @@
                        autocomplete="current-password"
                        placeholder="••••••••"
                        th:attr="aria-invalid=${#fields.hasErrors('password') ? 'true' : null},
-                                aria-describedby=${#fields.hasErrors('password') ? 'password-error' : null}"
+                                aria-describedby=${#fields.hasErrors('password') ? 'password-error' : null},
+                                autofocus=${!#fields.hasErrors('identificador') and #fields.hasErrors('password') ? 'autofocus' : null}"
                        th:classappend="${#fields.hasErrors('password')} ? ' border-rose-500' : ' border-slate-300'"
                        class="w-full min-h-[48px] rounded-xl border pl-4 pr-12 py-3 text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors shadow-sm">
                 <button type="button"

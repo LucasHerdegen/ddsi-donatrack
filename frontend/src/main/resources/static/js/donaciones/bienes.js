@@ -373,25 +373,28 @@ function validarArchivoFoto(file) {
     return null;
 }
 
-function mostrarErrorFecha(dateInput, mensaje) {
-    dateInput.classList.add('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
-    dateInput.classList.remove('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
-    dateInput.setAttribute('aria-invalid', 'true');
-    let errorP = dateInput.parentElement.querySelector('.error-msg');
+const MENSAJE_VENCIMIENTO_PASADO =
+    'La fecha de vencimiento no puede ser anterior a la fecha actual.';
+
+function mostrarErrorCampo(input, mensaje) {
+    input.classList.add('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
+    input.classList.remove('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
+    input.setAttribute('aria-invalid', 'true');
+    let errorP = input.parentElement.querySelector('.error-msg');
     if (!errorP) {
         errorP = document.createElement('p');
         errorP.className = 'error-msg text-rose-600 text-xs mt-1';
         errorP.setAttribute('role', 'alert');
-        dateInput.parentElement.appendChild(errorP);
+        input.parentElement.appendChild(errorP);
     }
     errorP.textContent = mensaje;
 }
 
-function limpiarErrorFecha(dateInput) {
-    dateInput.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
-    dateInput.classList.add('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
-    dateInput.setAttribute('aria-invalid', 'false');
-    const errorP = dateInput.parentElement.querySelector('.error-msg');
+function limpiarErrorCampo(input) {
+    input.classList.remove('border-rose-500', 'focus:ring-rose-500', 'focus:border-rose-500');
+    input.classList.add('border-slate-300', 'focus:ring-primary', 'focus:border-primary');
+    input.setAttribute('aria-invalid', 'false');
+    const errorP = input.parentElement.querySelector('.error-msg');
     if (errorP) {
         errorP.remove();
     }
@@ -657,13 +660,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Limpiar error de fecha al seleccionar una válida
     document.addEventListener('input', (e) => {
+        if (e.target.matches('#donacionForm input[name$=".cantidad"]') && e.target.validity.valid) {
+            limpiarErrorCampo(e.target);
+        }
         if (e.target.type === 'date') {
             const today = obtenerFechaHoy();
             const bienItem = e.target.closest('.bien-item');
             const perecederoCheck = bienItem ? bienItem.querySelector('.perecedero-checkbox') : null;
             const esPerecedero = perecederoCheck ? perecederoCheck.checked : false;
             if ((!e.target.value && !esPerecedero) || (e.target.value && e.target.value >= today)) {
-                limpiarErrorFecha(e.target);
+                limpiarErrorCampo(e.target);
             }
         }
     });
@@ -679,7 +685,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const dateInput = bienItem.querySelector('input[type="date"]');
             if (dateInput && !e.target.checked && !dateInput.value) {
-                limpiarErrorFecha(dateInput);
+                limpiarErrorCampo(dateInput);
             }
         }
     });
@@ -724,6 +730,26 @@ document.addEventListener('DOMContentLoaded', () => {
         reader.readAsDataURL(file);
     });
 
+    // El atributo min bloquea el envío antes de que se dispare el evento submit.
+    document.getElementById('donacionForm')?.addEventListener('invalid', (e) => {
+        const input = e.target;
+        let mensaje;
+        if (input.classList.contains('fecha-vencimiento-input') && input.validity.rangeUnderflow) {
+            mensaje = MENSAJE_VENCIMIENTO_PASADO;
+        } else if (input.matches('input[name$=".cantidad"]')) {
+            mensaje = input.validity.rangeUnderflow
+                ? 'La cantidad debe ser mayor a 0.'
+                : 'Ingresá una cantidad entera mayor a 0.';
+        }
+        if (!mensaje) return;
+
+        e.preventDefault();
+        mostrarErrorCampo(input, mensaje);
+        if (input === e.currentTarget.querySelector(':invalid')) {
+            input.focus();
+        }
+    }, true);
+
     // Validación al enviar formularios con dropdowns (donación / necesidad)
     document.querySelectorAll('form').forEach(form => {
         if (!form.querySelector('.custom-dropdown-container')) {
@@ -739,7 +765,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const today = obtenerFechaHoy();
             dateInputs.forEach(input => {
                 if (input.disabled) {
-                    limpiarErrorFecha(input);
+                    limpiarErrorCampo(input);
                     return;
                 }
                 const bienItem = input.closest('.bien-item');
@@ -749,19 +775,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (input.value && input.value < today) {
                     hasError = true;
-                    mostrarErrorFecha(
+                    mostrarErrorCampo(
                         input,
                         esFechaLimite
                             ? 'La fecha límite no puede ser anterior a la fecha actual.'
-                            : 'La fecha de vencimiento no puede ser anterior a la fecha actual.'
+                            : MENSAJE_VENCIMIENTO_PASADO
                     );
                     if (!firstErrorInput) firstErrorInput = input;
                 } else if (esPerecedero && !input.value) {
                     hasError = true;
-                    mostrarErrorFecha(input, 'Un bien perecedero debe tener fecha de vencimiento.');
+                    mostrarErrorCampo(input, 'Un bien perecedero debe tener fecha de vencimiento.');
                     if (!firstErrorInput) firstErrorInput = input;
                 } else {
-                    limpiarErrorFecha(input);
+                    limpiarErrorCampo(input);
                 }
             });
 
