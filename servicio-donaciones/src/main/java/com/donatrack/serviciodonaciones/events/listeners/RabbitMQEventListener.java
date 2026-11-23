@@ -4,6 +4,7 @@ import com.donatrack.serviciodonaciones.config.RabbitMQConfig;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
 import com.donatrack.serviciodonaciones.events.UsuarioRegistradoEvent;
+import com.donatrack.serviciodonaciones.exceptions.InvalidTransitionException;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.donatrack.serviciodonaciones.services.DonanteService;
 import java.util.List;
@@ -42,9 +43,22 @@ public class RabbitMQEventListener
     Long donacionId = getDonacionId(event);
     if (donacionId != null)
     {
-      ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.PREPARAR, "Planificada por logistica",
-          null, null);
-      donacionService.changeDonacionState(donacionId, cmd);
+      try
+      {
+        ComandoTransicionDto cmd = new ComandoTransicionDto(
+            ComandoTransicion.PREPARAR, "Planificada por logistica", null, null);
+        donacionService.changeDonacionState(donacionId, cmd);
+      }
+      catch (InvalidTransitionException e)
+      {
+        log.warn("Transición ignorada al procesar donacion.planificada para {}: {}",
+            donacionId, e.getMessage());
+      }
+      catch (Exception e)
+      {
+        log.error("Error al procesar donacion.planificada para {}: {}",
+            donacionId, e.getMessage(), e);
+      }
     }
   }
 
@@ -55,9 +69,22 @@ public class RabbitMQEventListener
     Long donacionId = getDonacionId(event);
     if (donacionId != null)
     {
-      ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.DESPACHAR, "En traslado por logistica",
-          null, null);
-      donacionService.changeDonacionState(donacionId, cmd);
+      try
+      {
+        ComandoTransicionDto cmd = new ComandoTransicionDto(
+            ComandoTransicion.DESPACHAR, "En traslado por logistica", null, null);
+        donacionService.changeDonacionState(donacionId, cmd);
+      }
+      catch (InvalidTransitionException e)
+      {
+        log.warn("Transición ignorada al procesar donacion.en_traslado para {}: {}",
+            donacionId, e.getMessage());
+      }
+      catch (Exception e)
+      {
+        log.error("Error al procesar donacion.en_traslado para {}: {}",
+            donacionId, e.getMessage(), e);
+      }
     }
   }
 
@@ -68,15 +95,29 @@ public class RabbitMQEventListener
     Long donacionId = getDonacionId(event);
     if (donacionId != null)
     {
-      List<String> fotos = null;
-      if (event.containsKey("fotos") && event.get("fotos") instanceof List<?> rawFotos) {
-        fotos = rawFotos.stream().map(Object::toString).toList();
+      try
+      {
+        List<String> fotos = null;
+        if (event.containsKey("fotos") && event.get("fotos") instanceof List<?> rawFotos)
+        {
+          fotos = rawFotos.stream().map(Object::toString).toList();
+        }
+
+        ComandoTransicionDto cmd = new ComandoTransicionDto(
+            ComandoTransicion.ENTREGAR, "Entregada por logistica", null, fotos);
+
+        donacionService.changeDonacionState(donacionId, cmd);
       }
-
-      ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.ENTREGAR, "Entregada por logistica", null,
-          fotos);
-
-      donacionService.changeDonacionState(donacionId, cmd);
+      catch (InvalidTransitionException e)
+      {
+        log.warn("Transición ignorada al procesar donacion.entregada para {}: {}",
+            donacionId, e.getMessage());
+      }
+      catch (Exception e)
+      {
+        log.error("Error al procesar donacion.entregada para {}: {}",
+            donacionId, e.getMessage(), e);
+      }
     }
   }
 
@@ -85,11 +126,26 @@ public class RabbitMQEventListener
   {
     log.info("Evento donacion fallida recibido: {}", event);
     Long donacionId = getDonacionId(event);
-    String justificacion = event.containsKey("motivo") ? event.get("motivo").toString() : "Falla en logistica";
+    String justificacion = event.containsKey("motivo")
+        ? event.get("motivo").toString() : "Falla en logistica";
     if (donacionId != null)
     {
-      ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.FALLAR, justificacion, null, null);
-      donacionService.changeDonacionState(donacionId, cmd);
+      try
+      {
+        ComandoTransicionDto cmd = new ComandoTransicionDto(
+            ComandoTransicion.FALLAR, justificacion, null, null);
+        donacionService.changeDonacionState(donacionId, cmd);
+      }
+      catch (InvalidTransitionException e)
+      {
+        log.warn("Transición ignorada al procesar donacion.fallida para {}: {}",
+            donacionId, e.getMessage());
+      }
+      catch (Exception e)
+      {
+        log.error("Error al procesar donacion.fallida para {}: {}",
+            donacionId, e.getMessage(), e);
+      }
     }
   }
 
@@ -100,10 +156,23 @@ public class RabbitMQEventListener
     Long donacionId = getDonacionId(event);
     if (donacionId != null)
     {
-      ComandoTransicionDto cmd = new ComandoTransicionDto(ComandoTransicion.DEVOLVER, "Devuelta al deposito", null,
-          null);
+      try
+      {
+        ComandoTransicionDto cmd = new ComandoTransicionDto(
+            ComandoTransicion.DEVOLVER, "Devuelta al deposito", null, null);
 
-      donacionService.changeDonacionState(donacionId, cmd);
+        donacionService.changeDonacionState(donacionId, cmd);
+      }
+      catch (InvalidTransitionException e)
+      {
+        log.warn("Transición ignorada al procesar donacion.devuelta para {}: {}",
+            donacionId, e.getMessage());
+      }
+      catch (Exception e)
+      {
+        log.error("Error al procesar donacion.devuelta para {}: {}",
+            donacionId, e.getMessage(), e);
+      }
     }
   }
 

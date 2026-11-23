@@ -64,9 +64,11 @@ class DonacionAsignadaListenerTest {
     String json = """
         {
           "donacionId": 5,
+          "donanteId": 15,
           "idUsuario": 15,
           "entidadBeneficiariaId": 18,
           "entidadUsuarioId": 24,
+          "entidadNombre": "Escuela Rural N° 10",
           "entidad": "Escuela Rural N° 10",
           "descripcionDonacion": "Pupitres dobles de madera",
           "destino": "Ruta Provincial 47 Km 12, Luján",

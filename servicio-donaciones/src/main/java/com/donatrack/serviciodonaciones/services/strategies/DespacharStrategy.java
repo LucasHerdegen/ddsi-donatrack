@@ -13,6 +13,10 @@ public class DespacharStrategy implements TransicionStrategy
   @Override
   public void ejecutar(DonacionSegmentada donacion, ComandoTransicionDto comandoTransicion)
   {
+    if (donacion.getTipoEstado() == TipoEstadoDonacion.EN_TRASLADO)
+    {
+      return;
+    }
     EstadosDonacion.getEstado(donacion.getTipoEstado()).pasarEstado(donacion, TipoEstadoDonacion.EN_TRASLADO);
   }
 

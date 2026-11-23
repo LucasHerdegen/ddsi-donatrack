@@ -10,7 +10,7 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record DonacionAsignadaRequest(
     Long donacionId,
-    @JsonAlias({"idUsuario", "idDonante"})
+    @JsonAlias({"idDonante"})
     Long donanteId,
     List<BienDto> bienes,
     String destino,
@@ -25,7 +25,7 @@ public record DonacionAsignadaRequest(
     String codigo,
     @JsonAlias({"descripcion", "detalle"})
     String descripcionDonacion,
-    @JsonAlias({"entidad", "nombreEntidad"})
+    @JsonAlias({"nombreEntidad"})
     String entidadNombre) {
 
   public DonacionAsignadaRequest {

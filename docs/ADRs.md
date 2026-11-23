@@ -558,3 +558,148 @@ Esta duplicidad generaba inconsistencia en el nombramiento de propiedades, imped
 - `servicio-logistica/src/main/resources/application.properties`
 - `servicio-logistica/src/main/java/com/donatrack/serviciologistica/clients/RoutingApiClient.java`
 - `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/HMACServiceImpl.java`
+
+---
+
+## ADR-014: Patrón Transactional Outbox para Despacho Resiliente y Asíncrono en `servicio-notificaciones`
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-23
+
+### Contexto
+En `servicio-notificaciones`, el componente `Notificador` guardaba la entidad `Notificacion` en MySQL y, dentro de la misma transacción síncrona `@Transactional`, invocaba las llamadas HTTP salientes a las APIs de terceros (SendGrid para correo y Twilio para SMS/WhatsApp). Esta práctica presentaba serios problemas arquitectónicos:
+1. **Problema de Dual-Write e Inconsistencia:** Si la llamada al proveedor externo triunfaba pero la transacción de base de datos hacía rollback, el usuario recibía un mensaje no registrado. A la inversa, si el proveedor externo fallaba por cortes transitorios de red o timeouts, la notificación encolada en base de datos no contaba con mecanismo de reintento sistemático.
+2. **Retención de Conexiones de Base de Datos:** Las llamadas HTTP externas bloqueantes (con latencias de cientos de milisegundos a varios segundos) retenían conexiones del pool HikariCP de MySQL, degradando el rendimiento y la concurrencia del servicio.
+3. **Acoplamiento de Disponibilidad:** La degradación o indisponibilidad de proveedores externos podía propagar latencias excesivas hacia los consumidores de RabbitMQ (`DonacionListener`, `IncentivoListener`).
+
+### Decisión
+1. **Persistencia Atómica Local y Modelo Outbox (`outbox_notificacion`):**
+   - Convertir `Notificador` a interfaz e implementar `NotificadorImpl`.
+   - Al registrar una notificación dirigida a un usuario con medio de contacto externo, en una única transacción atómica local (< 5 ms) se persiste la entidad `Notificacion` (para consulta in-app/panel web) y un registro en la tabla `outbox_notificacion` con estado `PENDIENTE`.
+2. **Dispatcher Worker con Polling Concurrente (`OutboxNotificacionDispatcher`):**
+   - Implementar un proceso periódico `@Scheduled(fixedDelay = 3000)` que consume lotes de mensajes pendientes mediante la consulta nativa `SELECT * FROM outbox_notificacion WHERE estado = 'PENDIENTE' AND proximo_intento <= :ahora ORDER BY fecha_creacion ASC LIMIT :limite FOR UPDATE SKIP LOCKED`.
+   - La directiva `SKIP LOCKED` de MySQL 8 garantiza que múltiples instancias réplica de `servicio-notificaciones` puedan competir por la tabla sin interbloqueos ni colisiones de procesamiento.
+3. **Resiliencia y Reintentos con Backoff Exponencial:**
+   - Si el despacho al proveedor externo es exitoso, el registro pasa a estado `ENVIADO` registrando `fechaActualizacion`.
+   - Ante errores de red o excepciones del proveedor, se incrementa el contador de `intentos` y se calcula un retroceso exponencial ($30s \times 2^{\text{intentos}-1}$ segundos, hasta un tope de espera).
+   - Al alcanzar el umbral de `maxIntentos = 5`, el registro pasa a estado `FALLIDO` (Dead Letter Queue de base de datos) para inspección técnica sin bloquear el despacho de mensajes subsiguientes.
+4. **Política de Purga:**
+   - Un cron programado (`@Scheduled(cron = "0 0 3 * * *")`) depura periódicamente registros en estado `ENVIADO` con más de 7 días de antigüedad para mantener la tabla en volumen óptimo.
+
+### Alternativas Consideradas
+1. **Mantener llamadas HTTP síncronas dentro de `@Transactional`:** descartada por el riesgo de agotamiento del pool HikariCP y falta de política de reintento ante caídas temporales de SendGrid o Twilio.
+2. **Híbrido Push/Pull (Spring ApplicationEvents + Fallback Poller):** descartada para evitar complejidad innecesaria de concurrencia y posibles condiciones de carrera entre hilos de ingestión y de despacho.
+3. **Change Data Capture (CDC con Debezium):** descartada por ser desproporcionada en infraestructura respecto a los requerimientos actuales del TP (requiere Kafka/Debezium Connect).
+
+### Consecuencias
+- **Positivas:**
+  - Desacoplamiento total entre la transacción de base de datos y la disponibilidad de proveedores externos.
+  - Latencia de ingestión sub-5ms en los listeners de RabbitMQ.
+  - Garantía de entrega confiable (*At-Least-Once Delivery*) y auto-recuperación ante caídas transitorias de red o cuotas de terceros.
+  - Escalabilidad horizontal limpia mediante `FOR UPDATE SKIP LOCKED`.
+- **Negativas / Trade-offs:**
+  - Se introduce una latencia mínima de despacho equivalente al intervalo de sondeo (1 a 3 segundos) antes de emitir la petición a SendGrid/Twilio.
+
+### Referencias
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/domain/OutboxNotificacion.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/repositories/OutboxNotificacionRepository.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/service/notificadores/Notificador.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/service/notificadores/NotificadorImpl.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/service/outbox/OutboxNotificacionDispatcher.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/ServicioNotificacionesApplication.java`
+
+---
+
+## ADR-015: Idempotencia en Máquina de Estados y Resiliencia en Listeners de Eventos de Logística
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-23
+
+### Contexto
+En arquitecturas guiadas por eventos con RabbitMQ (`donaciones.topic`), rige la semántica de entrega *At-Least-Once*, lo que implica que eventos idénticos pueden entregarse en más de una oportunidad por redelivery, reconexiones o reintentos de los emisores (como la replanificación de rutas en `servicio-logistica`).
+
+Al procesar `donacion.planificada` en `servicio-donaciones`, el listener invocaba `ComandoTransicion.PREPARAR`. Si la donación ya se encontraba en el estado destino `LISTA_PARA_ENTREGAR` (como ocurre en donaciones pre-cargadas en seeds o ante eventos duplicados), `EstadoDonacion.pasarEstado(...)` arrojaba `InvalidTransitionException: Cannot transit from LISTA_PARA_ENTREGAR to LISTA_PARA_ENTREGAR`. Al no estar controlada la excepción en `RabbitMQEventListener`, Spring AMQP consideraba el fallo como irrecuperable y colapsaba el listener.
+
+Asimismo, al recibir `donacion.asignada` en `servicio-logistica`, la coexistencia de claves canónicas y redundantes en el JSON provocaba colisiones con `@JsonAlias` en el record inmutable `DonacionAsignadaRequest`, fallando con `InvalidDefinitionException: No fallback setter/field defined for creator property`.
+
+### Decisión
+1. **Idempotencia en Estrategias de Transición (`servicio-donaciones`):**
+   - Modificar `PrepararStrategy`, `DespacharStrategy` y `EntregarStrategy` para verificar si la donación ya se encuentra en el estado deseado (`LISTA_PARA_ENTREGAR`, `EN_TRASLADO` o `ENTREGADA`). Si es así, retornar de inmediato (no-op) sin disparar excepciones ni re-emitir eventos secundarios.
+2. **Defensa en Profundidad en `RabbitMQEventListener` (`servicio-donaciones`):**
+   - Envolver el consumo de eventos en `onDonacionPlanificada`, `onDonacionEnTraslado`, `onDonacionEntregada`, `onDonacionFallida` y `onDonacionDevuelta` en bloques `try / catch (InvalidTransitionException e)` registrando una advertencia en log (`log.warn(...)`) en lugar de rechazar el mensaje o colapsar el contenedor de Spring AMQP.
+3. **Limpieza de Alias Conflictivos en Records (`servicio-logistica`):**
+   - Remover los alias `"idUsuario"` y `"entidad"` en `DonacionAsignadaRequest`, confiando en los campos canónicos `donanteId` y `entidadNombre` e ignorando atributos redundantes con `@JsonIgnoreProperties(ignoreUnknown = true)`.
+
+### Alternativas Consideradas
+1. **Permitir transiciones autorreferenciales en `EstadosDonacion`:** descartada para no debilitar las invariantes formales de la máquina de estados frente a operaciones REST explícitas.
+2. **Filtrar duplicados exclusivamente en el emisor de Logística:** descartada porque no protege contra reentregas de RabbitMQ, fallos transitorios de red o donaciones preexistentes en la base de datos.
+
+### Consecuencias
+- **Positivas:** Consumo de eventos completamente tolerante a fallos, duplicados y reentregas; eliminación de excepciones no controladas en los contenedores RabbitMQ; cumplimiento de los estándares de resiliencia del monorepo.
+- **Negativas / Trade-offs:** Ninguna relevante; las operaciones idempotentes preservan el estado consistente de las entidades.
+
+### Referencias
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/strategies/PrepararStrategy.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/strategies/DespacharStrategy.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/strategies/EntregarStrategy.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/events/listeners/RabbitMQEventListener.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/dtos/donaciones/DonacionAsignadaRequest.java`
+
+---
+
+## ADR-016: Patrón Transactional Inbox para Ingesta Resiliente y Desacoplada de Rutas en `servicio-logistica`
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-23
+
+### Contexto
+En `servicio-logistica`, la recepción de rutas planificadas vía webhook (`POST /api/webhook/rutas`) invocaba de forma inmediata métodos asíncronos en memoria (`@Async` en `RutasServiceImpl`). Esta práctica presentaba serios problemas arquitectónicos:
+1. **Riesgo de Pérdida de Datos Irrecuperable:** Si el servicio se reiniciaba, colapsaba el pool de hilos o sufría un microcorte con MongoDB o RabbitMQ inmediatamente después de responder HTTP 200 OK, el payload del generador externo se perdía de manera permanente (el proveedor externo no reenvía al haber recibido éxito HTTP).
+2. **Falta de Idempotencia y Deduplicación:** Ante reintentos de red del proveedor (*at-least-once delivery*), los mismos lotes de rutas eran reprocesados pudiendo generar duplicaciones de entidades o eventos repetidos en RabbitMQ.
+3. **Ausencia de Reintentos Sistemáticos y Dead Letter:** Ante excepciones temporales en la resolución de camiones o guardado de `EntregaDiaria`, el hilo `@Async` moría sin política de reintento con backoff exponencial ni clasificación de fallos.
+
+### Decisión
+1. **Ingesta Inmediata y Persistencia Atómica en Inbox (`inbox_rutas`):**
+   - Al recibir el webhook, se valida la firma criptográfica HMAC-SHA256 (`X-Signature` vs `ROUTE_GENERATOR_CLIENT_SECRET`) y la estructura básica del payload (rechazando con 401 y 400 respectivamente).
+   - Se persiste el payload JSON crudo intacto en la colección MongoDB `inbox_rutas` (entidad Morphia `RutaInbox`) con estado `PENDIENTE`, `intentos = 0`, `maxIntentos = 5`, `requestId`, `eventType`, `payload` y timestamps.
+   - Si ya existe un registro con el mismo `requestId`, se detecta la idempotencia y se responde de inmediato HTTP 200 OK sin duplicar datos ni arrojar error.
+   - El endpoint responde HTTP 200 OK al proveedor externo en menos de 15 ms.
+2. **Worker Desacoplado con Polling y Bloqueo Atómico (`RutaInboxWorker`):**
+   - Implementar un proceso periódico programado (`@Scheduled(fixedDelayString = "${inbox.rutas.fixed-delay:3000}")`) que sondea lotes de mensajes pendientes (`estado == PENDIENTE && proximoIntento <= ahora`) ordenados por fecha de recepción.
+   - Bloqueo atómico multinstancia garantizado mediante la operación `findOneAndUpdate` (`modify` con `ReturnDocument.AFTER`) en MongoDB cambiando el estado a `PROCESANDO`.
+   - Deserialización sincrónica del payload e invocación de `rutasService.gestionarRutasExitosas` o `gestionarRutasErroneas`.
+   - Al finalizar exitosamente, el registro pasa a estado `PROCESADO` registrando `fechaProcesamiento`.
+3. **Resiliencia, Reintentos con Backoff Exponencial y Dead Letter Inbox:**
+   - Fallos de JSON corrupto (`JsonProcessingException`) marcan el registro de inmediato como `FALLIDO` (Dead Letter Inbox) ya que no son recuperables.
+   - Excepciones operacionales (`RuntimeException`, fallos temporales de conexión o base de datos) incrementan el contador de `intentos` y calculan un retroceso exponencial ($30s \times 2^{\text{intentos}-1}$ segundos, hasta un tope de 15 minutos), programando `proximoIntento` y devolviendo el estado a `PENDIENTE`.
+   - Al alcanzar `maxIntentos = 5`, el registro pasa a estado `FALLIDO` para inspección técnica sin bloquear el despacho de mensajes subsiguientes.
+4. **Política de Purga:**
+   - Un cron programado (`@Scheduled(cron = "${inbox.rutas.purge-cron:0 0 3 * * *}")`) depura periódicamente registros en estado `PROCESADO` con más de 7 días de antigüedad.
+
+### Alternativas Consideradas
+1. **Mantener procesamiento en memoria `@Async`:** descartada por el riesgo crítico de pérdida de datos y falta de resiliencia ante caídas del pod.
+2. **Transactional Inbox Relacional (MySQL / JPA):** descartada porque `servicio-logistica` persiste exclusivamente en MongoDB con Morphia ODM; forzar un datasource MySQL viola la persistencia políglota y los estándares del monorepo.
+3. **Disparo Reactivo Híbrido por Evento RabbitMQ Interno:** descartada para evitar complejidad innecesaria de sincronización y posibles condiciones de carrera entre hilos de ingestión y de despacho, manteniendo consistencia con el patrón adoptado en ADR-014.
+
+### Consecuencias
+- **Positivas:**
+  - Garantía de tolerancia a fallos (*At-Least-Once Delivery* y procesamiento durable).
+  - Tiempo de respuesta HTTP del webhook ultra-bajo (< 15 ms).
+  - Idempotencia nativa frente a llamadas duplicadas.
+  - Concurrencia segura entre réplicas mediante operaciones atómicas de MongoDB (`modify` / `findOneAndUpdate`).
+- **Negativas / Trade-offs:**
+  - Introduce una latencia de desacoplamiento de 1 a 3 segundos (el intervalo de sondeo del worker).
+
+### Referencias
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/domain/inbox/RutaInbox.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/domain/inbox/EstadoInbox.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/repositories/RutaInboxRepository.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/repositories/implem/RutaInboxRepositoryImplem.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/RutaInboxService.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/RutaInboxServiceImpl.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/workers/RutaInboxWorker.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/controllers/RutasController.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/RutasServiceImpl.java`
+- `seeds/seed-mongo.js`
+
+

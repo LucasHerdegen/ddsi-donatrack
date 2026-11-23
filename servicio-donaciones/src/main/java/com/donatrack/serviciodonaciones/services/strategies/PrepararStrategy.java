@@ -13,6 +13,10 @@ public class PrepararStrategy implements TransicionStrategy
   @Override
   public void ejecutar(DonacionSegmentada donacion, ComandoTransicionDto comandoTransicion)
   {
+    if (donacion.getTipoEstado() == TipoEstadoDonacion.LISTA_PARA_ENTREGAR)
+    {
+      return;
+    }
     EstadosDonacion.getEstado(donacion.getTipoEstado()).pasarEstado(donacion, TipoEstadoDonacion.LISTA_PARA_ENTREGAR);
   }
 
