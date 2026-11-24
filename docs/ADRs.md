@@ -1045,3 +1045,69 @@ Durante la auditoría end-to-end del **Flujo Principal 7 (Verificación del grad
 - `frontend/src/main/resources/templates/entidadBeneficiaria/fragments/necesidades.html`
 - `seeds/seed-mysql.sql`
 - `seeds/seed-mongo.js`
+
+---
+
+## ADR-024: Propiedad del Ranking Mensual en `servicio-incentivos`, Control Anti-IDOR, Reglas de Entrega Efectiva y Difusión Social Completa (Flujo 8)
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-11-23
+- **Módulos afectados:** `servicio-incentivos`, `frontend`, `seeds`, `docker-compose.yml`
+
+### Contexto
+Durante la auditoría end-to-end del **Flujo Principal 8 (Panel de gamificación, difusión social y métricas de la Persona Donante)** se identificaron brechas arquitectónicas, de seguridad y de dominio:
+1. El cálculo del ranking mensual a demanda desde `/rankings` fallaba sistemáticamente (`HTTP 404` en n8n) porque `frontend` (`CalculoRankingServiceImplem`) invocaba directamente a `N8N_BASE_URL/webhook/ranking-mensual` (rompiendo el desacoplamiento exclusivo vía `api-gateway`), `docker-compose.yml` nunca importaba ni publicaba `RankingMensualDonaTrack.json`, y dicho workflow apuntaba a `127.0.0.1:8082`/`localhost:8082` sin token JWT hacia endpoints `@SoloAdmin`.
+2. `EstadoDonacion` en `servicio-incentivos` carecía de `FALLIDA`, provocando `HTTP 500 IllegalArgumentException` en `/api/donantes/6/metricas` y degradación en `/mi-impacto` y `/donantes/6` ante donaciones fallidas del seed o de logística.
+3. Los 6 endpoints `/api/donantes/{id}/*` en `servicio-incentivos` (`DonanteController`) carecían de validación de pertenencia anti-IDOR, permitiendo a cualquier usuario autenticado leer métricas/misiones/insignias/historial y mutar `PATCH /api/donantes/{id}/insignias/visibilidad` de otro donante.
+4. `HabilDonador` y `Completitud` evaluaban donaciones en `EN_DEPOSITO` en lugar de `ENTREGADA`; `Donante.completarMision` destruía `inicioRacha`/`ultimoMesDonacion` al finalizar misiones ajenas a `Racha`, y `Racha` calculaba `ChronoUnit.MONTHS.between(LocalDate, LocalDate.now())` produciendo errores *off-by-one*.
+5. `PublicacionInsigniaDonaTrack.json` generaba la tarjeta HTML sin renderizar `fotoInsignia`, y `urlPublicacion` no se persistía en `insignia` ni se mostraba como enlace clickeable en `/mis-incentivos` o `/notificaciones`. Además faltaban `@Valid`/validaciones de período y DTO paginado estable (`PageImpl` warning).
+
+### Decisión
+1. **Cálculo de ranking mensual en `servicio-incentivos` vía `api-gateway`:**
+   - Exponer `POST /api/ranking/{anio}/{mes}/calcular` (`@SoloAdmin`) en `RankingController` delegando en `RankingServiceImplem.calcularYGuardarRanking`, que ordena determinísticamente por `misionesCompletadas DESC`, entregas del mes `DESC`, entregas totales `DESC` y `donanteId ASC`, marcando automáticamente el Top 3 y persistiendo en transacción.
+   - Incorporar `RankingScheduler` (`@Scheduled` mensual con `@EnableScheduling`) para el cierre automático de cada período anterior.
+   - Hacer que `frontend` (`CalculoRankingServiceImplem`) consuma `POST /api/ranking/{anio}/{mes}/calcular` mediante el `RestClient` hacia `api-gateway:8086` (propagando el JWT de sesión), eliminando `N8N_BASE_URL` y `extra_hosts` de `frontend` en `docker-compose.yml`. Se conserva `RankingMensualDonaTrack.json` actualizado con host interno `servicio-incentivos:8082` y cabecera Bearer como artefacto de referencia.
+2. **Autorización Anti-IDOR y validación estricta en `servicio-incentivos`:**
+   - Incorporar `AutorizacionDonanteUtil` y `AccesoDenegadoException` (`403 Forbidden`) validando en todos los endpoints `/api/donantes/{id}/*` que el solicitante sea `ADMIN`/`ADMINISTRADOR` o el `DONANTE` propietario según el JWT validado.
+   - Incorporar `spring-boot-starter-validation` (`@Valid`, `@NotBlank`, `@NotNull`), validación de `1..12` en `getDonantesParaRanking`, handlers dedicados en `GlobalExceptionHandler`, y el DTO `PaginaRankingResponse` estable en `GET /api/ranking/{anio}/{mes}`.
+3. **Reglas de dominio efectivas y tolerancia a entregas fallidas:**
+   - Incorporar `EstadoDonacion.FALLIDA` y consumir `donacion.fallida` desde `donaciones.topic` (`IncentivosListener` -> `DonacionServiceImplem.procesarDonacionFallida`).
+   - Filtrar `EstadoDonacion.ENTREGADA` en `HabilDonador`, `Completitud` y `DonanteServiceImplem.getMetricas` (acotando el gráfico a los últimos 12 meses y leyendo la posición desde el ranking mensual guardado con fallback al cálculo en vivo).
+   - Preservar `inicioRacha`/`ultimoMesDonacion` al completar misiones distintas de `Racha` y evaluar rachas por `YearMonth` inclusivo (`+1` con reinicio ante meses salteados).
+4. **Difusión social trazable y UX completa en Frontend:**
+   - Renderizar `fotoInsignia` (validada `https://`) en `PublicacionInsigniaDonaTrack.json`, persistir `url_publicacion` en `Insignia`, y exponerla en `InsigniaResponse`, `/mis-incentivos` (junto con descripción, fecha, control de visibilidad `POST /mis-incentivos/insignias/visibilidad` y estado `"Alcanzada"` en categorías superadas) y como enlace clickeable con `whitespace-pre-line` en `/notificaciones`.
+
+### Alternativas Consideradas
+1. **Activar `RankingMensualDonaTrack.json` en `docker-compose.yml` inyectando un JWT admin estático en variables de entorno:** descartada porque requiere mantener credenciales administrativas de larga duración en un contenedor de automatización externo y mantiene acoplamiento directo `frontend -> n8n` saltando `api-gateway`.
+2. **Validar pertenencia en `servicio-incentivos` consultando sincrónicamente por HTTP a `servicio-autenticacion`:** descartada por latencia y fragilidad; los claims `id` y `rol` del JWT firmado ya garantizan identidad verificada en cada servicio.
+
+### Consecuencias
+- **Positivas:** Cálculo de ranking 100% operativo tanto a demanda como programado y alineado con `api-gateway`; cierre completo de brechas IDOR y HTTP 500 por `EstadoDonacion.FALLIDA`; trazabilidad directa hacia publicaciones en Mastodon desde `/mis-incentivos` y `/notificaciones`; métricas de impacto consistentes con entregas efectivas.
+- **Negativas / Trade-offs:** La persistencia de `url_publicacion` en `insignia` ocurre asincrónicamente tras la confirmación del webhook n8n en `afterCommit`, por lo que existe una breve ventana durante el renderizado en Browserless hasta que el enlace aparece disponible en la base de datos.
+
+### Referencias
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/security/AutorizacionDonanteUtil.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/controllers/DonanteController.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/controllers/RankingController.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/handlers/GlobalExceptionHandler.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/domain/donante/Donante.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/domain/donacion/EstadoDonacion.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/domain/mision/HabilDonador.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/domain/mision/Completitud.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/domain/mision/Racha.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/domain/mision/Insignia.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/services/implem/DonacionServiceImplem.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/services/implem/DonanteServiceImplem.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/services/implem/RankingServiceImplem.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/schedulers/RankingScheduler.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/workflows/PublicacionInsigniaDonaTrack.json`
+- `frontend/src/main/java/com/donatrack/frontend/services/implems/CalculoRankingServiceImplem.java`
+- `frontend/src/main/java/com/donatrack/frontend/services/implems/IncentivosServiceImplem.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/IncentivosController.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/DonanteController.java`
+- `frontend/src/main/java/com/donatrack/frontend/dto/vistas/NotificacionDto.java`
+- `frontend/src/main/resources/templates/incentivos/mis-incentivos.html`
+- `frontend/src/main/resources/templates/notificaciones/fragments/lista.html`
+- `frontend/src/main/resources/templates/donantes/perfil.html`
+- `docker-compose.yml`
+- `seeds/seed-mysql.sql`

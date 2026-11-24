@@ -36,7 +36,16 @@
     },
     {
       "parameters": {
-        "url": "=http://127.0.0.1:8082/api/donantes/para-ranking/{{ $json.anio }}/{{ $json.mes }}",
+        "url": "=http://servicio-incentivos:8082/api/donantes/para-ranking/{{ $json.anio }}/{{ $json.mes }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + ($env.RANKING_ADMIN_TOKEN ?? '') }}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "72cd6048-bbaf-4087-8893-998d2ffdf8a8",
@@ -112,7 +121,16 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "=http://localhost:8082/api/ranking/{{ $json.anio }}/{{ $json.mes }}",
+        "url": "=http://servicio-incentivos:8082/api/ranking/{{ $json.anio }}/{{ $json.mes }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + ($env.RANKING_ADMIN_TOKEN ?? '') }}"
+            }
+          ]
+        },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json) }}",
@@ -191,7 +209,16 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://localhost:8082/api/ranking/top3",
+        "url": "http://servicio-incentivos:8082/api/ranking/top3",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + ($env.RANKING_ADMIN_TOKEN ?? '') }}"
+            }
+          ]
+        },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json) }}",

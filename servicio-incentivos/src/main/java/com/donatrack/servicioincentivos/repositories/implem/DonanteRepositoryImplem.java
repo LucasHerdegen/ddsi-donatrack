@@ -57,6 +57,6 @@ public class DonanteRepositoryImplem implements DonanteRepository {
 
   @Override
   public void guardar(Donante donante) {
-    donanteJpaRepository.save(donante);
+    donanteJpaRepository.saveAndFlush(donante);
   }
 }

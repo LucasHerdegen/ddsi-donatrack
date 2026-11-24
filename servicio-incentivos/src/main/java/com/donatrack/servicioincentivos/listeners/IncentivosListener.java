@@ -3,6 +3,7 @@ package com.donatrack.servicioincentivos.listeners;
 import com.donatrack.servicioincentivos.dto.DonacionAsignadaEvento;
 import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
 import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
+import com.donatrack.servicioincentivos.dto.DonacionFallidaEvento;
 import com.donatrack.servicioincentivos.dto.UsuarioRegistradoEvento;
 import com.donatrack.servicioincentivos.services.DonacionService;
 import com.donatrack.servicioincentivos.services.DonanteService;
@@ -66,4 +67,14 @@ public class IncentivosListener {
     }
   }
 
+  @RabbitListener(
+      queues = "${donatrack.events.queues.donacion-fallida:incentivos.donacion.fallida.queue}")
+  public void onDonacionFallida(DonacionFallidaEvento evento) {
+    log.info("Recibido evento de donación fallida: {}", evento);
+    try {
+      donacionService.procesarDonacionFallida(evento);
+    } catch (Exception e) {
+      log.error("Error al procesar donación fallida: {}", e.getMessage());
+    }
+  }
 }

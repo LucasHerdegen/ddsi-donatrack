@@ -63,8 +63,20 @@
             <div th:id="'noti-content-' + ${iterStat.index}"
                  th:class="${noti.leida ? 'noti-content hidden px-5 pb-5 pt-2 text-sm text-slate-700 bg-slate-100 border-t border-slate-200/70' : 'noti-content hidden px-5 pb-5 pt-2 text-sm text-slate-700 bg-indigo-50/30 border-t border-indigo-100/80'}">
                 <div class="sm:pl-14 pl-0 space-y-3">
-                    <p th:class="${noti.leida ? 'leading-relaxed break-words text-slate-700 text-sm' : 'leading-relaxed break-words text-slate-800 text-sm font-medium'}"
-                       th:text="${noti.contenido}">Contenido completo de la notificación</p>
+                    <p th:class="${noti.leida ? 'leading-relaxed break-words whitespace-pre-line text-slate-700 text-sm' : 'leading-relaxed break-words whitespace-pre-line text-slate-800 text-sm font-medium'}"
+                       th:text="${noti.contenidoSinUrlExterna()}">Contenido completo de la notificación</p>
+
+                    <div th:if="${noti.urlExterna() != null}" class="pt-1">
+                        <a th:href="${noti.urlExterna()}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-lg border border-primary/30 bg-white text-xs sm:text-sm font-semibold text-primary hover:bg-primary/5 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors">
+                            <span th:text="${#strings.contains(noti.urlExterna(), 'mastodon') ? 'Ver publicación en Mastodon' : 'Ver publicación'}">Ver publicación en Mastodon</span>
+                            <svg class="w-4 h-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                            </svg>
+                        </a>
+                    </div>
 
                     <!-- Botón para marcar como leída dentro del panel desplegable -->
                     <div th:if="${!noti.leida and noti.id != null}" class="pt-2 flex justify-end">

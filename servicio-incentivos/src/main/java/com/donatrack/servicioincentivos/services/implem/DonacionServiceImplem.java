@@ -10,17 +10,21 @@ import com.donatrack.servicioincentivos.dto.CategoriaCambiadaEvento;
 import com.donatrack.servicioincentivos.dto.DonacionAsignadaEvento;
 import com.donatrack.servicioincentivos.dto.DonacionEntregadaRequest;
 import com.donatrack.servicioincentivos.dto.DonacionEventoRequest;
+import com.donatrack.servicioincentivos.dto.DonacionFallidaEvento;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
 import com.donatrack.servicioincentivos.dto.InsigniaObtenidaEvento;
 import com.donatrack.servicioincentivos.dto.MisionCumplidaEvento;
 import com.donatrack.servicioincentivos.exceptions.DonacionNotFoundException;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
+import com.donatrack.servicioincentivos.repositories.InsigniaJpaRepository;
 import com.donatrack.servicioincentivos.repositories.categoriaDonateJpaRepository;
 import com.donatrack.servicioincentivos.services.DonacionService;
 import com.donatrack.servicioincentivos.services.NotificacionInsigniaN8nService;
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -32,10 +36,13 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @RequiredArgsConstructor
 public class DonacionServiceImplem implements DonacionService {
 
+  private static final Logger log = LoggerFactory.getLogger(DonacionServiceImplem.class);
+
   private final DonanteRepository donanteRepository;
   private final AmqpTemplate rabbitTemplate;
   private final categoriaDonateJpaRepository categoriaDonateJpaRepository;
   private final NotificacionInsigniaN8nService notificacionInsigniaN8nService;
+  private final InsigniaJpaRepository insigniaJpaRepository;
 
   @Value("${donatrack.events.exchange}")
   private String exchange;
@@ -68,10 +75,7 @@ public class DonacionServiceImplem implements DonacionService {
     );
 
     Mision misionCumplida = donante.nuevaDonacion(donacion);
-    if (misionCumplida != null) {
-      aplicarMisionCumplida(misionCumplida, donante);
-    }
-    donanteRepository.guardar(donante);
+    guardarYNotificarSiCorresponde(donante, misionCumplida);
 
     return new DonacionResponse(
         donacion.getId(),
@@ -112,10 +116,7 @@ public class DonacionServiceImplem implements DonacionService {
     }
 
     Mision misionCumplida = donante.donacionEntregada(id, entidadId);
-    if (misionCumplida != null) {
-      aplicarMisionCumplida(misionCumplida, donante);
-    }
-    donanteRepository.guardar(donante);
+    guardarYNotificarSiCorresponde(donante, misionCumplida);
   }
 
   @Override
@@ -142,6 +143,22 @@ public class DonacionServiceImplem implements DonacionService {
     donanteRepository.guardar(donante);
   }
 
+  @Override
+  @Transactional
+  public void procesarDonacionFallida(DonacionFallidaEvento evento) {
+    if (evento == null || evento.donacionId() == null) {
+      return;
+    }
+    Donante donante = donanteRepository.getDonantePorDonacion(evento.donacionId());
+    if (donante == null) {
+      log.debug("Donación {} no encontrada al procesar donacion.fallida", evento.donacionId());
+      return;
+    }
+    if (donante.donacionFallida(evento.donacionId())) {
+      donanteRepository.guardar(donante);
+    }
+  }
+
   private Donante donanteDeLaDonacion(Long donacionId, Long donanteId) {
     Donante donante = donanteRepository.getDonante(donanteId);
     if (donante == null || !donante.tieneDonacion(donacionId)) {
@@ -153,49 +170,86 @@ public class DonacionServiceImplem implements DonacionService {
     return donante;
   }
 
-  private void aplicarMisionCumplida(Mision misionCumplida, Donante donante) {
-    donante.completarMision(misionCumplida);
-    notificarMision(donante, misionCumplida);
-    notificarInsignia(donante, misionCumplida.getInsignia());
-
-    Mision siguiente = donanteRepository.getMision(misionCumplida.getSigMisionId());
-    if (siguiente == null) {
-      donante.setMisionActual(null);
+  private void guardarYNotificarSiCorresponde(Donante donante, Mision misionCumplida) {
+    if (misionCumplida == null) {
+      donanteRepository.guardar(donante);
       return;
     }
 
+    Insignia otorgada = donante.completarMision(misionCumplida);
+    Mision siguiente = donanteRepository.getMision(misionCumplida.getSigMisionId());
+    String nombreNuevaCategoria = null;
+
+    if (siguiente == null) {
+      donante.setMisionActual(null);
+    } else {
+      nombreNuevaCategoria = promoverCategoriaSiCorresponde(donante, siguiente);
+      donante.setMisionActual(siguiente);
+    }
+
+    donanteRepository.guardar(donante);
+
+    notificarMision(donante, misionCumplida);
+    notificarInsignia(donante, otorgada);
+    if (nombreNuevaCategoria != null) {
+      notificarCategoria(donante, nombreNuevaCategoria);
+    }
+  }
+
+  private String promoverCategoriaSiCorresponde(Donante donante, Mision siguiente) {
     CategoriaDonante categoriaActual = donante.getCategoria();
     CategoriaDonante categoriaSiguiente = siguiente.getCategoriaDonante();
-    if (categoriaSiguiente != null
-        && (categoriaActual == null || categoriaActual.getIdCat() != categoriaSiguiente.getIdCat())) {
-      CategoriaDonante nueva = categoriaDonateJpaRepository.findById(categoriaSiguiente.getIdCat())
-          .orElse(categoriaSiguiente);
-      donante.setCategoria(nueva);
-      notificarCategoria(donante, nueva.getNombre());
+    if (categoriaSiguiente == null) {
+      return null;
     }
-    donante.setMisionActual(siguiente);
+    if (categoriaActual != null && categoriaActual.getIdCat() == categoriaSiguiente.getIdCat()) {
+      return null;
+    }
+    CategoriaDonante nueva = categoriaDonateJpaRepository.findById(categoriaSiguiente.getIdCat())
+        .orElse(categoriaSiguiente);
+    donante.setCategoria(nueva);
+    return nueva.getNombre();
   }
 
   private void notificarMision(Donante donante, Mision mision) {
-    publicarDespuesDelCommit(routingKeyMisionCumplida, new MisionCumplidaEvento(donante.getId(), mision.getNombre()));
+    publicarDespuesDelCommit(
+        routingKeyMisionCumplida,
+        new MisionCumplidaEvento(donante.getId(), mision.getNombre()));
   }
 
   private void notificarInsignia(Donante donante, Insignia insignia) {
     if (insignia == null) {
       return;
     }
-    InsigniaObtenidaEvento eventoBase = new InsigniaObtenidaEvento(donante.getId(),
-        donante.getNombre(), insignia.getNombre(), insignia.getDescripcion(), insignia.getFoto());
+    InsigniaObtenidaEvento eventoBase = new InsigniaObtenidaEvento(
+        donante.getId(),
+        donante.getNombre(),
+        insignia.getNombre(),
+        insignia.getDescripcion(),
+        insignia.getFoto());
     ejecutarDespuesDelCommit(() -> {
       String urlPublicacion = notificacionInsigniaN8nService.publicarInsignia(eventoBase)
           .orElse(null);
+      if (urlPublicacion != null
+          && !urlPublicacion.isBlank()
+          && insignia.getId() != null
+          && insigniaJpaRepository != null) {
+        try {
+          insigniaJpaRepository.actualizarUrlPublicacion(insignia.getId(), urlPublicacion.trim());
+        } catch (RuntimeException ex) {
+          log.warn("No se pudo persistir urlPublicacion para insignia {}: {}",
+              insignia.getId(), ex.getMessage());
+        }
+      }
       InsigniaObtenidaEvento eventoFinal = eventoBase.conUrlPublicacion(urlPublicacion);
       rabbitTemplate.convertAndSend(exchange, routingKeyInsignia, eventoFinal);
     });
   }
 
   private void notificarCategoria(Donante donante, String categoria) {
-    publicarDespuesDelCommit(routingKeyCategoria, new CategoriaCambiadaEvento(donante.getId(), categoria));
+    publicarDespuesDelCommit(
+        routingKeyCategoria,
+        new CategoriaCambiadaEvento(donante.getId(), categoria));
   }
 
   private void publicarDespuesDelCommit(String routingKey, Object evento) {

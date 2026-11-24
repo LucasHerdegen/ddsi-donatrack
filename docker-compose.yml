@@ -368,9 +368,6 @@ services:
       - OTEL_SERVICE_NAME=frontend
       - TZ=America/Argentina/Buenos_Aires
       - API_BASE_URL=http://api-gateway:8086
-      - N8N_BASE_URL=http://host.docker.internal:5679
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:8085/ || exit 1"]
       interval: 10s

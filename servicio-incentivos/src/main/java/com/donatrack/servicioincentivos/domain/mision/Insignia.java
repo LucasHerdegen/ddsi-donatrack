@@ -12,16 +12,14 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-
 @Entity
-@Table(name="insignia")
+@Table(name = "insignia")
 @Getter
 @NoArgsConstructor
 public class Insignia {
-  //TODO mapear relacion con donante_x_insignia cuando Donante sea @Entity
 
   @Id
-  @GeneratedValue(strategy= GenerationType.IDENTITY)
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
   @Column(nullable = false)
@@ -35,6 +33,9 @@ public class Insignia {
 
   @Column
   private LocalDate fecha;
+
+  @Column(name = "url_publicacion", length = 512)
+  private String urlPublicacion;
 
   @Getter(AccessLevel.NONE)
   @OneToOne(mappedBy = "insignia")

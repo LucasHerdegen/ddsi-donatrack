@@ -1,5 +1,8 @@
 package com.donatrack.servicioincentivos.services.implem;
 
+import com.donatrack.servicioincentivos.domain.donacion.Donacion;
+import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
+import com.donatrack.servicioincentivos.domain.donante.Donante;
 import com.donatrack.servicioincentivos.domain.ranking.Ranking;
 import com.donatrack.servicioincentivos.domain.ranking.RankingItem;
 import com.donatrack.servicioincentivos.dto.DonanteRankingItemResponse;
@@ -17,6 +20,7 @@ import com.donatrack.servicioincentivos.repositories.RankingRepository;
 import com.donatrack.servicioincentivos.services.RankingService;
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -25,10 +29,13 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class RankingServiceImplem implements RankingService {
+
+  private static final int TOP_PODIO = 3;
 
   private final RankingRepository rankingRepository;
   private final DonanteRepository donanteRepository;
@@ -50,17 +57,76 @@ public class RankingServiceImplem implements RankingService {
   }
 
   @Override
+  @Transactional
+  public RankingResponse calcularYGuardarRanking(int anio, int mes) {
+    LocalDate fecha = fechaDelPeriodo(anio, mes);
+
+    List<Donante> participantes = donanteRepository.getAllDonantes().stream()
+        .filter(d -> d.cantidadMisionesCompletadasEn(anio, mes) > 0)
+        .sorted(comparadorRankingDeterministico(anio, mes))
+        .toList();
+
+    List<RankingItem> items = new ArrayList<>();
+    List<DonanteRankingItemResponse> respuestaItems = new ArrayList<>();
+
+    for (int i = 0; i < participantes.size(); i++) {
+      Donante donante = participantes.get(i);
+      int posicion = i + 1;
+      int misiones = donante.cantidadMisionesCompletadasEn(anio, mes);
+      String nombre = donante.getNombre() != null
+          ? donante.getNombre()
+          : "Donante #" + donante.getId();
+      boolean esTop3 = posicion <= TOP_PODIO;
+      items.add(new RankingItem(posicion, donante.getId(), nombre, misiones, esTop3));
+      respuestaItems.add(
+          new DonanteRankingItemResponse(posicion, donante.getId(), nombre, misiones));
+    }
+
+    rankingRepository.guardarRanking(new Ranking(fecha, items));
+    return new RankingResponse(anio, mes, respuestaItems);
+  }
+
+  private Comparator<Donante> comparadorRankingDeterministico(int anio, int mes) {
+    return Comparator
+        .comparingInt((Donante d) -> d.cantidadMisionesCompletadasEn(anio, mes))
+        .reversed()
+        .thenComparing(
+            Comparator.comparingLong((Donante d) -> contarEntregadasEnMes(d, anio, mes)).reversed())
+        .thenComparing(
+            Comparator.comparingLong(this::contarTotalEntregadas).reversed())
+        .thenComparing(Donante::getId, Comparator.nullsLast(Comparator.naturalOrder()));
+  }
+
+  private long contarEntregadasEnMes(Donante donante, int anio, int mes) {
+    return donante.getHistorialDonaciones().stream()
+        .filter(d -> d.getEstado() == EstadoDonacion.ENTREGADA
+            && d.getFecha() != null
+            && d.getFecha().getYear() == anio
+            && d.getFecha().getMonthValue() == mes)
+        .count();
+  }
+
+  private long contarTotalEntregadas(Donante donante) {
+    return donante.getHistorialDonaciones().stream()
+        .filter(d -> d.getEstado() == EstadoDonacion.ENTREGADA)
+        .count();
+  }
+
+  @Override
   public RankingResponse getRanking(int anio, int mes) {
     Ranking ranking = rankingRepository.getRanking(fechaDelPeriodo(anio, mes))
         .orElseThrow(() -> new RankingNotFoundException(anio, mes));
 
-    List<DonanteRankingItemResponse> donantes = (ranking.getItems() != null ? ranking.getItems() : List.<RankingItem>of())
+    List<DonanteRankingItemResponse> donantes = (ranking.getItems() != null
+        ? ranking.getItems() : List.<RankingItem>of())
         .stream()
         .sorted(Comparator.comparingInt(RankingItem::getPosicion))
-        .map(i -> new DonanteRankingItemResponse(i.getPosicion(), i.getDonanteId(), i.getNombre(), i.getMisionesCompletadas()))
+        .map(i -> new DonanteRankingItemResponse(
+            i.getPosicion(), i.getDonanteId(), i.getNombre(), i.getMisionesCompletadas()))
         .toList();
 
-    return new RankingResponse(ranking.getFecha().getYear(), ranking.getFecha().getMonthValue(), donantes);
+    return new RankingResponse(
+        ranking.getFecha().getYear(), ranking.getFecha().getMonthValue(), donantes);
   }
 
   @Override
@@ -79,10 +145,12 @@ public class RankingServiceImplem implements RankingService {
     Ranking ranking = rankingRepository.getRanking(fechaDelPeriodo(anio, mes))
         .orElseThrow(() -> new RankingNotFoundException(anio, mes));
 
-    List<DonanteRankingItemResponse> donantes = (ranking.getItems() != null ? ranking.getItems() : List.<RankingItem>of())
+    List<DonanteRankingItemResponse> donantes = (ranking.getItems() != null
+        ? ranking.getItems() : List.<RankingItem>of())
         .stream()
         .sorted(Comparator.comparingInt(RankingItem::getPosicion))
-        .map(i -> new DonanteRankingItemResponse(i.getPosicion(), i.getDonanteId(), i.getNombre(), i.getMisionesCompletadas()))
+        .map(i -> new DonanteRankingItemResponse(
+            i.getPosicion(), i.getDonanteId(), i.getNombre(), i.getMisionesCompletadas()))
         .toList();
 
     if (pageable == null || pageable.isUnpaged()) {
@@ -113,7 +181,8 @@ public class RankingServiceImplem implements RankingService {
         .orElseThrow(() -> new Top3NotFoundException(anio, mes));
 
     List<DonanteRankingItemResponse> top3 = items.stream()
-        .map(i -> new DonanteRankingItemResponse(i.getPosicion(), i.getDonanteId(), i.getNombre(), i.getMisionesCompletadas()))
+        .map(i -> new DonanteRankingItemResponse(
+            i.getPosicion(), i.getDonanteId(), i.getNombre(), i.getMisionesCompletadas()))
         .toList();
 
     return new Top3Response(anio, mes, top3);
@@ -128,6 +197,7 @@ public class RankingServiceImplem implements RankingService {
     if (donanteRepository.getDonante(d.donanteId()) == null) {
       throw new DonanteNotFoundException(d.donanteId());
     }
-    return new RankingItem(d.posicion(), d.donanteId(), d.nombre(), d.misionesCompletadas(), esTop3);
+    return new RankingItem(
+        d.posicion(), d.donanteId(), d.nombre(), d.misionesCompletadas(), esTop3);
   }
 }

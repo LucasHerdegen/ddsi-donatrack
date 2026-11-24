@@ -232,4 +232,27 @@ public class NotificacionesControllerTest {
 
     verify(notificacionesService).obtenerNotificaciones(99L);
   }
+
+  @Test
+  @DisplayName("Happy Path: Notificación de insignia con URL de Mastodon se renderiza con link clickeable y saltos de línea")
+  void verNotificacionConEnlaceMastodonRenderizaLink() throws Exception {
+    SesionUsuario sesion = new SesionUsuario(7L, "valentina.garcia", "DONANTE", "fake-token");
+    String url = "https://mastodon.social/@DonanteAnonimo/117669048751901049";
+    NotificacionDto noti = new NotificacionDto(
+        38L,
+        "Nueva insignia",
+        "Felicidades conseguiste una nueva insignia: Hábil Donador\nMirá tu publicación en Mastodon: "
+            + url,
+        "Hoy",
+        false,
+        "MISION");
+
+    when(notificacionesService.obtenerNotificaciones(7L)).thenReturn(List.of(noti));
+
+    mockMvc.perform(get("/notificaciones").sessionAttr(AuthController.ATRIBUTO_SESION, sesion))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("whitespace-pre-line")))
+        .andExpect(content().string(containsString("href=\"" + url + "\"")))
+        .andExpect(content().string(containsString("Ver publicación en Mastodon")));
+  }
 }

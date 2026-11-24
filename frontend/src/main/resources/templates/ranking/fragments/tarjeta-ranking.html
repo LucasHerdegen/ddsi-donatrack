@@ -29,7 +29,7 @@
             </p>
         </div>
         <!-- Botón Ver Perfil -->
-        <a th:href="@{/donantes/{id}(id=${donante.donanteId()})}"
+        <a th:href="@{/donantes/{id}(id=${donante.donanteId()}, origen='rankings', anio=${anio}, mes=${mes})}"
            class="inline-flex items-center justify-center min-h-[48px] px-5 py-2.5 text-sm font-semibold text-white bg-primary rounded-xl hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shadow-sm whitespace-nowrap">
             Ver perfil
         </a>

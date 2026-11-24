@@ -2,14 +2,14 @@ package com.donatrack.servicioincentivos;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
+@EnableScheduling
 @SpringBootApplication
 public class ServicioIncentivosApplication {
 
   public static void main(String[] args) {
     SpringApplication.run(ServicioIncentivosApplication.class, args);
-
-    System.out.println("Hola mundo mundial mundialista y mundistico");
   }
-
 }
+

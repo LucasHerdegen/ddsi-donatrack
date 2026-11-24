@@ -180,6 +180,9 @@ public class DonanteController {
   public String obtenerVistaDonante(
       HttpSession session,
       @PathVariable Long donanteId,
+      @RequestParam(required = false) String origen,
+      @RequestParam(required = false) Long anio,
+      @RequestParam(required = false) Long mes,
       Model model,
       RedirectAttributes redirectAttributes) {
     if (!SeguridadUtil.estaAutenticado(session)) {
@@ -198,10 +201,23 @@ public class DonanteController {
 
     Optional<MetricasDonanteDto> metricas = donanteService.buscarMetricasDeDonante(donanteId);
 
+    String volverUrl = "/donantes";
+    String volverTexto = "Volver al directorio";
+    if ("rankings".equalsIgnoreCase(origen)) {
+      volverTexto = "Volver al ranking";
+      if (anio != null && mes != null && mes >= 1 && mes <= 12) {
+        volverUrl = "/rankings?anio=" + anio + "&mes=" + mes;
+      } else {
+        volverUrl = "/rankings";
+      }
+    }
+
     model.addAttribute("titulo", "Perfil Donante");
     model.addAttribute("datos_usuario", donante);
     model.addAttribute("metricasDisponibles", metricas.isPresent());
     model.addAttribute("datos_incentivos", metricas.orElse(null));
+    model.addAttribute("volverUrl", volverUrl);
+    model.addAttribute("volverTexto", volverTexto);
 
     return "donantes/perfil";
   }

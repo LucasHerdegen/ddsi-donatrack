@@ -815,6 +815,7 @@ CREATE TABLE `insignia` (
   `foto` TEXT NOT NULL,
   `fecha` DATE DEFAULT NULL,
   `id_donante` BIGINT DEFAULT NULL,
+  `url_publicacion` VARCHAR(512) DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -885,12 +886,12 @@ INSERT INTO `categoria_donante` (`id_categoria`, `nombre`, `orden`, `activa`) VA
 (3, 'Transformador', 3, TRUE);
 
 -- Insignias molde para las misiones
-INSERT INTO `insignia` (`id`, `nombre`, `descripcion`, `foto`, `fecha`, `id_donante`) VALUES
-(1, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', NULL, NULL),
-(2, 'Donante Frecuente', 'Otorgada por donar durante 3 meses consecutivos', 'https://api.dicebear.com/7.x/icons/svg?icon=heart&backgroundColor=ef4444', NULL, NULL),
-(3, 'Hábil Donador', 'Otorgada por realizar una donación individual de más de 50 bienes', 'https://api.dicebear.com/7.x/icons/svg?icon=box&backgroundColor=10b981', NULL, NULL),
-(4, 'Donaciones Exitosas', 'Otorgada cuando 5 donaciones son recibidas con éxito por entidades', 'https://api.dicebear.com/7.x/icons/svg?icon=check&backgroundColor=3b82f6', NULL, NULL),
-(5, 'Completitud Solidaria', 'Otorgada por realizar donaciones en 3 categorías diferentes', 'https://api.dicebear.com/7.x/icons/svg?icon=layers&backgroundColor=8b5cf6', NULL, NULL);
+INSERT INTO `insignia` (`id`, `nombre`, `descripcion`, `foto`, `fecha`, `id_donante`, `url_publicacion`) VALUES
+(1, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', NULL, NULL, NULL),
+(2, 'Donante Frecuente', 'Otorgada por donar durante 3 meses consecutivos', 'https://api.dicebear.com/7.x/icons/svg?icon=heart&backgroundColor=ef4444', NULL, NULL, NULL),
+(3, 'Hábil Donador', 'Otorgada por realizar una donación individual de más de 50 bienes', 'https://api.dicebear.com/7.x/icons/svg?icon=box&backgroundColor=10b981', NULL, NULL, NULL),
+(4, 'Donaciones Exitosas', 'Otorgada cuando 10 donaciones son recibidas con éxito por entidades', 'https://api.dicebear.com/7.x/icons/svg?icon=check&backgroundColor=3b82f6', NULL, NULL, NULL),
+(5, 'Completitud Solidaria', 'Otorgada por realizar donaciones en 3 categorías diferentes', 'https://api.dicebear.com/7.x/icons/svg?icon=layers&backgroundColor=8b5cf6', NULL, NULL, NULL);
 
 -- Misiones asociadas a categorías
 INSERT INTO `mision` (`id`, `nombre`, `descripcion`, `id_insignia`, `cantidad_total`, `tipo_mision`, `sig_mision`, `id_categoria_donante`) VALUES
@@ -903,16 +904,16 @@ INSERT INTO `mision` (`id`, `nombre`, `descripcion`, `id_insignia`, `cantidad_to
 -- Donantes en el servicio de incentivos con sus niveles
 INSERT INTO `donante` (`id`, `nombre`, `comienzo_racha`, `id_categoria`, `insignias_visibles`, `ultimo_mes_donacion`) VALUES
 (3, 'Laura Gómez', DATE_SUB(CURDATE(), INTERVAL 3 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),         -- Transformadora (Top 1)
-(4, 'Martín Rodríguez', DATE_SUB(CURDATE(), INTERVAL 2 MONTH), 2, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),    -- Sostenedor (Pos 4)
+(4, 'Martín Rodríguez', DATE_SUB(CURDATE(), INTERVAL 1 MONTH), 2, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),    -- Sostenedor (Racha 2/3)
 (5, 'Sofía López', DATE_SUB(CURDATE(), INTERVAL 3 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),         -- Transformadora (Top 2)
-(6, 'Lucas Fernández', DATE_SUB(CURDATE(), INTERVAL 2 MONTH), 2, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),     -- Sostenedor (Top 3)
+(6, 'Lucas Fernández', DATE_SUB(CURDATE(), INTERVAL 1 MONTH), 2, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),     -- Sostenedor (Racha 2/3)
 (7, 'Valentina García', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),                                     -- Colaboradora
 (8, 'Diego Ramírez', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),                                        -- Colaborador
 (9, 'Camila Torres', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),
 (10, 'Facundo Díaz', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),
 (11, 'Florencia Ruiz', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),
 (12, 'Matías Benítez', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),
-(13, 'TechCorp S.A.', DATE_SUB(CURDATE(), INTERVAL 4 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),      -- Empresa Transformadora
+(13, 'TechCorp S.A.', DATE_SUB(CURDATE(), INTERVAL 4 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),      -- Empresa Transformadora (Top 3)
 (14, 'Supermercados El Ahorro', DATE_SUB(CURDATE(), INTERVAL 4 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),
 (15, 'Arcos Plateados S.A.', DATE_SUB(CURDATE(), INTERVAL 1 MONTH), 2, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),
 (16, 'Fundación Solidaria', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01'));
@@ -923,16 +924,20 @@ UPDATE `donante` SET `id_mision_actual` = 1 WHERE `id` IN (8, 9, 10, 11, 12, 16)
 UPDATE `donante` SET `id_mision_actual` = 3 WHERE `id` IN (4, 6, 15);
 UPDATE `donante` SET `id_mision_actual` = 5 WHERE `id` IN (3, 5, 13, 14);
 
--- Insignias obtenidas por los donantes (copias personales con fecha)
-INSERT INTO `insignia` (`id`, `nombre`, `descripcion`, `foto`, `fecha`, `id_donante`) VALUES
-(101, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', CURDATE() - INTERVAL 90 DAY, 3),
-(102, 'Hábil Donador', 'Otorgada por donación de gran volumen', 'https://api.dicebear.com/7.x/icons/svg?icon=box&backgroundColor=10b981', CURDATE() - INTERVAL 45 DAY, 3),
-(103, 'Donante Frecuente', 'Otorgada por mantener racha activa de donaciones', 'https://api.dicebear.com/7.x/icons/svg?icon=heart&backgroundColor=ef4444', CURDATE() - INTERVAL 5 DAY, 3),
-(104, 'Primera Donación', 'Otorgada por realizar la primera donación', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', CURDATE() - INTERVAL 60 DAY, 4),
-(105, 'Primera Donación', 'Otorgada por realizar la primera donación', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', CURDATE() - INTERVAL 75 DAY, 5),
-(106, 'Donante Frecuente', 'Otorgada por mantener racha activa', 'https://api.dicebear.com/7.x/icons/svg?icon=heart&backgroundColor=ef4444', CURDATE() - INTERVAL 10 DAY, 5),
-(107, 'Primera Donación', 'Otorgada por realizar la primera donación', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', CURDATE() - INTERVAL 40 DAY, 6),
-(108, 'Hábil Donador', 'Otorgada por aporte corporativo masivo', 'https://api.dicebear.com/7.x/icons/svg?icon=box&backgroundColor=10b981', CURDATE() - INTERVAL 20 DAY, 13);
+-- Insignias obtenidas por los donantes (fechas consistentes con el ranking del mes actual)
+INSERT INTO `insignia` (`id`, `nombre`, `descripcion`, `foto`, `fecha`, `id_donante`, `url_publicacion`) VALUES
+(101, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', DATE_FORMAT(CURDATE(), '%Y-%m-01'), 3, NULL),
+(102, 'Hábil Donador', 'Otorgada por realizar una donación individual de más de 50 bienes', 'https://api.dicebear.com/7.x/icons/svg?icon=box&backgroundColor=10b981', DATE_FORMAT(CURDATE(), '%Y-%m-01'), 3, NULL),
+(103, 'Donante Frecuente', 'Otorgada por donar durante 3 meses consecutivos', 'https://api.dicebear.com/7.x/icons/svg?icon=heart&backgroundColor=ef4444', CURDATE(), 3, NULL),
+(104, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', DATE_FORMAT(CURDATE(), '%Y-%m-01'), 4, NULL),
+(105, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', DATE_FORMAT(CURDATE(), '%Y-%m-01'), 5, NULL),
+(106, 'Donante Frecuente', 'Otorgada por donar durante 3 meses consecutivos', 'https://api.dicebear.com/7.x/icons/svg?icon=heart&backgroundColor=ef4444', CURDATE(), 5, NULL),
+(107, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', DATE_FORMAT(CURDATE(), '%Y-%m-01'), 6, NULL),
+(108, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', DATE_FORMAT(CURDATE(), '%Y-%m-01'), 13, NULL),
+(109, 'Hábil Donador', 'Otorgada por aporte corporativo masivo', 'https://api.dicebear.com/7.x/icons/svg?icon=box&backgroundColor=10b981', CURDATE(), 13, NULL),
+(110, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', DATE_FORMAT(CURDATE(), '%Y-%m-01'), 14, NULL),
+(111, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', DATE_FORMAT(CURDATE(), '%Y-%m-01'), 15, NULL),
+(112, 'Primera Donación', 'Otorgada por realizar la primera donación en la plataforma', 'https://api.dicebear.com/7.x/icons/svg?icon=star&backgroundColor=f59e0b', DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-15'), 7, NULL);
 
 -- Donaciones registradas en incentivos (correlacionadas con donacion_segmentada.id reales de donatrack_db)
 INSERT INTO `donacion` (`id`, `id_donante`, `donante_id`, `categoria`, `estado`, `fecha`, `cantidad_items`) VALUES
@@ -952,11 +957,14 @@ INSERT INTO `donacion` (`id`, `id_donante`, `donante_id`, `categoria`, `estado`,
 (20, 8, 20, 'Indumentaria', 'EN_DEPOSITO', CURDATE() - INTERVAL 1 DAY, 18),
 (21, 14, NULL, 'Alimentos', 'EN_DEPOSITO', CURDATE() - INTERVAL 1 DAY, 80);
 
--- Historial de Valentina García (Flujo 8): la 15 replica su donación segmentada entregada a la Escuela Rural N° 10;
--- la 9001 es histórica, sólo de incentivos, para que el panel de impacto muestre más de un mes
+-- Historial entregado adicional para métricas consistentes en múltiples meses (incl. Lucas con entrega previa y falla #10)
 INSERT INTO `donacion` (`id`, `id_donante`, `donante_id`, `categoria`, `estado`, `fecha`, `cantidad_items`, `en_mision_actual`) VALUES
 (15, 7, 18, 'Educación y Librería', 'ENTREGADA', CURDATE() - INTERVAL 8 DAY, 12, FALSE),
-(9001, 7, 21, 'Alimentos', 'ENTREGADA', DATE_SUB(CURDATE(), INTERVAL 2 MONTH), 20, FALSE);
+(9001, 7, 21, 'Alimentos', 'ENTREGADA', DATE_SUB(CURDATE(), INTERVAL 2 MONTH), 20, FALSE),
+(9002, 6, 18, 'Indumentaria', 'ENTREGADA', DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-12'), 15, FALSE),
+(9003, 3, 17, 'Alimentos', 'ENTREGADA', DATE_FORMAT(CURDATE(), '%Y-%m-01'), 30, FALSE),
+(9004, 5, 17, 'Indumentaria', 'ENTREGADA', DATE_FORMAT(CURDATE(), '%Y-%m-01'), 18, FALSE),
+(9005, 4, 18, 'Mobiliario', 'ENTREGADA', DATE_FORMAT(CURDATE(), '%Y-%m-01'), 12, FALSE);
 
 -- --------------------------------------------------------------------
 -- INSERCIÓN: RANKINGS MENSUALES CONSISTENTES
@@ -967,16 +975,15 @@ INSERT INTO `ranking` (`id`, `fecha`) VALUES
 (2, DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-01')),
 (3, DATE_FORMAT(CURDATE(), '%Y-%m-01'));
 
--- Ranking Actual (Mes en curso) - Consistente con Top 3 marcado
+-- Ranking Actual (Mes en curso) - 100% consistente con insignias y cálculo determinístico
 INSERT INTO `ranking_item` (`id_ranking`, `posicion`, `donante_id`, `nombre`, `misiones_completadas`, `es_top3`) VALUES
-(3, 1, 3, 'Laura Gómez', 8, TRUE),
-(3, 2, 5, 'Sofía López', 6, TRUE),
-(3, 3, 6, 'Lucas Fernández', 5, TRUE),
-(3, 4, 4, 'Martín Rodríguez', 4, FALSE),
-(3, 5, 13, 'TechCorp S.A.', 3, FALSE),
-(3, 6, 8, 'Diego Ramírez', 2, FALSE),
-(3, 7, 7, 'Valentina García', 1, FALSE),
-(3, 8, 14, 'Supermercados El Ahorro', 1, FALSE);
+(3, 1, 3, 'Laura Gómez', 3, TRUE),
+(3, 2, 5, 'Sofía López', 2, TRUE),
+(3, 3, 13, 'TechCorp S.A.', 2, TRUE),
+(3, 4, 4, 'Martín Rodríguez', 1, FALSE),
+(3, 5, 6, 'Lucas Fernández', 1, FALSE),
+(3, 6, 14, 'Supermercados El Ahorro', 1, FALSE),
+(3, 7, 15, 'Arcos Plateados S.A.', 1, FALSE);
 
 -- Ranking Anterior (Mes pasado - M-1)
 INSERT INTO `ranking_item` (`id_ranking`, `posicion`, `donante_id`, `nombre`, `misiones_completadas`, `es_top3`) VALUES

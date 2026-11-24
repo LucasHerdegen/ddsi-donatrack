@@ -4,6 +4,7 @@ import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
 import com.donatrack.servicioincentivos.domain.mision.Insignia;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
+import com.donatrack.servicioincentivos.domain.mision.Racha;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -81,10 +82,7 @@ public class Donante {
     this.historialDonaciones.add(donacion);
 
     if (donacion.getEstado() == EstadoDonacion.EN_DEPOSITO) {
-      if (this.inicioRacha == null) {
-        this.inicioRacha = donacion.getFecha();
-      }
-      this.ultimoMesDonacion = donacion.getFecha();
+      actualizarRachaConFecha(donacion.getFecha());
     }
     return this.misionCumplidaCon(donacion);
   }
@@ -99,10 +97,48 @@ public class Donante {
       return null;
     }
     donacion.setEstado(EstadoDonacion.ENTREGADA);
+    donacion.setEnMisionActual(true);
     if (entidadBeneficiariaId != null) {
       donacion.setEntidadBeneficiariaId(entidadBeneficiariaId);
     }
+    actualizarRachaConFecha(donacion.getFecha());
     return this.misionCumplidaCon(donacion);
+  }
+
+  public boolean donacionFallida(Long donacionId) {
+    Donacion donacion = this.historialDonaciones.stream()
+        .filter(d -> Objects.equals(d.getId(), donacionId))
+        .findFirst()
+        .orElse(null);
+
+    if (donacion == null || donacion.getEstado() == EstadoDonacion.ENTREGADA) {
+      return false;
+    }
+    donacion.setEstado(EstadoDonacion.FALLIDA);
+    donacion.setEnMisionActual(false);
+    return true;
+  }
+
+  private void actualizarRachaConFecha(LocalDate fecha) {
+    if (fecha == null) {
+      return;
+    }
+    YearMonth mesNuevo = YearMonth.from(fecha);
+    if (this.inicioRacha == null || this.ultimoMesDonacion == null) {
+      this.inicioRacha = fecha;
+      this.ultimoMesDonacion = fecha;
+      return;
+    }
+    YearMonth mesUltimo = YearMonth.from(this.ultimoMesDonacion);
+    if (mesNuevo.isAfter(mesUltimo.plusMonths(1))) {
+      this.inicioRacha = fecha;
+      this.ultimoMesDonacion = fecha;
+    } else if (mesNuevo.isAfter(mesUltimo)) {
+      this.ultimoMesDonacion = fecha;
+    } else if (fecha.isBefore(this.inicioRacha)
+        && !YearMonth.from(this.inicioRacha).isAfter(mesNuevo.plusMonths(1))) {
+      this.inicioRacha = fecha;
+    }
   }
 
   public void asignarEntidadBeneficiaria(Long donacionId, Long entidadBeneficiariaId) {
@@ -133,11 +169,15 @@ public class Donante {
     return List.copyOf(historialDonaciones);
   }
 
-  public void completarMision(Mision misionCompletada) {
-    this.agregarInsignia(new Insignia(misionCompletada.getInsignia(), LocalDate.now()));
+  public Insignia completarMision(Mision misionCompletada) {
+    Insignia otorgada = new Insignia(misionCompletada.getInsignia(), LocalDate.now());
+    this.agregarInsignia(otorgada);
     this.historialDonaciones.forEach(d -> d.setEnMisionActual(false));
-    this.inicioRacha = null;
-    this.ultimoMesDonacion = null;
+    if (misionCompletada.getTipoMision() instanceof Racha) {
+      this.inicioRacha = null;
+      this.ultimoMesDonacion = null;
+    }
+    return otorgada;
   }
 
   public Mision getMisionActual() {
@@ -169,8 +209,9 @@ public class Donante {
   }
 
   public boolean donoMes(LocalDate fechaDonacion) {
-    if (ultimoMesDonacion == null)
+    if (ultimoMesDonacion == null) {
       return false;
+    }
     return YearMonth.from(ultimoMesDonacion).equals(YearMonth.from(fechaDonacion));
   }
 

@@ -5,10 +5,10 @@
 
         <!-- Botón Volver -->
         <div class="flex items-center justify-between">
-            <a th:href="@{/donantes}"
+            <a th:href="${volverUrl != null ? volverUrl : '/donantes'}"
                class="inline-flex items-center gap-1.5 min-h-[48px] px-2 rounded-xl text-sm font-medium text-slate-600 hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
-                <span>Volver al directorio</span>
+                <span th:text="${volverTexto != null ? volverTexto : 'Volver al directorio'}">Volver al directorio</span>
             </a>
         </div>
 

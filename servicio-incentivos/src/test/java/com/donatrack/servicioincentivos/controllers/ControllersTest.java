@@ -3,6 +3,8 @@ package com.donatrack.servicioincentivos.controllers;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -57,9 +59,11 @@ public class ControllersTest {
   @MockitoBean
   private DonacionService donacionService;
 
-  private Claims createClaims(String rol) {
+  private Claims createClaims(String rol, Long userId) {
     Claims claims = mock(Claims.class);
     when(claims.get("rol", String.class)).thenReturn(rol);
+    when(claims.get("id")).thenReturn(userId);
+    when(claims.getSubject()).thenReturn(userId != null ? String.valueOf(userId) : null);
     return claims;
   }
 
@@ -67,35 +71,56 @@ public class ControllersTest {
   @Test
   void testGetDonantesParaRanking() throws Exception {
     mockMvc.perform(get("/api/donantes/para-ranking/2024/5")
-            .requestAttr("jwtClaims", createClaims("ADMIN")))
+            .requestAttr("jwtClaims", createClaims("ADMIN", 1L)))
         .andExpect(status().isOk());
   }
 
   @Test
   void testGetDonantesParaRankingConDonanteRetorna403() throws Exception {
     mockMvc.perform(get("/api/donantes/para-ranking/2024/5")
-            .requestAttr("jwtClaims", createClaims("DONANTE")))
+            .requestAttr("jwtClaims", createClaims("DONANTE", 3L)))
         .andExpect(status().isForbidden());
   }
 
   @Test
-  void testGetMetricas() throws Exception {
+  void testGetMetricasPropioDonanteYAdmin() throws Exception {
     mockMvc.perform(get("/api/donantes/1/metricas")
-            .requestAttr("jwtClaims", createClaims("DONANTE")))
+            .requestAttr("jwtClaims", createClaims("DONANTE", 1L)))
         .andExpect(status().isOk());
+
+    mockMvc.perform(get("/api/donantes/1/metricas")
+            .requestAttr("jwtClaims", createClaims("ADMIN", 99L)))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  void testGetMetricasOtroDonanteOEntidadOChoferRetorna403() throws Exception {
+    mockMvc.perform(get("/api/donantes/3/metricas")
+            .requestAttr("jwtClaims", createClaims("DONANTE", 5L)))
+        .andExpect(status().isForbidden());
+
+    mockMvc.perform(get("/api/donantes/3/mision")
+            .requestAttr("jwtClaims", createClaims("ENTIDAD_BENEFICIARIA", 17L)))
+        .andExpect(status().isForbidden());
+
+    mockMvc.perform(get("/api/donantes/3/insignias")
+            .requestAttr("jwtClaims", createClaims("CHOFER", 21L)))
+        .andExpect(status().isForbidden());
+
+    verifyNoInteractions(donanteService);
   }
 
   @Test
   void testGetHistorial() throws Exception {
     mockMvc.perform(get("/api/donantes/1/historial")
-            .requestAttr("jwtClaims", createClaims("DONANTE")))
+            .requestAttr("jwtClaims", createClaims("DONANTE", 1L)))
         .andExpect(status().isOk());
   }
 
   @Test
   void testGetCategoria() throws Exception {
     mockMvc.perform(get("/api/donantes/1/categoria")
-            .requestAttr("jwtClaims", createClaims("DONANTE")))
+            .requestAttr("jwtClaims", createClaims("DONANTE", 1L)))
         .andExpect(status().isOk());
   }
 
@@ -109,11 +134,11 @@ public class ControllersTest {
     when(donanteService.getMision(1L)).thenReturn(expectedMision);
 
     mockMvc.perform(get("/api/donantes/1/mision")
-            .requestAttr("jwtClaims", createClaims("DONANTE")))
+            .requestAttr("jwtClaims", createClaims("DONANTE", 1L)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.nombre").value("Racha de 3 meses"))
         .andExpect(jsonPath("$.descripcion").value("Dona durante 3 meses consecutivos"))
-        .andExpect(jsonPath("$.cantisdadCompletada").value(1))
+        .andExpect(jsonPath("$.cantidadCompletada").value(1))
         .andExpect(jsonPath("$.cantidadTotal").value(3))
         .andExpect(jsonPath("$.insignia.nombre").value("Donador Constante"));
   }
@@ -121,39 +146,81 @@ public class ControllersTest {
   @Test
   void testGetInsignias() throws Exception {
     mockMvc.perform(get("/api/donantes/1/insignias")
-            .requestAttr("jwtClaims", createClaims("DONANTE")))
+            .requestAttr("jwtClaims", createClaims("DONANTE", 1L)))
         .andExpect(status().isOk());
   }
 
   @Test
-  void testActualizarVisibilidadInsignias() throws Exception {
+  void testGetYActualizarVisibilidadInsignias() throws Exception {
+    when(donanteService.getVisibilidadInsignias(1L)).thenReturn(true);
+
+    mockMvc.perform(get("/api/donantes/1/insignias/visibilidad")
+            .requestAttr("jwtClaims", createClaims("DONANTE", 1L)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.visible").value(true));
+
     InsigniaVisibilidadRequest request = new InsigniaVisibilidadRequest(true);
     mockMvc.perform(patch("/api/donantes/1/insignias/visibilidad")
-            .requestAttr("jwtClaims", createClaims("DONANTE"))
+            .requestAttr("jwtClaims", createClaims("DONANTE", 1L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(mapper.writeValueAsString(request)))
         .andExpect(status().isOk());
+  }
+
+  @Test
+  void testActualizarVisibilidadAjenaRetorna403() throws Exception {
+    InsigniaVisibilidadRequest request = new InsigniaVisibilidadRequest(false);
+    mockMvc.perform(patch("/api/donantes/3/insignias/visibilidad")
+            .requestAttr("jwtClaims", createClaims("DONANTE", 5L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(mapper.writeValueAsString(request)))
+        .andExpect(status().isForbidden());
+
+    verifyNoInteractions(donanteService);
+  }
+
+  @Test
+  void testValidacionPayloadsInvalidosRetornan400() throws Exception {
+    mockMvc.perform(post("/api/donantes/categoria")
+            .requestAttr("jwtClaims", createClaims("ADMIN", 1L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"nombre\":\"\"}"))
+        .andExpect(status().isBadRequest());
+
+    mockMvc.perform(patch("/api/donantes/1/insignias/visibilidad")
+            .requestAttr("jwtClaims", createClaims("DONANTE", 1L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{}"))
+        .andExpect(status().isBadRequest());
+
+    mockMvc.perform(post("/api/ranking/2026/12")
+            .requestAttr("jwtClaims", createClaims("ADMIN", 1L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{}"))
+        .andExpect(status().isBadRequest());
+
+    verifyNoInteractions(donanteService);
   }
 
   // RankingController Tests
   @Test
   void testGetExistentes() throws Exception {
     mockMvc.perform(get("/api/ranking/existentes")
-            .requestAttr("jwtClaims", createClaims("ADMIN")))
+            .requestAttr("jwtClaims", createClaims("ADMIN", 1L)))
         .andExpect(status().isOk());
   }
 
   @Test
   void testGetExistentesSinRolAdminRetorna403() throws Exception {
     mockMvc.perform(get("/api/ranking/existentes")
-            .requestAttr("jwtClaims", createClaims("DONANTE")))
+            .requestAttr("jwtClaims", createClaims("DONANTE", 3L)))
         .andExpect(status().isForbidden());
   }
 
   @Test
   void testGetExistentesConRolChoferRetorna403() throws Exception {
     mockMvc.perform(get("/api/ranking/existentes")
-            .requestAttr("jwtClaims", createClaims("CHOFER")))
+            .requestAttr("jwtClaims", createClaims("CHOFER", 21L)))
         .andExpect(status().isForbidden());
   }
 
@@ -162,7 +229,7 @@ public class ControllersTest {
     DonacionEventoRequest request =
         new DonacionEventoRequest(1L, 1L, "categoria", 1, LocalDate.now());
     mockMvc.perform(post("/api/donaciones")
-            .requestAttr("jwtClaims", createClaims("CHOFER"))
+            .requestAttr("jwtClaims", createClaims("CHOFER", 21L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(mapper.writeValueAsString(request)))
         .andExpect(status().isForbidden());
@@ -174,7 +241,7 @@ public class ControllersTest {
         .thenReturn(new PageImpl<>(Collections.emptyList()));
 
     mockMvc.perform(get("/api/ranking/2024/5")
-            .requestAttr("jwtClaims", createClaims("ADMIN")))
+            .requestAttr("jwtClaims", createClaims("ADMIN", 1L)))
         .andExpect(status().isOk());
   }
 
@@ -187,7 +254,7 @@ public class ControllersTest {
         .thenReturn(page);
 
     mockMvc.perform(get("/api/ranking/2024/5")
-            .requestAttr("jwtClaims", createClaims("ADMIN"))
+            .requestAttr("jwtClaims", createClaims("ADMIN", 1L))
             .param("page", "1")
             .param("size", "10"))
         .andExpect(status().isOk())
@@ -198,10 +265,30 @@ public class ControllersTest {
   }
 
   @Test
+  void testCalcularRankingComoAdminYDonante() throws Exception {
+    RankingResponse response = new RankingResponse(
+        2026, 11, List.of(new DonanteRankingItemResponse(1, 3L, "Laura", 3)));
+    when(rankingService.calcularYGuardarRanking(2026, 11)).thenReturn(response);
+
+    mockMvc.perform(post("/api/ranking/2026/11/calcular")
+            .requestAttr("jwtClaims", createClaims("ADMIN", 1L)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.anio").value(2026))
+        .andExpect(jsonPath("$.mes").value(11))
+        .andExpect(jsonPath("$.donantes[0].nombre").value("Laura"));
+
+    verify(rankingService).calcularYGuardarRanking(2026, 11);
+
+    mockMvc.perform(post("/api/ranking/2026/11/calcular")
+            .requestAttr("jwtClaims", createClaims("DONANTE", 3L)))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
   void testGuardarRanking() throws Exception {
     RankingResponse request = new RankingResponse(2024, 5, Collections.emptyList());
     mockMvc.perform(post("/api/ranking/2024/5")
-            .requestAttr("jwtClaims", createClaims("ADMIN"))
+            .requestAttr("jwtClaims", createClaims("ADMIN", 1L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(mapper.writeValueAsString(request)))
         .andExpect(status().isOk());
@@ -211,7 +298,7 @@ public class ControllersTest {
   void testGuardarTop3() throws Exception {
     Top3Request request = new Top3Request(2024, 5, Collections.emptyList());
     mockMvc.perform(post("/api/ranking/top3")
-            .requestAttr("jwtClaims", createClaims("ADMIN"))
+            .requestAttr("jwtClaims", createClaims("ADMIN", 1L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(mapper.writeValueAsString(request)))
         .andExpect(status().isOk());
@@ -220,7 +307,7 @@ public class ControllersTest {
   @Test
   void testGetTop3() throws Exception {
     mockMvc.perform(get("/api/ranking/top3/2024/5")
-            .requestAttr("jwtClaims", createClaims("ADMIN")))
+            .requestAttr("jwtClaims", createClaims("ADMIN", 1L)))
         .andExpect(status().isOk());
   }
 
@@ -230,7 +317,7 @@ public class ControllersTest {
     DonacionEventoRequest request =
         new DonacionEventoRequest(1L, 1L, "categoria", 1, LocalDate.now());
     mockMvc.perform(post("/api/donaciones")
-            .requestAttr("jwtClaims", createClaims("ADMIN"))
+            .requestAttr("jwtClaims", createClaims("ADMIN", 1L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(mapper.writeValueAsString(request)))
         .andExpect(status().isOk());
@@ -241,7 +328,7 @@ public class ControllersTest {
     DonacionEntregadaRequest request =
         new DonacionEntregadaRequest(1L, 1L, 1L, "categoria", 1, LocalDate.now());
     mockMvc.perform(patch("/api/donaciones/1/entregado")
-            .requestAttr("jwtClaims", createClaims("ADMIN"))
+            .requestAttr("jwtClaims", createClaims("ADMIN", 1L))
             .contentType(MediaType.APPLICATION_JSON)
             .content(mapper.writeValueAsString(request)))
         .andExpect(status().isOk());

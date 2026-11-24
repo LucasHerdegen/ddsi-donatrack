@@ -2,24 +2,30 @@ package com.donatrack.servicioincentivos.domain.mision;
 
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
 import com.donatrack.servicioincentivos.domain.donante.Donante;
-import com.donatrack.servicioincentivos.dto.CompletitudMision;
-import lombok.Getter;
-import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
+import lombok.Getter;
 
 @Getter
+public class Racha implements TipoMision {
 
-public class Racha implements TipoMision  {
-
+  @Override
   public int estadoActual(Donante donante) {
     if (donante.getInicioRacha() == null) {
       return 0;
     }
-    LocalDate fechaActual = LocalDate.now();
-    return (int) ChronoUnit.MONTHS.between(donante.getInicioRacha(), fechaActual);
+    YearMonth inicio = YearMonth.from(donante.getInicioRacha());
+    YearMonth fin = donante.getUltimoMesDonacion() != null
+        ? YearMonth.from(donante.getUltimoMesDonacion())
+        : YearMonth.now();
+    if (fin.isBefore(inicio)) {
+      return 0;
+    }
+    return (int) ChronoUnit.MONTHS.between(inicio, fin) + 1;
   }
-  public boolean estaCompletada(Donante donante, Donacion donacion, int cantidad ) {
-      return cantidad <= this.estadoActual(donante);
+
+  @Override
+  public boolean estaCompletada(Donante donante, Donacion donacion, int cantidad) {
+    return cantidad <= this.estadoActual(donante);
   }
 }

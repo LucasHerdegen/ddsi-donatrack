@@ -1,9 +1,12 @@
 package com.donatrack.servicioincentivos.services.implem;
 
 import com.donatrack.servicioincentivos.domain.donacion.Donacion;
+import com.donatrack.servicioincentivos.domain.donacion.EstadoDonacion;
 import com.donatrack.servicioincentivos.domain.donante.CategoriaDonante;
 import com.donatrack.servicioincentivos.domain.donante.Donante;
 import com.donatrack.servicioincentivos.domain.mision.Mision;
+import com.donatrack.servicioincentivos.domain.ranking.Ranking;
+import com.donatrack.servicioincentivos.domain.ranking.RankingItem;
 import com.donatrack.servicioincentivos.dto.CategoriaDonanteResponse;
 import com.donatrack.servicioincentivos.dto.DonacionResponse;
 import com.donatrack.servicioincentivos.dto.DonanteParaRankingResponse;
@@ -15,15 +18,19 @@ import com.donatrack.servicioincentivos.dto.UsuarioRegistradoEvento;
 import com.donatrack.servicioincentivos.exceptions.CategoriasNotFoundException;
 import com.donatrack.servicioincentivos.exceptions.DonanteNoMissionExeption;
 import com.donatrack.servicioincentivos.exceptions.DonanteNotFoundException;
+import com.donatrack.servicioincentivos.exceptions.PeriodoRankingInvalidoException;
 import com.donatrack.servicioincentivos.repositories.DonanteRepository;
 import com.donatrack.servicioincentivos.repositories.MisionJpaRepository;
+import com.donatrack.servicioincentivos.repositories.RankingRepository;
 import com.donatrack.servicioincentivos.repositories.categoriaDonateJpaRepository;
 import com.donatrack.servicioincentivos.services.DonanteService;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -34,34 +41,43 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class DonanteServiceImplem implements DonanteService {
 
+  private static final int LARGO_MAXIMO_NOMBRE = 50;
+  private static final int VENTANA_MESES_GRAFICO = 11;
+
   private final categoriaDonateJpaRepository categoriaDonateJpaRepository;
   private final DonanteRepository donanteRepository;
   private final MisionJpaRepository misionJpaRepository;
-
-  private static final int LARGO_MAXIMO_NOMBRE = 50;
+  private final RankingRepository rankingRepository;
 
   @Override
   @Transactional
   public void registrarDonante(UsuarioRegistradoEvento evento) {
-    if (evento == null || !"DONANTE".equalsIgnoreCase(evento.rol()) || donanteRepository.existe(evento.id())) {
+    if (evento == null
+        || !"DONANTE".equalsIgnoreCase(evento.rol())
+        || donanteRepository.existe(evento.id())) {
       return;
     }
 
-    CategoriaDonante categoriaInicial = categoriaDonateJpaRepository.findAllByActivaTrueOrderByOrdenAsc().stream()
-        .findFirst()
-        .orElse(null);
-    Mision primeraMision = categoriaInicial == null ? null
+    CategoriaDonante categoriaInicial =
+        categoriaDonateJpaRepository.findAllByActivaTrueOrderByOrdenAsc().stream()
+            .findFirst()
+            .orElse(null);
+    Mision primeraMision = categoriaInicial == null
+        ? null
         : misionJpaRepository.findPrimerasDeCategoria(categoriaInicial.getIdCat()).stream()
             .findFirst()
             .orElse(null);
 
-    donanteRepository.guardar(new Donante(evento.id(), nombreDesdeEmail(evento), categoriaInicial, primeraMision));
+    donanteRepository.guardar(
+        new Donante(evento.id(), nombreDesdeEmail(evento), categoriaInicial, primeraMision));
   }
 
   private String nombreDesdeEmail(UsuarioRegistradoEvento evento) {
     String email = evento.email() != null ? evento.email() : "donante-" + evento.id();
     String nombre = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
-    return nombre.length() > LARGO_MAXIMO_NOMBRE ? nombre.substring(0, LARGO_MAXIMO_NOMBRE) : nombre;
+    return nombre.length() > LARGO_MAXIMO_NOMBRE
+        ? nombre.substring(0, LARGO_MAXIMO_NOMBRE)
+        : nombre;
   }
 
   @Override
@@ -73,15 +89,31 @@ public class DonanteServiceImplem implements DonanteService {
       throw new DonanteNotFoundException(id);
     }
 
-    donante.actualizarVisibilidadInsignias(request.visible());
+    donante.actualizarVisibilidadInsignias(Boolean.TRUE.equals(request.visible()));
     donanteRepository.guardar(donante);
   }
 
   @Override
   @Transactional(readOnly = true)
+  public boolean getVisibilidadInsignias(Long id) {
+    var donante = donanteRepository.getDonante(id);
+    if (donante == null) {
+      throw new DonanteNotFoundException(id);
+    }
+    return donante.isInsigniasVisibles();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public List<DonanteParaRankingResponse> getDonantesParaRanking(int anio, int mes) {
+    try {
+      LocalDate.of(anio, mes, 1);
+    } catch (DateTimeException ex) {
+      throw new PeriodoRankingInvalidoException(anio, mes, ex);
+    }
     return donanteRepository.getAllDonantes().stream()
-        .map(d -> new DonanteParaRankingResponse(d.getId(), d.getNombre(), d.cantidadMisionesCompletadasEn(anio, mes)))
+        .map(d -> new DonanteParaRankingResponse(
+            d.getId(), d.getNombre(), d.cantidadMisionesCompletadasEn(anio, mes)))
         .toList();
   }
 
@@ -93,20 +125,36 @@ public class DonanteServiceImplem implements DonanteService {
       throw new DonanteNotFoundException(id);
     }
 
-    List<CategoriaDonante> categorias = categoriaDonateJpaRepository.findAllByActivaTrueOrderByOrdenAsc();
+    List<CategoriaDonante> categorias =
+        categoriaDonateJpaRepository.findAllByActivaTrueOrderByOrdenAsc();
     if (categorias == null || categorias.isEmpty()) {
       throw new CategoriasNotFoundException();
     }
 
     CategoriaDonante categoriaActual = donante.getCategoria();
+    int ordenActual = categoriaActual != null && categoriaActual.getOrden() != null
+        ? categoriaActual.getOrden()
+        : -1;
 
     return categorias.stream()
-        .map(c -> new CategoriaDonanteResponse(
-            c.getNombre(),
-            categoriaActual != null && (categoriaActual.getIdCat() == c.getIdCat()
-                || (categoriaActual.getNombre() != null && categoriaActual.getNombre().equalsIgnoreCase(c.getNombre())))
-        ))
+        .map(c -> {
+          boolean esActual = esCategoriaActual(categoriaActual, c);
+          boolean alcanzada = esActual
+              || (ordenActual >= 0 && c.getOrden() != null && c.getOrden() <= ordenActual);
+          return new CategoriaDonanteResponse(c.getNombre(), esActual, alcanzada);
+        })
         .toList();
+  }
+
+  private boolean esCategoriaActual(CategoriaDonante actual, CategoriaDonante candidata) {
+    if (actual == null) {
+      return false;
+    }
+    if (actual.getIdCat() > 0 && actual.getIdCat() == candidata.getIdCat()) {
+      return true;
+    }
+    return actual.getNombre() != null
+        && actual.getNombre().equalsIgnoreCase(candidata.getNombre());
   }
 
   @Override
@@ -118,7 +166,7 @@ public class DonanteServiceImplem implements DonanteService {
       categoriaDonateJpaRepository.desplazarOrdenesDesde(orden);
       ordenFinal = orden;
     }
-    CategoriaDonante nueva = new CategoriaDonante(nombre, ordenFinal);
+    CategoriaDonante nueva = new CategoriaDonante(nombre.trim(), ordenFinal);
     return categoriaDonateJpaRepository.save(nueva);
   }
 
@@ -131,31 +179,51 @@ public class DonanteServiceImplem implements DonanteService {
       throw new DonanteNotFoundException(id);
     }
 
-    List<DonacionResponse> historial = donante.getHistorialDonaciones().stream()
-        .map(this::aDonacionResponse)
+    List<Donacion> entregadas = donante.getHistorialDonaciones().stream()
+        .filter(d -> d.getEstado() == EstadoDonacion.ENTREGADA)
         .toList();
 
-    long totalOrganizaciones = historial.stream()
-        .map(DonacionResponse::entidadBeneficiariaId)
+    long totalOrganizaciones = entregadas.stream()
+        .map(Donacion::getEntidadBeneficiariaId)
         .filter(Objects::nonNull)
         .distinct()
         .count();
 
     int anioActual = LocalDate.now().getYear();
     int mesActual = LocalDate.now().getMonthValue();
-    int misionesPropias = donante.cantidadMisionesCompletadasEn(anioActual, mesActual);
-    int posicion = misionesPropias == 0
-        ? 0
-        : (int) donanteRepository.contarDonantesConMasMisionesEnMes(
-            anioActual, mesActual, misionesPropias) + 1;
+    int posicion = calcularPosicionRanking(donante, anioActual, mesActual);
 
-    Map<String, Long> donacionesPorPeriodo = historial.stream()
+    YearMonth limiteInferior = YearMonth.now().minusMonths(VENTANA_MESES_GRAFICO);
+    Map<String, Long> donacionesPorPeriodo = entregadas.stream()
+        .filter(d -> d.getFecha() != null)
+        .filter(d -> !YearMonth.from(d.getFecha()).isBefore(limiteInferior))
         .collect(Collectors.groupingBy(
-            d -> YearMonth.from(d.fecha()).toString(),
+            d -> YearMonth.from(d.getFecha()).toString(),
             TreeMap::new,
             Collectors.counting()));
 
-    return new MetricasDonanteResponse(historial.size(), totalOrganizaciones, posicion, donacionesPorPeriodo);
+    return new MetricasDonanteResponse(
+        entregadas.size(), totalOrganizaciones, posicion, donacionesPorPeriodo);
+  }
+
+  private int calcularPosicionRanking(Donante donante, int anioActual, int mesActual) {
+    if (rankingRepository != null) {
+      Optional<Ranking> rankingGuardado =
+          rankingRepository.getRanking(LocalDate.of(anioActual, mesActual, 1));
+      if (rankingGuardado.isPresent()) {
+        return rankingGuardado.get().getItems().stream()
+            .filter(item -> Objects.equals(item.getDonanteId(), donante.getId()))
+            .mapToInt(RankingItem::getPosicion)
+            .findFirst()
+            .orElse(0);
+      }
+    }
+
+    int misionesPropias = donante.cantidadMisionesCompletadasEn(anioActual, mesActual);
+    return misionesPropias == 0
+        ? 0
+        : (int) donanteRepository.contarDonantesConMasMisionesEnMes(
+            anioActual, mesActual, misionesPropias) + 1;
   }
 
   @Override
@@ -177,7 +245,7 @@ public class DonanteServiceImplem implements DonanteService {
         d.getId(),
         d.getEntidadBeneficiariaId(),
         d.getCategoria(),
-        d.getEstado().name(),
+        d.getEstado() != null ? d.getEstado().name() : null,
         d.getFecha(),
         d.getCantidadItems());
   }
@@ -194,7 +262,8 @@ public class DonanteServiceImplem implements DonanteService {
     if (misionActual == null) {
       throw new DonanteNoMissionExeption(id);
     }
-    InsigniaResponse insignea = new InsigniaResponse(misionActual.getInsignia().getNombre(),
+    InsigniaResponse insignia = new InsigniaResponse(
+        misionActual.getInsignia().getNombre(),
         misionActual.getInsignia().getDescripcion(),
         misionActual.getInsignia().getFoto());
 
@@ -203,7 +272,7 @@ public class DonanteServiceImplem implements DonanteService {
         misionActual.getDescripcion(),
         misionActual.estadoActual(donante),
         misionActual.getCantidadTotal(),
-        insignea);
+        insignia);
   }
 
   @Override
@@ -219,8 +288,9 @@ public class DonanteServiceImplem implements DonanteService {
         .map(i -> new InsigniaResponse(
             i.getNombre(),
             i.getDescripcion(),
-            i.getFoto()))
+            i.getFoto(),
+            i.getFecha(),
+            i.getUrlPublicacion()))
         .toList();
   }
-
 }

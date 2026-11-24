@@ -243,4 +243,21 @@ public class DonanteControllerTest {
 
     verify(donanteService).obtenerDontantes(any());
   }
+
+  @Test
+  @DisplayName("Happy Path: GET /donantes/{id}?origen=rankings conserva regreso al ranking filtrado")
+  void verPerfilDesdeRankingMuestraVolverAlRanking() throws Exception {
+    DonanteDto donante = crearDonantes(1).getFirst();
+    when(donanteService.obtenerDonantePorId(3L)).thenReturn(donante);
+
+    mockMvc.perform(get("/donantes/3")
+            .session(adminSession)
+            .param("origen", "rankings")
+            .param("anio", "2026")
+            .param("mes", "10"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("donantes/perfil"))
+        .andExpect(content().string(containsString("Volver al ranking")))
+        .andExpect(content().string(containsString("/rankings?anio=2026&amp;mes=10")));
+  }
 }

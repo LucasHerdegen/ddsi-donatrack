@@ -53,6 +53,12 @@ public class RabbitMQConfig {
   @Value("${donatrack.events.routing-keys.donacion-asignada}")
   private String donacionAsignadaRoutingKey;
 
+  @Value("${donatrack.events.queues.donacion-fallida:incentivos.donacion.fallida.queue}")
+  private String donacionFallidaQueueName;
+
+  @Value("${donatrack.events.routing-keys.donacion-fallida:donacion.fallida}")
+  private String donacionFallidaRoutingKey;
+
   @Value("${donatrack.events.queues.usuario-registrado}")
   private String usuarioRegistradoQueueName;
 
@@ -104,7 +110,22 @@ public class RabbitMQConfig {
   @Bean
   public Binding donacionAsignadaBinding(Queue donacionAsignadaQueue,
       TopicExchange donacionesTopicExchange) {
-    return BindingBuilder.bind(donacionAsignadaQueue).to(donacionesTopicExchange).with(donacionAsignadaRoutingKey);
+    return BindingBuilder.bind(donacionAsignadaQueue)
+        .to(donacionesTopicExchange)
+        .with(donacionAsignadaRoutingKey);
+  }
+
+  @Bean
+  public Queue donacionFallidaQueue() {
+    return QueueBuilder.durable(donacionFallidaQueueName).build();
+  }
+
+  @Bean
+  public Binding donacionFallidaBinding(Queue donacionFallidaQueue,
+      TopicExchange donacionesTopicExchange) {
+    return BindingBuilder.bind(donacionFallidaQueue)
+        .to(donacionesTopicExchange)
+        .with(donacionFallidaRoutingKey);
   }
 
   @Bean
