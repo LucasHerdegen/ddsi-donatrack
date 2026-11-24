@@ -50,6 +50,7 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-028](#adr-028-suscripción-de-servicio-notificaciones-a-usuario-registrado-en-rabbitmq-para-persistencia-de-contacto-y-despacho-en-outbox) | Suscripción de `servicio-notificaciones` a `usuario.registrado` en RabbitMQ para Persistencia de Contacto y Despacho en Outbox | Aceptada | 2026-11-24 |
 | [ADR-029](#adr-029-notificación-broadcast-a-administradores-sincronización-donaciondevuelta-y-ciclo-de-replanificación-logística-flujo-de-error-3) | Notificación Broadcast a Administradores, Sincronización `donacion.devuelta` y Ciclo de Replanificación Logística (Flujo de Error 3) | Aceptada | 2026-11-24 |
 | [ADR-030](#adr-030-unificación-de-persistencia-relacional-en-donatrack_db-y-aislamiento-de-tabla-donante_incentivo) | Unificación de Persistencia Relacional en `donatrack_db` y Aislamiento de Tabla `donante_incentivo` | Aceptada | 2026-11-24 |
+| [ADR-031](#adr-031-degradación-explícita-en-frontend-preservación-de-ruta-original-en-fallbacks-y-convergencia-ágil-en-gatewayeureka-flujo-de-resiliencia) | Degradación Explícita en Frontend, Preservación de Ruta Original en Fallbacks y Convergencia Ágil en Gateway/Eureka (Flujo de Resiliencia) | Aceptada | 2026-11-24 |
 
 ---
 
@@ -1420,6 +1421,55 @@ Al unificar todos los servicios relacionales sobre una única base `donatrack_db
 - `AGENTS.md`
 - `.agents/references/architecture-and-messaging.md`
 - `.agents/skills/docker-verify/SKILL.md`
+
+---
+
+## ADR-031: Degradación Explícita en Frontend, Preservación de Ruta Original en Fallbacks y Convergencia Ágil en Gateway/Eureka (Flujo de Resiliencia)
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-11-24
+- **Módulos afectados:** `api-gateway`, `service-registry`, `frontend`
+
+### Contexto
+Durante la auditoría end-to-end del **Flujo de Resiliencia** (inyección de caída deliberada en `servicio-notificaciones` y en `servicio-incentivos`), se comprobó que la operatividad principal (alta de donaciones, confirmación de recepción con fotografía) y la recuperación asíncrona vía RabbitMQ funcionaban sin errores HTTP `500` ni pérdida de datos, pero surgieron brechas en la experiencia de degradación controlada y en el contrato/convergencia del borde:
+1. **Degradación silenciosa y estados engañosos en interfaz web:** `NotificacionesServiceImplem.obtenerNotificaciones` tragaba las excepciones `RestClientException` devolviendo `List.of()`, haciendo que `/notificaciones` y `/entidad/notificaciones` mostraran estados vacíos falsos sin informar la indisponibilidad; además duplicaba llamadas `POST`+`GET` y `EntidadesBeneficiariasController.verNotificaciones` consultaba dos veces por render. En `servicio-incentivos` caído, `/donantes/{id}` continuaba mostrando tarjetas en `0` y gráfico vacío debajo de la alerta, `/mis-incentivos` mostraba solapas con mensajes vacíos de dominio y `/rankings` dejaba habilitado `"Calcular ranking del mes"`.
+2. **Fuga de ruta interna en Circuit Breaker abierto:** Cuando Resilience4j abría el circuito en `api-gateway` (`CallNotPermittedException`), `GATEWAY_ORIGINAL_REQUEST_URL_ATTR` aún no estaba poblado y `FallbackController` devolvía `"path": "/fallback/servicio-*"` en el JSON `503`.
+3. **Convergencia lenta tras recuperación del microservicio:** Los intervalos por defecto de Eureka (`30s`) y cache de LoadBalancer (`35s`) retrasaban entre `40s` y `46s` la reanudación de tráfico `200 OK` en `api-gateway` luego de que el servicio recuperado pasaba `/api/health`.
+
+### Decisión
+1. **Contrato explícito de indisponibilidad en notificaciones (`frontend`):**
+   - `NotificacionesServiceImplem.obtenerNotificaciones` realiza una única petición `GET /api/notificaciones/{id}` y lanza `BackendNoDisponibleException` ante fallas de conectividad o 5xx/503; únicamente `tieneNotificacionesSinLeer` (`NotificacionesNavbarAdvice`) y `cargarNotificaciones` capturan esa excepción para degradar silenciosamente la campana del navbar sin afectar otras pantallas.
+   - `NotificacionesController.verNotificaciones` y `EntidadesBeneficiariasController.verNotificaciones` capturan `BackendNoDisponibleException | RestClientException`, consultan una sola vez por carga, muestran banner ámbar explícito (`errorServicio`), ocultan los empty states de dominio y ofrecen un enlace `"Reintentar"`.
+2. **Coherencia visual en degradación de incentivos (`frontend`):**
+   - `donantes/perfil.html` oculta las tarjetas KPI en `0` y el bloque `tabla-actividad` cuando `metricasDisponibles == false`, alineándose con `donantes/mi-impacto.html`.
+   - `incentivos/mis-incentivos.html` oculta las solapas de empty states cuando `servicioNoDisponible == true` y muestra un card de pausa temporal con botón `"Reintentar"`.
+   - `ranking/ranking.html` deshabilita `"Calcular ranking del mes"` cuando `servicioNoDisponible == true`.
+3. **Preservación de ruta externa y convergencia ágil (`api-gateway`, `service-registry`):**
+   - Incorporar `FiltroRutaOriginalGateway` (`Ordered.HIGHEST_PRECEDENCE`) para registrar `donatrack.gateway.rutaOriginal` antes del filtro `CircuitBreaker`, y consultarlo primero en `FallbackController.resolverRutaOriginal` ignorando URIs `/fallback/**`.
+   - Ajustar el refresco de registro/balanceo a `5s` (`eureka.client.registry-fetch-interval-seconds=5`, `spring.cloud.loadbalancer.cache.ttl=5s`, `eureka.server.response-cache-update-interval-ms=5000`, `eureka.server.eviction-interval-timer-in-ms=5000`) y `wait-duration-in-open-state-seconds=10` en `api-gateway`.
+
+### Alternativas Consideradas
+1. **Cachear respuestas antiguas de notificaciones/incentivos en Redis o `HttpSession` durante la caída:** descartada para evitar mostrar saldos/misiones/notificaciones potencialmente obsoletos o inconsistentes con escrituras recientes, priorizando transparencia explícita de indisponibilidad temporal y recuperación automática al volver el servicio.
+2. **Capturar la ruta original únicamente en `ManejadorErroresGateway`:** descartada porque los fallbacks con `fallbackUri=forward:/fallback/{servicio}` se despachan por `FallbackController` sin pasar por `ErrorWebExceptionHandler`.
+
+### Consecuencias
+- **Positivas:** Experiencia de degradación coherente y honesta en todas las vistas dependientes de servicios accesorios, menos tráfico fallido contra el gateway, respuestas `503` consistentes con el contrato público en modo `CLOSED` y `OPEN`, y convergencia de recuperación reducida tras el arranque del contenedor.
+- **Negativas / Trade-offs:** Mayor frecuencia de polling (`5s`) entre `api-gateway` y `service-registry` (despreciable para la escala de 6 microservicios del monorepo) y ausencia de caché histórica en notificaciones/incentivos mientras el servicio está apagado.
+
+### Referencias
+- `api-gateway/src/main/java/com/donatrack/apigateway/resilience/FiltroRutaOriginalGateway.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/resilience/FallbackController.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/resilience/PropiedadesResilienciaGateway.java`
+- `api-gateway/src/main/resources/application.properties`
+- `service-registry/src/main/resources/application.properties`
+- `frontend/src/main/java/com/donatrack/frontend/services/implems/NotificacionesServiceImplem.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/NotificacionesController.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/EntidadesBeneficiariasController.java`
+- `frontend/src/main/resources/templates/notificaciones/notificaciones.html`
+- `frontend/src/main/resources/templates/entidadBeneficiaria/fragments/tarjeta-notificacion.html`
+- `frontend/src/main/resources/templates/donantes/perfil.html`
+- `frontend/src/main/resources/templates/incentivos/mis-incentivos.html`
+- `frontend/src/main/resources/templates/ranking/ranking.html`
 
 
 

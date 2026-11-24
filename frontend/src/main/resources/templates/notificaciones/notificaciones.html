@@ -2,6 +2,7 @@
     <div class="max-w-3xl mx-auto space-y-6">
         <div th:replace="~{fragments/alerta :: exito(${mensajeExito})}"></div>
         <div th:replace="~{fragments/alerta :: error(${mensajeError})}"></div>
+        <div th:replace="~{fragments/alerta :: advertencia(${errorServicio})}"></div>
 
         <!-- Encabezado y Toolbar -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -61,8 +62,27 @@
         </div>
 
         <!-- Contenedor de la lista con acordeón y scroll -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div th:if="${servicioNoDisponible != true}" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div th:replace="~{notificaciones/fragments/lista :: lista(${notificaciones})}"></div>
+        </div>
+
+        <!-- Estado de degradación controlada -->
+        <div th:if="${servicioNoDisponible}" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 sm:p-12 text-center space-y-4">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700" aria-hidden="true">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                </svg>
+            </div>
+            <h2 class="text-base font-semibold text-slate-900">No pudimos cargar tus notificaciones en este momento</h2>
+            <p class="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                Tus avisos pendientes permanecen resguardados y volverán a estar visibles apenas se restablezca el servicio de notificaciones.
+            </p>
+            <div class="pt-2">
+                <a th:href="@{/notificaciones(limite=${limite != null ? limite : 10})}"
+                   class="inline-flex items-center justify-center min-h-[48px] px-5 py-2.5 text-sm font-semibold text-white bg-primary rounded-xl hover:bg-primary-hover shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    Reintentar
+                </a>
+            </div>
         </div>
     </div>
 

@@ -107,7 +107,8 @@ public class RankingControllerTest {
         .andExpect(model().attribute("rankingsExistentes", List.of()))
         .andExpect(content().string(containsString(
             "El servicio de estadísticas y ranking no se encuentra disponible temporalmente")))
-        .andExpect(content().string(not(containsString("Todavía no existe ningún ranking"))));
+        .andExpect(content().string(not(containsString("Todavía no existe ningún ranking"))))
+        .andExpect(content().string(containsString("disabled=\"disabled\"")));
 
     verify(rankingService).obtenerRankingsExistentes();
   }

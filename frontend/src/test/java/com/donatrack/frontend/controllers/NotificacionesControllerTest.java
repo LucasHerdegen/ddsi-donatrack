@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.donatrack.frontend.dto.vistas.NotificacionDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
+import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.services.NotificacionesService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -296,5 +297,26 @@ public class NotificacionesControllerTest {
         .andExpect(content().string(containsString("whitespace-pre-line")))
         .andExpect(content().string(containsString("href=\"" + url + "\"")))
         .andExpect(content().string(containsString("Ver publicación en Mastodon")));
+  }
+
+  @Test
+  @DisplayName("Degradación (H-01): servicio caído muestra advertencia y oculta estado vacío falso")
+  void verNotificacionesConServicioCaidoMuestraAlertaDegradadaYOcultaEstadoVacio()
+      throws Exception {
+    SesionUsuario sesion = new SesionUsuario(5L, "sofia.lopez", "DONANTE", "fake-token");
+    when(notificacionesService.obtenerNotificaciones(5L))
+        .thenThrow(new BackendNoDisponibleException("servicio-notificaciones caído"));
+
+    mockMvc.perform(get("/notificaciones").sessionAttr(AuthController.ATRIBUTO_SESION, sesion))
+        .andExpect(status().isOk())
+        .andExpect(view().name("layout/base"))
+        .andExpect(model().attribute("servicioNoDisponible", true))
+        .andExpect(model().attributeExists("errorServicio"))
+        .andExpect(content().string(containsString(
+            "El servicio de notificaciones no está disponible temporalmente")))
+        .andExpect(content().string(containsString("Reintentar")))
+        .andExpect(content().string(not(containsString("No hay notificaciones para mostrar"))));
+
+    verify(notificacionesService).obtenerNotificaciones(5L);
   }
 }

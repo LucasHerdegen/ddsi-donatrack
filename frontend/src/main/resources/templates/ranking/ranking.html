@@ -13,7 +13,8 @@
                 <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Ranking de Donantes</h1>
                 <button type="button"
                         data-abre-modal="modal-calcular-ranking"
-                        class="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2.5 text-sm font-semibold text-primary bg-white border border-primary rounded-xl hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors">
+                        th:disabled="${servicioNoDisponible}"
+                        class="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2.5 text-sm font-semibold text-primary bg-white border border-primary rounded-xl hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                     Calcular ranking del mes
                 </button>
             </div>

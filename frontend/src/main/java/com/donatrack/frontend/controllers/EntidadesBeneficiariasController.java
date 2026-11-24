@@ -63,6 +63,9 @@ public class EntidadesBeneficiariasController {
       "Esta necesidad extraordinaria ya se encuentra satisfecha y cerrada; "
           + "no admite aumentos de cantidad.";
   private static final int MAX_LONGITUD_RECLAMO = 500;
+  private static final String ERROR_SERVICIO_NOTIFICACIONES =
+      "El servicio de notificaciones no está disponible temporalmente. "
+          + "Las notificaciones pendientes se mostrarán apenas se restablezca el servicio.";
 
   private final EntidadesBeneficiariasService entidadesService;
   private final EntidadBeneficiariaIdResolver entidadIdResolver;
@@ -85,8 +88,24 @@ public class EntidadesBeneficiariasController {
   }
 
   private void cargarNotificaciones(Model model, Long idUsuario) {
-    List<NotificacionDto> notificaciones = entidadesService.obtenerNotificaciones(idUsuario);
-    List<NotificacionDto> noLeidas = notificaciones.stream()
+    List<NotificacionDto> notificaciones = List.of();
+    try {
+      List<NotificacionDto> obtenidas = entidadesService.obtenerNotificaciones(idUsuario);
+      if (obtenidas != null) {
+        notificaciones = obtenidas;
+      }
+    } catch (BackendNoDisponibleException | RestClientException ex) {
+      log.warn("No se pudieron cargar notificaciones de entidad {}: {}",
+          idUsuario, ex.getMessage());
+    }
+    poblarResumenNotificaciones(model, notificaciones);
+  }
+
+  private void poblarResumenNotificaciones(
+      Model model,
+      List<NotificacionDto> notificaciones) {
+    List<NotificacionDto> seguras = notificaciones != null ? notificaciones : List.of();
+    List<NotificacionDto> noLeidas = seguras.stream()
         .filter(n -> !n.leida())
         .toList();
 
@@ -731,14 +750,23 @@ public class EntidadesBeneficiariasController {
   public String verNotificaciones(Model model, HttpSession session) {
     Long idEntidad = idEntidadDe(session);
     Long idUsuario = idUsuarioDe(session);
-    List<NotificacionDto> notificaciones = entidadesService.obtenerNotificaciones(idUsuario);
-    long sinLeerCount = notificaciones.stream().filter(n -> !n.leida()).count();
+    List<NotificacionDto> notificaciones = List.of();
+    boolean servicioNoDisponible = false;
+    try {
+      List<NotificacionDto> obtenidas = entidadesService.obtenerNotificaciones(idUsuario);
+      if (obtenidas != null) {
+        notificaciones = obtenidas;
+      }
+    } catch (BackendNoDisponibleException | RestClientException ex) {
+      servicioNoDisponible = true;
+      model.addAttribute("errorServicio", ERROR_SERVICIO_NOTIFICACIONES);
+    }
     model.addAttribute("idEntidad", idEntidad);
     model.addAttribute("notificaciones", notificaciones);
-    model.addAttribute("sinLeerCount", sinLeerCount);
+    model.addAttribute("servicioNoDisponible", servicioNoDisponible);
     model.addAttribute("titulo", "Notificaciones");
     model.addAttribute("vista", "tarjeta-notificaciones");
-    cargarNotificaciones(model, idUsuario);
+    poblarResumenNotificaciones(model, notificaciones);
     cargarEntidad(model, idEntidad);
     return "entidadBeneficiaria/entidadBeneficiaria";
   }

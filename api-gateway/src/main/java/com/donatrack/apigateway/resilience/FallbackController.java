@@ -37,11 +37,19 @@ public class FallbackController {
   }
 
   private String resolverRutaOriginal(ServerWebExchange exchange) {
+    Object rutaGuardada = exchange.getAttribute(FiltroRutaOriginalGateway.ATRIBUTO_RUTA_ORIGINAL);
+    if (rutaGuardada instanceof String path && !path.isBlank()) {
+      return path;
+    }
     Object attr = exchange.getAttribute(GATEWAY_ORIGINAL_REQUEST_URL_ATTR);
     if (attr instanceof Set<?> uris && !uris.isEmpty()) {
-      Object primero = uris.iterator().next();
-      if (primero instanceof URI uri && uri.getPath() != null) {
-        return uri.getPath();
+      for (Object item : uris) {
+        if (item instanceof URI uri) {
+          String path = uri.getPath();
+          if (path != null && !path.isBlank() && !path.startsWith("/fallback/")) {
+            return path;
+          }
+        }
       }
     }
     return exchange.getRequest().getURI().getPath();

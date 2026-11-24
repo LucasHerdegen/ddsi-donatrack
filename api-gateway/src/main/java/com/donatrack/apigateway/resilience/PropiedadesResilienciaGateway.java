@@ -14,7 +14,7 @@ public class PropiedadesResilienciaGateway {
   private int slidingWindowSize = 10;
   private int minimumNumberOfCalls = 5;
   private float failureRateThreshold = 50.0f;
-  private long waitDurationInOpenStateSeconds = 15L;
+  private long waitDurationInOpenStateSeconds = 10L;
   private int permittedNumberOfCallsInHalfOpenState = 3;
   private long timeoutSeconds = 10L;
 

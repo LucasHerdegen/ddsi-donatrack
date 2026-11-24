@@ -42,7 +42,7 @@ public class NotificacionesServiceImplem implements NotificacionesService {
     }
 
     try {
-      NotificacionApiResponse[] response = restClient.post()
+      NotificacionApiResponse[] response = restClient.get()
           .uri("/api/notificaciones/{id}", idDonante)
           .retrieve()
           .body(NotificacionApiResponse[].class);
@@ -62,29 +62,11 @@ public class NotificacionesServiceImplem implements NotificacionesService {
           ))
           .toList();
     } catch (RestClientException e) {
-      try {
-        NotificacionApiResponse[] response = restClient.get()
-            .uri("/api/notificaciones/{id}", idDonante)
-            .retrieve()
-            .body(NotificacionApiResponse[].class);
-
-        if (response == null) {
-          return List.of();
-        }
-
-        return Arrays.stream(response)
-            .map(r -> new NotificacionDto(
-                r.id(),
-                r.tituloMensaje(),
-                r.contenido(),
-                formatearFecha(r.fechaCreacion()),
-                r.leida(),
-                "INFO"
-            ))
-            .toList();
-      } catch (RestClientException ignored) {
-        return List.of();
-      }
+      log.warn("No se pudieron consultar las notificaciones del usuario {}: {}",
+          idDonante, e.getMessage());
+      throw new BackendNoDisponibleException(
+          "El servicio de notificaciones no está disponible temporalmente. "
+              + "Las notificaciones pendientes se mostrarán apenas se restablezca el servicio.");
     }
   }
 
@@ -135,7 +117,11 @@ public class NotificacionesServiceImplem implements NotificacionesService {
     if (idDonante == null) {
       return false;
     }
-    return obtenerNotificaciones(idDonante).stream().anyMatch(n -> !n.leida());
+    try {
+      return obtenerNotificaciones(idDonante).stream().anyMatch(n -> !n.leida());
+    } catch (BackendNoDisponibleException | RestClientException e) {
+      return false;
+    }
   }
 
   private String formatearFecha(String fechaStr) {

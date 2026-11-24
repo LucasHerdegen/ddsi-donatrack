@@ -19,6 +19,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class NotificacionesController {
 
+  private static final String ERROR_SERVICIO_NOTIFICACIONES =
+      "El servicio de notificaciones no está disponible temporalmente. "
+          + "Las notificaciones pendientes se mostrarán apenas se restablezca el servicio.";
+
   private final NotificacionesService notificacionesService;
 
   public NotificacionesController(NotificacionesService notificacionesService) {
@@ -47,9 +51,17 @@ public class NotificacionesController {
     }
 
     Long donanteId = sesion.id();
-    List<NotificacionDto> todas = (donanteId != null)
-        ? notificacionesService.obtenerNotificaciones(donanteId)
-        : List.of();
+    List<NotificacionDto> todas = List.of();
+    boolean servicioNoDisponible = false;
+    if (donanteId != null) {
+      try {
+        List<NotificacionDto> obtenidas = notificacionesService.obtenerNotificaciones(donanteId);
+        todas = obtenidas != null ? obtenidas : List.of();
+      } catch (BackendNoDisponibleException | RestClientException ex) {
+        servicioNoDisponible = true;
+        model.addAttribute("errorServicio", ERROR_SERVICIO_NOTIFICACIONES);
+      }
+    }
 
     int totalNotificaciones = todas.size();
     long sinLeerCount = todas.stream().filter(n -> !n.leida()).count();
@@ -62,6 +74,7 @@ public class NotificacionesController {
     model.addAttribute("totalNotificaciones", totalNotificaciones);
     model.addAttribute("sinLeerCount", sinLeerCount);
     model.addAttribute("tieneNotificacionesSinLeer", sinLeerCount > 0);
+    model.addAttribute("servicioNoDisponible", servicioNoDisponible);
     model.addAttribute("limite", limiteEfectivo);
     model.addAttribute("donanteId", donanteId);
     model.addAttribute("titulo", "Tus Notificaciones");

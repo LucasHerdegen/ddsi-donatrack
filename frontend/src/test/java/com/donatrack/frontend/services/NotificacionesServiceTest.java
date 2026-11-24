@@ -3,14 +3,18 @@ package com.donatrack.frontend.services;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withNoContent;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServiceUnavailable;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.donatrack.frontend.dto.vistas.NotificacionDto;
+import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.services.implems.NotificacionesServiceImplem;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,8 +22,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
-
-import java.util.List;
 
 public class NotificacionesServiceTest {
 
@@ -35,7 +37,7 @@ public class NotificacionesServiceTest {
   }
 
   @Test
-  @DisplayName("obtenerNotificaciones(id) realiza POST al endpoint /api/notificaciones/{id} y mapea id, titulo, contenido y leida")
+  @DisplayName("obtenerNotificaciones(id) realiza GET único a /api/notificaciones/{id} y mapea campos")
   void obtenerNotificacionesExitoso() {
     String jsonResponse = """
         [
@@ -51,7 +53,7 @@ public class NotificacionesServiceTest {
         """;
 
     mockServer.expect(requestTo("http://localhost:8084/api/notificaciones/1"))
-        .andExpect(method(HttpMethod.POST))
+        .andExpect(method(HttpMethod.GET))
         .andRespond(withSuccess(jsonResponse, MediaType.APPLICATION_JSON));
 
     List<NotificacionDto> notificaciones = service.obtenerNotificaciones(1L);
@@ -137,16 +139,33 @@ public class NotificacionesServiceTest {
         """;
 
     mockServer.expect(requestTo("http://localhost:8084/api/notificaciones/3"))
-        .andExpect(method(HttpMethod.POST))
+        .andExpect(method(HttpMethod.GET))
         .andRespond(withSuccess(jsonConNoLeida, MediaType.APPLICATION_JSON));
 
     mockServer.expect(requestTo("http://localhost:8084/api/notificaciones/3"))
-        .andExpect(method(HttpMethod.POST))
+        .andExpect(method(HttpMethod.GET))
         .andRespond(withSuccess(jsonTodasLeidas, MediaType.APPLICATION_JSON));
 
     assertTrue(service.tieneNotificacionesSinLeer(3L));
     assertFalse(service.tieneNotificacionesSinLeer(3L));
     assertFalse(service.tieneNotificacionesSinLeer(null));
+
+    mockServer.verify();
+  }
+
+  @Test
+  @DisplayName("Degradación: ante 503 lanza BackendNoDisponibleException y tieneSinLeer retorna false")
+  void obtenerNotificacionesLanzaExcepcionYTienenSinLeerDegradaAnte503() {
+    mockServer.expect(requestTo("http://localhost:8084/api/notificaciones/3"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withServiceUnavailable());
+
+    mockServer.expect(requestTo("http://localhost:8084/api/notificaciones/3"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withServiceUnavailable());
+
+    assertThrows(BackendNoDisponibleException.class, () -> service.obtenerNotificaciones(3L));
+    assertFalse(service.tieneNotificacionesSinLeer(3L));
 
     mockServer.verify();
   }

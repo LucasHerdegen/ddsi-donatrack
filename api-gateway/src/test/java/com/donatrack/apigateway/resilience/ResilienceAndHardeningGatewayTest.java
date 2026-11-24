@@ -131,6 +131,25 @@ class ResilienceAndHardeningGatewayTest {
   }
 
   @Test
+  @DisplayName("Resiliencia: CircuitBreaker abierto preserva path externo en respuesta 503")
+  void circuitBreakerAbiertoPreservaRutaOriginalEnFallback503() {
+    WebTestClient webClient = WebTestClient.bindToApplicationContext(this.context).build();
+
+    for (int i = 0; i < 7; i++) {
+      webClient.get()
+          .uri("/api/categorias")
+          .exchange()
+          .expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE)
+          .expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_JSON)
+          .expectBody()
+          .jsonPath("$.status").isEqualTo(503)
+          .jsonPath("$.service").isEqualTo("servicio-donaciones")
+          .jsonPath("$.degraded").isEqualTo(true)
+          .jsonPath("$.path").isEqualTo("/api/categorias");
+    }
+  }
+
+  @Test
   @DisplayName("Failing Path: ManejadorErroresGateway mapea 503, 504, 413 y oculta trazas en 500")
   void manejadorErroresGatewayMapeaExcepcionesSinFiltrarDetalles() {
     ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());

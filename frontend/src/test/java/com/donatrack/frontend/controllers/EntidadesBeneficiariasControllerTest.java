@@ -11,6 +11,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -32,6 +33,7 @@ import com.donatrack.frontend.dto.vistas.NotificacionDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.dto.vistas.SubcategoriDto;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
+import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.services.DonacionesService;
 import com.donatrack.frontend.services.EntidadBeneficiariaIdResolver;
 import com.donatrack.frontend.services.EntidadesBeneficiariasService;
@@ -710,5 +712,46 @@ class EntidadesBeneficiariasControllerTest {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("Ingresá una cantidad entera mayor a 0.")))
         .andExpect(content().string(not(containsString("Failed to convert"))));
+  }
+
+  @Test
+  @DisplayName("Degradación (H-01/H-05): /entidad/notificaciones alerta y consulta una sola vez")
+  void verNotificacionesConServicioCaidoMuestraAlertaDegradadaYConsultaUnaVez()
+      throws Exception {
+    when(entidadIdResolver.resolver(17L)).thenReturn(1L);
+    when(entidadesService.obtenerEntidad(1L))
+        .thenReturn(new EntidadBeneficiariaDto(1L, "Comedor Escobar", null));
+    when(entidadesService.obtenerNotificaciones(17L))
+        .thenThrow(new BackendNoDisponibleException("servicio-notificaciones caído"));
+
+    mockMvc.perform(get("/entidad/notificaciones")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionEntidadEscobar()))
+        .andExpect(status().isOk())
+        .andExpect(view().name("entidadBeneficiaria/entidadBeneficiaria"))
+        .andExpect(model().attribute("servicioNoDisponible", true))
+        .andExpect(model().attributeExists("errorServicio"))
+        .andExpect(content().string(containsString(
+            "El servicio de notificaciones no está disponible temporalmente")))
+        .andExpect(content().string(containsString("Reintentar")))
+        .andExpect(content().string(not(containsString("No tenés notificaciones pendientes"))));
+
+    verify(entidadesService, times(1)).obtenerNotificaciones(17L);
+  }
+
+  @Test
+  @DisplayName("Degradación: /entidad/donacionesAsignadas opera 200 OK aunque caiga notificaciones")
+  void verDonacionesAsignadasConNotificacionesCaidoMantieneVistaPrincipal() throws Exception {
+    when(entidadIdResolver.resolver(17L)).thenReturn(1L);
+    when(entidadesService.obtenerEntidad(1L))
+        .thenReturn(new EntidadBeneficiariaDto(1L, "Comedor Escobar", null));
+    when(entidadesService.obtenerDonaciones(1L)).thenReturn(List.of());
+    when(entidadesService.obtenerNotificaciones(17L))
+        .thenThrow(new BackendNoDisponibleException("servicio-notificaciones caído"));
+
+    mockMvc.perform(get("/entidad/donacionesAsignadas")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionEntidadEscobar()))
+        .andExpect(status().isOk())
+        .andExpect(view().name("entidadBeneficiaria/entidadBeneficiaria"))
+        .andExpect(content().string(containsString("Donaciones asignadas")));
   }
 }

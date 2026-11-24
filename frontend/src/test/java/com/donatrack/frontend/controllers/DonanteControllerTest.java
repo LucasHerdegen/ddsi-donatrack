@@ -318,4 +318,23 @@ public class DonanteControllerTest {
         .andExpect(model().attribute("usuarioNombre", "Valentín Quiroga"))
         .andExpect(content().string(containsString("Valentín Quiroga")));
   }
+
+  @Test
+  @DisplayName("Degradación (H-02): /donantes/{id} sin métricas oculta KPIs en cero y gráfico")
+  void verPerfilDonanteSinMetricasOcultaTarjetasCeroYGrafico() throws Exception {
+    DonanteDto donante = crearDonantes(1).getFirst();
+    when(donanteService.obtenerDonantePorId(3L)).thenReturn(donante);
+    when(donanteService.buscarMetricasDeDonante(3L)).thenReturn(Optional.empty());
+
+    mockMvc.perform(get("/donantes/3").session(adminSession))
+        .andExpect(status().isOk())
+        .andExpect(view().name("donantes/perfil"))
+        .andExpect(model().attribute("metricasDisponibles", false))
+        .andExpect(content().string(containsString(
+            "Las métricas de participación no están disponibles en este momento.")))
+        .andExpect(content().string(not(containsString("Total Donaciones"))))
+        .andExpect(content().string(not(containsString("Organizaciones Ayudadas"))))
+        .andExpect(content().string(not(containsString(
+            "Cantidad de donaciones de los últimos 12 meses"))));
+  }
 }

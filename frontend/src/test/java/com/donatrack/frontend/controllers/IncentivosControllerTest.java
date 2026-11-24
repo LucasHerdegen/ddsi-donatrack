@@ -1,6 +1,7 @@
 package com.donatrack.frontend.controllers;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -174,7 +175,11 @@ public class IncentivosControllerTest {
 
     mockMvc.perform(get("/mis-incentivos").session(session))
         .andExpect(status().isOk())
-        .andExpect(content().string(containsString("El servicio de incentivos no está disponible")));
+        .andExpect(content().string(containsString("El servicio de incentivos no está disponible")))
+        .andExpect(content().string(containsString("Reintentar")))
+        .andExpect(content().string(not(containsString("Sin categorías"))))
+        .andExpect(content().string(not(containsString("Sin misiones activas"))))
+        .andExpect(content().string(not(containsString("Sin insignias aún"))));
   }
 
   @Test
