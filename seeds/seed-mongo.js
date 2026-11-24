@@ -82,7 +82,7 @@ db.entregas.insertMany([
         descripcion: "Paquetes de fideos spaghetti 500g",
         foto: "https://images.unsplash.com/photo-1551462147-ff29053bfc14?q=80&w=800",
         magnitud: "paquetes",
-        cantidad: 80
+        cantidad: 30
       }
     ],
     fotos: [],
@@ -166,10 +166,10 @@ db.entregas.insertMany([
     },
     bienes: [
       {
-        descripcion: "Juego de sillas de aula apilables reforzadas",
+        descripcion: "Juego de 15 sillas escolares apilables",
         foto: "https://images.unsplash.com/photo-1503602642458-232111445657?q=80&w=800",
         magnitud: "unidades",
-        cantidad: 20
+        cantidad: 15
       }
     ],
     fotos: [

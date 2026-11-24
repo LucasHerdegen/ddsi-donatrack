@@ -78,7 +78,34 @@ class NecesidadMaterialTest {
         LocalDate.of(2026, 10, 15),
         PeriodicidadNecesidad.QUINCENAL.calcularFinPeriodo(inicio));
     assertEquals(
+        LocalDate.of(2026, 10, 16),
+        PeriodicidadNecesidad.QUINCENAL.calcularSiguienteFecha(inicio));
+    assertEquals(
         LocalDate.of(2026, 10, 31),
         PeriodicidadNecesidad.MENSUAL.calcularFinPeriodo(inicio));
+  }
+
+  @Test
+  @DisplayName("Recurrente sin periodicidad usa SEMANAL por defecto y descuenta en camino")
+  void recurrenteSinPeriodicidadUsaSemanalYCalculaDisponible() {
+    LocalDate inicio = LocalDate.of(2026, 10, 1);
+    NecesidadMaterial necesidad = new NecesidadMaterial();
+    necesidad.setEsRecurrente(true);
+    necesidad.setPeriodicidad(null);
+    necesidad.setFecha(inicio);
+    necesidad.setFechaInicioPeriodo(inicio);
+    necesidad.setFechaFinPeriodo(inicio.plusDays(6));
+    necesidad.setCantidadSolicitada(40);
+    necesidad.setCantidadRecibida(15);
+
+    assertEquals(25, necesidad.getCantidadRestanteDisponible(0));
+    assertEquals(10, necesidad.getCantidadRestanteDisponible(15));
+    assertEquals(0, necesidad.getCantidadRestanteDisponible(30));
+
+    boolean renovo = necesidad.renovarSiCorresponde(inicio.plusDays(8));
+    assertTrue(renovo);
+    assertEquals(PeriodicidadNecesidad.SEMANAL, necesidad.getPeriodicidad());
+    assertEquals(0, necesidad.getCantidadRecibida());
+    assertEquals(1, necesidad.getPeriodosRenovados());
   }
 }

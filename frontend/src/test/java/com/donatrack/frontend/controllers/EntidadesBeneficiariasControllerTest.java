@@ -155,30 +155,25 @@ class EntidadesBeneficiariasControllerTest {
   }
 
   @Test
-  @DisplayName("GET /entidad/necesidades/{id}/editar precarga categoría y subcategoría")
-  void editarNecesidadPrecargaCategoria() throws Exception {
-    CategoriaDto catAlimentos = new CategoriaDto(1L, "Alimentos");
-    SubcategoriDto subcategoriDto = new SubcategoriDto(101L, "Leche en polvo", catAlimentos);
-    NecesidadDto necesidad = new NecesidadDto(
-        55L,
-        "Leche para merendero",
-        "Descripción existente",
-        0,
-        30,
-        false,
-        LocalDate.now(),
-        subcategoriDto,
-        true);
-
-    when(entidadesService.obtenerNecesidades(10L)).thenReturn(List.of(necesidad));
-
+  @DisplayName("GET/POST editar o eliminar redirige con aviso de edición directa deshabilitada")
+  void editarOEliminarNecesidadRedirigeConMensaje() throws Exception {
     mockMvc.perform(get("/entidad/necesidades/55/editar").session(session))
-        .andExpect(status().isOk())
-        .andExpect(view().name("entidadBeneficiaria/entidadBeneficiaria"))
-        .andExpect(model().attribute("vista", "formulario"))
-        .andExpect(model().attribute("modo", "editar"))
-        .andExpect(model().attributeExists("categorias"))
-        .andExpect(model().attributeExists("todasSubcategorias"));
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/entidad/necesidades"))
+        .andExpect(flash().attributeExists("mensajeError"));
+
+    mockMvc.perform(post("/entidad/necesidades/55/editar").session(session))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/entidad/necesidades"))
+        .andExpect(flash().attributeExists("mensajeError"));
+
+    mockMvc.perform(post("/entidad/necesidades/55/eliminar").session(session))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/entidad/necesidades"))
+        .andExpect(flash().attributeExists("mensajeError"));
+
+    verify(entidadesService, never()).editarNecesidad(any(), any());
+    verify(entidadesService, never()).eliminarNecesidad(any(), any());
   }
 
   @Test
@@ -196,11 +191,106 @@ class EntidadesBeneficiariasControllerTest {
     mockMvc.perform(get("/entidad/necesidades").session(session))
         .andExpect(status().isOk())
         .andExpect(view().name("entidadBeneficiaria/entidadBeneficiaria"))
-        .andExpect(content().string(containsString("Satisfecha")))
+        .andExpect(content().string(containsString("Satisfecha en este período")))
         .andExpect(content().string(containsString("Parcial — faltan")))
         .andExpect(content().string(containsString("24")))
         .andExpect(content().string(containsString("Demanda vigente próximo período")))
         .andExpect(content().string(containsString("Semanal")));
+  }
+
+  @Test
+  @DisplayName("GET y POST aumentar-cantidad sobre necesidad cerrada redirigen con error")
+  void aumentarCantidad_SobreNecesidadCerrada_RedirigeConError() throws Exception {
+    NecesidadDto cerrada = new NecesidadDto(
+        2L,
+        "Bancos y pupitres",
+        "Cerrada",
+        20,
+        20,
+        true,
+        LocalDate.now(),
+        new SubcategoriDto(31L, "Mesas y Pupitres", "unidades"),
+        false);
+    when(entidadesService.obtenerNecesidades(10L)).thenReturn(List.of(cerrada));
+
+    mockMvc.perform(get("/entidad/necesidades/2/aumentar-cantidad").session(session))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/entidad/necesidades"))
+        .andExpect(flash().attributeExists("mensajeError"));
+
+    mockMvc.perform(post("/entidad/necesidades/2/aumentar-cantidad")
+            .session(session)
+            .param("cantidadSolicitada", "30"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/entidad/necesidades"))
+        .andExpect(flash().attributeExists("mensajeError"));
+
+    verify(entidadesService, never()).aumentarCantidadNecesidad(any(), any(), eq(30));
+  }
+
+  @Test
+  @DisplayName("GET /entidad/necesidades oculta badge Activa en recurrente cubierta y muestra En camino")
+  void listarNecesidades_RecurrenteSatisfechaYEnCamino() throws Exception {
+    NecesidadDto satisfechaRecurrente = new NecesidadDto(
+        5L,
+        "Leche semanal",
+        "Meriendas",
+        null,
+        40,
+        40,
+        0,
+        0,
+        100,
+        false,
+        LocalDate.now(),
+        new SubcategoriDto(11L, "Frescos y Lácteos", "unidades"),
+        true,
+        "SEMANAL",
+        LocalDate.now(),
+        LocalDate.now().plusDays(6),
+        LocalDate.now().plusDays(7),
+        null,
+        0,
+        true,
+        false);
+    NecesidadDto parcialConEnCamino = new NecesidadDto(
+        4L,
+        "Fideos secos",
+        "Almuerzos",
+        null,
+        60,
+        100,
+        40,
+        30,
+        60,
+        false,
+        LocalDate.now(),
+        new SubcategoriDto(10L, "No perecederos", "paquetes"),
+        true,
+        "SEMANAL",
+        LocalDate.now(),
+        LocalDate.now().plusDays(6),
+        LocalDate.now().plusDays(7),
+        null,
+        1,
+        false,
+        false);
+    when(entidadesService.obtenerNecesidades(10L))
+        .thenReturn(List.of(satisfechaRecurrente));
+
+    mockMvc.perform(get("/entidad/necesidades").session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Satisfecha en este período")))
+        .andExpect(content().string(not(containsString(">Activa<"))));
+
+    when(entidadesService.obtenerNecesidades(10L))
+        .thenReturn(List.of(satisfechaRecurrente, parcialConEnCamino));
+
+    mockMvc.perform(get("/entidad/necesidades").session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Satisfecha en este período")))
+        .andExpect(content().string(containsString("En camino:")))
+        .andExpect(content().string(containsString("30 paquetes")));
   }
 
   @Test

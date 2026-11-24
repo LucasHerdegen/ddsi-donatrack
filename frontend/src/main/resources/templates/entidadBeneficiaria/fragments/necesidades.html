@@ -98,11 +98,15 @@
                           class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
                         Parcial — faltan <span th:text="${necesidad.cantidadRestanteSegura()}">0</span>
                     </span>
+                    <span th:if="${necesidad.cantidadEnCamino > 0}"
+                          class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800">
+                        En camino: <span th:text="${necesidad.cantidadEnCamino + ' ' + necesidad.unidadMedidaSegura()}">0 unidades</span>
+                    </span>
                     <span th:if="${!necesidad.estaCerrada and necesidad.esUrgente}"
                           class="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
                         Urgente
                     </span>
-                    <span th:if="${!necesidad.estaCerrada and !necesidad.esUrgente}"
+                    <span th:if="${!necesidad.estaCerrada and !necesidad.estaSatisfecha and !necesidad.esUrgente}"
                           class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
                         Activa
                     </span>

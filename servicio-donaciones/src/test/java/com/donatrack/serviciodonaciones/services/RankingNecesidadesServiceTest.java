@@ -34,7 +34,9 @@ import com.donatrack.serviciodonaciones.repositories.DonacionSegmentadaRepositor
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.repositories.NecesidadMaterialRepository;
 import com.donatrack.serviciodonaciones.repositories.RankingNecesidadesRepository;
+import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.donatrack.serviciodonaciones.services.implem.RankingNecesidadesServiceImplem;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -188,13 +190,18 @@ class RankingNecesidadesServiceTest {
     when(donacionMock.getTipoEstado()).thenReturn(TipoEstadoDonacion.EN_DEPOSITO);
 
     NecesidadMaterial necesidadMock = mock(NecesidadMaterial.class);
+    when(necesidadMock.getId()).thenReturn(necesidadId);
     when(necesidadMock.estaCerrada()).thenReturn(false);
+    when(necesidadMock.estaActivaParaMatchmaking(any())).thenReturn(true);
+    when(necesidadMock.getCantidadRestanteDisponible(0)).thenReturn(10);
 
     EntidadBeneficiaria entidadMock = mock(EntidadBeneficiaria.class);
     DonacionSegmentadaDto donacionDtoMock = mock(DonacionSegmentadaDto.class);
 
     when(donacionSegmentadaRepository.findById(donacionId)).thenReturn(Optional.of(donacionMock));
     when(necesidadMaterialRepository.findById(necesidadId)).thenReturn(Optional.of(necesidadMock));
+    when(donacionSegmentadaRepository.sumarCantidadComprometidaPorNecesidad(eq(necesidadId), any()))
+        .thenReturn(0L);
     when(entidadBeneficiariaRepository.findByNecesidadId(necesidadId))
         .thenReturn(Optional.of(entidadMock));
     when(entidadMock.getId()).thenReturn(5L);
@@ -205,12 +212,52 @@ class RankingNecesidadesServiceTest {
 
     assertNotNull(resultado);
     assertEquals(donacionDtoMock, resultado);
-    verify(necesidadMock, times(1)).asignarDonacion(donacionMock);
-    verify(necesidadMaterialRepository, times(1)).save(necesidadMock);
+    verify(necesidadMock, never()).asignarDonacion(any());
+    verify(necesidadMock, never()).registrarEntregaConfirmada(any());
     verify(donacionMock).setNecesidadMaterial(necesidadMock);
     verify(donacionSegmentadaRepository).save(donacionMock);
     verify(donacionService, times(1)).changeDonacionState(eq(donacionId), any());
     verify(rankingRepository).deleteByDonacionId(donacionId);
+  }
+
+  @Test
+  @DisplayName("Failing Path: impide sobre-asignar a recurrente ya satisfecha o cubierta en camino")
+  void asignarDonacionANecesidad_RecurrenteSatisfechaOCubiertaEnCamino_ThrowsInvalidTransition() {
+    Subcategoria frescos = new Subcategoria("Frescos", null, 11L);
+    DonacionSegmentada donacionMock = mock(DonacionSegmentada.class);
+    when(donacionMock.getTipoEstado()).thenReturn(TipoEstadoDonacion.EN_DEPOSITO);
+    when(donacionMock.getSubcategoria()).thenReturn(frescos);
+    when(donacionSegmentadaRepository.findById(1L)).thenReturn(Optional.of(donacionMock));
+
+    NecesidadMaterial recurrenteSatisfecha = new NecesidadMaterial();
+    recurrenteSatisfecha.setId(5L);
+    recurrenteSatisfecha.setSubcategoria(frescos);
+    recurrenteSatisfecha.setEsRecurrente(true);
+    recurrenteSatisfecha.setFechaInicioPeriodo(LocalDate.now().minusDays(1));
+    recurrenteSatisfecha.setFechaFinPeriodo(LocalDate.now().plusDays(5));
+    recurrenteSatisfecha.setCantidadSolicitada(40);
+    recurrenteSatisfecha.setCantidadRecibida(40);
+
+    when(necesidadMaterialRepository.findById(5L)).thenReturn(Optional.of(recurrenteSatisfecha));
+
+    assertThrows(
+        InvalidTransitionException.class,
+        () -> rankingService.asignarDonacionANecesidad(1L, 5L));
+
+    NecesidadMaterial cubiertaEnCamino = new NecesidadMaterial();
+    cubiertaEnCamino.setId(6L);
+    cubiertaEnCamino.setSubcategoria(frescos);
+    cubiertaEnCamino.setEsRecurrente(false);
+    cubiertaEnCamino.setCantidadSolicitada(40);
+    cubiertaEnCamino.setCantidadRecibida(20);
+
+    when(necesidadMaterialRepository.findById(6L)).thenReturn(Optional.of(cubiertaEnCamino));
+    when(donacionSegmentadaRepository.sumarCantidadComprometidaPorNecesidad(eq(6L), any()))
+        .thenReturn(20L);
+
+    assertThrows(
+        InvalidTransitionException.class,
+        () -> rankingService.asignarDonacionANecesidad(1L, 6L));
   }
 
   @Test

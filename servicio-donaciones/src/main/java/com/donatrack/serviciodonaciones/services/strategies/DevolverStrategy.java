@@ -12,10 +12,8 @@ public class DevolverStrategy implements TransicionStrategy {
 
   @Override
   public void ejecutar(DonacionSegmentada donacion, ComandoTransicionDto comandoTransicion) {
-    if (donacion.getNecesidadMaterial() != null) {
-      donacion.getNecesidadMaterial().revertirAsignacion(donacion);
-      donacion.setNecesidadMaterial(null);
-    }
+    // El balance recibido solo se acredita al confirmar entrega, por lo que no se descuenta aquí.
+    donacion.setNecesidadMaterial(null);
     donacion.setJustificacion(null);
     donacion.setEntidadBeneficiaria(null);
 

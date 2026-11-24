@@ -42,7 +42,8 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-020](#adr-020-operación-resiliente-y-contenerizada-del-simulador-de-flota-script-camiones-con-perfil-docker-simulador) | Operación Resiliente y Contenerizada del Simulador de Flota (`script-camiones`) con Perfil Docker `simulador` | Aceptado | 2026-11-23 |
 | [ADR-021](#adr-021-almacenamiento-de-imágenes-en-object-storage-y-entrega-por-cdn-supabase-storage-con-fallback-base64) | Almacenamiento de Imágenes en Object Storage y Entrega por CDN (Supabase Storage con Fallback Base64) | Aceptado | 2026-11-23 |
 | [ADR-022](#adr-022-transparencia-inmediata-en-landing-pública-integridad-de-telemetría-rest-y-endurecimiento-del-flujo-de-entrega) | Transparencia Inmediata en Landing Pública, Integridad de Telemetría REST y Endurecimiento del Flujo de Entrega | Aceptado | 2026-11-23 |
-| [ADR-023](#adr-023-aislamiento-de-despacho-masivo-en-outboxsendgrid-validación-estricta-csv-y-sincronización-de-perfiles-de-donantes) | Aislamiento de Despacho Masivo en Outbox/SendGrid, Validación Estricta CSV y Sincronización de Perfiles de Donantes | Aceptado | 2026-11-23 |
+| [ADR-023](#adr-023-cobertura-efectiva-por-entrega-confirmada-cupo-comprometido-en-tránsito-y-endurecimiento-rbac-en-graphql-y-entidades-flujo-7) | Cobertura Efectiva por Entrega Confirmada, Cupo Comprometido en Tránsito y Endurecimiento RBAC en GraphQL y Entidades (Flujo 7) | Aceptada | 2026-11-23 |
+| [ADR-024](#adr-024-aislamiento-de-despacho-masivo-en-outboxsendgrid-validación-estricta-csv-y-sincronización-de-perfiles-de-donantes) | Aislamiento de Despacho Masivo en Outbox/SendGrid, Validación Estricta CSV y Sincronización de Perfiles de Donantes | Aceptado | 2026-11-23 |
 
 ---
 
@@ -989,7 +990,66 @@ Durante la auditoría end-to-end del **Flujo Principal 6 (Monitoreo en tiempo re
 
 ---
 
-## ADR-023: Aislamiento de Despacho Masivo en Outbox/SendGrid, Validación Estricta CSV y Sincronización de Perfiles de Donantes
+## ADR-023: Cobertura Efectiva por Entrega Confirmada, Cupo Comprometido en Tránsito y Endurecimiento RBAC en GraphQL y Entidades (Flujo 7)
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-11-23
+- **Módulos afectados:** `servicio-donaciones`, `frontend`, `seeds`
+
+### Contexto
+Durante la auditoría end-to-end del **Flujo Principal 7 (Verificación del grado de cobertura de una necesidad)** se identificaron las siguientes brechas:
+1. El contador `necesidad_material.cantidad_recibida` se incrementaba prematuramente al momento de asignar la donación en depósito (`RankingNecesidadesServiceImplem.asignarDonacionANecesidad`), sin actualizarse al confirmarse la recepción real (`EntregarStrategy`), ni descontarse si la entrega fallaba (`RegistrarFallaStrategy`), pudiendo además descontar del ciclo equivocado si una devolución ocurría después de la renovación periódica de una necesidad recurrente. Adicionalmente, `asignarDonacionANecesidad` no bloqueaba la sobre-asignación sobre necesidades recurrentes ya satisfechas en el período vigente.
+2. En `servicio-donaciones`, `/graphql` estaba incluido en `jwt.excluded-paths` (dejando `jwtClaims` ausente) y los resolvers `RankingQueryResolver` y `DonanteQueryResolver` carecían de verificación de rol/propiedad (permitiendo a un `DONANTE` leer rankings internos de administración y PII de otros donantes); asimismo, `GET /api/entidades-beneficiarias/{id}/donaciones` tampoco validaba rol ni pertenencia en `servicio-donaciones`.
+3. `PeriodicidadNecesidad.QUINCENAL` calculaba un fin de período de 15 días (`plusDays(14)`) pero `calcularSiguienteFecha` y `NecesidadDto.proximoPeriodoEfectivo()` sumaban `14` días (`plusWeeks(2)`), las consultas de directorio en `EntidadBeneficiariaService` no renovaban recurrentes vencidas ni exponían envíos en curso, y el frontend conservaba rutas heredadas no-op (`/editar`, `/eliminar`) y permitía abrir el formulario `aumentar-cantidad` sobre necesidades extraordinarias ya cerradas.
+
+### Decisión
+1. **Separación entre envío comprometido y entrega confirmada en cobertura de necesidades:**
+   - Eliminar `necesidad.asignarDonacion(donacion)` en `RankingNecesidadesServiceImplem.asignarDonacionANecesidad` y `DevolverStrategy`. El vínculo se establece al asignar (`donacion.setNecesidadMaterial(necesidad)`), mientras que `cantidadRecibida` se acredita únicamente en `EntregarStrategy` al transicionar por primera vez a `ENTREGADA` (invocando previamente `necesidad.renovarSiCorresponde(LocalDate.now())` y guardando la necesidad en transacción `@Transactional`).
+   - Incorporar consultas agregadas en `DonacionSegmentadaRepository` para donaciones activas en curso (`ASIGNACION_REALIZADA`, `LISTA_PARA_ENTREGAR`, `EN_TRASLADO`) y reflejarlo como `cantidadEnCamino` en `NecesidadMaterialDto`, schema GraphQL y tarjetas de `/entidad/necesidades`.
+   - Excluir de `CompatibilidadSemantica`, `PrioridadSubatendidos` y `RankingNecesidadesServiceImplem.asignarDonacionANecesidad` toda necesidad cerrada, recurrente ya satisfecha en el período vigente o cuyo cupo restante disponible (`cantidadSolicitada - cantidadRecibida - cantidadEnCamino`) sea `<= 0`.
+2. **Endurecimiento RBAC en GraphQL y `GET /api/entidades-beneficiarias/{id}/donaciones`:**
+   - Quitar `/graphql` de `jwt.excluded-paths` en `servicio-donaciones` y limitar el bypass de `GET /api/entidades-beneficiarias` para excluir `.../donaciones` y `.../usuario/...`, en paridad con `PoliticaRutasPublicas` del Gateway.
+   - Incorporar `GraphQlJwtContextInterceptor`, `GraphQlAuthorizationService` y `GraphQlExceptionResolver` (mapeando `UnauthorizedAccessException` a `ErrorType.FORBIDDEN`): `rankingsPorDonacion` y `donantes` requieren `ADMIN`/`ADMINISTRADOR`; `donante(id)` requiere `ADMIN` o titular (`user.id == id`).
+   - Proteger `EntidadBeneficiariaController.getDonacionesAsignadas` con `@JwtUser` y `necesidadMaterialService.validarAccesoEntidad(idEntidad, user)`.
+3. **Consistencia temporal, seed y guardas en frontend:**
+   - Alinear `PeriodicidadNecesidad.QUINCENAL.calcularSiguienteFecha` y `NecesidadDto.proximoPeriodoEfectivo()` a `15` días, asignar `SEMANAL` como fallback si una recurrente carece de periodicidad en `renovarSiCorresponde`, y renovar al vuelo en `EntidadBeneficiariaService.getById`/`getByUsuarioId`/`getAll`.
+   - Reconciliar `seeds/seed-mysql.sql` y `seeds/seed-mongo.js` manteniendo correlación exacta entre `cantidad_recibida`, donaciones `ENTREGADA` y envíos activos en curso.
+   - Bloquear acceso a `aumentar-cantidad` cuando `estaCerrada()` y reemplazar los handlers heredados no-op `/editar` y `/eliminar` por redirecciones informativas; ocultar badge redundante `"Activa"` en recurrentes ya satisfechas en el período vigente y ampliar ancho máximo de usuario en el header desktop (`layout/base.html`).
+
+### Alternativas Consideradas
+1. **Seguir acreditando `cantidadRecibida` al asignar y revertir en `RegistrarFallaStrategy`:** descartada porque tergiversa la vista de la entidad beneficiaria (muestra como recibido e incluso "Satisfecha y cerrada" mercadería que sigue en depósito o tránsito) y corrompe contadores tras cambios de ciclo de necesidades recurrentes.
+2. **Bloquear todo `/graphql` solo para `ADMIN`:** descartada porque `DONANTE` (`mis-donaciones`) y `ENTIDAD_BENEFICIARIA` (`necesidades`) consumen legítimamente `donacionesSegmentadas` y `necesidadesPorEntidad` vía GraphQL; se optó por exigir JWT en `/graphql` y aplicar autorización granular por query.
+
+### Consecuencias
+- **Positivas:** Balance real sincronizado con confirmaciones de entrega, cero sobre-asignaciones sobre recurrentes satisfechas o cupos comprometidos en tránsito, cierre total de fugas PII/RBAC en GraphQL y endpoint de donaciones por entidad, y UX consistente en `/entidad/necesidades`.
+- **Negativas / Trade-offs:** Cada lectura de necesidades o cálculo de ranking realiza una consulta agrupada `SUM` adicional por IDs candidatos para computar `cantidadEnCamino` (acotada a una única consulta batch por invocación).
+
+### Referencias
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/domain/necesidadmaterial/NecesidadMaterial.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/domain/necesidadmaterial/PeriodicidadNecesidad.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/domain/asignaciondonaciones/FiltroCandidatasMatchmaking.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/repositories/DonacionSegmentadaRepository.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/strategies/EntregarStrategy.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/strategies/DevolverStrategy.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/implem/RankingNecesidadesServiceImplem.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/implem/NecesidadMaterialServiceImplem.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/implem/EntidadBeneficiariaService.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/security/JwtAuthenticationFilter.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/controllers/EntidadBeneficiariaController.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/graphql/GraphQlAuthorizationService.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/graphql/GraphQlJwtContextInterceptor.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/graphql/GraphQlExceptionResolver.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/graphql/RankingQueryResolver.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/graphql/DonanteQueryResolver.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/EntidadesBeneficiariasController.java`
+- `frontend/src/main/java/com/donatrack/frontend/dto/vistas/NecesidadDto.java`
+- `frontend/src/main/resources/templates/entidadBeneficiaria/fragments/necesidades.html`
+- `seeds/seed-mysql.sql`
+- `seeds/seed-mongo.js`
+
+---
+
+## ADR-024: Aislamiento de Despacho Masivo en Outbox/SendGrid, Validación Estricta CSV y Sincronización de Perfiles de Donantes
 
 - **Estado:** Aceptado
 - **Fecha:** 2026-11-23
@@ -1011,7 +1071,7 @@ La auditoría QA del **Flujo Principal 1 (Migración masiva CSV >10.000 filas y 
    - Validar en `ImportadorCsv.validarFila()` longitud máxima de `nombre` (`50`), `apellido` (`50`), `razonSocial` (`50`), `email` (`255`, formato con dominio válido y sin espacios) y `telefono` (`255`) antes de responder `202 Accepted`.
    - Preservar `null` en `DonanteMapper.donantePostDtoToDonante` cuando `documento` sea nulo en vez de escribir `0L`.
 3. **Sincronización asincrónica de nombre y medios de contacto por RabbitMQ:**
-   - Publicar `donante.actualizado` en `donaciones.topic` (`{donanteId, nombre}`) consumido por `servicio-incentivos` (`incentivos.donante.actualizado.queue`, durable, `concurrency=4-8`) con creación/actualización idempotente del nombre legible.
+   - Publicar `donante.actualizado` en `donaciones.topic` (`{donanteId, nombre}`) consumido por `servicio-incentivos` (`incentivos.donante.actualizado.queue`, durable, `concurrency=4-8`) con *striped lock* por `donanteId` en `IncentivosListener` y manejo idempotente de PK concurrente entre `usuario.registrado` y `donante.actualizado`.
    - Publicar `donante.contacto.actualizado` en `eventos` (`{idUsuario, email, telefono}`) consumido por `servicio-notificaciones` (`notificaciones.donante.contacto.actualizado.queue`, durable, `concurrency=4-8`), actualizando `EMAIL` y `WHATSAPP` en `MediosContactoServiceImpl.sincronizarContactos` sin duplicar filas ni múltiples medios predeterminados.
 4. **Resiliencia SSR y UX en `frontend`:**
    - Centralizar helpers null-safe en `DonanteDto` (`esPersona()`, `tieneTipo()`, `etiquetaTipo()`, `documentoValido()`, `nombreMostrable()`, `nombreParaSaludo()`) usados por `perfil.html`, `tarjeta-donante.html` y `/mi-impacto` (consumiendo `GET /api/donantes/me` con fallback a `sesion.username()`).
@@ -1024,8 +1084,8 @@ La auditoría QA del **Flujo Principal 1 (Migración masiva CSV >10.000 filas y 
 
 ### Consecuencias
 - **Positivas:**
-  - Permite ejecutar migraciones reales de >10.000/20.000 donantes en segundos sin consumir cuota de SendGrid ni bloquear el Outbox FIFO, conservando además envío real selectivo vía `SENDGRID_ALLOWED_RECIPIENTS`.
-  - Cero usuarios huérfanos por truncamiento SQL, perfiles/contactos sincronizados al actualizar por CSV y cero crashes Thymeleaf ante perfiles incompletos.
+  - Permite ejecutar migraciones reales de >10.000/20.000 donantes en segundos/minutos sin consumir cuota de SendGrid ni bloquear el Outbox FIFO, conservando además envío real selectivo vía `SENDGRID_ALLOWED_RECIPIENTS`.
+  - Cero usuarios huérfanos por truncamiento SQL, perfiles/contactos sincronizados al actualizar por CSV sin errores de concurrencia en `servicio-incentivos`, y cero crashes Thymeleaf ante perfiles incompletos.
 - **Negativas / Trade-offs:**
   - En lotes masivos (>100 registros) con `SENDGRID_SIMULATE_BULK=true`, los correos de bienvenida quedan disponibles en el panel `/notificaciones` y en logs, requiriendo configurar `SENDGRID_ALLOWED_RECIPIENTS` (o `SENDGRID_SIMULATE_BULK=false`) si se desea despacho SMTP/SendGrid real para una casilla de prueba incluida en el lote masivo.
 
@@ -1037,10 +1097,10 @@ La auditoría QA del **Flujo Principal 1 (Migración masiva CSV >10.000 filas y 
 - `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/domain/importadorcsv/ImportadorCsv.java`
 - `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/implem/DonanteServiceImplem.java`
 - `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/mappers/DonanteMapper.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/listeners/IncentivosListener.java`
 - `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/services/implem/DonanteServiceImplem.java`
 - `frontend/src/main/java/com/donatrack/frontend/dto/vistas/DonanteDto.java`
 - `frontend/src/main/resources/templates/donantes/perfil.html`
 - `frontend/src/main/resources/templates/donantes/fragments/tarjeta-donante.html`
 - `frontend/src/main/resources/templates/layout/base.html`
 - `docker-compose.yml`, `.env.example`, `.agents/references/architecture-and-messaging.md`
-

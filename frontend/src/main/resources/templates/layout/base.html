@@ -92,7 +92,7 @@
                     <span th:if="${hayNotificacionesNoLeidas}" class="sr-only">Tenés notificaciones sin leer</span>
                 </a>
                 <div class="flex items-center gap-0.5 sm:gap-3 border-l border-slate-200 pl-1 sm:pl-4 min-w-0">
-                    <span class="hidden md:inline-flex items-center gap-1 text-sm text-slate-600 truncate max-w-[260px]">
+                    <span class="hidden md:inline-flex items-center gap-1 text-sm text-slate-600 truncate max-w-[360px] lg:max-w-[440px]">
                         <span th:text="${session.sesion?.username}" class="font-medium text-slate-800 truncate">usuario</span>
                         <span th:text="'(' + ${session.sesion?.rolLegible()} + ')'" class="text-slate-600 flex-shrink-0">(Rol)</span>
                     </span>

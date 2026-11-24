@@ -1,7 +1,12 @@
 package com.donatrack.serviciodonaciones.graphql;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+
 import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
-import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.RankingNecesidadesDto;
+import com.donatrack.serviciodonaciones.dtos.categorias.CategoriaDto;
+import com.donatrack.serviciodonaciones.dtos.categorias.SubcategoriaDto;
 import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialDto;
 import com.donatrack.serviciodonaciones.services.CategoriaService;
 import com.donatrack.serviciodonaciones.services.DonacionService;
@@ -9,17 +14,13 @@ import com.donatrack.serviciodonaciones.services.DonanteService;
 import com.donatrack.serviciodonaciones.services.NecesidadMaterialService;
 import com.donatrack.serviciodonaciones.services.RankingNecesidadesService;
 import com.donatrack.serviciodonaciones.services.implem.EntidadBeneficiariaService;
+import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.graphql.GraphQlTest;
 import org.springframework.graphql.test.tester.GraphQlTester;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-
-import java.util.List;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.when;
 
 @GraphQlTest
 class NecesidadMaterialQueryResolverTest {
@@ -47,6 +48,9 @@ class NecesidadMaterialQueryResolverTest {
 
     @MockitoBean
     private AsignacionDonacionesJob asignacionDonacionesJob;
+
+    @MockitoBean
+    private GraphQlAuthorizationService graphQlAuthorizationService;
 
     @Test
     void necesidadesPorEntidad_RetornaLista() {
@@ -89,10 +93,8 @@ class NecesidadMaterialQueryResolverTest {
 
     @Test
     void necesidadesPorEntidad_ConSubcategoriaYFecha_RetornaDatosMapeados() {
-        com.donatrack.serviciodonaciones.dtos.categorias.CategoriaDto cat =
-                new com.donatrack.serviciodonaciones.dtos.categorias.CategoriaDto(1L, "Alimentos");
-        com.donatrack.serviciodonaciones.dtos.categorias.SubcategoriaDto subcat =
-                new com.donatrack.serviciodonaciones.dtos.categorias.SubcategoriaDto(10L, "Arroz", cat);
+        CategoriaDto cat = new CategoriaDto(1L, "Alimentos");
+        SubcategoriaDto subcat = new SubcategoriaDto(10L, "Arroz", cat);
 
         NecesidadMaterialDto dto = NecesidadMaterialDto.builder()
                 .id(100L)
@@ -101,9 +103,10 @@ class NecesidadMaterialQueryResolverTest {
                 .subcategoria(subcat)
                 .cantidadSolicitada(50)
                 .cantidadRecibida(10)
+                .cantidadEnCamino(15)
                 .esRecurrente(false)
                 .esUrgente(true)
-                .fecha(java.time.LocalDate.of(2026, 11, 15))
+                .fecha(LocalDate.of(2026, 11, 15))
                 .build();
 
         when(necesidadMaterialService.getNecesidadesPorEntidad(eq(1L), any())).thenReturn(List.of(dto));
@@ -113,6 +116,7 @@ class NecesidadMaterialQueryResolverTest {
                     necesidadesPorEntidad(entidadId: $entidadId) {
                         id
                         nombre
+                        cantidadEnCamino
                         fechaCreacion
                         subCategoria {
                             id
@@ -128,6 +132,7 @@ class NecesidadMaterialQueryResolverTest {
                 .variable("entidadId", 1L)
                 .execute()
                 .path("necesidadesPorEntidad[0].id").entity(Long.class).isEqualTo(100L)
+                .path("necesidadesPorEntidad[0].cantidadEnCamino").entity(Integer.class).isEqualTo(15)
                 .path("necesidadesPorEntidad[0].fechaCreacion").entity(String.class).isEqualTo("2026-11-15")
                 .path("necesidadesPorEntidad[0].subCategoria.nombre").entity(String.class).isEqualTo("Arroz")
                 .path("necesidadesPorEntidad[0].subCategoria.categoria.nombre").entity(String.class).isEqualTo("Alimentos");

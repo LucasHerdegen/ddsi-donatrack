@@ -14,6 +14,7 @@ public record NecesidadDto(
     int cantidadRecibida,
     int cantidadSolicitada,
     int cantidadRestante,
+    int cantidadEnCamino,
     int porcentajeCobertura,
     boolean esUrgente,
     @JsonProperty("fechaCreacion")
@@ -48,6 +49,7 @@ public record NecesidadDto(
         cantidadRecibida,
         cantidadSolicitada,
         Math.max(0, cantidadSolicitada - cantidadRecibida),
+        0,
         cantidadSolicitada > 0
             ? (int) Math.min(100L, Math.round((cantidadRecibida * 100.0) / cantidadSolicitada))
             : 0,
@@ -93,6 +95,7 @@ public record NecesidadDto(
         cantidadRecibida,
         cantidadSolicitada,
         cantidadRestante,
+        0,
         porcentajeCobertura,
         esUrgente,
         fechaCreacion,
@@ -173,7 +176,7 @@ public record NecesidadDto(
     LocalDate base = fechaCreacion != null ? fechaCreacion : LocalDate.now();
     String p = periodicidad != null ? periodicidad.toUpperCase(Locale.ROOT) : "SEMANAL";
     return switch (p) {
-      case "QUINCENAL" -> base.plusWeeks(2);
+      case "QUINCENAL" -> base.plusDays(15);
       case "MENSUAL" -> base.plusMonths(1);
       default -> base.plusWeeks(1);
     };

@@ -11,6 +11,7 @@ import com.donatrack.serviciodonaciones.exceptions.EntidadBeneficiariaNullExcept
 import com.donatrack.serviciodonaciones.exceptions.SubcategoriaNullException;
 import com.donatrack.serviciodonaciones.exceptions.UnauthorizedAccessException;
 import com.donatrack.serviciodonaciones.mappers.NecesidadMapper;
+import com.donatrack.serviciodonaciones.repositories.DonacionSegmentadaRepository;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.repositories.NecesidadMaterialRepository;
 import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
@@ -21,20 +22,48 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 public class NecesidadMaterialServiceImplem implements NecesidadMaterialService {
 
   private final EntidadBeneficiariaRepository entidadBeneficiariaRepository;
   private final SubcategoriaRepository subcategoriaRepository;
   private final NecesidadMaterialRepository necesidadMaterialRepository;
   private final NecesidadMapper necesidadMapper;
+  private final DonacionSegmentadaRepository donacionSegmentadaRepository;
+
+  public NecesidadMaterialServiceImplem(
+      EntidadBeneficiariaRepository entidadBeneficiariaRepository,
+      SubcategoriaRepository subcategoriaRepository,
+      NecesidadMaterialRepository necesidadMaterialRepository,
+      NecesidadMapper necesidadMapper) {
+    this(
+        entidadBeneficiariaRepository,
+        subcategoriaRepository,
+        necesidadMaterialRepository,
+        necesidadMapper,
+        null);
+  }
+
+  @Autowired
+  public NecesidadMaterialServiceImplem(
+      EntidadBeneficiariaRepository entidadBeneficiariaRepository,
+      SubcategoriaRepository subcategoriaRepository,
+      NecesidadMaterialRepository necesidadMaterialRepository,
+      NecesidadMapper necesidadMapper,
+      DonacionSegmentadaRepository donacionSegmentadaRepository) {
+    this.entidadBeneficiariaRepository = entidadBeneficiariaRepository;
+    this.subcategoriaRepository = subcategoriaRepository;
+    this.necesidadMaterialRepository = necesidadMaterialRepository;
+    this.necesidadMapper = necesidadMapper;
+    this.donacionSegmentadaRepository = donacionSegmentadaRepository;
+  }
 
   @Override
   @Transactional
@@ -129,8 +158,23 @@ public class NecesidadMaterialServiceImplem implements NecesidadMaterialService 
       filtered = filtered.subList(fromIndex, toIndex);
     }
 
+    List<Long> necesidadIds = filtered.stream()
+        .map(NecesidadMaterial::getId)
+        .filter(Objects::nonNull)
+        .toList();
+    Map<Long, Integer> enCaminoPorNecesidad =
+        DonacionSegmentadaRepository.mapearCompromisosEnCamino(
+            donacionSegmentadaRepository, necesidadIds);
+
     return filtered.stream()
-        .map(n -> necesidadMapper.necesidadToNecesidadDto(n, entidad, null))
+        .map(n -> {
+          int enCamino = n.getId() != null
+              ? enCaminoPorNecesidad.getOrDefault(n.getId(), 0)
+              : 0;
+          return enCamino > 0
+              ? necesidadMapper.necesidadToNecesidadDto(n, entidad, null, enCamino)
+              : necesidadMapper.necesidadToNecesidadDto(n, entidad, null);
+        })
         .toList();
   }
 

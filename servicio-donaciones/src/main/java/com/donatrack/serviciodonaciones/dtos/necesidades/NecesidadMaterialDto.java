@@ -19,6 +19,7 @@ public record NecesidadMaterialDto(
     int cantidadSolicitada,
     int cantidadRecibida,
     int cantidadRestante,
+    int cantidadEnCamino,
     int porcentajeCobertura,
     boolean esRecurrente,
     boolean esUrgente,
@@ -57,6 +58,7 @@ public record NecesidadMaterialDto(
         cantidadSolicitada,
         cantidadRecibida,
         Math.max(0, cantidadSolicitada - cantidadRecibida),
+        0,
         cantidadSolicitada > 0
             ? (int) Math.min(100L, Math.round((cantidadRecibida * 100.0) / cantidadSolicitada))
             : 0,
@@ -77,6 +79,37 @@ public record NecesidadMaterialDto(
         null,
         null,
         null);
+  }
+
+  public NecesidadMaterialDto conCantidadEnCamino(int nuevoEnCamino) {
+    return new NecesidadMaterialDto(
+        id,
+        nombre,
+        descripcion,
+        motivo,
+        subcategoria,
+        cantidadSolicitada,
+        cantidadRecibida,
+        cantidadRestante,
+        Math.max(0, nuevoEnCamino),
+        porcentajeCobertura,
+        esRecurrente,
+        esUrgente,
+        fecha,
+        periodicidad,
+        fechaInicioPeriodo,
+        fechaFinPeriodo,
+        fechaProximoPeriodo,
+        fechaLimite,
+        periodosRenovados,
+        estaSatisfecha,
+        estaCerrada,
+        entidadBeneficiariaId,
+        entidadBeneficiariaNombre,
+        posicion,
+        puntaje,
+        detallePuntaje,
+        enConsenso);
   }
 
   @SchemaMapping(typeName = "NecesidadMaterial", field = "subCategoria")

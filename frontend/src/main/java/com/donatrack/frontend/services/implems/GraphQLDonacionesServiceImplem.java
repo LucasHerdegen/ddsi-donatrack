@@ -178,7 +178,7 @@ public class GraphQLDonacionesServiceImplem implements GraphQLDonacionesService 
                     necesidadesPorEntidad(entidadId: $entidadId, esUrgente: $esUrgente,
                                          esRecurrente: $esRecurrente) {
                         id, nombre, descripcion, motivo, cantidadSolicitada, cantidadRecibida,
-                        cantidadRestante, porcentajeCobertura, esUrgente, esRecurrente, fechaCreacion,
+                        cantidadRestante, cantidadEnCamino, porcentajeCobertura, esUrgente, esRecurrente, fechaCreacion,
                         periodicidad, fechaInicioPeriodo, fechaFinPeriodo, fechaProximoPeriodo,
                         fechaLimite, periodosRenovados, estaSatisfecha, estaCerrada,
                         subCategoria { id, nombre, unidadMedida, categoria { id, nombre } }
@@ -219,7 +219,7 @@ public class GraphQLDonacionesServiceImplem implements GraphQLDonacionesService 
                         }
                         necesidades {
                             id, nombre, descripcion, motivo, cantidadSolicitada, cantidadRecibida,
-                            cantidadRestante, porcentajeCobertura, esUrgente, esRecurrente, fechaCreacion,
+                            cantidadRestante, cantidadEnCamino, porcentajeCobertura, esUrgente, esRecurrente, fechaCreacion,
                             periodicidad, fechaInicioPeriodo, fechaFinPeriodo, fechaProximoPeriodo,
                             fechaLimite, periodosRenovados, estaSatisfecha, estaCerrada,
                             entidadBeneficiariaId, entidadBeneficiariaNombre, posicion, puntaje,

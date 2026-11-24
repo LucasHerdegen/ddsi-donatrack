@@ -7,6 +7,7 @@ import com.donatrack.serviciodonaciones.exceptions.UnauthorizedAccessException;
 import com.donatrack.serviciodonaciones.security.JwtUser;
 import com.donatrack.serviciodonaciones.security.JwtUserDto;
 import com.donatrack.serviciodonaciones.security.SoloAdmin;
+import com.donatrack.serviciodonaciones.services.NecesidadMaterialService;
 import com.donatrack.serviciodonaciones.services.implem.EntidadBeneficiariaService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -32,6 +33,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class EntidadBeneficiariaController {
 
   private final EntidadBeneficiariaService service;
+  private final NecesidadMaterialService necesidadMaterialService;
 
   @PostMapping
   public ResponseEntity<EntidadBeneficiariaDto> crearEntidad(
@@ -110,9 +112,11 @@ public class EntidadBeneficiariaController {
 
   @GetMapping("/{idEntidad}/donaciones")
   public ResponseEntity<List<DonacionesAsignadasDto>> getDonacionesAsignadas(
+      @JwtUser JwtUserDto user,
       @PathVariable Long idEntidad,
       @RequestParam(required = false) Integer page,
       @RequestParam(required = false) Integer size) {
+    necesidadMaterialService.validarAccesoEntidad(idEntidad, user);
     return ResponseEntity.ok(service.getDonacionesAsignadas(idEntidad, page, size));
   }
 

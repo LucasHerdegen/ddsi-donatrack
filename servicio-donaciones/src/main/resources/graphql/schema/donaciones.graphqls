@@ -91,6 +91,7 @@ type NecesidadMaterial {
   cantidadSolicitada: Int!
   cantidadRecibida: Int!
   cantidadRestante: Int
+  cantidadEnCamino: Int
   porcentajeCobertura: Int
   esRecurrente: Boolean!
   esUrgente: Boolean!

@@ -15,15 +15,19 @@ import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria;
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
+import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
+import com.donatrack.serviciodonaciones.domain.necesidadmaterial.NecesidadMaterial;
 import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
 import com.donatrack.serviciodonaciones.events.listeners.RabbitMQEventListener;
 import com.donatrack.serviciodonaciones.exceptions.InvalidTransitionException;
 import com.donatrack.serviciodonaciones.repositories.DonacionEntranteRepository;
+import com.donatrack.serviciodonaciones.repositories.NecesidadMaterialRepository;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.donatrack.serviciodonaciones.services.DonanteService;
 import com.donatrack.serviciodonaciones.services.strategies.DespacharStrategy;
+import com.donatrack.serviciodonaciones.services.strategies.DevolverStrategy;
 import com.donatrack.serviciodonaciones.services.strategies.EntregarStrategy;
 import com.donatrack.serviciodonaciones.services.strategies.PrepararStrategy;
 import java.time.LocalDate;
@@ -117,6 +121,66 @@ class RabbitMQEventListenerAndStrategiesTest {
 
     assertThatCode(() -> listener.onDonacionPlanificada(payload)).doesNotThrowAnyException();
     verify(donacionService).changeDonacionState(eq(4L), any(ComandoTransicionDto.class));
+  }
+
+  @Test
+  @DisplayName("EntregarStrategy acredita cobertura en la necesidad y publica evento")
+  void entregarStrategy_AcreditaCoberturaNecesidadAlEntregar() {
+    ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+    DonacionEntranteRepository entranteRepo = mock(DonacionEntranteRepository.class);
+    NecesidadMaterialRepository necesidadRepo = mock(NecesidadMaterialRepository.class);
+    EntregarStrategy strategy = new EntregarStrategy(publisher, entranteRepo, necesidadRepo);
+
+    Subcategoria cat = new Subcategoria("Mobiliario", null, 30L);
+    Bien bien = new Bien(1L, "Sillas", null, "unidades", 15, cat, false, true, null);
+    DonacionSegmentada donacion = new DonacionSegmentada(
+        LocalDate.now(), List.of(bien), cat, 13L);
+    donacion.setTipoEstado(TipoEstadoDonacion.EN_TRASLADO);
+    EntidadBeneficiaria entidad = new EntidadBeneficiaria();
+    entidad.setId(18L);
+    donacion.setEntidadBeneficiaria(entidad);
+
+    NecesidadMaterial necesidad = new NecesidadMaterial();
+    necesidad.setId(1L);
+    necesidad.setEsRecurrente(false);
+    necesidad.setCantidadSolicitada(30);
+    necesidad.setCantidadRecibida(15);
+    donacion.setNecesidadMaterial(necesidad);
+
+    when(entranteRepo.findByDonacionSegmentadaId(13L)).thenReturn(Optional.empty());
+
+    strategy.ejecutar(donacion, new ComandoTransicionDto(
+        ComandoTransicion.ENTREGAR, null, null, List.of("foto1.png")));
+
+    assertThat(donacion.getTipoEstado()).isEqualTo(TipoEstadoDonacion.ENTREGADA);
+    assertThat(necesidad.getCantidadRecibida()).isEqualTo(30);
+    assertThat(necesidad.estaCerrada()).isTrue();
+    verify(necesidadRepo).save(necesidad);
+    verify(publisher).publishEvent(any(DonacionEntregadaEvent.class));
+  }
+
+  @Test
+  @DisplayName("DevolverStrategy limpia vínculo con necesidad sin alterar cantidadRecibida")
+  void devolverStrategy_NoDescuentaCantidadRecibida() {
+    DevolverStrategy strategy = new DevolverStrategy();
+    Subcategoria cat = new Subcategoria("Alimentos", null, 10L);
+    Bien bien = new Bien(1L, "Fideos", null, "paquetes", 20, cat, false, true, null);
+    DonacionSegmentada donacion = new DonacionSegmentada(LocalDate.now(), List.of(bien), cat, 10L);
+    donacion.setTipoEstado(TipoEstadoDonacion.ENTREGA_FALLIDA);
+
+    NecesidadMaterial necesidad = new NecesidadMaterial();
+    necesidad.setId(4L);
+    necesidad.setCantidadSolicitada(100);
+    necesidad.setCantidadRecibida(60);
+    donacion.setNecesidadMaterial(necesidad);
+
+    strategy.ejecutar(
+        donacion,
+        new ComandoTransicionDto(ComandoTransicion.DEVOLVER, null, null, null));
+
+    assertThat(donacion.getTipoEstado()).isEqualTo(TipoEstadoDonacion.EN_DEPOSITO);
+    assertThat(donacion.getNecesidadMaterial()).isNull();
+    assertThat(necesidad.getCantidadRecibida()).isEqualTo(60);
   }
 
   @Test

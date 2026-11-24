@@ -94,17 +94,52 @@ class JwtAuthenticationFilterTest {
   }
 
   @Test
-  @DisplayName("Petición a /graphql está excluida y continúa sin header Authorization")
-  void requestAGraphqlContinuaSinToken() throws Exception {
-    JwtAuthenticationFilter filterConGraphql = new JwtAuthenticationFilter(jwtUtils,
-        new String[]{"/v3/api-docs", "/swagger-ui", "/actuator", "/graphql", "/graphiql"});
+  @DisplayName("Petición a /graphql sin token retorna 401 y con token válido continúa")
+  void requestAGraphqlExigeTokenValido() throws Exception {
+    JwtAuthenticationFilter filterConGraphql = new JwtAuthenticationFilter(
+        jwtUtils,
+        new String[] {"/v3/api-docs", "/swagger-ui", "/actuator", "/graphiql"});
     request.setRequestURI("/graphql");
     request.setMethod("POST");
 
     filterConGraphql.doFilter(request, response, filterChain);
 
-    assertEquals(HttpServletResponse.SC_OK, response.getStatus());
-    verify(filterChain).doFilter(request, response);
+    assertEquals(HttpServletResponse.SC_UNAUTHORIZED, response.getStatus());
+    verify(filterChain, never()).doFilter(request, response);
+
+    MockHttpServletRequest authReq = new MockHttpServletRequest("POST", "/graphql");
+    authReq.addHeader(HttpHeaders.AUTHORIZATION, "Bearer token_gql");
+    MockHttpServletResponse authResp = new MockHttpServletResponse();
+    Claims claims = mock(Claims.class);
+    when(claims.getSubject()).thenReturn("17");
+    when(jwtUtils.validateAndGetClaims("token_gql")).thenReturn(claims);
+
+    filterConGraphql.doFilter(authReq, authResp, filterChain);
+
+    assertEquals(HttpServletResponse.SC_OK, authResp.getStatus());
+    verify(filterChain).doFilter(authReq, authResp);
+  }
+
+  @Test
+  @DisplayName("GET /donaciones exige JWT mientras GET /necesidades sigue público")
+  void getDonacionesEntidadExigeTokenYNecesidadesSiguePublico() throws Exception {
+    MockHttpServletRequest donacionesReq =
+        new MockHttpServletRequest("GET", "/api/entidades-beneficiarias/17/donaciones");
+    MockHttpServletResponse donacionesResp = new MockHttpServletResponse();
+
+    filter.doFilter(donacionesReq, donacionesResp, filterChain);
+
+    assertEquals(HttpServletResponse.SC_UNAUTHORIZED, donacionesResp.getStatus());
+    verify(filterChain, never()).doFilter(donacionesReq, donacionesResp);
+
+    MockHttpServletRequest necesidadesReq =
+        new MockHttpServletRequest("GET", "/api/entidades-beneficiarias/17/necesidades");
+    MockHttpServletResponse necesidadesResp = new MockHttpServletResponse();
+
+    filter.doFilter(necesidadesReq, necesidadesResp, filterChain);
+
+    assertEquals(HttpServletResponse.SC_OK, necesidadesResp.getStatus());
+    verify(filterChain).doFilter(necesidadesReq, necesidadesResp);
   }
 }
 

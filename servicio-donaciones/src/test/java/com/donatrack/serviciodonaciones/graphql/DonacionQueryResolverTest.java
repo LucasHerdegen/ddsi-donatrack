@@ -1,5 +1,8 @@
 package com.donatrack.serviciodonaciones.graphql;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
 import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
@@ -11,17 +14,14 @@ import com.donatrack.serviciodonaciones.services.DonanteService;
 import com.donatrack.serviciodonaciones.services.NecesidadMaterialService;
 import com.donatrack.serviciodonaciones.services.RankingNecesidadesService;
 import com.donatrack.serviciodonaciones.services.implem.EntidadBeneficiariaService;
+import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.graphql.GraphQlTest;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.graphql.test.tester.GraphQlTester;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-
-import java.time.LocalDate;
-import java.util.List;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 
 @GraphQlTest
 class DonacionQueryResolverTest {
@@ -47,8 +47,11 @@ class DonacionQueryResolverTest {
     @MockitoBean
     private EntidadBeneficiariaService entidadBeneficiariaService;
 
-    @MockitoBean
-    private AsignacionDonacionesJob asignacionDonacionesJob;
+  @MockitoBean
+  private AsignacionDonacionesJob asignacionDonacionesJob;
+
+  @MockitoBean
+  private GraphQlAuthorizationService graphQlAuthorizationService;
 
     @Test
     void donacionesSegmentadas_SinFiltros_RetornaPagina() {
@@ -59,7 +62,7 @@ class DonacionQueryResolverTest {
                 null, List.of(), List.of()
         );
         when(donacionService.getDonacionesSegmentadas(any())).thenReturn(
-                new org.springframework.data.domain.PageImpl<>(List.of(dto))
+                new PageImpl<>(List.of(dto))
         );
 
         graphQlTester.document("""
@@ -90,7 +93,7 @@ class DonacionQueryResolverTest {
                 null, List.of(), List.of()
         );
         when(donacionService.getDonacionesSegmentadas(any())).thenReturn(
-                new org.springframework.data.domain.PageImpl<>(List.of(dto))
+                new PageImpl<>(List.of(dto))
         );
 
         graphQlTester.document("""
@@ -119,7 +122,7 @@ class DonacionQueryResolverTest {
                 null, List.of(), List.of()
         );
         when(donacionService.getDonacionesSegmentadas(any())).thenReturn(
-                new org.springframework.data.domain.PageImpl<>(List.of(dto))
+                new PageImpl<>(List.of(dto))
         );
 
         graphQlTester.document("""

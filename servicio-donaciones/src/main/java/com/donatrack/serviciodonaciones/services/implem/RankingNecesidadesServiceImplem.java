@@ -94,7 +94,8 @@ public class RankingNecesidadesServiceImplem implements RankingNecesidadesServic
         .orElseThrow(() -> new IllegalArgumentException(
             "Necesidad material con id " + necesidadMaterialId + " no encontrada"));
 
-    necesidad.renovarSiCorresponde(LocalDate.now());
+    LocalDate hoy = LocalDate.now();
+    final boolean renovo = necesidad.renovarSiCorresponde(hoy);
 
     if (donacion.getSubcategoria() != null && necesidad.getSubcategoria() != null
         && !Objects.equals(
@@ -109,7 +110,23 @@ public class RankingNecesidadesServiceImplem implements RankingNecesidadesServic
           "La necesidad extraordinaria seleccionada ya se encuentra satisfecha y cerrada");
     }
 
-    EntidadBeneficiaria entidad = entidadBeneficiariaRepository
+    if (!necesidad.estaActivaParaMatchmaking(hoy)) {
+      throw new InvalidTransitionException(
+          "La necesidad recurrente seleccionada ya se encuentra cubierta en el período vigente");
+    }
+
+    long enCamino = necesidad.getId() != null
+        ? donacionSegmentadaRepository.sumarCantidadComprometidaPorNecesidad(
+            necesidad.getId(),
+            DonacionSegmentadaRepository.ESTADOS_COMPROMETIDOS_EN_CURSO)
+        : 0L;
+    int enCaminoAcotado = (int) Math.min(Integer.MAX_VALUE, Math.max(0L, enCamino));
+    if (necesidad.getCantidadRestanteDisponible(enCaminoAcotado) <= 0) {
+      throw new InvalidTransitionException(
+          "La necesidad seleccionada ya tiene cobertura completa entre recibidas y en camino");
+    }
+
+    final EntidadBeneficiaria entidad = entidadBeneficiariaRepository
         .findByNecesidadId(necesidadMaterialId)
         .orElseGet(() -> entidadBeneficiariaRepository.findAll().stream()
             .filter(e -> e.getNecesidades() != null && e.getNecesidades().stream()
@@ -118,8 +135,9 @@ public class RankingNecesidadesServiceImplem implements RankingNecesidadesServic
             .orElseThrow(() -> new EntidadBeneficiariaNullException(
                 "No se encontró una entidad beneficiaria asociada a la necesidad material")));
 
-    necesidad.asignarDonacion(donacion);
-    necesidadMaterialRepository.save(necesidad);
+    if (renovo) {
+      necesidadMaterialRepository.save(necesidad);
+    }
     donacion.setNecesidadMaterial(necesidad);
     donacionSegmentadaRepository.save(donacion);
 
@@ -177,27 +195,16 @@ public class RankingNecesidadesServiceImplem implements RankingNecesidadesServic
 
     List<NecesidadMaterialDto> necesidadesDto;
     List<RankingNecesidadItem> items = ranking.getItems();
+    Map<Long, Integer> enCaminoPorNecesidad =
+        cargarMapaEnCamino(ranking, items);
     if (!items.isEmpty()) {
       necesidadesDto = items.stream()
-          .map(item -> {
-            NecesidadMaterial necesidad = item.getNecesidad();
-            EntidadBeneficiaria entidad = necesidad != null && necesidad.getId() != null
-                ? entidadPorNecesidad.get(necesidad.getId())
-                : null;
-            return necesidadMapper.necesidadToNecesidadDto(necesidad, entidad, item);
-          })
+          .map(item -> mapItemConEnCamino(item, entidadPorNecesidad, enCaminoPorNecesidad))
           .toList();
     } else if (ranking.getRankingNecesidades() != null) {
       necesidadesDto = ranking.getRankingNecesidades().stream()
-          .map(necesidad -> {
-            EntidadBeneficiaria entidad = necesidad != null && necesidad.getId() != null
-                ? entidadPorNecesidad.get(necesidad.getId())
-                : null;
-            if (entidad == null) {
-              return necesidadMapper.necesidadToNecesidadDto(necesidad);
-            }
-            return necesidadMapper.necesidadToNecesidadDto(necesidad, entidad, null);
-          })
+          .map(necesidad -> mapNecesidadConEnCamino(
+              necesidad, entidadPorNecesidad, enCaminoPorNecesidad))
           .toList();
     } else {
       necesidadesDto = Collections.emptyList();
@@ -207,5 +214,62 @@ public class RankingNecesidadesServiceImplem implements RankingNecesidadesServic
         ranking,
         donacionDto,
         necesidadesDto);
+  }
+
+  private Map<Long, Integer> cargarMapaEnCamino(
+      RankingNecesidades ranking,
+      List<RankingNecesidadItem> items) {
+    List<Long> ids = !items.isEmpty()
+        ? items.stream()
+            .map(RankingNecesidadItem::getNecesidad)
+            .filter(Objects::nonNull)
+            .map(NecesidadMaterial::getId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList()
+        : (ranking.getRankingNecesidades() != null
+            ? ranking.getRankingNecesidades().stream()
+                .filter(Objects::nonNull)
+                .map(NecesidadMaterial::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList()
+            : List.of());
+    return DonacionSegmentadaRepository.mapearCompromisosEnCamino(
+        donacionSegmentadaRepository, ids);
+  }
+
+  private NecesidadMaterialDto mapItemConEnCamino(
+      RankingNecesidadItem item,
+      Map<Long, EntidadBeneficiaria> entidadPorNecesidad,
+      Map<Long, Integer> enCaminoPorNecesidad) {
+    NecesidadMaterial necesidad = item.getNecesidad();
+    EntidadBeneficiaria entidad = necesidad != null && necesidad.getId() != null
+        ? entidadPorNecesidad.get(necesidad.getId())
+        : null;
+    int enCamino = necesidad != null && necesidad.getId() != null
+        ? enCaminoPorNecesidad.getOrDefault(necesidad.getId(), 0)
+        : 0;
+    return enCamino > 0
+        ? necesidadMapper.necesidadToNecesidadDto(necesidad, entidad, item, enCamino)
+        : necesidadMapper.necesidadToNecesidadDto(necesidad, entidad, item);
+  }
+
+  private NecesidadMaterialDto mapNecesidadConEnCamino(
+      NecesidadMaterial necesidad,
+      Map<Long, EntidadBeneficiaria> entidadPorNecesidad,
+      Map<Long, Integer> enCaminoPorNecesidad) {
+    EntidadBeneficiaria entidad = necesidad != null && necesidad.getId() != null
+        ? entidadPorNecesidad.get(necesidad.getId())
+        : null;
+    int enCamino = necesidad != null && necesidad.getId() != null
+        ? enCaminoPorNecesidad.getOrDefault(necesidad.getId(), 0)
+        : 0;
+    if (entidad == null && enCamino <= 0) {
+      return necesidadMapper.necesidadToNecesidadDto(necesidad);
+    }
+    return enCamino > 0
+        ? necesidadMapper.necesidadToNecesidadDto(necesidad, entidad, null, enCamino)
+        : necesidadMapper.necesidadToNecesidadDto(necesidad, entidad, null);
   }
 }

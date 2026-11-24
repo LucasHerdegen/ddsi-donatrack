@@ -11,7 +11,6 @@ import com.donatrack.frontend.dto.vistas.DonacionesAsignadasDto;
 import com.donatrack.frontend.dto.vistas.NecesidadDto;
 import com.donatrack.frontend.dto.vistas.NotificacionDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
-import com.donatrack.frontend.dto.vistas.SubcategoriDto;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.exceptions.DemasiadasSolicitudesException;
@@ -55,6 +54,12 @@ public class EntidadesBeneficiariasController {
       Set.of("SEMANAL", "QUINCENAL", "MENSUAL");
   private static final String FLASH_DONACION_CONFIRMADA_ID = "donacionRecienConfirmadaId";
   private static final String FLASH_DONACION_FALLIDA_ID = "donacionRecienFallidaId";
+  private static final String MENSAJE_EDICION_NO_HABILITADA =
+      "La edición o baja directa de necesidades no está habilitada. "
+          + "Para ampliar una demanda abierta usá la opción 'Aumentar cantidad'.";
+  private static final String MENSAJE_NECESIDAD_CERRADA =
+      "Esta necesidad extraordinaria ya se encuentra satisfecha y cerrada; "
+          + "no admite aumentos de cantidad.";
   private static final int MAX_LONGITUD_RECLAMO = 1000;
 
   private final EntidadesBeneficiariasService entidadesService;
@@ -460,122 +465,22 @@ public class EntidadesBeneficiariasController {
   }
 
   @PostMapping("/entidad/necesidades/{id}/eliminar")
-  public String eliminarNecesidad(@PathVariable Long id, HttpSession session) {
-    Long idEntidad = idEntidadDe(session);
-    entidadesService.eliminarNecesidad(id, idEntidad);
-    return "redirect:/entidad/necesidades";
+  public String eliminarNecesidad(RedirectAttributes redirectAttributes) {
+    return redirigirEdicionNoHabilitada(redirectAttributes);
   }
 
   @GetMapping("/entidad/necesidades/{id}/editar")
-  public String mostrarFormularioEdicion(
-      @PathVariable Long id,
-      Model model,
-      HttpSession session) {
-    Long idEntidad = idEntidadDe(session);
-    Long idUsuario = idUsuarioDe(session);
-
-    NecesidadDto necesidad = entidadesService.obtenerNecesidades(idEntidad).stream()
-        .filter(a -> a.id().equals(id))
-        .findFirst()
-        .orElse(null);
-    if (necesidad == null) {
-      return "redirect:/entidad/necesidades";
-    }
-
-    List<SubcategoriaDto> subcategorias = obtenerSubcategoriasDisponibles();
-    NecesidadForm form = new NecesidadForm();
-    form.setNombre(necesidad.nombre());
-    form.setDescripcion(necesidad.descripcion());
-    form.setCantidadSolicitada(necesidad.cantidadSolicitada());
-    form.setEsUrgente(necesidad.esUrgente());
-    form.setEsRecurrente(necesidad.esRecurrente());
-    form.setTipoNecesidad(necesidad.esRecurrente() ? "RECURRENTE" : "EXTRAORDINARIA");
-    form.setMotivo(necesidad.motivo());
-    form.setPeriodicidad(
-        necesidad.periodicidad() != null ? necesidad.periodicidad() : "SEMANAL");
-    form.setFechaLimite(necesidad.fechaLimite());
-
-    if (necesidad.subCategoria() != null) {
-      form.setSubcategoriaId(necesidad.subCategoria().id());
-      form.setSubcategoria(necesidad.subCategoria().nombre());
-      form.setNombreCat(necesidad.subCategoria().nombre());
-      String categoriaNombre = necesidad.subCategoria().categoria() != null
-          ? necesidad.subCategoria().categoria().nombre()
-          : null;
-      if (categoriaNombre == null && necesidad.subCategoria().nombre() != null) {
-        String buscada = necesidad.subCategoria().nombre().trim().toLowerCase(Locale.ROOT);
-        categoriaNombre = subcategorias.stream()
-            .filter(s -> s.nombre() != null
-                && s.nombre().trim().toLowerCase(Locale.ROOT).equals(buscada))
-            .map(SubcategoriaDto::categoriaNombre)
-            .filter(Objects::nonNull)
-            .findFirst()
-            .orElse(null);
-      }
-      form.setCategoria(categoriaNombre);
-    }
-
-    model.addAttribute("necesidad", form);
-    cargarCategoriasYSubcategorias(model, subcategorias);
-    model.addAttribute("idEntidad", idEntidad);
-    model.addAttribute("idNecesidad", necesidad.id());
-    model.addAttribute(
-        "idCat",
-        necesidad.subCategoria() != null ? necesidad.subCategoria().id() : null);
-    model.addAttribute("titulo", "Mis necesidades");
-    model.addAttribute("vista", "formulario");
-    model.addAttribute("modo", "editar");
-    cargarNotificaciones(model, idUsuario);
-    cargarEntidad(model, idEntidad);
-    return "entidadBeneficiaria/entidadBeneficiaria";
+  public String mostrarFormularioEdicion(RedirectAttributes redirectAttributes) {
+    return redirigirEdicionNoHabilitada(redirectAttributes);
   }
 
   @PostMapping("/entidad/necesidades/{id}/editar")
-  public String enviarNecesidadEdicion(
-      @Valid @ModelAttribute("necesidad") NecesidadForm form,
-      BindingResult result,
-      @PathVariable Long id,
-      @RequestParam(required = false) Long idCat,
-      Model model,
-      HttpSession session) {
-    Long idEntidad = idEntidadDe(session);
-    Long idUsuario = idUsuarioDe(session);
-    List<SubcategoriaDto> subcategorias = obtenerSubcategoriasDisponibles();
+  public String enviarNecesidadEdicion(RedirectAttributes redirectAttributes) {
+    return redirigirEdicionNoHabilitada(redirectAttributes);
+  }
 
-    SubcategoriaDto subcategoriaSeleccionada =
-        resolverSubcategoriaFormulario(form, result, subcategorias);
-
-    if (result.hasErrors() || subcategoriaSeleccionada == null) {
-      model.addAttribute("idNecesidad", id);
-      model.addAttribute("idEntidad", idEntidad);
-      model.addAttribute("idCat", idCat);
-      cargarCategoriasYSubcategorias(model, subcategorias);
-      model.addAttribute("titulo", "Mis necesidades");
-      model.addAttribute("vista", "formulario");
-      model.addAttribute("modo", "editar");
-      cargarNotificaciones(model, idUsuario);
-      cargarEntidad(model, idEntidad);
-      return "entidadBeneficiaria/entidadBeneficiaria";
-    }
-
-    SubcategoriDto subCategoria = new SubcategoriDto(
-        subcategoriaSeleccionada.id(),
-        subcategoriaSeleccionada.nombre(),
-        subcategoriaSeleccionada.categoria(),
-        subcategoriaSeleccionada.unidadMedidaSegura());
-
-    NecesidadDto necesidadDto = new NecesidadDto(
-        id,
-        form.getNombre(),
-        form.getDescripcion(),
-        0,
-        form.getCantidadSolicitada(),
-        form.isEsUrgente(),
-        LocalDate.now(),
-        subCategoria,
-        form.esTipoRecurrente());
-
-    entidadesService.editarNecesidad(necesidadDto, idEntidad);
+  private String redirigirEdicionNoHabilitada(RedirectAttributes redirectAttributes) {
+    redirectAttributes.addFlashAttribute("mensajeError", MENSAJE_EDICION_NO_HABILITADA);
     return "redirect:/entidad/necesidades";
   }
 
@@ -700,7 +605,8 @@ public class EntidadesBeneficiariasController {
   public String mostrarFormularioAumentarCantidad(
       @PathVariable Long id,
       Model model,
-      HttpSession session) {
+      HttpSession session,
+      RedirectAttributes redirectAttributes) {
     Long idEntidad = idEntidadDe(session);
     Long idUsuario = idUsuarioDe(session);
 
@@ -710,6 +616,10 @@ public class EntidadesBeneficiariasController {
         .orElse(null);
 
     if (necesidad == null) {
+      return "redirect:/entidad/necesidades";
+    }
+    if (necesidad.estaCerrada()) {
+      redirectAttributes.addFlashAttribute("mensajeError", MENSAJE_NECESIDAD_CERRADA);
       return "redirect:/entidad/necesidades";
     }
 
@@ -746,6 +656,10 @@ public class EntidadesBeneficiariasController {
         .orElse(null);
 
     if (necesidadDetalle == null) {
+      return "redirect:/entidad/necesidades";
+    }
+    if (necesidadDetalle.estaCerrada()) {
+      redirectAttributes.addFlashAttribute("mensajeError", MENSAJE_NECESIDAD_CERRADA);
       return "redirect:/entidad/necesidades";
     }
 
