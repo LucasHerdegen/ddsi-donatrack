@@ -1,6 +1,7 @@
 package com.donatrack.servicionotificaciones.events.listeners;
 
 import com.donatrack.servicionotificaciones.domain.TipoContacto;
+import com.donatrack.servicionotificaciones.dto.medios.DonanteContactoActualizadoRequest;
 import com.donatrack.servicionotificaciones.dto.medios.MedioContactoRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificationRequest;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
@@ -21,7 +22,9 @@ public class NotificacionListener {
   private final UsuariosServiceImpl usuariosService;
   private final MediosContactoService mediosContactoService;
 
-  public NotificacionListener(UsuariosServiceImpl usuariosServiceImpl, MediosContactoService mediosContactoService) {
+  public NotificacionListener(
+      UsuariosServiceImpl usuariosServiceImpl,
+      MediosContactoService mediosContactoService) {
     this.usuariosService = usuariosServiceImpl;
     this.mediosContactoService = mediosContactoService;
   }
@@ -31,26 +34,45 @@ public class NotificacionListener {
       concurrency = "${donatrack.rabbitmq.nueva-notificacion.concurrency:4-8}")
   public void onNuevaNotificacion(NotificationRequest notificacionAsignacionRequest) {
     try {
-      if (notificacionAsignacionRequest.email() != null && !notificacionAsignacionRequest.email().isBlank()) {
+      if (notificacionAsignacionRequest.email() != null
+          && !notificacionAsignacionRequest.email().isBlank()) {
         mediosContactoService.crear(new MedioContactoRequest(
             notificacionAsignacionRequest.idUsuario(),
             notificacionAsignacionRequest.email(),
             TipoContacto.EMAIL,
-            true
-        ));
+            true));
       }
-      if (notificacionAsignacionRequest.telefono() != null && !notificacionAsignacionRequest.telefono().isBlank()) {
+      if (notificacionAsignacionRequest.telefono() != null
+          && !notificacionAsignacionRequest.telefono().isBlank()) {
         mediosContactoService.crear(new MedioContactoRequest(
             notificacionAsignacionRequest.idUsuario(),
             notificacionAsignacionRequest.telefono(),
             TipoContacto.WHATSAPP,
-            false
-        ));
+            false));
       }
       usuariosService.notificar(notificacionAsignacionRequest);
     } catch (UsuarioNullException e) {
-      log.error("Error al procesar notificación: {}. El mensaje no será reintentado.", e.getMessage());
+      log.error(
+          "Error al procesar notificación: {}. El mensaje no será reintentado.",
+          e.getMessage());
     }
   }
 
+  @RabbitListener(
+      queues = "${donatrack.events.queues.donante-contacto-actualizado}",
+      concurrency = "${donatrack.rabbitmq.donante-contacto.concurrency:4-8}")
+  public void onDonanteContactoActualizado(DonanteContactoActualizadoRequest request) {
+    if (request == null || request.idUsuario() == null) {
+      return;
+    }
+    try {
+      mediosContactoService.sincronizarContactos(
+          request.idUsuario(), request.email(), request.telefono());
+    } catch (Exception e) {
+      log.warn(
+          "Error al sincronizar medios de contacto para usuario {}: {}",
+          request.idUsuario(),
+          e.getMessage());
+    }
+  }
 }

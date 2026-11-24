@@ -2,11 +2,12 @@ package com.donatrack.serviciodonaciones;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.donatrack.serviciodonaciones.domain.donantes.Donante;
 import com.donatrack.serviciodonaciones.domain.importadorcsv.DonanteInput;
 import com.donatrack.serviciodonaciones.domain.importadorcsv.FactoryDonante;
 import com.donatrack.serviciodonaciones.domain.importadorcsv.ImportadorCsv;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,6 +45,48 @@ public class ImportadorCsvTests {
       ImportadorCsv.importarCsv(file_path);
     });
     assertEquals("El archivo no tiene extensión .csv", exception.getMessage());
+  }
+
+  @Test
+  @DisplayName("validarYParsear rechaza nombres que superan 50 caracteres (H-02)")
+  void validarYParsear_RechazaNombreMayorA50Caracteres() {
+    String csv = "TipoPersona,TipoDoc,Documento,Nombre/Razón Social,Email,Teléfono\n"
+        + "HUMANA,DNI,49889900," + "A".repeat(60)
+        + " Apellido,largo@example.com,+54 11 1111-1111\n";
+
+    IllegalArgumentException ex = assertThrows(
+        IllegalArgumentException.class,
+        () -> ImportadorCsv.validarYParsear(csv.getBytes(StandardCharsets.UTF_8)));
+
+    assertTrue(ex.getMessage().contains("Fila 2 inválida"));
+    assertTrue(ex.getMessage().contains("50 caracteres"));
+  }
+
+  @Test
+  @DisplayName("validarYParsear rechaza razón social que supera 50 caracteres (H-02)")
+  void validarYParsear_RechazaRazonSocialMayorA50Caracteres() {
+    String csv = "TipoPersona,TipoDoc,Documento,Nombre/Razón Social,Email,Teléfono\n"
+        + "JURIDICA,CUIT,30-79999999-1," + "Empresa ".repeat(8)
+        + ",empresa@example.com,+54 11 1111-1111\n";
+
+    IllegalArgumentException ex = assertThrows(
+        IllegalArgumentException.class,
+        () -> ImportadorCsv.validarYParsear(csv.getBytes(StandardCharsets.UTF_8)));
+
+    assertTrue(ex.getMessage().contains("razón social supera el máximo"));
+  }
+
+  @Test
+  @DisplayName("validarYParsear rechaza email sin dominio válido")
+  void validarYParsear_RechazaEmailSinPuntoEnDominio() {
+    String csv = "TipoPersona,TipoDoc,Documento,Nombre/Razón Social,Email,Teléfono\n"
+        + "HUMANA,DNI,49889901,Juan Perez,juan@dominio,+54 11 1111-1111\n";
+
+    IllegalArgumentException ex = assertThrows(
+        IllegalArgumentException.class,
+        () -> ImportadorCsv.validarYParsear(csv.getBytes(StandardCharsets.UTF_8)));
+
+    assertTrue(ex.getMessage().contains("email es obligatorio y debe ser válido"));
   }
 
 }

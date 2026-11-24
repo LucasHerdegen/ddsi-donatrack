@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.donatrack.frontend.dto.api.donaciones.PaginaDeDonantes;
 import com.donatrack.frontend.dto.api.donaciones.UbicacionDto;
 import com.donatrack.frontend.dto.vistas.DonanteDto;
+import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.dto.vistas.TipoDonante;
 import com.donatrack.frontend.services.DonanteService;
@@ -26,6 +27,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -259,5 +262,56 @@ public class DonanteControllerTest {
         .andExpect(view().name("donantes/perfil"))
         .andExpect(content().string(containsString("Volver al ranking")))
         .andExpect(content().string(containsString("/rankings?anio=2026&amp;mes=10")));
+  }
+
+  @Test
+  @DisplayName("H-03: GET /donantes/{id} con tipoDonante nulo y documento 0 renderiza sin error")
+  void verPerfilDonanteConTipoNuloRenderizaSinExcepcion() throws Exception {
+    DonanteDto incompleto = new DonanteDto(
+        32L, null, null, null, 0L, null, null, null, null, null);
+    when(donanteService.obtenerDonantePorId(32L)).thenReturn(incompleto);
+    when(donanteService.buscarMetricasDeDonante(32L)).thenReturn(Optional.empty());
+
+    mockMvc.perform(get("/donantes/32").session(adminSession))
+        .andExpect(status().isOk())
+        .andExpect(view().name("donantes/perfil"))
+        .andExpect(content().string(containsString("Perfil sin completar")))
+        .andExpect(content().string(containsString("Sin tipo asignado")))
+        .andExpect(content().string(not(containsString("CUIT:"))));
+  }
+
+  @Test
+  @DisplayName("H-03: GET /donantes con tarjeta incompleta (tipo null) no muestra CUIT 0")
+  void verDonantesConTarjetaIncompletaNoMuestraCuitCero() throws Exception {
+    DonanteDto incompleto = new DonanteDto(
+        32L, null, null, null, 0L, null, null, null, null, null);
+    PaginaDeDonantes pagina = new PaginaDeDonantes(List.of(incompleto), 1, 1, 6, 1);
+    when(donanteService.obtenerDontantes(any())).thenReturn(pagina);
+
+    mockMvc.perform(get("/donantes").session(adminSession))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Perfil sin completar")))
+        .andExpect(content().string(containsString("Datos pendientes")))
+        .andExpect(content().string(not(containsString("CUIT:"))));
+  }
+
+  @Test
+  @DisplayName("H-05: GET /mi-impacto muestra el nombre real del perfil en lugar del email")
+  void verMiImpactoMuestraNombreDelPerfilCuandoExiste() throws Exception {
+    MockHttpSession donanteSession = new MockHttpSession();
+    donanteSession.setAttribute(
+        AuthController.ATRIBUTO_SESION,
+        new SesionUsuario(35L, "qa.flujo1.humana@example.com", "DONANTE", "token-donante"));
+
+    DonanteDto perfil = new DonanteDto(
+        35L, "Valentín", "Quiroga", null, 49881001L, null, null, null, null, TipoDonante.PERSONA);
+    when(donanteService.obtenerMiPerfil()).thenReturn(Optional.of(perfil));
+    when(donanteService.buscarMetricasDeDonante(35L))
+        .thenReturn(Optional.of(new MetricasDonanteDto(0L, 0L, 0, Map.of())));
+
+    mockMvc.perform(get("/mi-impacto").session(donanteSession))
+        .andExpect(status().isOk())
+        .andExpect(model().attribute("usuarioNombre", "Valentín Quiroga"))
+        .andExpect(content().string(containsString("Valentín Quiroga")));
   }
 }

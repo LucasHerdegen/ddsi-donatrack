@@ -14,6 +14,8 @@ import java.util.List;
 public interface DonanteService {
   void registrarDonante(UsuarioRegistradoEvento evento);
 
+  void actualizarNombreDonante(Long id, String nombre);
+
   void actualizarVisibilidadInsignias(Long id, InsigniaVisibilidadRequest request);
 
   boolean getVisibilidadInsignias(Long id);

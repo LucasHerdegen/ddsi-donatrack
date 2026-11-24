@@ -196,6 +196,27 @@ public class RabbitMQConfig {
             .with(categoriaQueueRoutingKey);
   }
 
+  // donante.contacto.actualizado
+  @Value("${donatrack.events.routing-keys.donante-contacto-actualizado}")
+  private String donanteContactoActualizadoRoutingKey;
+
+  @Value("${donatrack.events.queues.donante-contacto-actualizado}")
+  private String donanteContactoActualizadoQueueName;
+
+  @Bean
+  public Queue donanteContactoActualizadoQueue() {
+    return QueueBuilder.durable(donanteContactoActualizadoQueueName).build();
+  }
+
+  @Bean
+  public Binding donanteContactoActualizadoBinding(
+      @Qualifier("donanteContactoActualizadoQueue") Queue donanteContactoActualizadoQueue,
+      DirectExchange eventosExchange) {
+    return BindingBuilder.bind(donanteContactoActualizadoQueue)
+        .to(eventosExchange)
+        .with(donanteContactoActualizadoRoutingKey);
+  }
+
   @Bean
   public RabbitAdmin rabbitAdmin(ConnectionFactory connectionFactory) {
     RabbitAdmin rabbitAdmin = new RabbitAdmin(connectionFactory);

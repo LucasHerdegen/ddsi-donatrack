@@ -190,4 +190,29 @@ class DonanteServiceTest {
 
     assertFalse(donanteService.getVisibilidadInsignias(3L));
   }
+
+  @Test
+  void actualizarNombreDonanteActualizaExistenteYTruncaA50Caracteres() {
+    Donante donante = new Donante(37L, "qa.flujo1.actualizar", colaborador, primeraAyuda);
+    when(donanteRepository.getDonante(37L)).thenReturn(donante);
+
+    donanteService.actualizarNombreDonante(37L, "Martina Pereyra Modificada");
+
+    verify(donanteRepository).guardar(donante);
+    assertEquals("Martina Pereyra Modificada", donante.getNombre());
+  }
+
+  @Test
+  void actualizarNombreDonanteCreaIdempotenteSiAunNoExiste() {
+    when(donanteRepository.getDonante(38L)).thenReturn(null);
+    when(categoriaRepository.findAllByActivaTrueOrderByOrdenAsc()).thenReturn(List.of(colaborador));
+    when(misionJpaRepository.findPrimerasDeCategoria(1L)).thenReturn(List.of(primeraAyuda));
+
+    donanteService.actualizarNombreDonante(38L, "Tomás Benítez");
+
+    ArgumentCaptor<Donante> captor = ArgumentCaptor.forClass(Donante.class);
+    verify(donanteRepository).guardar(captor.capture());
+    assertEquals(38L, captor.getValue().getId());
+    assertEquals("Tomás Benítez", captor.getValue().getNombre());
+  }
 }

@@ -1,8 +1,9 @@
 package com.donatrack.servicionotificaciones.service.outbox;
 
-import com.donatrack.servicionotificaciones.domain.OutboxNotificacion;
 import com.donatrack.servicionotificaciones.domain.OutboxNotificacion.EstadoOutbox;
+import com.donatrack.servicionotificaciones.domain.OutboxNotificacion;
 import com.donatrack.servicionotificaciones.domain.TipoContacto;
+import com.donatrack.servicionotificaciones.exceptions.EnvioPermanenteException;
 import com.donatrack.servicionotificaciones.repositories.OutboxNotificacionRepository;
 import com.donatrack.servicionotificaciones.service.notificadores.NotificacionEstrategias;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
@@ -84,6 +85,17 @@ public class OutboxNotificacionDispatcher {
           "Notificación {} despachada exitosamente vía {}",
           outbox.getNotificacionId(),
           outbox.getTipoContacto());
+
+    } catch (EnvioPermanenteException ex) {
+      outbox.setIntentos(outbox.getIntentos() + 1);
+      outbox.setEstado(EstadoOutbox.FALLIDO);
+      outbox.setErrorDetalle(ex.getMessage());
+      outbox.setFechaActualizacion(LocalDateTime.now(ZONA_ARGENTINA));
+      outboxRepository.save(outbox);
+      log.warn(
+          "Fallo permanente en despacho de notificación {}. Marcada como FALLIDO sin reintento: {}",
+          outbox.getNotificacionId(),
+          ex.getMessage());
 
     } catch (Exception ex) {
       int nuevoIntento = outbox.getIntentos() + 1;

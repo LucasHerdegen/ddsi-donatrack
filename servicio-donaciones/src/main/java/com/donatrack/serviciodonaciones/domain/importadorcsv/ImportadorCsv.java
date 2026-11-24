@@ -1,5 +1,6 @@
 package com.donatrack.serviciodonaciones.domain.importadorcsv;
 
+import com.donatrack.serviciodonaciones.domain.donantes.Donante;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -13,6 +14,11 @@ import java.util.List;
 public class ImportadorCsv {
 
   private static final int COLUMNAS_ESPERADAS = 6;
+  private static final int MAX_LEN_NOMBRE = 50;
+  private static final int MAX_LEN_APELLIDO = 50;
+  private static final int MAX_LEN_RAZON_SOCIAL = 50;
+  private static final int MAX_LEN_EMAIL = 255;
+  private static final int MAX_LEN_TELEFONO = 255;
 
   public static List<DonanteInput> importarCsv(String path) {
     if (path == null || !path.matches(".*\\.csv$")) {
@@ -96,15 +102,61 @@ public class ImportadorCsv {
       throw new IllegalArgumentException(
           "Fila " + numeroLinea + " inválida: el nombre o razón social es obligatorio.");
     }
-    if (input.getEmail() == null || input.getEmail().isBlank() || !input.getEmail().contains("@")) {
+    validarEmail(input.getEmail(), numeroLinea);
+    if (input.getTelefono() != null && input.getTelefono().length() > MAX_LEN_TELEFONO) {
       throw new IllegalArgumentException(
-          "Fila " + numeroLinea + " inválida: el email es obligatorio y debe ser válido.");
+          "Fila " + numeroLinea + " inválida: el teléfono supera el máximo de "
+              + MAX_LEN_TELEFONO + " caracteres.");
     }
+
+    Donante donante;
     try {
-      FactoryDonante.crearDonante(input);
+      donante = FactoryDonante.crearDonante(input);
     } catch (RuntimeException ex) {
       throw new IllegalArgumentException(
           "Fila " + numeroLinea + " inválida: " + ex.getMessage(), ex);
+    }
+
+    if (donante.getNombre() != null && donante.getNombre().length() > MAX_LEN_NOMBRE) {
+      throw new IllegalArgumentException(
+          "Fila " + numeroLinea + " inválida: el nombre supera el máximo de "
+              + MAX_LEN_NOMBRE + " caracteres.");
+    }
+    if (donante.getApellido() != null && donante.getApellido().length() > MAX_LEN_APELLIDO) {
+      throw new IllegalArgumentException(
+          "Fila " + numeroLinea + " inválida: el apellido supera el máximo de "
+              + MAX_LEN_APELLIDO + " caracteres.");
+    }
+    if (donante.getRazonSocial() != null
+        && donante.getRazonSocial().length() > MAX_LEN_RAZON_SOCIAL) {
+      throw new IllegalArgumentException(
+          "Fila " + numeroLinea + " inválida: la razón social supera el máximo de "
+              + MAX_LEN_RAZON_SOCIAL + " caracteres.");
+    }
+  }
+
+  private static void validarEmail(String email, int numeroLinea) {
+    if (email == null || email.isBlank()) {
+      throw new IllegalArgumentException(
+          "Fila " + numeroLinea + " inválida: el email es obligatorio y debe ser válido.");
+    }
+    if (email.length() > MAX_LEN_EMAIL) {
+      throw new IllegalArgumentException(
+          "Fila " + numeroLinea + " inválida: el email supera el máximo de "
+              + MAX_LEN_EMAIL + " caracteres.");
+    }
+    int arroba = email.indexOf('@');
+    if (arroba <= 0
+        || arroba != email.lastIndexOf('@')
+        || email.chars().anyMatch(Character::isWhitespace)) {
+      throw new IllegalArgumentException(
+          "Fila " + numeroLinea + " inválida: el email es obligatorio y debe ser válido.");
+    }
+    String dominio = email.substring(arroba + 1);
+    if (dominio.isBlank() || !dominio.contains(".") || dominio.startsWith(".")
+        || dominio.endsWith(".")) {
+      throw new IllegalArgumentException(
+          "Fila " + numeroLinea + " inválida: el email es obligatorio y debe ser válido.");
     }
   }
 

@@ -208,6 +208,12 @@ public class Donante {
     this.insigniasVisibles = visible;
   }
 
+  public void actualizarNombre(String nuevoNombre) {
+    if (nuevoNombre != null && !nuevoNombre.isBlank()) {
+      this.nombre = nuevoNombre.trim();
+    }
+  }
+
   public boolean donoMes(LocalDate fechaDonacion) {
     if (ultimoMesDonacion == null) {
       return false;

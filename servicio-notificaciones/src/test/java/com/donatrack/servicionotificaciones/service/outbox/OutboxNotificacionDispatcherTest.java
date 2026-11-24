@@ -12,9 +12,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.donatrack.servicionotificaciones.domain.OutboxNotificacion;
 import com.donatrack.servicionotificaciones.domain.OutboxNotificacion.EstadoOutbox;
+import com.donatrack.servicionotificaciones.domain.OutboxNotificacion;
 import com.donatrack.servicionotificaciones.domain.TipoContacto;
+import com.donatrack.servicionotificaciones.exceptions.EnvioPermanenteException;
 import com.donatrack.servicionotificaciones.repositories.OutboxNotificacionRepository;
 import com.donatrack.servicionotificaciones.service.notificadores.NotificacionEstrategias;
 import java.time.LocalDateTime;
@@ -174,6 +175,39 @@ class OutboxNotificacionDispatcherTest {
 
     OutboxNotificacion guardado = captor.getValue();
     assertEquals(EstadoOutbox.FALLIDO, guardado.getEstado());
+  }
+
+  @Test
+  @DisplayName("Fallo permanente marca FALLIDO de inmediato sin programar reintentos")
+  void procesarOutbox_FalloPermanente_MarcaFallidoInmediatamente() {
+    OutboxNotificacion outbox = new OutboxNotificacion(
+        41L,
+        TipoContacto.EMAIL,
+        "invalido@example.com",
+        "Bienvenido");
+    outbox.setId(5L);
+
+    OutboxNotificacionRepository repo = mock(OutboxNotificacionRepository.class);
+    when(repo.obtenerLotePendientesConLock(any(LocalDateTime.class), anyInt()))
+        .thenReturn(List.of(outbox));
+
+    NotificacionEstrategias emailEstrategia = mock(NotificacionEstrategias.class);
+    when(emailEstrategia.obtenerRegistro()).thenReturn(TipoContacto.EMAIL);
+    doThrow(new EnvioPermanenteException("Email no ASCII"))
+        .when(emailEstrategia).enviar(any(), any(), any());
+
+    OutboxNotificacionDispatcher dispatcher =
+        new OutboxNotificacionDispatcher(repo, List.of(emailEstrategia));
+    dispatcher.procesarOutbox();
+
+    ArgumentCaptor<OutboxNotificacion> captor =
+        ArgumentCaptor.forClass(OutboxNotificacion.class);
+    verify(repo).save(captor.capture());
+
+    OutboxNotificacion guardado = captor.getValue();
+    assertEquals(EstadoOutbox.FALLIDO, guardado.getEstado());
+    assertEquals(1, guardado.getIntentos());
+    assertEquals("Email no ASCII", guardado.getErrorDetalle());
   }
 
   @Test

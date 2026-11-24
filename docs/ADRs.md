@@ -42,6 +42,9 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-020](#adr-020-operación-resiliente-y-contenerizada-del-simulador-de-flota-script-camiones-con-perfil-docker-simulador) | Operación Resiliente y Contenerizada del Simulador de Flota (`script-camiones`) con Perfil Docker `simulador` | Aceptado | 2026-11-23 |
 | [ADR-021](#adr-021-almacenamiento-de-imágenes-en-object-storage-y-entrega-por-cdn-supabase-storage-con-fallback-base64) | Almacenamiento de Imágenes en Object Storage y Entrega por CDN (Supabase Storage con Fallback Base64) | Aceptado | 2026-11-23 |
 | [ADR-022](#adr-022-transparencia-inmediata-en-landing-pública-integridad-de-telemetría-rest-y-endurecimiento-del-flujo-de-entrega) | Transparencia Inmediata en Landing Pública, Integridad de Telemetría REST y Endurecimiento del Flujo de Entrega | Aceptado | 2026-11-23 |
+| [ADR-023](#adr-023-cobertura-efectiva-por-entrega-confirmada-cupo-comprometido-en-tránsito-y-endurecimiento-rbac-en-graphql-y-entidades-flujo-7) | Cobertura Efectiva por Entrega Confirmada, Cupo Comprometido en Tránsito y Endurecimiento RBAC en GraphQL y Entidades (Flujo 7) | Aceptada | 2026-11-23 |
+| [ADR-024](#adr-024-aislamiento-de-despacho-masivo-en-outboxsendgrid-validación-estricta-csv-y-sincronización-de-perfiles-de-donantes) | Aislamiento de Despacho Masivo en Outbox/SendGrid, Validación Estricta CSV y Sincronización de Perfiles de Donantes | Aceptado | 2026-11-23 |
+| [ADR-025](#adr-025-propiedad-del-ranking-mensual-en-servicio-incentivos-control-anti-idor-reglas-de-entrega-efectiva-y-difusión-social-completa-flujo-8) | Propiedad del Ranking Mensual en `servicio-incentivos`, Control Anti-IDOR, Reglas de Entrega Efectiva y Difusión Social Completa (Flujo 8) | Aceptada | 2026-11-23 |
 
 ---
 
@@ -986,7 +989,6 @@ Durante la auditoría end-to-end del **Flujo Principal 6 (Monitoreo en tiempo re
 - `servicio-logistica/src/main/java/com/donatrack/serviciologistica/clients/NotificacionesClient.java`
 - `api-gateway/src/main/java/com/donatrack/apigateway/security/PoliticaRutasPublicas.java`
 
-
 ---
 
 ## ADR-023: Cobertura Efectiva por Entrega Confirmada, Cupo Comprometido en Tránsito y Endurecimiento RBAC en GraphQL y Entidades (Flujo 7)
@@ -1048,7 +1050,65 @@ Durante la auditoría end-to-end del **Flujo Principal 7 (Verificación del grad
 
 ---
 
-## ADR-024: Propiedad del Ranking Mensual en `servicio-incentivos`, Control Anti-IDOR, Reglas de Entrega Efectiva y Difusión Social Completa (Flujo 8)
+## ADR-024: Aislamiento de Despacho Masivo en Outbox/SendGrid, Validación Estricta CSV y Sincronización de Perfiles de Donantes
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-23
+
+### Contexto
+La auditoría QA del **Flujo Principal 1 (Migración masiva CSV >10.000 filas y primer acceso)** evidenció cinco brechas operativas y de consistencia entre microservicios:
+1. Con una API key real de SendGrid activa, una migración de 20.000 donantes ficticios encolaba ~20.000 filas en `outbox_notificacion` que `OutboxNotificacionDispatcher` despachaba secuencialmente (~190 ms/correo, >60 min totales), agotando la cuota de SendGrid y bloqueando por orden FIFO (`ORDER BY fecha_creacion ASC`) las notificaciones reales de otros flujos. Además, `EmailSendGridSender` capturaba `IOException` y respuestas HTTP `!= 202` sin propagar error, marcando como `ENVIADO` despachos fallidos.
+2. `ImportadorCsv.validarYParsear` no validaba la longitud máxima de `nombre`, `apellido` ni `razonSocial` (`VARCHAR(50)` en `donante`), aceptando con `202 Accepted` filas que fallaban en `@Async` con `SQL Error 1406 (Data truncation)` y dejaban usuarios huérfanos sin perfil ni bienvenida.
+3. Al actualizar un donante existente por DNI mediante CSV, los cambios de teléfono/email no se sincronizaban hacia `servicio-notificaciones` y `servicio-incentivos` conservaba el prefijo del email como nombre en vez del nombre/razón social real.
+4. En `frontend`, `donantes/perfil.html` invocaba `datos_usuario.tipoDonante().name()` sin protección null-safe, provocando `TemplateProcessingException` ante perfiles incompletos (`tipoDonante == null`), y `DonanteMapper` asignaba `documento = 0L` en lugar de `null`.
+5. En móvil (`375px`), el header de `layout/base.html` dejaba el botón `"Cerrar sesión"` muy ajustado contra el borde derecho y `/mi-impacto` saludaba con el email crudo en altas CSV.
+
+### Decisión
+1. **Aislamiento de lotes masivos y semántica real de errores en `servicio-notificaciones` (extiende ADR-010 y ADR-014):**
+   - Incorporar la bandera `origenMasivo` (`UMBRAL_IMPORTACION_MASIVA = 100` en `servicio-donaciones` → `DonantePendiente` → `NotificacionBienvenidaEvent` → `NotificationRequest`).
+   - Cuando `origenMasivo == true` y `sendgrid.simular-masivos=true` (por defecto), `NotificadorImpl` persiste siempre la notificación in-app en `notificacion` (visible en `/notificaciones` con las credenciales temporales) pero omite encolar en `outbox_notificacion` salvo que el destinatario figure explícitamente en `sendgrid.destinatarios-reales` (`SENDGRID_ALLOWED_RECIPIENTS`).
+   - Incorporar `sendgrid.modo-simulado` (`SENDGRID_SIMULATED`) y `sendgrid.destinatarios-reales` (`SENDGRID_ALLOWED_RECIPIENTS`) en `EmailSendGridSender`, validar formato ASCII antes de llamar a SendGrid, lanzar `EnvioTransitorioException` ante `IOException` o HTTP `429`/`5xx` (disparando el backoff exponencial del Outbox) y lanzar `EnvioPermanenteException` ante HTTP `4xx` o emails no ASCII (marcando `FALLIDO` de inmediato en `OutboxNotificacionDispatcher`).
+2. **Validación síncrona alineada con esquema en `servicio-donaciones`:**
+   - Validar en `ImportadorCsv.validarFila()` longitud máxima de `nombre` (`50`), `apellido` (`50`), `razonSocial` (`50`), `email` (`255`, formato con dominio válido y sin espacios) y `telefono` (`255`) antes de responder `202 Accepted`.
+   - Preservar `null` en `DonanteMapper.donantePostDtoToDonante` cuando `documento` sea nulo en vez de escribir `0L`.
+3. **Sincronización asincrónica de nombre y medios de contacto por RabbitMQ:**
+   - Publicar `donante.actualizado` en `donaciones.topic` (`{donanteId, nombre}`) consumido por `servicio-incentivos` (`incentivos.donante.actualizado.queue`, durable, `concurrency=4-8`) con *striped lock* por `donanteId` en `IncentivosListener` y manejo idempotente de PK concurrente entre `usuario.registrado` y `donante.actualizado`.
+   - Publicar `donante.contacto.actualizado` en `eventos` (`{idUsuario, email, telefono}`) consumido por `servicio-notificaciones` (`notificaciones.donante.contacto.actualizado.queue`, durable, `concurrency=4-8`), actualizando `EMAIL` y `WHATSAPP` en `MediosContactoServiceImpl.sincronizarContactos` sin duplicar filas ni múltiples medios predeterminados.
+4. **Resiliencia SSR y UX en `frontend`:**
+   - Centralizar helpers null-safe en `DonanteDto` (`esPersona()`, `tieneTipo()`, `etiquetaTipo()`, `documentoValido()`, `nombreMostrable()`, `nombreParaSaludo()`) usados por `perfil.html`, `tarjeta-donante.html` y `/mi-impacto` (consumiendo `GET /api/donantes/me` con fallback a `sesion.username()`).
+   - Compactar logo/paddings en `layout/base.html` para viewport `< 640px` manteniendo targets táctiles `>= 44–48px` sin recorte de `"Cerrar sesión"`.
+
+### Alternativas Consideradas
+1. **Desactivar globalmente `OutboxNotificacionDispatcher` durante la demo:** descartada porque impediría el despacho real de notificaciones en el resto de los flujos (Flujos 4, 5, 6 y 8).
+2. **Enviar todos los correos masivos por SendGrid con pool de hilos concurrentes:** descartada porque agotaría igualmente la cuota de SendGrid y enviaría miles de correos a casillas ficticias o no ASCII.
+3. **Actualizar `medio_contacto` y `incentivos.donante` mediante llamadas HTTP síncronas desde `servicio-donaciones`:** descartada porque acoplaría la migración masiva a la disponibilidad síncrona de servicios accesorios (violando resiliencia y límites de microservicios).
+
+### Consecuencias
+- **Positivas:**
+  - Permite ejecutar migraciones reales de >10.000/20.000 donantes en segundos/minutos sin consumir cuota de SendGrid ni bloquear el Outbox FIFO, conservando además envío real selectivo vía `SENDGRID_ALLOWED_RECIPIENTS`.
+  - Cero usuarios huérfanos por truncamiento SQL, perfiles/contactos sincronizados al actualizar por CSV sin errores de concurrencia en `servicio-incentivos`, y cero crashes Thymeleaf ante perfiles incompletos.
+- **Negativas / Trade-offs:**
+  - En lotes masivos (>100 registros) con `SENDGRID_SIMULATE_BULK=true`, los correos de bienvenida quedan disponibles en el panel `/notificaciones` y en logs, requiriendo configurar `SENDGRID_ALLOWED_RECIPIENTS` (o `SENDGRID_SIMULATE_BULK=false`) si se desea despacho SMTP/SendGrid real para una casilla de prueba incluida en el lote masivo.
+
+### Referencias
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/service/senders/Email/EmailSendGridSender.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/service/notificadores/NotificadorImpl.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/service/outbox/OutboxNotificacionDispatcher.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/service/impl/MediosContactoServiceImpl.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/domain/importadorcsv/ImportadorCsv.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/implem/DonanteServiceImplem.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/mappers/DonanteMapper.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/listeners/IncentivosListener.java`
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/services/implem/DonanteServiceImplem.java`
+- `frontend/src/main/java/com/donatrack/frontend/dto/vistas/DonanteDto.java`
+- `frontend/src/main/resources/templates/donantes/perfil.html`
+- `frontend/src/main/resources/templates/donantes/fragments/tarjeta-donante.html`
+- `frontend/src/main/resources/templates/layout/base.html`
+- `docker-compose.yml`, `.env.example`, `.agents/references/architecture-and-messaging.md`
+
+---
+
+## ADR-025: Propiedad del Ranking Mensual en `servicio-incentivos`, Control Anti-IDOR, Reglas de Entrega Efectiva y Difusión Social Completa (Flujo 8)
 
 - **Estado:** Aceptada
 - **Fecha:** 2026-11-23
