@@ -5,6 +5,7 @@ import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.annotation.EnableRabbit;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
@@ -215,6 +216,35 @@ public class RabbitMQConfig {
     return BindingBuilder.bind(donanteContactoActualizadoQueue)
         .to(eventosExchange)
         .with(donanteContactoActualizadoRoutingKey);
+  }
+
+  // usuario.registrado (auth.topic)
+  @Value("${donatrack.events.auth-exchange:auth.topic}")
+  private String authExchangeName;
+
+  @Value("${donatrack.events.routing-keys.usuario-registrado:usuario.registrado}")
+  private String usuarioRegistradoRoutingKey;
+
+  @Value("${donatrack.events.queues.usuario-registrado:notificaciones.usuario.registrado.queue}")
+  private String usuarioRegistradoQueueName;
+
+  @Bean
+  public TopicExchange authExchange() {
+    return new TopicExchange(authExchangeName, true, false);
+  }
+
+  @Bean
+  public Queue usuarioRegistradoQueue() {
+    return QueueBuilder.durable(usuarioRegistradoQueueName).build();
+  }
+
+  @Bean
+  public Binding usuarioRegistradoBinding(
+      @Qualifier("usuarioRegistradoQueue") Queue usuarioRegistradoQueue,
+      TopicExchange authExchange) {
+    return BindingBuilder.bind(usuarioRegistradoQueue)
+        .to(authExchange)
+        .with(usuarioRegistradoRoutingKey);
   }
 
   @Bean

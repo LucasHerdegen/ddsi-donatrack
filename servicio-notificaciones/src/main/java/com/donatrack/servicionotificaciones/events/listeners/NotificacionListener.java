@@ -4,6 +4,7 @@ import com.donatrack.servicionotificaciones.domain.TipoContacto;
 import com.donatrack.servicionotificaciones.dto.medios.DonanteContactoActualizadoRequest;
 import com.donatrack.servicionotificaciones.dto.medios.MedioContactoRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificationRequest;
+import com.donatrack.servicionotificaciones.events.UsuarioRegistradoEvent;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.service.impl.UsuariosServiceImpl;
 import com.donatrack.servicionotificaciones.service.interfaces.MediosContactoService;
@@ -72,6 +73,25 @@ public class NotificacionListener {
       log.warn(
           "Error al sincronizar medios de contacto para usuario {}: {}",
           request.idUsuario(),
+          e.getMessage());
+    }
+  }
+
+  @RabbitListener(
+      queues = "${donatrack.events.queues.usuario-registrado}",
+      concurrency = "${donatrack.rabbitmq.usuario-registrado.concurrency:4-8}")
+  public void onUsuarioRegistrado(UsuarioRegistradoEvent request) {
+    if (request == null || request.id() == null) {
+      return;
+    }
+    log.debug("Evento usuario registrado recibido en notificaciones: id={}", request.id());
+    try {
+      mediosContactoService.sincronizarContactos(
+          request.id(), request.email(), null);
+    } catch (Exception e) {
+      log.warn(
+          "Error al registrar medios de contacto para usuario registrado {}: {}",
+          request.id(),
           e.getMessage());
     }
   }

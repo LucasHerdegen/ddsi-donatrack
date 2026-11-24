@@ -8,6 +8,7 @@ import com.donatrack.servicionotificaciones.dto.medios.MedioContactoRequest;
 import com.donatrack.servicionotificaciones.dto.medios.MedioContactoResponse;
 import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
+import com.donatrack.servicionotificaciones.repositories.MedioDeContactoJpaRepository;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.interfaces.MediosContactoService;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
@@ -21,9 +22,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class MediosContactoServiceImpl implements MediosContactoService {
 
   private final UsuarioRepository usuarioRepository;
+  private final MedioDeContactoJpaRepository medioDeContactoRepository;
 
-  public MediosContactoServiceImpl(UsuarioRepository usuarioRepository) {
+  public MediosContactoServiceImpl(
+      UsuarioRepository usuarioRepository,
+      MedioDeContactoJpaRepository medioDeContactoRepository) {
     this.usuarioRepository = usuarioRepository;
+    this.medioDeContactoRepository = medioDeContactoRepository;
   }
 
   @Override
@@ -32,8 +37,11 @@ public class MediosContactoServiceImpl implements MediosContactoService {
     var optionaUsuarios =
         this.usuarioRepository.findById(TipoUser.DONANTE, medioEntrante.idUsuario());
 
-    Usuario usuario = optionaUsuarios.orElseGet(Usuario::new);
-    usuario.setId(medioEntrante.idUsuario());
+    Usuario usuario = optionaUsuarios.orElseGet(() -> {
+      Usuario nuevo = new Usuario();
+      nuevo.setId(medioEntrante.idUsuario());
+      return this.usuarioRepository.save(nuevo);
+    });
 
     if (usuario.getMediosUtilizados() == null) {
       usuario.setMediosUtilizados(new ArrayList<>());
@@ -54,13 +62,15 @@ public class MediosContactoServiceImpl implements MediosContactoService {
     MedioDeContacto medio = new MedioDeContacto(
         medioEntrante.medio(), medioEntrante.tipo(), predeterminado);
     medio.setUsuarioCreador(usuario);
+    MedioDeContacto guardado = this.medioDeContactoRepository.save(medio);
 
-    usuario.getMediosUtilizados().add(medio);
-    usuario.getGestorContactos().agregarMedioDeContacto(medio);
+    usuario.getMediosUtilizados().add(guardado);
+    usuario.getGestorContactos().agregarMedioDeContacto(guardado);
 
     this.usuarioRepository.save(usuario);
 
-    return new MedioContactoResponse(medio.getMedio(), medio.getTipo(), medio.isPredeterminado());
+    return new MedioContactoResponse(
+        guardado.getMedio(), guardado.getTipo(), guardado.isPredeterminado());
   }
 
   @Override
@@ -90,8 +100,11 @@ public class MediosContactoServiceImpl implements MediosContactoService {
     }
 
     Usuario usuario = this.usuarioRepository.findById(TipoUser.DONANTE, idUsuario)
-        .orElseGet(Usuario::new);
-    usuario.setId(idUsuario);
+        .orElseGet(() -> {
+          Usuario nuevo = new Usuario();
+          nuevo.setId(idUsuario);
+          return this.usuarioRepository.save(nuevo);
+        });
 
     if (usuario.getMediosUtilizados() == null) {
       usuario.setMediosUtilizados(new ArrayList<>());
@@ -118,6 +131,7 @@ public class MediosContactoServiceImpl implements MediosContactoService {
           return false;
         }
         existente.setMedio(valor);
+        this.medioDeContactoRepository.save(existente);
         return true;
       }
     }
@@ -126,8 +140,9 @@ public class MediosContactoServiceImpl implements MediosContactoService {
         && usuario.getMediosUtilizados().stream().noneMatch(MedioDeContacto::isPredeterminado);
     MedioDeContacto nuevo = new MedioDeContacto(valor, tipo, predeterminado);
     nuevo.setUsuarioCreador(usuario);
-    usuario.getMediosUtilizados().add(nuevo);
-    usuario.getGestorContactos().agregarMedioDeContacto(nuevo);
+    MedioDeContacto guardado = this.medioDeContactoRepository.save(nuevo);
+    usuario.getMediosUtilizados().add(guardado);
+    usuario.getGestorContactos().agregarMedioDeContacto(guardado);
     return true;
   }
 }

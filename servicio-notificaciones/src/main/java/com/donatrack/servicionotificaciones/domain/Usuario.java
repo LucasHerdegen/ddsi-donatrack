@@ -1,5 +1,6 @@
 package com.donatrack.servicionotificaciones.domain;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -14,16 +15,15 @@ import jakarta.persistence.Transient;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import lombok.Getter;
 import lombok.Setter;
+
 @SuppressFBWarnings(
-        value = {"EI_EXPOSE_REP", "EI_EXPOSE_REP2"},
-        justification = "Las relaciones de la entidad son administradas por JPA/Hibernate."
+    value = {"EI_EXPOSE_REP", "EI_EXPOSE_REP2"},
+    justification = "Las relaciones de la entidad son administradas por JPA/Hibernate."
 )
 @Entity
-@Table(name="usuario")
+@Table(name = "usuario")
 public class Usuario {
   @Getter
   @Setter
@@ -32,20 +32,26 @@ public class Usuario {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  @Column(name="fecha_ultima_donacion")
+  @Column(name = "fecha_ultima_donacion")
   private Date fechaUltimaDonancion;
 
-  @Getter
   @Transient
   private GestorContactos gestorContactos;
 
+  public GestorContactos getGestorContactos() {
+    if (this.gestorContactos == null) {
+      initGestorContactos();
+    }
+    return this.gestorContactos;
+  }
+
   @Getter
-  @OneToMany(mappedBy="usuario")
+  @OneToMany(mappedBy = "usuario")
   private List<Notificacion> notificacionesRealizadas;
 
   @Getter
   @Setter
-  @OneToMany(mappedBy="usuarioCreador", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+  @OneToMany(mappedBy = "usuarioCreador", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
   private List<MedioDeContacto> mediosUtilizados;
 
   @PostLoad

@@ -64,7 +64,7 @@ Sincronización de altas de usuarios y migración CSV:
 
 | Routing Key | Cola(s) Consumidora(s) | Consumidor |
 | :--- | :--- | :--- |
-| `usuario.registrado` | `sd.usuario.registrado.queue`, `incentivos.usuario.registrado.queue` | `servicio-donaciones`, `servicio-incentivos` |
+| `usuario.registrado` | `sd.usuario.registrado.queue`, `incentivos.usuario.registrado.queue`, `notificaciones.usuario.registrado.queue` | `servicio-donaciones`, `servicio-incentivos`, `servicio-notificaciones` |
 | `usuario.crear` | `auth.crear.usuario.queue` | `servicio-autenticacion` |
 
 ### Exchange 3: `eventos` (`DirectExchange`, durable=`true`, autoDelete=`false`)

@@ -8,15 +8,17 @@ import com.donatrack.serviciologistica.dtos.delivery.DeliveryDto;
 import com.donatrack.serviciologistica.dtos.delivery.TimeWindowDto;
 import com.donatrack.serviciologistica.dtos.delivery.WarehouseDto;
 import com.donatrack.serviciologistica.dtos.rutas.PlanRouteRequest;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
 @Component
 public class RoutingRequestMapper {
 
-  public PlanRouteRequest crearRequest(String requestId, List<Entrega> entregas, List<Camion> camiones)
-  {
-    TimeWindowDto timeWindow = new TimeWindowDto("2025-09-21T09:00:00Z", "2025-09-21T18:00:00Z");
+  public PlanRouteRequest crearRequest(
+      String requestId, List<Entrega> entregas, List<Camion> camiones) {
+    LocalDate hoy = LocalDate.now();
+    TimeWindowDto timeWindow = new TimeWindowDto(hoy + "T09:00:00Z", hoy + "T18:00:00Z");
     WarehouseDto warehouse = new WarehouseDto(
         Deposito.LATITUD,
         Deposito.LONGITUD,

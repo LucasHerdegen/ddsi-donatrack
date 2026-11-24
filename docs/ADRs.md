@@ -47,6 +47,7 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-025](#adr-025-propiedad-del-ranking-mensual-en-servicio-incentivos-control-anti-idor-reglas-de-entrega-efectiva-y-difusión-social-completa-flujo-8) | Propiedad del Ranking Mensual en `servicio-incentivos`, Control Anti-IDOR, Reglas de Entrega Efectiva y Difusión Social Completa (Flujo 8) | Aceptada | 2026-11-23 |
 | [ADR-026](#adr-026-acotamiento-de-acceso-público-sanitización-de-pii-en-donaciones-segmentadas-y-validación-doble-de-fotografías-flujo-3) | Acotamiento de Acceso Público, Sanitización de PII en Donaciones Segmentadas y Validación Doble de Fotografías (Flujo 3) | Aceptada | 2026-11-24 |
 | [ADR-027](#adr-027-endurecimiento-integral-de-seguridad-defensa-en-profundidad-en-notificacionesgraphqlrefresh-tokens-y-manejo-de-sesión-en-frontend-flujo-de-error-1) | Endurecimiento Integral de Seguridad, Defensa en Profundidad en Notificaciones/GraphQL/Refresh Tokens y Manejo de Sesión en Frontend (Flujo de Error 1) | Aceptada | 2026-11-24 |
+| [ADR-028](#adr-028-suscripción-de-servicio-notificaciones-a-usuario-registrado-en-rabbitmq-para-persistencia-de-contacto-y-despacho-en-outbox) | Suscripción de `servicio-notificaciones` a `usuario.registrado` en RabbitMQ para Persistencia de Contacto y Despacho en Outbox | Aceptada | 2026-11-24 |
 
 ---
 
@@ -1271,3 +1272,58 @@ Durante la auditoría end-to-end del **Flujo de Error 1 (Control de accesos y se
 - `frontend/src/main/java/com/donatrack/frontend/controllers/AuthController.java`
 - `frontend/src/main/resources/templates/auth/login.html`
 - `docker-compose.yml`
+
+---
+
+## ADR-028: Suscripción de `servicio-notificaciones` a `usuario.registrado` en RabbitMQ para Persistencia de Contacto y Despacho en Outbox
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-11-24
+- **Módulos afectados:** `servicio-notificaciones`, `.agents/references/architecture-and-messaging.md`
+
+### Contexto
+Al diagnosticar por qué las filas en `outbox_notificacion` registraban invariablemente el mismo destinatario (`lucasarielrodriguez2019@gmail.com`) y por qué `servicio-notificaciones` no almacenaba los correos de los nuevos usuarios registrados, se identificó:
+1. `servicio-autenticacion` emite `UsuarioRegistradoEvent(id, email, rol)` al topic exchange `auth.topic` con la routing key `usuario.registrado` tras cada alta exitosa (`POST /api/auth/register`).
+2. Mientras que `servicio-donaciones` y `servicio-incentivos` estaban suscriptos a este evento, `servicio-notificaciones` no declaraba `auth.topic` ni disponía de cola o listener para `usuario.registrado`.
+3. La entidad JPA `Usuario` en `servicio-notificaciones` no mapea la columna `email` de la tabla compartida `usuario`, delegando la resolución de destinatarios exclusivamente en la tabla `medio_contacto` a través de `GestorContactos.obtenerMedioPrincipal()`.
+4. Al no recibir el evento de registro, la tabla `medio_contacto` permanecía vacía para los nuevos usuarios. Cuando posteriormente se disparaba una notificación (asignación, entrega, incentivo), `NotificadorImpl` detectaba `medioPrincipal == null` y guardaba el registro in-app en `notificacion`, pero omitía encolarlo en `outbox_notificacion`.
+5. En consecuencia, las únicas notificaciones que ingresaban al Outbox eran las de los usuarios del seed inicial (`seeds/seed-mysql.sql`), cuyos registros en `medio_contacto` tenían asignado dicho email de prueba, provocando que el 100% de los envíos en Outbox tuvieran ese mismo destinatario.
+
+### Decisión
+1. **Suscripción Asincrónica a `auth.topic` en `servicio-notificaciones`:**
+   - Declarar el bean `TopicExchange` para `auth.topic` (`donatrack.events.auth-exchange`).
+   - Declarar la cola durable `notificaciones.usuario.registrado.queue` (`donatrack.events.queues.usuario-registrado`).
+   - Declarar el binding con routing key `usuario.registrado` (`donatrack.events.routing-keys.usuario-registrado`).
+2. **DTO y Listener de Registro:**
+   - Crear el record `UsuarioRegistradoEvent(Long id, String email, String rol)` con `@JsonIgnoreProperties(ignoreUnknown = true)` en `com.donatrack.servicionotificaciones.events`.
+   - Incorporar en `NotificacionListener` el método `@RabbitListener(queues = "${donatrack.events.queues.usuario-registrado}")` que delega en `mediosContactoService.sincronizarContactos(id, email, null)`.
+   - `sincronizarContactos` asegura la persistencia en `medio_contacto` con `tipo = TipoContacto.EMAIL`, `predeterminado = true` y vínculo al `usuarioCreador`.
+3. **Robustez en Modelo de Dominio y Persistencia de Medios:**
+   - Proteger `Usuario.getGestorContactos()` para asegurar inicialización perezosa si `@PostLoad` no hubiera intervenido (`initGestorContactos()`).
+   - Inyectar `MedioDeContactoJpaRepository` en `MediosContactoServiceImpl` para persistir explícitamente las instancias nuevas o modificadas de `MedioDeContacto`. Esto garantiza que los medios posean ID y estado administrado (managed) en el contexto de persistencia.
+   - Mantener la relación `@ManyToOne` en `Notificacion.medioUtilizado` sin cascada `PERSIST` (`CascadeType.PERSIST`), previniendo errores de `detached entity passed to persist` al notificar a usuarios y entidades preexistentes.
+4. **Validación Exhaustiva:**
+   - Crear `NotificacionListenerTest` cubriendo el happy path de consumo, validación ante payloads nulos/sin ID y aislamiento de excepciones.
+   - Crear el test de integración `UsuarioRegistroOutboxIntegrationTest` que comprueba que tras recibir `usuario.registrado`, el email queda persistido en `medio_contacto` y que al notificar al donante se encola en `outbox_notificacion` con su dirección de correo correspondiente.
+
+### Alternativas Consideradas
+1. **Llamada REST síncrona desde `servicio-autenticacion` o `frontend` a `/api/notificaciones/usuarios/medios`:** descartada porque violaría el desacoplamiento entre microservicios y la resiliencia requerida por el estándar DonaTrack (los servicios deben sincronizarse asincrónicamente por RabbitMQ).
+2. **Mapear directamente la columna `email` en la entidad `Usuario` de `servicio-notificaciones`:** descartada como sustituto porque el dominio de notificaciones modela múltiples canales y prioridades (`MedioDeContacto`: email, teléfono/WhatsApp, predeterminado), siendo `medio_contacto` la fuente de verdad.
+
+### Consecuencias
+- **Positivas:** Registro automático y consistente del canal de correo electrónico para cada nuevo usuario, permitiendo el despacho externo vía Transactional Outbox con el email auténtico de la cuenta; desacoplamiento total vía RabbitMQ; cero regresiones en SpotBugs, JaCoCo y Checkstyle.
+- **Negativas / Trade-offs:** Introduce un nuevo consumidor concurrente en `servicio-notificaciones` escuchando `auth.topic`.
+
+### Referencias
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/config/RabbitMQConfig.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/events/UsuarioRegistradoEvent.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/events/listeners/NotificacionListener.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/service/impl/MediosContactoServiceImpl.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/repositories/MedioDeContactoJpaRepository.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/domain/Usuario.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/domain/Notificacion.java`
+- `servicio-notificaciones/src/test/java/com/donatrack/servicionotificaciones/events/listeners/NotificacionListenerTest.java`
+- `servicio-notificaciones/src/test/java/com/donatrack/servicionotificaciones/events/listeners/UsuarioRegistroOutboxIntegrationTest.java`
+- `servicio-notificaciones/src/test/java/com/donatrack/servicionotificaciones/services/MedioContactoServiceTest.java`
+- `.agents/references/architecture-and-messaging.md`
+
