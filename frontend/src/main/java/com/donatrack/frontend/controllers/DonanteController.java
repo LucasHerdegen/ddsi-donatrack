@@ -217,9 +217,13 @@ public class DonanteController {
     }
 
     Optional<MetricasDonanteDto> metricas = donanteService.buscarMetricasDeDonante(sesion.id());
+    String nombreSaludo = donanteService.obtenerMiPerfil()
+        .map(DonanteDto::nombreParaSaludo)
+        .filter(nombre -> nombre != null && !nombre.isBlank())
+        .orElse(sesion.username());
 
     model.addAttribute("titulo", "Mi Impacto");
-    model.addAttribute("usuarioNombre", sesion.username());
+    model.addAttribute("usuarioNombre", nombreSaludo);
     model.addAttribute("metricasDisponibles", metricas.isPresent());
     model.addAttribute("datos_incentivos", metricas.orElse(null));
     model.addAttribute("contenido", "donantes/mi-impacto");

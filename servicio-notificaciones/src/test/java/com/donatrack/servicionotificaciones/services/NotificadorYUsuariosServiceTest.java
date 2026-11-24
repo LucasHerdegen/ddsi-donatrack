@@ -124,6 +124,54 @@ class NotificadorYUsuariosServiceTest {
   }
 
   @Test
+  void notificar_OrigenMasivoSinListaBlanca_GuardaEnPanelSinEncolarOutbox() {
+    NotificacionRepository repo = mock(NotificacionRepository.class);
+    OutboxNotificacionRepository outboxRepo = mock(OutboxNotificacionRepository.class);
+    when(repo.save(any(Notificacion.class))).thenAnswer(inv -> {
+      Notificacion n = inv.getArgument(0);
+      n.setId(12L);
+      return n;
+    });
+
+    Notificador notificador = new NotificadorImpl(repo, outboxRepo, true, "demo@real.org");
+    Usuario usuario = new Usuario();
+    usuario.setId(70L);
+    usuario.getGestorContactos().agregarMedioDeContacto(
+        new MedioDeContacto("ficticio@yahoo.com", TipoContacto.EMAIL, true));
+
+    Notificacion resultado = notificador.notificar(
+        "¡Bienvenido a DonaTrack!", usuario, "¡Bienvenido a DonaTrack!", true);
+
+    assertNotNull(resultado);
+    verify(repo).save(any(Notificacion.class));
+    verify(outboxRepo, never()).save(any(OutboxNotificacion.class));
+  }
+
+  @Test
+  void notificar_OrigenMasivoEnListaBlanca_EncolaEnOutbox() {
+    NotificacionRepository repo = mock(NotificacionRepository.class);
+    OutboxNotificacionRepository outboxRepo = mock(OutboxNotificacionRepository.class);
+    when(repo.save(any(Notificacion.class))).thenAnswer(inv -> {
+      Notificacion n = inv.getArgument(0);
+      n.setId(13L);
+      return n;
+    });
+
+    Notificador notificador = new NotificadorImpl(repo, outboxRepo, true, "demo@real.org");
+    Usuario usuario = new Usuario();
+    usuario.setId(71L);
+    usuario.getGestorContactos().agregarMedioDeContacto(
+        new MedioDeContacto("demo@real.org", TipoContacto.EMAIL, true));
+
+    Notificacion resultado = notificador.notificar(
+        "¡Bienvenido a DonaTrack!", usuario, "¡Bienvenido a DonaTrack!", true);
+
+    assertNotNull(resultado);
+    verify(repo).save(any(Notificacion.class));
+    verify(outboxRepo).save(any(OutboxNotificacion.class));
+  }
+
+  @Test
   void emailSendGridSender_ConApiKeyDummyOperaEnModoSimuladoSinErrores() {
     EmailSendGridSender sender = new EmailSendGridSender(
         "dummy-sendgrid-api-key", "notificaciones@donatrack.org");

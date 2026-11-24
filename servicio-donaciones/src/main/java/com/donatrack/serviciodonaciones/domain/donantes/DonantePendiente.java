@@ -59,4 +59,7 @@ public class DonantePendiente {
 
   @Column(name = "password_generada")
   private String passwordGenerada;
+
+  @Column(name = "origen_masivo")
+  private Boolean origenMasivo;
 }

@@ -124,6 +124,19 @@ public class DonanteServiceImplem implements DonanteService {
   }
 
   @Override
+  public Optional<DonanteDto> obtenerMiPerfil() {
+    try {
+      return Optional.ofNullable(this.restClient.get()
+          .uri("/api/donantes/me")
+          .retrieve()
+          .body(DonanteDto.class));
+    } catch (RestClientException e) {
+      log.debug("No se pudo obtener el perfil del donante autenticado: {}", e.getMessage());
+      return Optional.empty();
+    }
+  }
+
+  @Override
   public MetricasDonanteDto obtenerMetricasDeDonante(Long donanteId) {
     MetricasDonanteDto vacias = new MetricasDonanteDto(0L, 0L, 0, Map.of());
     if (donanteId == null) {

@@ -5,10 +5,10 @@ import com.donatrack.servicionotificaciones.dto.notificaciones.NotificationReque
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
 import com.donatrack.servicionotificaciones.service.notificadores.Notificador;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 @Service
 public class UsuariosServiceImpl {
@@ -38,7 +38,11 @@ public class UsuariosServiceImpl {
         ? notification.mensaje()
         : "Nueva notificación esperando";
     String titulo = resolverTitulo(mensaje);
-    this.notificador.notificar(mensaje, usuario, titulo);
+    if (Boolean.TRUE.equals(notification.origenMasivo())) {
+      this.notificador.notificar(mensaje, usuario, titulo, true);
+    } else {
+      this.notificador.notificar(mensaje, usuario, titulo);
+    }
   }
 
   private String resolverTitulo(String mensaje) {

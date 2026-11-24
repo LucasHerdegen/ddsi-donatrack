@@ -47,6 +47,26 @@ public class DonanteServiceImplem implements DonanteService {
       return;
     }
 
+    crearDonanteConNombre(evento.id(), nombreDesdeEmail(evento));
+  }
+
+  @Override
+  @Transactional
+  public void actualizarNombreDonante(Long id, String nombre) {
+    if (id == null || nombre == null || nombre.isBlank()) {
+      return;
+    }
+    String nombreNormalizado = truncarNombre(nombre.trim());
+    Donante existente = donanteRepository.getDonante(id);
+    if (existente != null) {
+      existente.actualizarNombre(nombreNormalizado);
+      donanteRepository.guardar(existente);
+      return;
+    }
+    crearDonanteConNombre(id, nombreNormalizado);
+  }
+
+  private void crearDonanteConNombre(Long id, String nombre) {
     CategoriaDonante categoriaInicial = categoriaDonateJpaRepository.findAllByActivaTrueOrderByOrdenAsc().stream()
         .findFirst()
         .orElse(null);
@@ -55,13 +75,19 @@ public class DonanteServiceImplem implements DonanteService {
             .findFirst()
             .orElse(null);
 
-    donanteRepository.guardar(new Donante(evento.id(), nombreDesdeEmail(evento), categoriaInicial, primeraMision));
+    donanteRepository.guardar(new Donante(id, truncarNombre(nombre), categoriaInicial, primeraMision));
   }
 
   private String nombreDesdeEmail(UsuarioRegistradoEvento evento) {
     String email = evento.email() != null ? evento.email() : "donante-" + evento.id();
     String nombre = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
-    return nombre.length() > LARGO_MAXIMO_NOMBRE ? nombre.substring(0, LARGO_MAXIMO_NOMBRE) : nombre;
+    return truncarNombre(nombre);
+  }
+
+  private String truncarNombre(String nombre) {
+    return nombre.length() > LARGO_MAXIMO_NOMBRE
+        ? nombre.substring(0, LARGO_MAXIMO_NOMBRE)
+        : nombre;
   }
 
   @Override

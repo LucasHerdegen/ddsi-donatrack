@@ -2,6 +2,7 @@ package com.donatrack.serviciodonaciones.services.implem;
 
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
 import com.donatrack.serviciodonaciones.domain.donantes.DonantePendiente;
+import com.donatrack.serviciodonaciones.domain.donantes.TipoDonante;
 import com.donatrack.serviciodonaciones.domain.importadorcsv.DonanteInput;
 import com.donatrack.serviciodonaciones.domain.importadorcsv.FactoryDonante;
 import com.donatrack.serviciodonaciones.domain.importadorcsv.ImportadorCsv;
@@ -9,6 +10,8 @@ import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonantePostDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteQuery;
 import com.donatrack.serviciodonaciones.events.CrearUsuarioEvent;
+import com.donatrack.serviciodonaciones.events.DonanteActualizadoEvent;
+import com.donatrack.serviciodonaciones.events.DonanteContactoActualizadoEvent;
 import com.donatrack.serviciodonaciones.events.NotificacionBienvenidaEvent;
 import com.donatrack.serviciodonaciones.events.UsuarioRegistradoEvent;
 import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
@@ -41,6 +44,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class DonanteServiceImplem implements DonanteService {
 
   private static final int TAMANO_LOTE_CSV = 500;
+  private static final int UMBRAL_IMPORTACION_MASIVA = 100;
 
   private final DonanteRepository donanteRepository;
   private final DonanteMapper donanteMapper;
@@ -101,12 +105,14 @@ public class DonanteServiceImplem implements DonanteService {
   }
 
   @Override
+  @Transactional
   public DonanteDto updateDonante(Long id, DonantePostDto donantePostDto) {
     var donante = this.donanteRepository.findById(id)
         .orElseThrow(() -> new DonanteNullException("El donante no fue encontrado"));
 
     this.donanteMapper.updateDonanteFromDto(donantePostDto, donante);
     this.donanteRepository.save(donante);
+    publicarNombreActualizado(donante);
 
     return this.donanteMapper.donanteToDonanteDto(donante);
   }
@@ -126,6 +132,7 @@ public class DonanteServiceImplem implements DonanteService {
   public void importarDonantesCsv(byte[] contenidoCsv) {
     List<DonanteInput> donantesInput = ImportadorCsv.validarYParsear(contenidoCsv);
     List<FilaImportada> filasUnicas = prepararYDeduplicar(donantesInput);
+    boolean esLoteMasivo = filasUnicas.size() > UMBRAL_IMPORTACION_MASIVA;
 
     int totalActualizados = 0;
     int totalEncolados = 0;
@@ -133,17 +140,19 @@ public class DonanteServiceImplem implements DonanteService {
     for (int inicio = 0; inicio < filasUnicas.size(); inicio += TAMANO_LOTE_CSV) {
       int fin = Math.min(inicio + TAMANO_LOTE_CSV, filasUnicas.size());
       List<FilaImportada> lote = filasUnicas.subList(inicio, fin);
-      ResultadoLote resultado = procesarLoteCsv(lote);
+      ResultadoLote resultado = procesarLoteCsv(lote, esLoteMasivo);
       totalActualizados += resultado.actualizados();
       totalEncolados += resultado.encolados();
     }
 
     log.info(
-        "Importación CSV finalizada: filas={}, únicas={}, actualizadas={}, nuevasEncoladas={}",
+        "Importación CSV finalizada: filas={}, únicas={}, actualizadas={}, nuevasEncoladas={}, "
+            + "masivo={}",
         donantesInput.size(),
         filasUnicas.size(),
         totalActualizados,
-        totalEncolados);
+        totalEncolados,
+        esLoteMasivo);
   }
 
   private List<FilaImportada> prepararYDeduplicar(List<DonanteInput> donantesInput) {
@@ -170,7 +179,7 @@ public class DonanteServiceImplem implements DonanteService {
     return new ArrayList<>(porEmail.values());
   }
 
-  private ResultadoLote procesarLoteCsv(List<FilaImportada> lote) {
+  private ResultadoLote procesarLoteCsv(List<FilaImportada> lote, boolean esLoteMasivo) {
     ResultadoLote resultado = this.transactionTemplate.execute(status -> {
       List<Long> documentos = lote.stream()
           .map(f -> f.donante().getDocumento())
@@ -187,6 +196,7 @@ public class DonanteServiceImplem implements DonanteService {
       }
 
       List<Donante> paraActualizar = new ArrayList<>();
+      List<ActualizacionDonante> actualizaciones = new ArrayList<>();
       List<FilaImportada> nuevos = new ArrayList<>();
 
       for (FilaImportada fila : lote) {
@@ -195,6 +205,7 @@ public class DonanteServiceImplem implements DonanteService {
         if (existente != null) {
           aplicarDatosCsv(existente, fila.donante());
           paraActualizar.add(existente);
+          actualizaciones.add(new ActualizacionDonante(existente, fila.email(), fila.telefono()));
         } else {
           nuevos.add(fila);
         }
@@ -202,6 +213,12 @@ public class DonanteServiceImplem implements DonanteService {
 
       if (!paraActualizar.isEmpty()) {
         this.donanteRepository.saveAll(paraActualizar);
+        for (ActualizacionDonante act : actualizaciones) {
+          publicarNombreActualizado(act.donante());
+          this.applicationEventPublisher.publishEvent(
+              new DonanteContactoActualizadoEvent(
+                  act.donante().getId(), act.email(), act.telefono()));
+        }
       }
 
       if (!nuevos.isEmpty()) {
@@ -231,6 +248,7 @@ public class DonanteServiceImplem implements DonanteService {
           pendiente.setEmail(fila.email());
           pendiente.setTelefono(fila.telefono());
           pendiente.setPasswordGenerada(generatedPassword);
+          pendiente.setOrigenMasivo(esLoteMasivo);
 
           pendientesAGuardar.add(pendiente);
           eventos.add(new CrearUsuarioEvent(
@@ -266,6 +284,35 @@ public class DonanteServiceImplem implements DonanteService {
     return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
   }
 
+  private void publicarNombreActualizado(Donante donante) {
+    if (donante == null || donante.getId() == null) {
+      return;
+    }
+    String nombreLegible = resolverNombreLegible(donante);
+    if (nombreLegible != null) {
+      this.applicationEventPublisher.publishEvent(
+          new DonanteActualizadoEvent(donante.getId(), nombreLegible));
+    }
+  }
+
+  private String resolverNombreLegible(Donante donante) {
+    if (donante.getTipoDonante() != TipoDonante.PERSONA
+        && donante.getRazonSocial() != null
+        && !donante.getRazonSocial().isBlank()) {
+      return donante.getRazonSocial().trim();
+    }
+    String nombre = donante.getNombre() != null ? donante.getNombre().trim() : "";
+    String apellido = donante.getApellido() != null ? donante.getApellido().trim() : "";
+    String completo = (nombre + " " + apellido).trim();
+    if (!completo.isBlank()) {
+      return completo;
+    }
+    if (donante.getRazonSocial() != null && !donante.getRazonSocial().isBlank()) {
+      return donante.getRazonSocial().trim();
+    }
+    return null;
+  }
+
   @Override
   @Transactional
   public void finalizarCreacionDonante(UsuarioRegistradoEvent event) {
@@ -292,6 +339,10 @@ public class DonanteServiceImplem implements DonanteService {
           existente.setDocumento(pendiente.getDocumento());
         }
         this.donanteRepository.save(existente);
+        publicarNombreActualizado(existente);
+        this.applicationEventPublisher.publishEvent(
+            new DonanteContactoActualizadoEvent(
+                event.id(), pendiente.getEmail(), pendiente.getTelefono()));
       } else {
         Donante donante = Donante.builder()
             .id(event.id())
@@ -305,13 +356,15 @@ public class DonanteServiceImplem implements DonanteService {
             .build();
 
         this.donanteRepository.save(donante);
+        publicarNombreActualizado(donante);
 
         this.applicationEventPublisher.publishEvent(new NotificacionBienvenidaEvent(
             event.id(),
             "¡Bienvenido a DonaTrack! Tu cuenta fue creada. Tu contraseña temporal es: "
                 + pendiente.getPasswordGenerada(),
             pendiente.getEmail(),
-            pendiente.getTelefono()));
+            pendiente.getTelefono(),
+            Boolean.TRUE.equals(pendiente.getOrigenMasivo())));
       }
 
       this.donantePendienteRepository.deleteAllByEmail(pendiente.getEmail());
@@ -323,6 +376,9 @@ public class DonanteServiceImplem implements DonanteService {
   }
 
   private record FilaImportada(Donante donante, String email, String telefono) {
+  }
+
+  private record ActualizacionDonante(Donante donante, String email, String telefono) {
   }
 
   private record ResultadoLote(int actualizados, int encolados) {

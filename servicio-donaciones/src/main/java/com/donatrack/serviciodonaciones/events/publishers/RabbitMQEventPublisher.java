@@ -4,6 +4,8 @@ import com.donatrack.serviciodonaciones.config.RabbitMQConfig;
 import com.donatrack.serviciodonaciones.events.CrearUsuarioEvent;
 import com.donatrack.serviciodonaciones.events.DonacionAsignadaEvent;
 import com.donatrack.serviciodonaciones.events.DonacionCreadaEvent;
+import com.donatrack.serviciodonaciones.events.DonanteActualizadoEvent;
+import com.donatrack.serviciodonaciones.events.DonanteContactoActualizadoEvent;
 import com.donatrack.serviciodonaciones.events.DonanteInactivoEvent;
 import com.donatrack.serviciodonaciones.events.NotificacionBienvenidaEvent;
 import java.util.HashMap;
@@ -115,6 +117,7 @@ public class RabbitMQEventPublisher {
     req.put("mensaje", event.mensaje());
     req.put("email", event.email());
     req.put("telefono", event.telefono());
+    req.put("origenMasivo", event.origenMasivo());
 
     try {
       rabbitTemplate.convertAndSend(
@@ -124,6 +127,38 @@ public class RabbitMQEventPublisher {
     } catch (Exception ex) {
       log.warn(
           "No se pudo publicar nueva.notificacion de bienvenida para usuario {}: {}",
+          event.idUsuario(),
+          ex.getMessage());
+    }
+  }
+
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+  public void onDonanteActualizado(DonanteActualizadoEvent event) {
+    log.debug("Publicando donante.actualizado para donanteId={}", event.donanteId());
+    try {
+      rabbitTemplate.convertAndSend(
+          RabbitMQConfig.EXCHANGE_NAME,
+          RabbitMQConfig.ROUTING_KEY_DONANTE_ACTUALIZADO,
+          event);
+    } catch (Exception ex) {
+      log.warn(
+          "No se pudo publicar donante.actualizado para donante {}: {}",
+          event.donanteId(),
+          ex.getMessage());
+    }
+  }
+
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+  public void onDonanteContactoActualizado(DonanteContactoActualizadoEvent event) {
+    log.debug("Publicando donante.contacto.actualizado para usuario={}", event.idUsuario());
+    try {
+      rabbitTemplate.convertAndSend(
+          RabbitMQConfig.EXCHANGE_EVENTS_NAME,
+          RabbitMQConfig.ROUTING_KEY_DONANTE_CONTACTO_ACTUALIZADO,
+          event);
+    } catch (Exception ex) {
+      log.warn(
+          "No se pudo publicar donante.contacto.actualizado para usuario {}: {}",
           event.idUsuario(),
           ex.getMessage());
     }

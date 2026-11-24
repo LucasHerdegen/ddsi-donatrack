@@ -50,8 +50,8 @@
         <div class="flex justify-between items-center h-16 gap-1 sm:gap-2">
             <div class="flex-shrink-0 flex items-center">
                 <a th:href="@{/home}"
-                   class="text-lg sm:text-2xl font-bold text-primary flex items-center gap-1 sm:gap-2 min-h-[48px] px-1 rounded-lg hover:opacity-80 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                    <svg class="w-6 h-6 sm:w-8 sm:h-8 text-accent flex-shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                   class="text-base sm:text-2xl font-bold text-primary flex items-center gap-1 sm:gap-2 min-h-[48px] px-0.5 sm:px-1 rounded-lg hover:opacity-80 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    <svg class="w-5 h-5 sm:w-8 sm:h-8 text-accent flex-shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                     <span>DonaTrack</span>
                 </a>
             </div>
@@ -91,7 +91,7 @@
                           aria-hidden="true"></span>
                     <span th:if="${hayNotificacionesNoLeidas}" class="sr-only">Tenés notificaciones sin leer</span>
                 </a>
-                <div class="flex items-center gap-0.5 sm:gap-3 border-l border-slate-200 pl-1.5 sm:pl-4 min-w-0">
+                <div class="flex items-center gap-0.5 sm:gap-3 border-l border-slate-200 pl-1 sm:pl-4 min-w-0">
                     <span class="hidden md:inline-flex items-center gap-1 text-sm text-slate-600 truncate max-w-[260px]">
                         <span th:text="${session.sesion?.username}" class="font-medium text-slate-800 truncate">usuario</span>
                         <span th:text="'(' + ${session.sesion?.rolLegible()} + ')'" class="text-slate-600 flex-shrink-0">(Rol)</span>
@@ -107,7 +107,7 @@
                     </a>
                     <!-- El modal vive al final del body, nunca dentro del header sticky. -->
                     <button type="button" data-abre-modal="modal-cerrar-sesion"
-                            class="inline-flex items-center justify-center min-h-[48px] px-2 sm:px-3 text-xs sm:text-sm text-slate-700 hover:text-rose-700 hover:bg-rose-50 font-medium transition-colors whitespace-nowrap rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                            class="inline-flex items-center justify-center min-h-[48px] px-1.5 sm:px-3 text-xs sm:text-sm text-slate-700 hover:text-rose-700 hover:bg-rose-50 font-medium transition-colors whitespace-nowrap rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                         Cerrar sesión
                     </button>
                 </div>

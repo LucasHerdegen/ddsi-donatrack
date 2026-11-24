@@ -56,6 +56,7 @@ Eventos de ciclo de vida de donaciones y entregas:
 | `donacion.entregada` | `sd.donacion.entregada.queue`, `incentivos.donacion.entregada.queue` | `servicio-donaciones`, `servicio-incentivos` |
 | `donacion.fallida` | `sd.donacion.fallida.queue` | `servicio-donaciones` |
 | `donacion.devuelta` | `sd.donacion.devuelta.queue` | `servicio-donaciones` |
+| `donante.actualizado` | `incentivos.donante.actualizado.queue` | `servicio-incentivos` |
 | `donante.inactivo` | *(publicado por `servicio-donaciones`)* | — |
 
 ### Exchange 2: `auth.topic` (`TopicExchange`)
@@ -72,6 +73,7 @@ Eventos consumidos por `servicio-notificaciones` (`Jackson2JavaTypeMapper.TypePr
 | Routing Key | Cola en `servicio-notificaciones` |
 | :--- | :--- |
 | `nueva.notificacion` | `notificaciones.nueva-notificacion.queue` |
+| `donante.contacto.actualizado` | `notificaciones.donante.contacto.actualizado.queue` |
 | `donacion.asignacion` | `notificaciones.donacion.asignacion.queue` |
 | `donacion.traslado` | `notificaciones.donacion.traslado.queue` |
 | `donacion.entregada` | `notificaciones.donacion.entregada.queue` |

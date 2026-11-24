@@ -22,6 +22,47 @@ public record DonanteDto(
     TipoDonante tipoDonante
 ) {
 
+  public boolean esPersona() {
+    return tipoDonante == TipoDonante.PERSONA;
+  }
+
+  public boolean tieneTipo() {
+    return tipoDonante != null;
+  }
+
+  public String etiquetaTipo() {
+    return tipoDonante != null ? tipoDonante.getEtiqueta() : "Sin tipo asignado";
+  }
+
+  public Long documentoValido() {
+    return (documento != null && documento > 0L) ? documento : null;
+  }
+
+  public String nombreContacto() {
+    String nom = nombre != null ? nombre.trim() : "";
+    String ape = apellido != null ? apellido.trim() : "";
+    String completo = (nom + " " + ape).trim();
+    return completo.isBlank() ? null : completo;
+  }
+
+  public String nombreParaSaludo() {
+    if (esPersona()) {
+      return nombreContacto();
+    }
+    if (razonSocial != null && !razonSocial.isBlank()) {
+      return razonSocial.trim();
+    }
+    return nombreContacto();
+  }
+
+  public String nombreMostrable() {
+    String saludo = nombreParaSaludo();
+    if (saludo != null) {
+      return saludo;
+    }
+    return tipoDonante != null ? "Perfil pendiente" : "Perfil sin completar";
+  }
+
   public String generoLegible() {
     if (genero == null || genero.isBlank()) {
       return "No informado";

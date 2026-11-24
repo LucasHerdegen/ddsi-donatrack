@@ -59,6 +59,12 @@ public class RabbitMQConfig {
   @Value("${donatrack.events.routing-keys.usuario-registrado}")
   private String usuarioRegistradoRoutingKey;
 
+  @Value("${donatrack.events.queues.donante-actualizado}")
+  private String donanteActualizadoQueueName;
+
+  @Value("${donatrack.events.routing-keys.donante-actualizado}")
+  private String donanteActualizadoRoutingKey;
+
   @Bean
   public DirectExchange eventosExchange() {
     return new DirectExchange(eventosExchangeName, true, false);
@@ -116,6 +122,19 @@ public class RabbitMQConfig {
   public Binding usuarioRegistradoBinding(Queue usuarioRegistradoQueue,
       TopicExchange authTopicExchange) {
     return BindingBuilder.bind(usuarioRegistradoQueue).to(authTopicExchange).with(usuarioRegistradoRoutingKey);
+  }
+
+  @Bean
+  public Queue donanteActualizadoQueue() {
+    return QueueBuilder.durable(donanteActualizadoQueueName).build();
+  }
+
+  @Bean
+  public Binding donanteActualizadoBinding(
+      Queue donanteActualizadoQueue, TopicExchange donacionesTopicExchange) {
+    return BindingBuilder.bind(donanteActualizadoQueue)
+        .to(donacionesTopicExchange)
+        .with(donanteActualizadoRoutingKey);
   }
 
   @Bean

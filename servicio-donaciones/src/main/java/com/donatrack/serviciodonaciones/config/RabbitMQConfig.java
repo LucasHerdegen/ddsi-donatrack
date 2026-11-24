@@ -37,6 +37,7 @@ public class RabbitMQConfig
   public static final String ROUTING_KEY_CREADA = "donacion.creada";
   public static final String ROUTING_KEY_ASIGNADA = "donacion.asignada";
   public static final String ROUTING_KEY_INACTIVO = "donante.inactivo";
+  public static final String ROUTING_KEY_DONANTE_ACTUALIZADO = "donante.actualizado";
   
   public static final String EXCHANGE_AUTH_NAME = "auth.topic";
   public static final String ROUTING_KEY_USUARIO_REGISTRADO = "usuario.registrado";
@@ -45,6 +46,8 @@ public class RabbitMQConfig
   public static final String EXCHANGE_EVENTS_NAME = "eventos";
   public static final String ROUTING_KEY_NUEVA_NOTIFICACION = "nueva.notificacion";
   public static final String ROUTING_KEY_DONACION_ASIGNACION = "donacion.asignacion";
+  public static final String ROUTING_KEY_DONANTE_CONTACTO_ACTUALIZADO =
+      "donante.contacto.actualizado";
 
   @Bean
   public DirectExchange eventosExchange()

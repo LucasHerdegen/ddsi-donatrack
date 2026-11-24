@@ -299,6 +299,9 @@ services:
       - TWILIO_WHATSAPP_NUMBER=${TWILIO_WHATSAPP_NUMBER:-+14155238886}
       - SENDGRID_API_KEY=${SENDGRID_API_KEY:-dummy-sendgrid-api-key}
       - SENDGRID_FROM_EMAIL=${SENDGRID_FROM_EMAIL:-notificaciones@donatrack.org}
+      - SENDGRID_SIMULATED=${SENDGRID_SIMULATED:-false}
+      - SENDGRID_SIMULATE_BULK=${SENDGRID_SIMULATE_BULK:-true}
+      - SENDGRID_ALLOWED_RECIPIENTS=${SENDGRID_ALLOWED_RECIPIENTS:-}
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:8084/api/health || exit 1"]
       interval: 10s

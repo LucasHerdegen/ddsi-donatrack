@@ -16,12 +16,12 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.junit.jupiter.api.Test;
 
 @ExtendWith(MockitoExtension.class)
 class MedioContactoServiceTest
@@ -132,5 +132,31 @@ class MedioContactoServiceTest
     });
 
     Mockito.verify(this.usuarioRepository).findById(TipoUser.DONANTE, idUsuario);
+  }
+
+  @Test
+  @DisplayName("sincronizarContactos actualiza teléfono existente sin duplicar ni romper email predeterminado")
+  void sincronizarContactosActualizaExistenteSinDuplicar() {
+    Long idUsuario = 37L;
+    Usuario usuario = new Usuario();
+    usuario.setId(idUsuario);
+    MedioDeContacto email = new MedioDeContacto("martina@example.com", TipoContacto.EMAIL, true);
+    MedioDeContacto wa = new MedioDeContacto("+54 11 5555-0103", TipoContacto.WHATSAPP, false);
+    usuario.getMediosUtilizados().add(email);
+    usuario.getMediosUtilizados().add(wa);
+    usuario.getGestorContactos().agregarMedioDeContacto(email);
+    usuario.getGestorContactos().agregarMedioDeContacto(wa);
+
+    Mockito.when(this.usuarioRepository.findById(TipoUser.DONANTE, idUsuario))
+        .thenReturn(Optional.of(usuario));
+
+    this.mediosContactoService.sincronizarContactos(
+        idUsuario, "martina@example.com", "+54 11 5555-0199");
+
+    Mockito.verify(this.usuarioRepository).save(usuario);
+    Assertions.assertEquals(2, usuario.getMediosUtilizados().size());
+    Assertions.assertEquals("+54 11 5555-0199", wa.getMedio());
+    Assertions.assertTrue(email.isPredeterminado());
+    Assertions.assertFalse(wa.isPredeterminado());
   }
 }
