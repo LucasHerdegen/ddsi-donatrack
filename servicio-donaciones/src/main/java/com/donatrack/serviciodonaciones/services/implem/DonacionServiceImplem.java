@@ -26,12 +26,14 @@ import com.donatrack.serviciodonaciones.repositories.DonacionSegmentadaRepositor
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
 import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
 import com.donatrack.serviciodonaciones.services.DonacionService;
+import com.donatrack.serviciodonaciones.services.ObjectStorageService;
 import com.donatrack.serviciodonaciones.services.strategies.TransicionStrategy;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -54,6 +56,7 @@ public class DonacionServiceImplem implements DonacionService
   private final DonacionSegmentadaMapper donacionSegmentadaMapper;
   private final DonanteMapper donanteMapper;
   private final ApplicationEventPublisher eventPublisher;
+  private final ObjectStorageService objectStorageService;
 
   @SuppressFBWarnings("EI_EXPOSE_REP2")
   public DonacionServiceImplem(DonacionEntranteRepository donacionEntranteRepository,
@@ -64,6 +67,33 @@ public class DonacionServiceImplem implements DonacionService
                                BienMapper bienMapper, DonacionEntranteMapper donacionEntranteMapper,
                                List<TransicionStrategy> strategies, DonacionSegmentadaMapper donacionSegmentadaMapper,
                                DonanteMapper donanteMapper, ApplicationEventPublisher eventPublisher)
+  {
+    this(
+        donacionEntranteRepository,
+        donacionSegmentadaRepository,
+        donanteRepository,
+        subcategoriaRepository,
+        segmentadorDonaciones,
+        bienMapper,
+        donacionEntranteMapper,
+        strategies,
+        donacionSegmentadaMapper,
+        donanteMapper,
+        eventPublisher,
+        null);
+  }
+
+  @Autowired
+  @SuppressFBWarnings("EI_EXPOSE_REP2")
+  public DonacionServiceImplem(DonacionEntranteRepository donacionEntranteRepository,
+                               DonacionSegmentadaRepository donacionSegmentadaRepository,
+                               DonanteRepository donanteRepository,
+                               SubcategoriaRepository subcategoriaRepository,
+                               SegmentadorDonaciones segmentadorDonaciones,
+                               BienMapper bienMapper, DonacionEntranteMapper donacionEntranteMapper,
+                               List<TransicionStrategy> strategies, DonacionSegmentadaMapper donacionSegmentadaMapper,
+                               DonanteMapper donanteMapper, ApplicationEventPublisher eventPublisher,
+                               ObjectStorageService objectStorageService)
   {
     this.donacionEntranteRepository = donacionEntranteRepository;
     this.donacionSegmentadaRepository = donacionSegmentadaRepository;
@@ -79,6 +109,7 @@ public class DonacionServiceImplem implements DonacionService
     this.donacionSegmentadaMapper = donacionSegmentadaMapper;
     this.donanteMapper = donanteMapper;
     this.eventPublisher = eventPublisher;
+    this.objectStorageService = objectStorageService;
   }
 
   @Override
@@ -96,6 +127,15 @@ public class DonacionServiceImplem implements DonacionService
               return this.bienMapper.bienPostDtoToBien(b, subcategoria);
             })
         .collect(Collectors.toList());
+
+    if (this.objectStorageService != null) {
+      bienes.forEach(bien -> {
+        if (bien.getFoto() != null && !bien.getFoto().isBlank()) {
+          bien.actualizarFoto(
+              this.objectStorageService.almacenarImagen(bien.getFoto(), "donaciones"));
+        }
+      });
+    }
 
     var donacionesSegmentadas = this.segmentadorDonaciones.crearDonacionesSegmentadas(
         bienes, donante, dto.getDescripcion()

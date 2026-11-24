@@ -28,6 +28,8 @@ import com.donatrack.serviciologistica.mappers.EntregasMapper;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
 import com.donatrack.serviciologistica.security.UsuarioAutenticadoJwt;
 import com.donatrack.serviciologistica.services.EntregasService;
+import com.donatrack.serviciologistica.services.ObjectStorageService;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.time.LocalDate;
 import java.util.Base64;
 import java.util.Comparator;
@@ -36,14 +38,13 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 @Slf4j
-@RequiredArgsConstructor
 @Service
 public class EntregasServiceImplem implements EntregasService {
   private final EntregasRepository entregasRepository;
@@ -52,6 +53,44 @@ public class EntregasServiceImplem implements EntregasService {
   private final PublicadorService publicadorService;
   private final AsignacionRutasJob asignacionJob;
   private final BatchJobLogger batchJobLogger;
+  private final ObjectStorageService objectStorageService;
+
+  @SuppressFBWarnings("EI_EXPOSE_REP2")
+  public EntregasServiceImplem(
+      EntregasRepository entregasRepository,
+      EntregasMapper entregasMapper,
+      ApplicationEventPublisher eventPublisher,
+      PublicadorService publicadorService,
+      AsignacionRutasJob asignacionJob,
+      BatchJobLogger batchJobLogger) {
+    this(
+        entregasRepository,
+        entregasMapper,
+        eventPublisher,
+        publicadorService,
+        asignacionJob,
+        batchJobLogger,
+        null);
+  }
+
+  @Autowired
+  @SuppressFBWarnings("EI_EXPOSE_REP2")
+  public EntregasServiceImplem(
+      EntregasRepository entregasRepository,
+      EntregasMapper entregasMapper,
+      ApplicationEventPublisher eventPublisher,
+      PublicadorService publicadorService,
+      AsignacionRutasJob asignacionJob,
+      BatchJobLogger batchJobLogger,
+      ObjectStorageService objectStorageService) {
+    this.entregasRepository = entregasRepository;
+    this.entregasMapper = entregasMapper;
+    this.eventPublisher = eventPublisher;
+    this.publicadorService = publicadorService;
+    this.asignacionJob = asignacionJob;
+    this.batchJobLogger = batchJobLogger;
+    this.objectStorageService = objectStorageService;
+  }
 
   @Override
   public void crearEntregaConDonacion(DonacionAsignadaRequest donacion) {
@@ -172,14 +211,29 @@ public class EntregasServiceImplem implements EntregasService {
       EntregaConfirmadaDto entregaConfirmadaDto) {
     int indiceInicial = entrega.getFotos().size();
     entrega.pasarSiguienteEstado(TipoEstado.ENTREGADA);
-    entrega.agregarFotos(entregaConfirmadaDto.getFotos());
+
+    List<String> fotosOriginales = entregaConfirmadaDto.getFotos();
+    String carpetaEntrega = "entregas/" + entregaId;
+    List<String> fotosAlmacenadas = this.objectStorageService != null
+        ? fotosOriginales.stream()
+            .map(foto -> this.objectStorageService.almacenarImagen(foto, carpetaEntrega))
+            .toList()
+        : fotosOriginales;
+
+    entrega.agregarFotos(fotosAlmacenadas);
     entrega.setFechaEntregada(LocalDate.now());
 
     this.entregasRepository.guardarEntrega(entrega);
 
-    int cantidadAgregadas = entregaConfirmadaDto.getFotos().size();
-    List<String> fotosUrls = IntStream.range(indiceInicial, indiceInicial + cantidadAgregadas)
-        .mapToObj(i -> "/api/entregas/" + entregaId + "/fotos/" + i)
+    int cantidadAgregadas = fotosAlmacenadas.size();
+    List<String> fotosUrls = IntStream.range(0, cantidadAgregadas)
+        .mapToObj(offset -> {
+          String valor = fotosAlmacenadas.get(offset);
+          if (valor != null && (valor.startsWith("http://") || valor.startsWith("https://"))) {
+            return valor;
+          }
+          return "/api/entregas/" + entregaId + "/fotos/" + (indiceInicial + offset);
+        })
         .toList();
 
     int cantidadItems = entrega.getBienes().stream().mapToInt(Bien::getCantidad).sum();
@@ -188,7 +242,7 @@ public class EntregasServiceImplem implements EntregasService {
     }
 
     this.eventPublisher.publishEvent(
-        new EntregaConfirmadaEvent(entregaId, entregaConfirmadaDto.getFotos()));
+        new EntregaConfirmadaEvent(entregaId, fotosAlmacenadas));
     this.publicadorService.publicarDonacionEntregada(
         entregaId,
         entrega.getDonanteId(),

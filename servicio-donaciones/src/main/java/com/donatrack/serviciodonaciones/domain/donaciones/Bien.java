@@ -54,4 +54,9 @@ public class Bien
   {
     return this.fechaVencimiento == null || !this.fechaVencimiento.isBefore(LocalDate.now());
   }
+
+  public void actualizarFoto(String foto)
+  {
+    this.foto = foto;
+  }
 }

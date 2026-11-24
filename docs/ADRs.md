@@ -40,6 +40,7 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-018](#adr-018-distribución-de-fotos-de-comprobante-vía-url-relativa-en-logística-y-enriquecimiento-idempotente-del-evento-donacionentregada) | Distribución de Fotos de Comprobante vía URL Relativa en Logística y Enriquecimiento Idempotente del Evento `donacion.entregada` | Aceptado | 2026-11-23 |
 | [ADR-019](#adr-019-autorización-de-pertenencia-anti-idor-validación-geoespacial-estricta-y-unificación-horaria-art-en-logística-y-persistencia) | Autorización de Pertenencia (Anti-IDOR), Validación Geoespacial Estricta y Unificación Horaria ART en Logística y Persistencia | Aceptado | 2026-11-23 |
 | [ADR-020](#adr-020-operación-resiliente-y-contenerizada-del-simulador-de-flota-script-camiones-con-perfil-docker-simulador) | Operación Resiliente y Contenerizada del Simulador de Flota (`script-camiones`) con Perfil Docker `simulador` | Aceptado | 2026-11-23 |
+| [ADR-021](#adr-021-almacenamiento-de-imágenes-en-object-storage-y-entrega-por-cdn-supabase-storage-con-fallback-base64) | Almacenamiento de Imágenes en Object Storage y Entrega por CDN (Supabase Storage con Fallback Base64) | Aceptado | 2026-11-23 |
 
 ---
 
@@ -887,4 +888,54 @@ El simulador `script-camiones` presentaba tres limitaciones operativas para demo
 - `script-camiones/Dockerfile`
 - `script-camiones/Explicacion de uso.md`
 - `docker-compose.yml`
+
+---
+
+## ADR-021: Almacenamiento de Imágenes en Object Storage y Entrega por CDN (Supabase Storage con Fallback Base64)
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-23
+
+### Contexto
+Originalmente las fotografías subidas por los usuarios (fotos de bienes donados en el Flujo 3 y fotos de comprobación de entrega recibida por la Entidad Beneficiaria en el Flujo 6) eran almacenadas directamente como Data URI Base64 (`data:image/...;base64,...`) dentro de MySQL (`servicio-donaciones`, tabla `bien`) y MongoDB (`servicio-logistica`, colección `entregas`). En operación real, guardar binarios Base64 dentro de bases de datos transaccionales incrementa el tamaño de almacenamiento (~33 % de overhead), sobrecarga los backups y obliga a servir cada imagen desde los microservicios de negocio.
+
+Asimismo, el módulo `frontend` debe mantenerse como un **cliente liviano desacoplado (SSR Spring MVC + Thymeleaf + `HttpSession`)** que se comunica exclusivamente con el `api-gateway`, sin conocer dónde ni cómo se persisten los datos ni portar credenciales de almacenamiento; además, su HTML dinámico dependiente de sesión no debe cachearse en una CDN pública.
+
+### Decisión
+1. **Propiedad del Object Storage en los microservicios de dominio (`servicio-donaciones` y `servicio-logistica`):**
+   - Incorporar `ObjectStorageService` / `ObjectStorageServiceImplem` en **`servicio-donaciones`** y **`servicio-logistica`** apuntando a **Supabase Storage** (Object Storage compatible con S3 respaldado por la **CDN de Cloudflare**) sobre un bucket público (`assets`, configurable vía `SUPABASE_BUCKET`).
+   - El `frontend` permanece 100 % transparente respecto al almacenamiento de imágenes y continúa enviando únicamente los payloads estándar hacia `api-gateway` (`POST /api/donaciones` y `POST /api/entregas/{id}/fotos`), garantizando también que cualquier cliente API externo (Postman, Swagger, mobile) obtenga persistencia en Object Storage + CDN.
+   - **Validación antes de subida (cero objetos huérfanos):**
+     - En `servicio-donaciones` (`DonacionServiceImplem.createDonacion`), las fotos de los bienes se suben a `assets/donaciones/{uuid}.{ext}` **después** de validar donante, reglas de vencimiento y subcategorías, guardando únicamente la URL pública de la CDN en MySQL (`bien.foto`).
+     - En `servicio-logistica` (`EntregasServiceImplem.procesarCargaFotos`), las fotos de recepción se suben a `assets/entregas/{entregaId}/{uuid}.{ext}` **después** de validar autorización anti-IDOR (`ADR-019`) y transición de estado a `ENTREGADA`, persistiendo las URLs de la CDN en MongoDB y propagándolas directamente en el evento RabbitMQ `donacion.entregada` hacia `servicio-donaciones` (compatible con `VARCHAR(255)` en `donacion_segmentada_fotos`).
+   - Cada subida utiliza `POST {SUPABASE_URL}/storage/v1/object/{bucket}/{path}` con `cache-control: max-age=3600` autenticado vía `SUPABASE_SECRET_KEY` (o `SUPABASE_SERVICE_ROLE_KEY`), retornando `{SUPABASE_URL}/storage/v1/object/public/{bucket}/{path}`.
+2. **Exclusión del HTML SSR de la CDN:**
+   - Mantener el renderizado HTML de Thymeleaf servido directamente desde `frontend` sin caché pública de CDN, reservando la CDN exclusivamente para las imágenes inmutables del Object Storage para evitar cruces de `HttpSession` entre usuarios.
+3. **Resiliencia y Modo Degradado (Fallback automático a Base64):**
+   - Si las variables `SUPABASE_URL` y `SUPABASE_SECRET_KEY` (`SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_KEY`) no están configuradas (ej. en CI de GitHub Actions o entornos locales offline) o si Supabase experimenta caída o timeout (`connectTimeout=3s`, `readTimeout=10s`), ambos servicios degradan automáticamente conservando el Data URI Base64 (y en logística exponiéndolo vía `/api/entregas/{id}/fotos/{index}` conforme a `ADR-018`) sin provocar HTTP `500`.
+
+### Alternativas Consideradas
+1. **Conectar el `frontend` directamente contra Supabase Object Storage:** descartada porque viola el principio de cliente liviano (obliga al `frontend` a gestionar credenciales de persistencia), excluye a clientes directos del `api-gateway` (Postman/Swagger) y genera imágenes huérfanas si el backend rechaza la operación por reglas de dominio.
+2. **Cachear todo el `frontend` (incluyendo vistas HTML de Thymeleaf) detrás de una CDN:** descartada porque las vistas dependen de `HttpSession` (`SesionUsuario`, rol, notificaciones), y cachear HTML en el edge expondría estado privado entre usuarios.
+3. **Levantar un cluster local de Object Storage en `docker-compose.yml`:** descartada para no sumar contenedores ni consumo de RAM al stack local; Supabase Storage provee bucket + CDN real de Cloudflare sin contenedores adicionales.
+
+### Consecuencias
+- **Positivas:**
+  - `frontend` permanece desacoplado y transparente respecto a la infraestructura de almacenamiento.
+  - Descarga del almacenamiento de imágenes hacia Object Storage y entrega directa a los navegadores vía CDN (verificable con cabeceras `cf-cache-status` de Cloudflare).
+  - Cero imágenes huérfanas ante rechazos `400`/`403` y compatibilidad total con tests, CI y `ADR-018` gracias al fallback transparente a Base64.
+- **Negativas / Trade-offs:**
+  - Los payloads de subida continúan atravesando `api-gateway` (mitigado por rutas `-uploads` de `50MB` en `ADR-003`; en una iteración futura a gran escala podría evolucionarse a *Presigned URLs* emitidas por los microservicios).
+
+### Referencias
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/ObjectStorageService.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/implem/ObjectStorageServiceImplem.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/implem/DonacionServiceImplem.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/domain/donaciones/Bien.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/ObjectStorageService.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/ObjectStorageServiceImplem.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/EntregasServiceImplem.java`
+- `servicio-donaciones/src/main/resources/application.properties`
+- `servicio-logistica/src/main/resources/application.properties`
+- `docker-compose.yml`, `.env.example`
 
