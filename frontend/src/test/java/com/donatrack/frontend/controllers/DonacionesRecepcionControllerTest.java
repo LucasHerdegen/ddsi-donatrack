@@ -15,6 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import com.donatrack.frontend.dto.api.donaciones.BienDto;
+import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
@@ -32,6 +34,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -91,9 +94,37 @@ class DonacionesRecepcionControllerTest {
         .andExpect(status().isOk())
         .andExpect(view().name("donaciones/donacion"))
         .andExpect(content().string(containsString("enctype=\"multipart/form-data\"")))
+        .andExpect(content().string(containsString("id=\"donacionForm\" novalidate")))
         .andExpect(content().string(containsString("bienes[0].fotoArchivo")))
         .andExpect(content().string(containsString("Es perecedero")))
         .andExpect(content().string(containsString("value=\"1\"")));
+  }
+
+  @Test
+  @DisplayName("Happy Path (H-04): /disponibles formatea '1 Unidad' y agrega title a bienes truncados")
+  void disponibles_RenderizaSingularYTitleEnBienes() throws Exception {
+    BienDto bienSingular = new BienDto(
+        "Mesa de comedor nueva de madera maciza", null, null, 1, "Unidades", false, true);
+    DonacionSegmentadaDto donacion = new DonacionSegmentadaDto(
+        23L,
+        "Lote mixto depósito",
+        "EN_DEPOSITO",
+        List.of(),
+        List.of(bienSingular),
+        null,
+        List.of(),
+        1,
+        LocalDate.now(),
+        new SubcategoriaDto(31L, "Mesas y Pupitres", 3L, "Mobiliario", "unidades"));
+    when(donacionService.obtenerDonacionesEnDeposito(1L))
+        .thenReturn(new PageImpl<>(List.of(donacion)));
+
+    mockMvc.perform(get("/disponibles")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin()))
+        .andExpect(status().isOk())
+        .andExpect(view().name("donaciones/disponibles"))
+        .andExpect(content().string(containsString("1 Unidad")))
+        .andExpect(content().string(containsString("title=\"Mesa de comedor nueva de madera maciza\"")));
   }
 
   @Test

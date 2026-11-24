@@ -6,11 +6,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.Getter;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import lombok.Getter;
 
 @Getter
 public class DonacionEntrantePostDto
@@ -18,7 +17,7 @@ public class DonacionEntrantePostDto
   @NotNull(message = "El id del donante es requerido")
   private final Long donanteId;
 
-  @NotBlank(message = "La descripcion es requerida")
+  @NotBlank(message = "La descripción es requerida")
   private final String descripcion;
 
   @NotEmpty(message = "La lista de bienes es requerida")

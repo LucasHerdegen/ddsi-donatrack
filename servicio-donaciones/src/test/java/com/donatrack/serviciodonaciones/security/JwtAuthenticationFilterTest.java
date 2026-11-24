@@ -1,5 +1,11 @@
 package com.donatrack.serviciodonaciones.security;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -10,12 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class JwtAuthenticationFilterTest {
 
@@ -140,6 +140,70 @@ class JwtAuthenticationFilterTest {
 
     assertEquals(HttpServletResponse.SC_OK, necesidadesResp.getStatus());
     verify(filterChain).doFilter(necesidadesReq, necesidadesResp);
+  }
+
+  @Test
+  @DisplayName("GET /api/donaciones/segmentadas?estado=ENTREGADA pasa sin token y carga claims si hay JWT")
+  void getSegmentadasEntregadasPermiteAnonimoYParseaJwtSiExiste() throws Exception {
+    MockHttpServletRequest anonReq =
+        new MockHttpServletRequest("GET", "/api/donaciones/segmentadas");
+    anonReq.addParameter("estado", "ENTREGADA");
+    MockHttpServletResponse anonResp = new MockHttpServletResponse();
+
+    filter.doFilter(anonReq, anonResp, filterChain);
+
+    assertEquals(HttpServletResponse.SC_OK, anonResp.getStatus());
+    verify(filterChain).doFilter(anonReq, anonResp);
+    assertEquals(null, anonReq.getAttribute("jwtClaims"));
+
+    MockHttpServletRequest authReq =
+        new MockHttpServletRequest("GET", "/api/donaciones/segmentadas");
+    authReq.addParameter("estado", "ENTREGADA");
+    authReq.addHeader(HttpHeaders.AUTHORIZATION, "Bearer token_admin");
+    MockHttpServletResponse authResp = new MockHttpServletResponse();
+    Claims claims = mock(Claims.class);
+    when(claims.getSubject()).thenReturn("1");
+    when(jwtUtils.validateAndGetClaims("token_admin")).thenReturn(claims);
+
+    filter.doFilter(authReq, authResp, filterChain);
+
+    assertEquals(HttpServletResponse.SC_OK, authResp.getStatus());
+    verify(filterChain).doFilter(authReq, authResp);
+    assertEquals(claims, authReq.getAttribute("jwtClaims"));
+  }
+
+  @Test
+  @DisplayName("GET /api/donaciones/segmentadas internas o por ID sin token retornan 401")
+  void getSegmentadasInternasOPorIdExigenJwt() throws Exception {
+    MockHttpServletRequest depositoReq =
+        new MockHttpServletRequest("GET", "/api/donaciones/segmentadas");
+    depositoReq.addParameter("estado", "EN_DEPOSITO");
+    MockHttpServletResponse depositoResp = new MockHttpServletResponse();
+
+    filter.doFilter(depositoReq, depositoResp, filterChain);
+
+    assertEquals(HttpServletResponse.SC_UNAUTHORIZED, depositoResp.getStatus());
+    verify(filterChain, never()).doFilter(depositoReq, depositoResp);
+
+    MockHttpServletRequest conDonanteReq =
+        new MockHttpServletRequest("GET", "/api/donaciones/segmentadas");
+    conDonanteReq.addParameter("estado", "ENTREGADA");
+    conDonanteReq.addParameter("donanteId", "3");
+    MockHttpServletResponse conDonanteResp = new MockHttpServletResponse();
+
+    filter.doFilter(conDonanteReq, conDonanteResp, filterChain);
+
+    assertEquals(HttpServletResponse.SC_UNAUTHORIZED, conDonanteResp.getStatus());
+    verify(filterChain, never()).doFilter(conDonanteReq, conDonanteResp);
+
+    MockHttpServletRequest byIdReq =
+        new MockHttpServletRequest("GET", "/api/donaciones/segmentadas/22");
+    MockHttpServletResponse byIdResp = new MockHttpServletResponse();
+
+    filter.doFilter(byIdReq, byIdResp, filterChain);
+
+    assertEquals(HttpServletResponse.SC_UNAUTHORIZED, byIdResp.getStatus());
+    verify(filterChain, never()).doFilter(byIdReq, byIdResp);
   }
 }
 

@@ -1,5 +1,16 @@
 package com.donatrack.serviciodonaciones.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.donatrack.serviciodonaciones.domain.donaciones.Bien;
 import com.donatrack.serviciodonaciones.domain.donaciones.Categoria;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
@@ -8,17 +19,15 @@ import com.donatrack.serviciodonaciones.domain.donaciones.SegmentadorDonaciones;
 import com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria;
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
 import com.donatrack.serviciodonaciones.domain.donantes.TipoDonante;
-import com.donatrack.serviciodonaciones.events.DonacionCreadaEvent;
 import com.donatrack.serviciodonaciones.dtos.bienes.BienPostDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDto;
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaQuery;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
+import com.donatrack.serviciodonaciones.events.DonacionCreadaEvent;
 import com.donatrack.serviciodonaciones.exceptions.DonacionNullException;
 import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
 import com.donatrack.serviciodonaciones.exceptions.InvalidTransitionException;
@@ -32,25 +41,18 @@ import com.donatrack.serviciodonaciones.repositories.DonacionSegmentadaRepositor
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
 import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
 import com.donatrack.serviciodonaciones.services.implem.DonacionServiceImplem;
-
 import com.donatrack.serviciodonaciones.services.strategies.TransicionStrategy;
-import org.springframework.context.ApplicationEventPublisher;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 
 @ExtendWith(MockitoExtension.class)
 class DonacionServiceTest
@@ -100,7 +102,8 @@ class DonacionServiceTest
     // Arrange
     Long donanteId = 1L;
     List<BienPostDto> bienes = List.of(
-        new BienPostDto("a", "a", "a", 12, "Fideos", true, true, LocalDate.now())
+        new BienPostDto(
+            "a", "https://cdn.donatrack.org/a.jpg", "a", 12, "Fideos", true, true, LocalDate.now())
     );
     var dto = new DonacionEntrantePostDto(donanteId, "Descripcion donacion", bienes);
 
@@ -119,7 +122,8 @@ class DonacionServiceTest
   {
     // Arrange
     List<BienPostDto> bienes = List.of(
-        new BienPostDto("a", "a", "a", 12, "Fideos", true, true, LocalDate.now())
+        new BienPostDto(
+            "a", "https://cdn.donatrack.org/a.jpg", "a", 12, "Fideos", true, true, LocalDate.now())
     );
     var dto = new DonacionEntrantePostDto(null, "Descripcion donacion", bienes);
 
@@ -139,7 +143,15 @@ class DonacionServiceTest
     String subcategoriaNombre = "Fideos";
 
     List<BienPostDto> bienes = List.of(
-        new BienPostDto("a", "a", "a", 12, subcategoriaNombre, true, true, LocalDate.now())
+        new BienPostDto(
+            "a",
+            "https://cdn.donatrack.org/a.jpg",
+            "a",
+            12,
+            subcategoriaNombre,
+            true,
+            true,
+            LocalDate.now())
     );
     var dto = new DonacionEntrantePostDto(donanteId, "Descripcion donacion", bienes);
 
@@ -152,7 +164,7 @@ class DonacionServiceTest
     // Act & Assert
     assertThatThrownBy(() -> donacionService.createDonacion(dto))
         .isInstanceOf(SubcategoriaNullException.class)
-        .hasMessageContaining("The subcategory cannot be null");
+        .hasMessageContaining("La subcategoría 'Fideos' no existe.");
 
     verify(donacionEntranteRepository, never()).save(any());
   }
@@ -164,7 +176,15 @@ class DonacionServiceTest
     Long donanteId = 1L;
     String subcategoriaNombre = "Fideos";
 
-    BienPostDto bienPostDto = new BienPostDto("a", "a", "a", 12, subcategoriaNombre, true, true, LocalDate.now());
+    BienPostDto bienPostDto = new BienPostDto(
+        "a",
+        "https://cdn.donatrack.org/a.jpg",
+        "a",
+        12,
+        subcategoriaNombre,
+        true,
+        true,
+        LocalDate.now());
     var dto = new DonacionEntrantePostDto(donanteId, "Test Donacion Persona", List.of(bienPostDto));
 
     Donante persona = Donante.builder().nombre("Ana").documento(87654321L).id(donanteId)

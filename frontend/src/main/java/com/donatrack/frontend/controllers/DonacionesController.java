@@ -328,7 +328,8 @@ public class DonacionesController {
       redirectAttributes.addFlashAttribute("mensajeExito", mensajeExito);
       return "redirect:/disponibles";
     } catch (HttpClientErrorException.BadRequest e) {
-      String mensaje = e.getResponseBodyAsString().contains("subcategory")
+      String body = e.getResponseBodyAsString();
+      String mensaje = body.contains("subcategory")
           ? "Una de las subcategorías seleccionadas no es válida en el sistema."
           : ExtractorMensajeError.extraer(
               e, "No se pudo registrar la donación. Revisá los datos ingresados.");

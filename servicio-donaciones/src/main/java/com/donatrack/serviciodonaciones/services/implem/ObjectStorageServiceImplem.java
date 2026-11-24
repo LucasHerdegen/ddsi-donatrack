@@ -1,10 +1,9 @@
 package com.donatrack.serviciodonaciones.services.implem;
 
 import com.donatrack.serviciodonaciones.services.ObjectStorageService;
+import com.donatrack.serviciodonaciones.validations.ValidadorImagenBien;
 import java.net.http.HttpClient;
 import java.time.Duration;
-import java.util.Base64;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -60,19 +59,18 @@ public class ObjectStorageServiceImplem implements ObjectStorageService {
     }
 
     String limpia = imagenBase64OUrl.trim();
-    if (limpia.startsWith("http://") || limpia.startsWith("https://")) {
+    if (ValidadorImagenBien.esUrlHttpValida(limpia)) {
       return limpia;
     }
 
-    if (!estaConfigurado()) {
-      return imagenBase64OUrl;
+    ValidadorImagenBien.ImagenDecodificada imagen = ValidadorImagenBien.decodificarImagen(limpia);
+    if (imagen == null) {
+      log.warn("El contenido recibido no corresponde a una imagen válida (PNG, JPEG, GIF o WEBP).");
+      throw new IllegalArgumentException(ValidadorImagenBien.MENSAJE_FOTO_INVALIDA);
     }
 
-    ImagenDecodificada imagen = decodificarImagen(limpia);
-    if (imagen == null) {
-      log.warn("El contenido recibido no corresponde a una imagen válida (PNG, JPEG, GIF o WEBP). "
-          + "Se omite subida a Object Storage.");
-      return imagenBase64OUrl;
+    if (!estaConfigurado()) {
+      return limpia;
     }
 
     String extension = resolverExtension(imagen.contentType());
@@ -100,85 +98,12 @@ public class ObjectStorageServiceImplem implements ObjectStorageService {
       log.warn(
           "No se pudo subir la imagen a Supabase Storage ({}). Usando fallback Base64.",
           ex.getMessage());
-      return imagenBase64OUrl;
+      return limpia;
     }
   }
 
   public boolean estaConfigurado() {
     return !supabaseUrl.isBlank() && !supabaseKey.isBlank();
-  }
-
-  private static ImagenDecodificada decodificarImagen(String raw) {
-    String base64Payload = raw;
-
-    if (raw.startsWith("data:")) {
-      int comaIdx = raw.indexOf(',');
-      if (comaIdx < 0) {
-        return null;
-      }
-      String header = raw.substring(5, comaIdx);
-      int semiIdx = header.indexOf(';');
-      String mime = (semiIdx >= 0 ? header.substring(0, semiIdx) : header)
-          .trim()
-          .toLowerCase(Locale.ROOT);
-      if (!mime.startsWith("image/") || "image/svg+xml".equals(mime)) {
-        return null;
-      }
-      base64Payload = raw.substring(comaIdx + 1).trim();
-    }
-
-    byte[] bytes;
-    try {
-      bytes = Base64.getDecoder().decode(base64Payload);
-    } catch (IllegalArgumentException ex) {
-      return null;
-    }
-
-    if (bytes.length == 0) {
-      return null;
-    }
-
-    String contentType = detectarContentType(bytes);
-    if (contentType == null) {
-      return null;
-    }
-
-    return new ImagenDecodificada(bytes, contentType);
-  }
-
-  private static String detectarContentType(byte[] bytes) {
-    if (bytes.length >= 4
-        && (bytes[0] & 0xFF) == 0x89
-        && bytes[1] == 0x50
-        && bytes[2] == 0x4E
-        && bytes[3] == 0x47) {
-      return "image/png";
-    }
-    if (bytes.length >= 3
-        && (bytes[0] & 0xFF) == 0xFF
-        && (bytes[1] & 0xFF) == 0xD8
-        && (bytes[2] & 0xFF) == 0xFF) {
-      return "image/jpeg";
-    }
-    if (bytes.length >= 4
-        && bytes[0] == 'G'
-        && bytes[1] == 'I'
-        && bytes[2] == 'F'
-        && bytes[3] == '8') {
-      return "image/gif";
-    }
-    if (bytes.length >= 12
-        && bytes[0] == 'R'
-        && bytes[1] == 'I'
-        && bytes[2] == 'F'
-        && bytes[3] == 'F'
-        && bytes[8] == 'W'
-        && bytes[9] == 'E'
-        && bytes[10] == 'B'
-        && bytes[11] == 'P') {
-      return "image/webp";
-    }
-    return null;
   }
 
   private static String resolverExtension(String mimeType) {
@@ -229,6 +154,4 @@ public class ObjectStorageServiceImplem implements ObjectStorageService {
     }
     return limpia.isEmpty() ? "" : limpia + "/";
   }
-
-  private record ImagenDecodificada(byte[] bytes, String contentType) {}
 }

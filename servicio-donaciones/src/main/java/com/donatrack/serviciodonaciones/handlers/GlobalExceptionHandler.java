@@ -5,6 +5,7 @@ import com.donatrack.serviciodonaciones.exceptions.DonanteNullException;
 import com.donatrack.serviciodonaciones.exceptions.EntidadBeneficiariaNullException;
 import com.donatrack.serviciodonaciones.exceptions.InvalidTransitionException;
 import com.donatrack.serviciodonaciones.exceptions.SubcategoriaNullException;
+import com.donatrack.serviciodonaciones.exceptions.UnauthenticatedException;
 import com.donatrack.serviciodonaciones.exceptions.UnauthorizedAccessException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.HashMap;
@@ -71,6 +72,12 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(HttpMessageNotReadableException.class)
   public ResponseEntity<String> handleMessageNotReadable(HttpMessageNotReadableException ex) {
     return ResponseEntity.badRequest().body("Formato de solicitud inválido");
+  }
+
+  @ExceptionHandler(UnauthenticatedException.class)
+  public ResponseEntity<String> handleUnauthenticatedException(
+      UnauthenticatedException ex) {
+    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ex.getMessage());
   }
 
   @ExceptionHandler(UnauthorizedAccessException.class)

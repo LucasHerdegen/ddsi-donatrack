@@ -658,10 +658,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Limpiar error de fecha al seleccionar una válida
+    // Limpiar errores inline al corregir campos en #donacionForm
     document.addEventListener('input', (e) => {
-        if (e.target.matches('#donacionForm input[name$=".cantidad"]') && e.target.validity.valid) {
+        if (e.target.matches('#donacionForm #descripcion, #donacionForm input[name$=".descripcion"]')
+            && e.target.value.trim()) {
             limpiarErrorCampo(e.target);
+        }
+        if (e.target.matches('#donacionForm input[name$=".cantidad"]')) {
+            const val = e.target.value.trim();
+            const num = Number(val);
+            if (val !== '' && Number.isInteger(num) && num >= 1) {
+                limpiarErrorCampo(e.target);
+            }
         }
         if (e.target.type === 'date') {
             const today = obtenerFechaHoy();
@@ -759,6 +767,50 @@ document.addEventListener('DOMContentLoaded', () => {
         form.addEventListener('submit', (e) => {
             let hasError = false;
             let firstErrorInput = null;
+
+            // Validación unificada en español para el formulario de recepción de donaciones
+            if (form.id === 'donacionForm') {
+                const descGeneral = form.querySelector('#descripcion');
+                if (descGeneral) {
+                    if (!descGeneral.value.trim()) {
+                        hasError = true;
+                        mostrarErrorCampo(descGeneral, 'La descripción general es obligatoria.');
+                        if (!firstErrorInput) firstErrorInput = descGeneral;
+                    } else {
+                        limpiarErrorCampo(descGeneral);
+                    }
+                }
+
+                form.querySelectorAll('.bien-item').forEach(bienItem => {
+                    const descBien = bienItem.querySelector('input[name$=".descripcion"]');
+                    if (descBien) {
+                        if (!descBien.value.trim()) {
+                            hasError = true;
+                            mostrarErrorCampo(descBien, 'La descripción del bien es obligatoria.');
+                            if (!firstErrorInput) firstErrorInput = descBien;
+                        } else {
+                            limpiarErrorCampo(descBien);
+                        }
+                    }
+
+                    const cantInput = bienItem.querySelector('input[name$=".cantidad"]');
+                    if (cantInput) {
+                        const rawVal = cantInput.value.trim();
+                        const numVal = Number(rawVal);
+                        if (rawVal === '' || !Number.isFinite(numVal) || !Number.isInteger(numVal)) {
+                            hasError = true;
+                            mostrarErrorCampo(cantInput, 'Ingresá una cantidad entera mayor a 0.');
+                            if (!firstErrorInput) firstErrorInput = cantInput;
+                        } else if (numVal < 1) {
+                            hasError = true;
+                            mostrarErrorCampo(cantInput, 'La cantidad debe ser mayor a 0.');
+                            if (!firstErrorInput) firstErrorInput = cantInput;
+                        } else {
+                            limpiarErrorCampo(cantInput);
+                        }
+                    }
+                });
+            }
 
             // Validar fechas respetando campos deshabilitados y distinción fechaLimite vs fechaVencimiento
             const dateInputs = form.querySelectorAll('input[type="date"]');

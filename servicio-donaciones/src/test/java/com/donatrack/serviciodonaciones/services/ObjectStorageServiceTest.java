@@ -1,6 +1,7 @@
 package com.donatrack.serviciodonaciones.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -114,8 +115,8 @@ class ObjectStorageServiceTest {
   }
 
   @Test
-  @DisplayName("Failing Path: MIME falsificado o SVG sin magic bytes válidos no se sube a Supabase")
-  void almacenarImagen_ContenidoNoImagen_NoSubeASupabase() {
+  @DisplayName("Failing Path (H-02): MIME falsificado, SVG o texto no-imagen lanzan IllegalArgumentException")
+  void almacenarImagen_ContenidoNoImagen_RechazaConIllegalArgumentException() {
     ObjectStorageServiceImplem service = new ObjectStorageServiceImplem(
         builder.build(),
         SUPABASE_URL,
@@ -126,11 +127,38 @@ class ObjectStorageServiceTest {
         + Base64.getEncoder().encodeToString("no es un jpg".getBytes(StandardCharsets.UTF_8));
     String svgPayload = "data:image/svg+xml;base64,"
         + Base64.getEncoder().encodeToString("<svg></svg>".getBytes(StandardCharsets.UTF_8));
+    String textoPlano = "data:text/plain;base64,"
+        + Base64.getEncoder().encodeToString("hola".getBytes(StandardCharsets.UTF_8));
 
-    assertThat(service.almacenarImagen(textoConMimeFalso, "donaciones"))
-        .isEqualTo(textoConMimeFalso);
-    assertThat(service.almacenarImagen(svgPayload, "donaciones"))
-        .isEqualTo(svgPayload);
+    assertThatThrownBy(() -> service.almacenarImagen(textoConMimeFalso, "donaciones"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("imagen válida");
+    assertThatThrownBy(() -> service.almacenarImagen(svgPayload, "donaciones"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("imagen válida");
+    assertThatThrownBy(() -> service.almacenarImagen(textoPlano, "donaciones"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("imagen válida");
+    assertThatThrownBy(() -> service.almacenarImagen("javascript:alert(1)", "donaciones"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("imagen válida");
     mockServer.verify();
+  }
+
+  @Test
+  @DisplayName("Failing Path (H-02): sin credenciales configuradas igual rechaza payload no-imagen")
+  void almacenarImagen_SinCredencialesYContenidoInvalido_Rechaza() {
+    ObjectStorageServiceImplem service = new ObjectStorageServiceImplem(
+        builder.build(),
+        "",
+        "",
+        BUCKET);
+
+    String svgPayload = "data:image/svg+xml;base64,"
+        + Base64.getEncoder().encodeToString("<svg></svg>".getBytes(StandardCharsets.UTF_8));
+
+    assertThatThrownBy(() -> service.almacenarImagen(svgPayload, "donaciones"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("imagen válida");
   }
 }

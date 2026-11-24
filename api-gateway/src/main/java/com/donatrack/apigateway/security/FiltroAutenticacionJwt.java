@@ -56,7 +56,8 @@ public class FiltroAutenticacionJwt implements GlobalFilter, Ordered {
 
     HttpMethod method = exchange.getRequest().getMethod();
     String path = exchange.getRequest().getURI().getPath();
-    if (this.politicaRutasPublicas.esRutaPublica(method, path)) {
+    if (this.politicaRutasPublicas.esRutaPublica(
+        method, path, exchange.getRequest().getQueryParams())) {
       return chain.filter(exchange);
     }
 

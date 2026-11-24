@@ -20,7 +20,7 @@
         <!-- Alerta de Error -->
         <div th:replace="~{fragments/alerta :: error(${error})}"></div>
 
-        <form th:action="@{/donaciones}" th:method="post" th:object="${donacion}" enctype="multipart/form-data" class="space-y-8" id="donacionForm">
+        <form th:action="@{/donaciones}" th:method="post" th:object="${donacion}" enctype="multipart/form-data" class="space-y-8" id="donacionForm" novalidate>
 
             <!-- Datos Generales -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-visible p-5 sm:p-8">
@@ -56,7 +56,7 @@
                                   th:attr="aria-invalid=${#fields.hasErrors('descripcion') ? 'true' : 'false'}"
                                   class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors bg-slate-50 focus:bg-white"
                                   placeholder="Ej. Donación de alimentos no perecederos..."></textarea>
-                        <p role="alert" class="text-rose-600 text-sm mt-1" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}"></p>
+                        <p role="alert" class="error-msg text-rose-600 text-sm mt-1" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}"></p>
                     </div>
                 </div>
             </div>

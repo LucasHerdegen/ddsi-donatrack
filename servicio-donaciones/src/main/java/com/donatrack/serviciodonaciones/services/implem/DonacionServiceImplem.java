@@ -121,8 +121,13 @@ public class DonacionServiceImplem implements DonacionService
     List<Bien> bienes = dto.getBienes().stream().map(
             b -> {
               var subcategoria = this.subcategoriaRepository.findByNombre(b.getSubcategoria());
-              if (subcategoria == null)
-                throw new SubcategoriaNullException("The subcategory cannot be null");
+              if (subcategoria == null) {
+                String nombre = b.getSubcategoria();
+                String mensaje = (nombre == null || nombre.isBlank())
+                    ? "La subcategoría es obligatoria."
+                    : "La subcategoría '" + nombre + "' no existe.";
+                throw new SubcategoriaNullException(mensaje);
+              }
 
               return this.bienMapper.bienPostDtoToBien(b, subcategoria);
             })

@@ -17,6 +17,7 @@ import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntranteDt
 import com.donatrack.serviciodonaciones.dtos.donacionEntrante.DonacionEntrantePostDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
+import com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias.EntidadBeneficiariaDto;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
 import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
 import com.donatrack.serviciodonaciones.exceptions.DonacionNullException;
@@ -24,7 +25,9 @@ import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -55,10 +58,12 @@ class DonacionesControllerTest {
     return Jwts.claims().add("id", id).add("rol", rol).build();
   }
 
+  private static final String URL_FOTO_VALIDA = "https://cdn.donatrack.org/foto.jpg";
+
   @Test
   void registrarDonacion_ShouldReturnCreated_WhenValidDto() throws Exception {
     BienPostDto bienPost = new BienPostDto(
-        "Arroz", "url", "kg", 10, "Alimentos", true, true, LocalDate.now().plusMonths(1));
+        "Arroz", URL_FOTO_VALIDA, "kg", 10, "Alimentos", true, true, LocalDate.now().plusMonths(1));
     DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(
         1L, "Donacion de prueba", List.of(bienPost));
 
@@ -86,10 +91,45 @@ class DonacionesControllerTest {
   }
 
   @Test
+  @DisplayName("Happy Path (H-02): POST /api/donaciones acepta foto Data URI PNG válido")
+  void registrarDonacion_ShouldReturnCreated_WhenFotoPngDataUriValido() throws Exception {
+    String dataUriPng = "data:image/png;base64,"
+        + Base64.getEncoder().encodeToString(new byte[] {(byte) 137, 80, 78, 71});
+    BienPostDto bienConFoto = new BienPostDto(
+        "Sillas", dataUriPng, "Unidades", 6, "Sillas y Bancos", false, false, null);
+    DonacionEntranteDto responseDto = new DonacionEntranteDto(
+        3L, LocalDate.now(), DonanteDto.builder().id(1L).build(), "Lote con foto", List.of());
+    when(donacionService.createDonacion(any(DonacionEntrantePostDto.class)))
+        .thenReturn(responseDto);
+
+    postearDonacionCon(bienConFoto)
+        .andExpect(status().isCreated());
+  }
+
+  @Test
+  @DisplayName("Failing Path (H-02): POST /api/donaciones rechaza foto SVG, texto o MIME falso")
+  void registrarDonacion_ShouldReturnBadRequest_WhenFotoInvalida() throws Exception {
+    String svg = "data:image/svg+xml;base64,"
+        + Base64.getEncoder().encodeToString("<svg></svg>".getBytes(StandardCharsets.UTF_8));
+    String mimeFalso = "data:image/jpeg;base64,"
+        + Base64.getEncoder().encodeToString("no es imagen".getBytes(StandardCharsets.UTF_8));
+
+    for (String fotoInvalida : List.of(svg, mimeFalso, "javascript:alert(1)", "no-es-url")) {
+      BienPostDto bien = new BienPostDto(
+          "Sillas", fotoInvalida, "Unidades", 2, "Sillas y Bancos", false, true, null);
+      postearDonacionCon(bien)
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$['bienes[0].fotoValida']").exists());
+    }
+
+    verify(donacionService, never()).createDonacion(any());
+  }
+
+  @Test
   @DisplayName("Failing Path: POST /api/donaciones con rol CHOFER retorna 403 Forbidden")
   void registrarDonacion_ShouldReturnForbidden_WhenChofer() throws Exception {
     BienPostDto bienPost = new BienPostDto(
-        "Arroz", "url", "kg", 10, "Alimentos", false, true, null);
+        "Arroz", URL_FOTO_VALIDA, "kg", 10, "Alimentos", false, true, null);
     DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(
         1L, "Donacion de prueba", List.of(bienPost));
 
@@ -105,7 +145,7 @@ class DonacionesControllerTest {
   @Test
   void registrarDonacion_ShouldReturnBadRequest_WhenDonanteIdIsNull() throws Exception {
     BienPostDto bienPost = new BienPostDto(
-        "Arroz", "url", "kg", 10, "Alimentos", true, true, LocalDate.now().plusMonths(1));
+        "Arroz", URL_FOTO_VALIDA, "kg", 10, "Alimentos", true, true, LocalDate.now().plusMonths(1));
     DonacionEntrantePostDto postDto = new DonacionEntrantePostDto(
         null, "Donacion de prueba", List.of(bienPost));
 
@@ -119,7 +159,8 @@ class DonacionesControllerTest {
   @Test
   void registrarDonacion_ShouldReturnBadRequest_WhenBienEstaVencido() throws Exception {
     BienPostDto bienVencido = new BienPostDto(
-        "Leche", "url", "litros", 10, "Alimentos", true, true, LocalDate.now().minusDays(1));
+        "Leche", URL_FOTO_VALIDA, "litros", 10, "Alimentos", true, true,
+        LocalDate.now().minusDays(1));
 
     postearDonacionCon(bienVencido)
         .andExpect(status().isBadRequest())
@@ -132,7 +173,7 @@ class DonacionesControllerTest {
   @Test
   void registrarDonacion_ShouldReturnBadRequest_WhenPerecederoSinFecha() throws Exception {
     BienPostDto bienSinFecha = new BienPostDto(
-        "Leche", "url", "litros", 10, "Alimentos", true, true, null);
+        "Leche", URL_FOTO_VALIDA, "litros", 10, "Alimentos", true, true, null);
 
     postearDonacionCon(bienSinFecha)
         .andExpect(status().isBadRequest())
@@ -143,7 +184,8 @@ class DonacionesControllerTest {
 
   @Test
   void registrarDonacion_ShouldReturnBadRequest_WhenBienIncompleto() throws Exception {
-    BienPostDto bienIncompleto = new BienPostDto(" ", "url", "", 0, "", false, true, null);
+    BienPostDto bienIncompleto = new BienPostDto(
+        " ", URL_FOTO_VALIDA, "", 0, "", false, true, null);
 
     postearDonacionCon(bienIncompleto)
         .andExpect(status().isBadRequest())
@@ -158,7 +200,7 @@ class DonacionesControllerTest {
   @Test
   void registrarDonacion_ShouldReturnCreated_WhenBienVenceHoy() throws Exception {
     BienPostDto bienQueVenceHoy = new BienPostDto(
-        "Leche", "url", "litros", 10, "Alimentos", true, true, LocalDate.now());
+        "Leche", URL_FOTO_VALIDA, "litros", 10, "Alimentos", true, true, LocalDate.now());
     DonacionEntranteDto responseDto = new DonacionEntranteDto(
         2L, LocalDate.now(), DonanteDto.builder().id(1L).build(), "Donacion de prueba", List.of());
     when(donacionService.createDonacion(any(DonacionEntrantePostDto.class)))
@@ -283,23 +325,86 @@ class DonacionesControllerTest {
   }
 
   @Test
-  void getDonacionesSegmentada_ShouldReturnList() throws Exception {
-    DonacionSegmentadaDto donacion1 = new DonacionSegmentadaDto(
-        LocalDate.now(), null, "Arroz", null, null, null, 0, 1L,
-        "EN_DEPOSITO", null, List.of(), null);
-    List<DonacionSegmentadaDto> list = List.of(donacion1);
+  @DisplayName("Happy Path (H-01): GET /api/donaciones/segmentadas?estado=ENTREGADA anónimo omite PII")
+  void getDonacionesSegmentada_AnonimoEntregadas_OmitePiiDonante() throws Exception {
+    DonanteDto donanteConPii = DonanteDto.builder()
+        .id(3L)
+        .nombre("Laura")
+        .apellido("Gómez")
+        .documento(36845120L)
+        .build();
+    DonacionSegmentadaDto donacion = new DonacionSegmentadaDto(
+        LocalDate.now(), donanteConPii, "Arroz", null, null, null, 10, 1L,
+        "ENTREGADA", null, List.of(), null);
 
-    when(donacionService.getDonacionesSegmentadas(any())).thenReturn(new PageImpl<>(list));
+    when(donacionService.getDonacionesSegmentadas(any())).thenReturn(new PageImpl<>(List.of(donacion)));
 
-    mockMvc.perform(get("/api/donaciones/segmentadas"))
+    mockMvc.perform(get("/api/donaciones/segmentadas?estado=ENTREGADA"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.content[0].id").value(1))
+        .andExpect(jsonPath("$.content[0].donante").doesNotExist())
         .andExpect(jsonPath("$.content.length()").value(1));
   }
 
   @Test
+  @DisplayName("Failing Path (H-01): GET /api/donaciones/segmentadas internas sin token retorna 401")
+  void getDonacionesSegmentada_AnonimoEnDeposito_Retorna401() throws Exception {
+    mockMvc.perform(get("/api/donaciones/segmentadas?estado=EN_DEPOSITO"))
+        .andExpect(status().isUnauthorized());
+
+    verify(donacionService, never()).getDonacionesSegmentadas(any());
+  }
+
+  @Test
+  @DisplayName("Failing Path (H-01): GET /api/donaciones/segmentadas?estado=EN_DEPOSITO como DONANTE da 403")
+  void getDonacionesSegmentada_DonanteEnDepositoTerceros_Retorna403() throws Exception {
+    mockMvc.perform(get("/api/donaciones/segmentadas?estado=EN_DEPOSITO")
+            .requestAttr("jwtClaims", claimsConIdYRol(3L, "DONANTE")))
+        .andExpect(status().isForbidden());
+
+    verify(donacionService, never()).getDonacionesSegmentadas(any());
+  }
+
+  @Test
+  @DisplayName("Happy Path (H-01): GET /api/donaciones/segmentadas como ADMIN retorna donante completo")
+  void getDonacionesSegmentada_Admin_RetornaCompleto() throws Exception {
+    DonanteDto donante = DonanteDto.builder().id(3L).nombre("Laura").documento(36845120L).build();
+    DonacionSegmentadaDto donacion1 = new DonacionSegmentadaDto(
+        LocalDate.now(), donante, "Arroz", null, null, null, 0, 1L,
+        "EN_DEPOSITO", null, List.of(), null);
+
+    when(donacionService.getDonacionesSegmentadas(any()))
+        .thenReturn(new PageImpl<>(List.of(donacion1)));
+
+    mockMvc.perform(get("/api/donaciones/segmentadas?estado=EN_DEPOSITO")
+            .requestAttr("jwtClaims", claimsConRol("ADMIN")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[0].id").value(1))
+        .andExpect(jsonPath("$.content[0].donante.documento").value(36845120));
+  }
+
+  @Test
+  @DisplayName("Happy Path / IDOR (H-01): DONANTE solo puede filtrar sus propias donaciones")
+  void getDonacionesSegmentada_DonantePropioOkYAjenoForbidden() throws Exception {
+    DonacionSegmentadaDto donacion = new DonacionSegmentadaDto(
+        LocalDate.now(), DonanteDto.builder().id(3L).build(), "Sillas", null, null, null, 6, 22L,
+        "EN_DEPOSITO", null, List.of(), null);
+    when(donacionService.getDonacionesSegmentadas(any())).thenReturn(new PageImpl<>(List.of(donacion)));
+
+    mockMvc.perform(get("/api/donaciones/segmentadas?donanteId=3")
+            .requestAttr("jwtClaims", claimsConIdYRol(3L, "DONANTE")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[0].id").value(22));
+
+    mockMvc.perform(get("/api/donaciones/segmentadas?donanteId=4")
+            .requestAttr("jwtClaims", claimsConIdYRol(3L, "DONANTE")))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
   void getDonacionesSegmentada_ShouldReturnBadRequest_WhenInvalidEstado() throws Exception {
-    mockMvc.perform(get("/api/donaciones/segmentadas?estado=ESTADO_INVALIDO"))
+    mockMvc.perform(get("/api/donaciones/segmentadas?estado=ESTADO_INVALIDO")
+            .requestAttr("jwtClaims", claimsConRol("ADMIN")))
         .andExpect(status().isBadRequest());
   }
 
@@ -329,21 +434,52 @@ class DonacionesControllerTest {
   }
 
   @Test
-  @DisplayName("GET /api/donaciones/segmentadas/{id} retorna 200 cuando existe y 404 cuando falta")
-  void getDonacionSegmentadaById_RetornaOkONotFound() throws Exception {
+  @DisplayName("GET /api/donaciones/segmentadas/{id} valida autenticación, RBAC/ownership y 404")
+  void getDonacionSegmentadaById_ValidaSeguridadYNotFound() throws Exception {
+    DonanteDto donante = DonanteDto.builder().id(3L).nombre("Laura").documento(36845120L).build();
+    EntidadBeneficiariaDto entidad = EntidadBeneficiariaDto.builder()
+        .id(17L)
+        .usuarioId(17L)
+        .razonSocial("Comedor Escobar")
+        .build();
     DonacionSegmentadaDto dto = new DonacionSegmentadaDto(
-        LocalDate.now(), null, "Sillas tapizadas", null, null, null, 10, 2L,
+        LocalDate.now(), donante, "Sillas tapizadas", null, null, entidad, 10, 2L,
         "EN_DEPOSITO", null, List.of(), null);
     when(donacionService.getDonacionSegmentadaById(2L)).thenReturn(dto);
     when(donacionService.getDonacionSegmentadaById(999999L))
         .thenThrow(new DonacionNullException("La donación segmentada no fue encontrada"));
 
+    // Anónimo -> 401
     mockMvc.perform(get("/api/donaciones/segmentadas/2"))
+        .andExpect(status().isUnauthorized());
+
+    // Admin -> 200 con donante
+    mockMvc.perform(get("/api/donaciones/segmentadas/2")
+            .requestAttr("jwtClaims", claimsConRol("ADMIN")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(2))
-        .andExpect(jsonPath("$.estado").value("EN_DEPOSITO"));
+        .andExpect(jsonPath("$.donante.documento").value(36845120));
 
-    mockMvc.perform(get("/api/donaciones/segmentadas/999999"))
+    // Donante dueño -> 200
+    mockMvc.perform(get("/api/donaciones/segmentadas/2")
+            .requestAttr("jwtClaims", claimsConIdYRol(3L, "DONANTE")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(2));
+
+    // Entidad asignada -> 200 sin PII del donante
+    mockMvc.perform(get("/api/donaciones/segmentadas/2")
+            .requestAttr("jwtClaims", claimsConIdYRol(17L, "ENTIDAD_BENEFICIARIA")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.donante").doesNotExist());
+
+    // Otro donante -> 403
+    mockMvc.perform(get("/api/donaciones/segmentadas/2")
+            .requestAttr("jwtClaims", claimsConIdYRol(4L, "DONANTE")))
+        .andExpect(status().isForbidden());
+
+    // Inexistente -> 404
+    mockMvc.perform(get("/api/donaciones/segmentadas/999999")
+            .requestAttr("jwtClaims", claimsConRol("ADMIN")))
         .andExpect(status().isNotFound());
   }
 }

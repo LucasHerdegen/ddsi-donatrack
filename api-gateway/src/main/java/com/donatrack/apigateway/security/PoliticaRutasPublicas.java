@@ -1,9 +1,11 @@
 package com.donatrack.apigateway.security;
 
+import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
+import org.springframework.util.MultiValueMap;
 
 /**
  * Define explícitamente las rutas públicas y webhooks exentos de autenticación JWT en el borde
@@ -27,6 +29,11 @@ public class PoliticaRutasPublicas {
       Pattern.compile("^/api/entregas/\\d+/fotos/\\d+$");
 
   public boolean esRutaPublica(HttpMethod method, String path) {
+    return esRutaPublica(method, path, null);
+  }
+
+  public boolean esRutaPublica(
+      HttpMethod method, String path, MultiValueMap<String, String> queryParams) {
     if (HttpMethod.OPTIONS.equals(method)) {
       return true;
     }
@@ -52,12 +59,35 @@ public class PoliticaRutasPublicas {
     if (HttpMethod.GET.equals(method)) {
       return coincidePrefijoRuta(path, "/api/categorias")
           || coincidePrefijoRuta(path, "/api/subcategorias")
-          || coincidePrefijoRuta(path, "/api/donaciones/segmentadas")
+          || esRutaPublicaSegmentadas(path, queryParams)
           || esRutaPublicaEntidades(path)
           || RUTA_FOTO_ENTREGA_PUBLICA.matcher(path).matches();
     }
 
     return false;
+  }
+
+  private boolean esRutaPublicaSegmentadas(
+      String path, MultiValueMap<String, String> queryParams) {
+    String normalizado = normalizarSinBarraFinal(path);
+    if (!"/api/donaciones/segmentadas".equals(normalizado) || queryParams == null) {
+      return false;
+    }
+    List<String> estados = queryParams.get("estado");
+    if (estados == null || estados.size() != 1 || estados.get(0) == null) {
+      return false;
+    }
+    if (!"ENTREGADA".equalsIgnoreCase(estados.get(0).trim())) {
+      return false;
+    }
+    List<String> donantes = queryParams.get("donanteId");
+    return donantes == null || donantes.stream().allMatch(v -> v == null || v.isBlank());
+  }
+
+  private String normalizarSinBarraFinal(String path) {
+    return path.endsWith("/") && path.length() > 1
+        ? path.substring(0, path.length() - 1)
+        : path;
   }
 
   private boolean esRutaPublicaEntidades(String path) {

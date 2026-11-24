@@ -45,6 +45,7 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-023](#adr-023-cobertura-efectiva-por-entrega-confirmada-cupo-comprometido-en-tránsito-y-endurecimiento-rbac-en-graphql-y-entidades-flujo-7) | Cobertura Efectiva por Entrega Confirmada, Cupo Comprometido en Tránsito y Endurecimiento RBAC en GraphQL y Entidades (Flujo 7) | Aceptada | 2026-11-23 |
 | [ADR-024](#adr-024-aislamiento-de-despacho-masivo-en-outboxsendgrid-validación-estricta-csv-y-sincronización-de-perfiles-de-donantes) | Aislamiento de Despacho Masivo en Outbox/SendGrid, Validación Estricta CSV y Sincronización de Perfiles de Donantes | Aceptado | 2026-11-23 |
 | [ADR-025](#adr-025-propiedad-del-ranking-mensual-en-servicio-incentivos-control-anti-idor-reglas-de-entrega-efectiva-y-difusión-social-completa-flujo-8) | Propiedad del Ranking Mensual en `servicio-incentivos`, Control Anti-IDOR, Reglas de Entrega Efectiva y Difusión Social Completa (Flujo 8) | Aceptada | 2026-11-23 |
+| [ADR-026](#adr-026-acotamiento-de-acceso-público-sanitización-de-pii-en-donaciones-segmentadas-y-validación-doble-de-fotografías-flujo-3) | Acotamiento de Acceso Público, Sanitización de PII en Donaciones Segmentadas y Validación Doble de Fotografías (Flujo 3) | Aceptada | 2026-11-24 |
 
 ---
 
@@ -1171,3 +1172,46 @@ Durante la auditoría end-to-end del **Flujo Principal 8 (Panel de gamificación
 - `frontend/src/main/resources/templates/donantes/perfil.html`
 - `docker-compose.yml`
 - `seeds/seed-mysql.sql`
+
+---
+
+## ADR-026: Acotamiento de Acceso Público, Sanitización de PII en Donaciones Segmentadas y Validación Doble de Fotografías (Flujo 3)
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-11-24
+
+### Contexto
+Durante la auditoría QA end-to-end del **Flujo Principal 3** (recepción y segmentación automática de donaciones en depósito) se detectaron dos brechas de seguridad/privacidad en los contratos de `api-gateway` y `servicio-donaciones`:
+1. `PoliticaRutasPublicas` (`api-gateway`) y `JwtAuthenticationFilter` (`servicio-donaciones`) eximían por prefijo completo todo `GET /api/donaciones/segmentadas/**` para habilitar la landing pública y `/donaciones/mapa`. Como consecuencia, peticiones anónimas a `GET /api/donaciones/segmentadas?estado=EN_DEPOSITO` y `GET /api/donaciones/segmentadas/{id}` devolvían `HTTP 200` exponiendo donaciones internas aún en depósito y datos personales (PII) completos del donante (`documento`, `fechaNacimiento`, `genero`, coordenadas domiciliarias).
+2. La validación de fotografías adjuntas de bienes (MIME permitido, firma mágica PNG/JPEG/WEBP/GIF y tamaño máximo de 5 MB) se aplicaba únicamente en `frontend`, mientras que `BienPostDto.foto` no validaba formato y `ObjectStorageServiceImplem` degradaba silenciosamente contenido inválido (como SVG o `data:text/plain`) devolviendo el payload crudo sin rechazarlo.
+
+### Decisión
+1. **Acceso público estrictamente acotado y sanitización de PII en `GET /api/donaciones/segmentadas/**`:**
+   - En `api-gateway` (`PoliticaRutasPublicas` + `FiltroAutenticacionJwt`), restringir la excepción pública sin JWT únicamente a `GET /api/donaciones/segmentadas` cuando recibe un único query param `estado=ENTREGADA` y sin `donanteId` (mitigando también HTTP Parameter Pollution). Cualquier otro estado, el listado sin `estado=ENTREGADA` y `GET /api/donaciones/segmentadas/{id}` retornan `HTTP 401` *fail-fast* en el borde.
+   - En `servicio-donaciones` (`JwtAuthenticationFilter`), procesar siempre el header `Authorization` si está presente (para identificar al usuario autenticado vía `@JwtUser`) y permitir solicitudes anónimas únicamente para `GET /api/donaciones/segmentadas?estado=ENTREGADA` sin `donanteId`.
+   - En `DonacionesController`, aplicar control de acceso fino y mínimo privilegio:
+     - Lectura anónima: únicamente `estado=ENTREGADA` sin `donanteId`, omitiendo el objeto `donante` (`null`) para no exponer PII.
+     - Lectura autenticada no-admin: `DONANTE` accede a sus propias donaciones (`donanteId == user.id`), y cualquier rol puede consultar `estado=ENTREGADA` sin `donanteId` con PII de terceros redactada; el acceso a estados internos de terceros responde `403 Forbidden`.
+     - `GET /api/donaciones/segmentadas/{id}`: requiere JWT y permite acceso únicamente a `ADMIN`, al `DONANTE` propietario o a la `ENTIDAD_BENEFICIARIA` asignada (esta última con `donante` redactado).
+2. **Validación doble de fotografías de bienes en backend:**
+   - Centralizar en `ValidadorImagenBien` la verificación de URLs `http(s)` válidas o imágenes Base64/Data URI con MIME permitido (`PNG`, `JPEG`, `WEBP`, `GIF`), firma binaria válida y tamaño `<= 5 MB`.
+   - Aplicar la validación tanto en `BienPostDto` (`@AssertTrue` → `HTTP 400`) como en `ObjectStorageServiceImplem` (`IllegalArgumentException` → `HTTP 400`), manteniendo el fallback a Base64 únicamente ante indisponibilidad de Supabase con imágenes previamente validadas.
+
+### Alternativas Consideradas
+1. **Crear un endpoint nuevo `/api/public/donaciones/entregadas` y cerrar por completo `/api/donaciones/segmentadas`:** descartada por requerir cambios coordinados adicionales en contratos/rutas de Gateway y clientes existentes cuando la política por estado `ENTREGADA` + sanitización de respuesta preserva 100% la compatibilidad de la landing y el mapa público.
+2. **Validar fotos solo en `ObjectStorageServiceImplem` sin anotar `BienPostDto`:** descartada porque permitiría saltar la validación cuando el bean de Object Storage no está activo en pruebas unitarias y demoraría el rechazo al paso de persistencia en lugar de `@Valid`.
+
+### Consecuencias
+- **Positivas:** Cierre total de la fuga de PII y de donaciones internas `EN_DEPOSITO` en el endpoint público; defensa en profundidad homogénea para fotografías en frontend y backend; compatibilidad intacta con la landing pública (`/`), `/donaciones/mapa`, `/mis-donaciones` y `/disponibles`.
+- **Negativas / Trade-offs:** Clientes externos que consultaban `GET /api/donaciones/segmentadas` sin especificar `?estado=ENTREGADA` o `GET /api/donaciones/segmentadas/{id}` sin token ahora reciben `401 Unauthorized`.
+
+### Referencias
+- `api-gateway/src/main/java/com/donatrack/apigateway/security/PoliticaRutasPublicas.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/security/FiltroAutenticacionJwt.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/security/JwtAuthenticationFilter.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/controllers/DonacionesController.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/exceptions/UnauthenticatedException.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/handlers/GlobalExceptionHandler.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/validations/ValidadorImagenBien.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/dtos/bienes/BienPostDto.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/implem/ObjectStorageServiceImplem.java`

@@ -82,7 +82,6 @@ class FiltroAutenticacionJwtTest {
       "POST, /api/auth/register",
       "POST, /api/auth/social-login",
       "POST, /api/auth/refresh",
-      "GET, /api/donaciones/segmentadas",
       "GET, /api/entidades-beneficiarias",
       "GET, /api/entidades-beneficiarias/1/necesidades",
       "GET, /api/categorias",
@@ -106,6 +105,43 @@ class FiltroAutenticacionJwtTest {
         .verifyComplete();
 
     verify(this.filterChain).filter(exchange);
+  }
+
+  @Test
+  @DisplayName("Happy Path: GET /api/donaciones/segmentadas?estado=ENTREGADA pasa sin token JWT")
+  void donacionesSegmentadasEntregadasPublicasPasanSinJwt() {
+    MockServerHttpRequest request = MockServerHttpRequest
+        .get("/api/donaciones/segmentadas?estado=ENTREGADA&page=1&size=200")
+        .build();
+    MockServerWebExchange exchange = MockServerWebExchange.from(request);
+    when(this.filterChain.filter(exchange)).thenReturn(Mono.empty());
+
+    StepVerifier.create(this.filtro.filter(exchange, this.filterChain))
+        .verifyComplete();
+
+    verify(this.filterChain).filter(exchange);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      "GET, /api/donaciones/segmentadas",
+      "GET, /api/donaciones/segmentadas?estado=EN_DEPOSITO",
+      "GET, /api/donaciones/segmentadas?estado=ENTREGADA&donanteId=3",
+      "GET, /api/donaciones/segmentadas?estado=ENTREGADA&estado=EN_DEPOSITO",
+      "GET, /api/donaciones/segmentadas/22"
+  })
+  @DisplayName("Failing Path (H-01): Donaciones segmentadas internas o por ID sin JWT dan 401")
+  void donacionesSegmentadasNoPublicasSinJwtRetornan401(String metodo, String uri) {
+    MockServerHttpRequest request = MockServerHttpRequest
+        .method(HttpMethod.valueOf(metodo), uri)
+        .build();
+    MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+    StepVerifier.create(this.filtro.filter(exchange, this.filterChain))
+        .verifyComplete();
+
+    assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    verify(this.filterChain, never()).filter(any());
   }
 
   @ParameterizedTest
