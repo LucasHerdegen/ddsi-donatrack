@@ -1,17 +1,27 @@
 package com.donatrack.serviciologistica.clients;
 
+import com.donatrack.serviciologistica.domain.entregas.Bien;
 import com.donatrack.serviciologistica.domain.entregas.Entrega;
 import com.donatrack.serviciologistica.dtos.clients.NotificationRequest;
 import com.donatrack.serviciologistica.dtos.clients.TipoUser;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class NotificacionesClient {
+
+  private static final DateTimeFormatter FORMATO_FECHA =
+      DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
   private final AmqpTemplate rabbitTemplate;
   private final EntregasRepository entregasRepository;
@@ -72,16 +82,54 @@ public class NotificacionesClient {
     String detalleDestino = (entrega.getDestino() != null && !entrega.getDestino().isBlank())
         ? " con destino " + entrega.getDestino().trim()
         : "";
-    String mensajeDonante = "Tu donación #" + entrega.getId()
-        + detalleDestino + " ha sido entregada con éxito";
+    String detalleEntrega = construirDetalleEntregaDonante(entrega);
+    String mensajeDonante = "¡Muchas gracias por tu aporte solidario! Tu donación #"
+        + entrega.getId()
+        + detalleDestino
+        + " fue entregada con éxito"
+        + detalleEntrega
+        + ". Ya podés ver el comprobante fotográfico en Mis Donaciones.";
     this.enviarNotificacion(entrega.getDonanteId(), TipoUser.DONANTE, mensajeDonante);
 
     String mensajeEntidad = "La recepción de la donación #" + entrega.getId()
-        + " fue confirmada";
+        + " fue confirmada correctamente.";
     this.enviarNotificacion(
         resolverUsuarioEntidad(entrega),
         TipoUser.ENTIDAD_BENEFICIARIA,
         mensajeEntidad);
+  }
+
+  private String construirDetalleEntregaDonante(Entrega entrega) {
+    StringBuilder detalle = new StringBuilder();
+    List<Bien> bienes = entrega.getBienes();
+    if (bienes != null && !bienes.isEmpty()) {
+      String resumenBienes = bienes.stream()
+          .filter(Objects::nonNull)
+          .map(this::formatearBien)
+          .filter(texto -> !texto.isBlank())
+          .collect(Collectors.joining(", "));
+      if (!resumenBienes.isBlank()) {
+        detalle.append(" (").append(resumenBienes).append(')');
+      }
+    }
+    if (entrega.getFechaEntregada() != null) {
+      detalle.append(" el ").append(entrega.getFechaEntregada().format(FORMATO_FECHA));
+    }
+    return detalle.toString();
+  }
+
+  private String formatearBien(Bien bien) {
+    String descripcion = bien.getDescripcion() != null ? bien.getDescripcion().trim() : "";
+    if (descripcion.isBlank()) {
+      return "";
+    }
+    if (bien.getCantidad() > 0) {
+      String magnitud = bien.getMagnitud() != null && !bien.getMagnitud().isBlank()
+          ? " " + bien.getMagnitud().trim()
+          : "";
+      return bien.getCantidad() + magnitud + " de " + descripcion;
+    }
+    return descripcion;
   }
 
   private Long resolverUsuarioEntidad(Entrega entrega) {
@@ -89,6 +137,10 @@ public class NotificacionesClient {
   }
 
   private void enviarNotificacion(Long idUsuario, TipoUser tipo, String mensaje) {
+    if (idUsuario == null) {
+      log.warn("Omitiendo notificación {} sin usuario destinatario: {}", tipo, mensaje);
+      return;
+    }
     NotificationRequest request = new NotificationRequest(idUsuario, tipo, mensaje);
     this.rabbitTemplate.convertAndSend(this.exchange, this.routingKey, request);
   }

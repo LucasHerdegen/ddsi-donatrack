@@ -88,7 +88,6 @@ class FiltroAutenticacionJwtTest {
       "GET, /api/categorias",
       "GET, /api/categorias/1/subcategorias",
       "GET, /api/subcategorias",
-      "GET, /api/entregas/diarias/hoy",
       "GET, /api/entregas/11/fotos/0",
       "POST, /api/webhook/rutas/callback",
       "POST, /api/notificaciones/estados/email",
@@ -124,7 +123,8 @@ class FiltroAutenticacionJwtTest {
       "GET, /api/notificaciones/1",
       "POST, /api/notificaciones/1/leer",
       "POST, /api/entregas/11/fotos",
-      "GET, /api/entregas/11/fotos"
+      "GET, /api/entregas/11/fotos",
+      "GET, /api/entregas/diarias/hoy"
   })
   @DisplayName("Failing Path: Rutas protegidas sin JWT retornan HTTP 401 fail-fast sin enrutar")
   void rutasProtegidasSinJwtRetornan401SinEnrutar(String metodo, String path) {

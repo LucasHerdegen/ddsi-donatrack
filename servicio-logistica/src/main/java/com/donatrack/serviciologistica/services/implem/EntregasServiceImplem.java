@@ -36,6 +36,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 import lombok.extern.slf4j.Slf4j;
@@ -47,6 +48,11 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 public class EntregasServiceImplem implements EntregasService {
+  private static final int MAX_FOTOS_POR_ENTREGA = 10;
+  private static final int MAX_FOTO_BYTES = 5 * 1024 * 1024;
+  private static final Set<String> MIMES_CARGA_PERMITIDOS =
+      Set.of("image/png", "image/jpeg", "image/jpg", "image/webp");
+
   private final EntregasRepository entregasRepository;
   private final EntregasMapper entregasMapper;
   private final ApplicationEventPublisher eventPublisher;
@@ -148,7 +154,7 @@ public class EntregasServiceImplem implements EntregasService {
 
     if (entregaDiaria == null) {
       throw new EntregaNullException(
-          "The EntregaDiaria with ID " + entregaDiariaId + " was not found");
+          "No se encontró la ruta diaria con ID " + entregaDiariaId);
     }
 
     List<Entrega> entregas = entregaDiaria.getEntregas();
@@ -175,7 +181,7 @@ public class EntregasServiceImplem implements EntregasService {
     Entrega entrega = this.entregasRepository.getEntrega(entregaId);
 
     if (entrega == null) {
-      throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
+      throw new EntregaNullException("No se encontró la entrega con ID " + entregaId);
     }
 
     return procesarCargaFotos(entregaId, entrega, entregaConfirmadaDto);
@@ -189,7 +195,7 @@ public class EntregasServiceImplem implements EntregasService {
     Entrega entrega = this.entregasRepository.getEntrega(entregaId);
 
     if (entrega == null) {
-      throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
+      throw new EntregaNullException("No se encontró la entrega con ID " + entregaId);
     }
 
     boolean autorizado = usuario != null
@@ -209,16 +215,19 @@ public class EntregasServiceImplem implements EntregasService {
       Long entregaId,
       Entrega entrega,
       EntregaConfirmadaDto entregaConfirmadaDto) {
-    int indiceInicial = entrega.getFotos().size();
+    List<String> fotosEntrantes =
+        entregaConfirmadaDto != null ? entregaConfirmadaDto.getFotos() : List.of();
+    validarFotosEntrantes(fotosEntrantes);
+
+    final int indiceInicial = entrega.getFotos().size();
     entrega.pasarSiguienteEstado(TipoEstado.ENTREGADA);
 
-    List<String> fotosOriginales = entregaConfirmadaDto.getFotos();
     String carpetaEntrega = "entregas/" + entregaId;
     List<String> fotosAlmacenadas = this.objectStorageService != null
-        ? fotosOriginales.stream()
+        ? fotosEntrantes.stream()
             .map(foto -> this.objectStorageService.almacenarImagen(foto, carpetaEntrega))
             .toList()
-        : fotosOriginales;
+        : fotosEntrantes;
 
     entrega.agregarFotos(fotosAlmacenadas);
     entrega.setFechaEntregada(LocalDate.now());
@@ -241,8 +250,6 @@ public class EntregasServiceImplem implements EntregasService {
       cantidadItems = 1;
     }
 
-    this.eventPublisher.publishEvent(
-        new EntregaConfirmadaEvent(entregaId, fotosAlmacenadas));
     this.publicadorService.publicarDonacionEntregada(
         entregaId,
         entrega.getDonanteId(),
@@ -250,15 +257,69 @@ public class EntregasServiceImplem implements EntregasService {
         cantidadItems,
         entrega.getFechaEntregada(),
         fotosUrls);
+    this.eventPublisher.publishEvent(new EntregaConfirmadaEvent(entregaId));
 
     return this.entregasMapper.entregaToEntregaDto(entrega);
+  }
+
+  private void validarFotosEntrantes(List<String> fotos) {
+    if (fotos == null || fotos.isEmpty()) {
+      throw new IllegalArgumentException(
+          "Se requiere al menos una foto para confirmar la recepción de la entrega");
+    }
+    if (fotos.size() > MAX_FOTOS_POR_ENTREGA) {
+      throw new IllegalArgumentException(
+          "Se permiten como máximo " + MAX_FOTOS_POR_ENTREGA + " fotos por confirmación");
+    }
+    for (String foto : fotos) {
+      validarFotoIndividual(foto);
+    }
+  }
+
+  private void validarFotoIndividual(String raw) {
+    if (raw == null || raw.isBlank()) {
+      throw new IllegalArgumentException("Cada foto debe contener datos válidos");
+    }
+    String trimmed = raw.trim();
+    String base64Payload = trimmed;
+    if (trimmed.startsWith("data:")) {
+      int comaIdx = trimmed.indexOf(',');
+      if (comaIdx <= 5) {
+        throw new IllegalArgumentException(
+            "Formato de imagen inválido: solo se permiten fotos PNG, JPG, JPEG o WebP.");
+      }
+      String header = trimmed.substring(5, comaIdx).toLowerCase(Locale.ROOT);
+      int semiIdx = header.indexOf(';');
+      String mime = (semiIdx >= 0 ? header.substring(0, semiIdx) : header).trim();
+      if (!MIMES_CARGA_PERMITIDOS.contains(mime) || !header.contains(";base64")) {
+        throw new IllegalArgumentException(
+            "Formato de imagen no soportado: solo se permiten fotos PNG, JPG, JPEG o WebP.");
+      }
+      base64Payload = trimmed.substring(comaIdx + 1).trim();
+    }
+
+    byte[] bytes;
+    try {
+      bytes = Base64.getDecoder().decode(base64Payload);
+    } catch (IllegalArgumentException ex) {
+      throw new IllegalArgumentException(
+          "Contenido de foto inválido: solo se permiten imágenes PNG, JPG, JPEG o WebP.", ex);
+    }
+    if (bytes.length == 0 || bytes.length > MAX_FOTO_BYTES) {
+      throw new IllegalArgumentException(
+          "Cada imagen debe contener datos y pesar como máximo 5 MB.");
+    }
+    if (!esPng(bytes) && !esJpeg(bytes) && !esWebp(bytes)) {
+      throw new IllegalArgumentException(
+          "El archivo no corresponde a una imagen válida en formato PNG, JPG, JPEG o WebP.");
+    }
   }
 
   @Override
   public FotoEntregaDto obtenerFoto(Long entregaId, int index) {
     Entrega entrega = this.entregasRepository.getEntrega(entregaId);
     if (entrega == null) {
-      throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
+      throw new EntregaNullException("No se encontró la entrega con ID " + entregaId);
     }
     List<String> fotos = entrega.getFotos();
     if (index < 0 || index >= fotos.size()) {
@@ -308,17 +369,10 @@ public class EntregasServiceImplem implements EntregasService {
   }
 
   private String detectarContentType(byte[] bytes) {
-    if (bytes.length >= 4
-        && (bytes[0] & 0xFF) == 0x89
-        && bytes[1] == 0x50
-        && bytes[2] == 0x4E
-        && bytes[3] == 0x47) {
+    if (esPng(bytes)) {
       return "image/png";
     }
-    if (bytes.length >= 3
-        && (bytes[0] & 0xFF) == 0xFF
-        && (bytes[1] & 0xFF) == 0xD8
-        && (bytes[2] & 0xFF) == 0xFF) {
+    if (esJpeg(bytes)) {
       return "image/jpeg";
     }
     if (bytes.length >= 4
@@ -328,7 +382,29 @@ public class EntregasServiceImplem implements EntregasService {
         && bytes[3] == '8') {
       return "image/gif";
     }
-    if (bytes.length >= 12
+    if (esWebp(bytes)) {
+      return "image/webp";
+    }
+    return "image/jpeg";
+  }
+
+  private boolean esPng(byte[] bytes) {
+    return bytes.length >= 4
+        && (bytes[0] & 0xFF) == 0x89
+        && bytes[1] == 0x50
+        && bytes[2] == 0x4E
+        && bytes[3] == 0x47;
+  }
+
+  private boolean esJpeg(byte[] bytes) {
+    return bytes.length >= 3
+        && (bytes[0] & 0xFF) == 0xFF
+        && (bytes[1] & 0xFF) == 0xD8
+        && (bytes[2] & 0xFF) == 0xFF;
+  }
+
+  private boolean esWebp(byte[] bytes) {
+    return bytes.length >= 12
         && bytes[0] == 'R'
         && bytes[1] == 'I'
         && bytes[2] == 'F'
@@ -336,10 +412,7 @@ public class EntregasServiceImplem implements EntregasService {
         && bytes[8] == 'W'
         && bytes[9] == 'E'
         && bytes[10] == 'B'
-        && bytes[11] == 'P') {
-      return "image/webp";
-    }
-    return "image/jpeg";
+        && bytes[11] == 'P';
   }
 
   @Override
@@ -508,7 +581,7 @@ public class EntregasServiceImplem implements EntregasService {
     Entrega entrega = this.entregasRepository.getEntrega(entregaId);
 
     if (entrega == null) {
-      throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
+      throw new EntregaNullException("No se encontró la entrega con ID " + entregaId);
     }
 
     return procesarFalla(entregaId, entrega, motivo.trim());
@@ -523,7 +596,7 @@ public class EntregasServiceImplem implements EntregasService {
     Entrega entrega = this.entregasRepository.getEntrega(entregaId);
 
     if (entrega == null) {
-      throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
+      throw new EntregaNullException("No se encontró la entrega con ID " + entregaId);
     }
 
     boolean autorizado = usuario != null
@@ -557,7 +630,7 @@ public class EntregasServiceImplem implements EntregasService {
     Entrega entrega = this.entregasRepository.getEntrega(entregaId);
 
     if (entrega == null) {
-      throw new EntregaNullException("The Entrega with ID " + entregaId + " was not found");
+      throw new EntregaNullException("No se encontró la entrega con ID " + entregaId);
     }
 
     entrega.pasarSiguienteEstado(TipoEstado.PENDIENTE);

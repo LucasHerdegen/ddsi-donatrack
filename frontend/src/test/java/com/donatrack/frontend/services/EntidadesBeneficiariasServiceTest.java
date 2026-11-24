@@ -3,6 +3,7 @@ package com.donatrack.frontend.services;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -161,7 +162,7 @@ class EntidadesBeneficiariasServiceTest {
   @Test
   @DisplayName("confirmacionDeDonacion codifica fotos con prefijo Data URI MIME")
   void testConfirmacionDeDonacionCodificaDataUri() {
-    byte[] contenido = new byte[] {10, 20, 30};
+    byte[] contenido = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
     MockMultipartFile archivo = new MockMultipartFile(
         "fotos", "evidencia.png", "image/png", contenido);
     String esperado = "data:image/png;base64," + Base64.getEncoder().encodeToString(contenido);
@@ -172,6 +173,47 @@ class EntidadesBeneficiariasServiceTest {
         .andRespond(withSuccess());
 
     service.confirmacionDeDonacion(11L, new MultipartFile[] {archivo});
+
+    mockServer.verify();
+  }
+
+  @Test
+  @DisplayName("Failing Path: confirmacionDeDonacion rechaza archivos no imagen o adulterados")
+  void testConfirmacionDeDonacionRechazaArchivosInvalidos() {
+    MockMultipartFile txtFile = new MockMultipartFile(
+        "fotos", "nota.txt", "text/plain", "hola".getBytes());
+    MockMultipartFile falsoPng = new MockMultipartFile(
+        "fotos", "falso.png", "image/png", "esto no es un png".getBytes());
+    byte[] grande = new byte[5 * 1024 * 1024 + 1];
+    grande[0] = (byte) 0x89;
+    grande[1] = 0x50;
+    grande[2] = 0x4E;
+    grande[3] = 0x47;
+    MockMultipartFile gigante = new MockMultipartFile(
+        "fotos", "grande.png", "image/png", grande);
+
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> service.confirmacionDeDonacion(16L, new MultipartFile[] {txtFile}));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> service.confirmacionDeDonacion(16L, new MultipartFile[] {falsoPng}));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> service.confirmacionDeDonacion(16L, new MultipartFile[] {gigante}));
+
+    mockServer.verify();
+  }
+
+  @Test
+  @DisplayName("Happy Path: reportarInconveniente envía motivo a POST /api/entregas/{id}/falla")
+  void testReportarInconvenienteEnviaFalla() {
+    mockServer.expect(requestTo("http://localhost:8081/api/entregas/16/falla"))
+        .andExpect(method(HttpMethod.POST))
+        .andExpect(content().json("{\"motivo\":\"Faltaban 5 cajas en el bulto\"}"))
+        .andRespond(withSuccess());
+
+    service.reportarInconveniente(16L, "  Faltaban 5 cajas en el bulto  ");
 
     mockServer.verify();
   }

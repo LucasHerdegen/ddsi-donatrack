@@ -46,32 +46,32 @@
      class="fixed top-0 left-0 h-0.5 w-0 bg-accent opacity-0 transition-all duration-1000 ease-out z-[100]"></div>
 
 <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm overflow-x-hidden">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center h-16 gap-2">
+    <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16 gap-1 sm:gap-2">
             <div class="flex-shrink-0 flex items-center">
                 <a th:href="@{/home}"
-                   class="text-xl sm:text-2xl font-bold text-primary flex items-center gap-1.5 sm:gap-2 min-h-[48px] px-1 rounded-lg hover:opacity-80 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                    <svg class="w-7 h-7 sm:w-8 sm:h-8 text-accent flex-shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                   class="text-lg sm:text-2xl font-bold text-primary flex items-center gap-1 sm:gap-2 min-h-[48px] px-1 rounded-lg hover:opacity-80 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    <svg class="w-6 h-6 sm:w-8 sm:h-8 text-accent flex-shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                     <span>DonaTrack</span>
                 </a>
             </div>
-            <div th:if="${session.sesion == null}" class="flex items-center gap-2 sm:gap-3">
+            <div th:if="${session.sesion == null}" class="flex items-center gap-1 sm:gap-3 flex-shrink-0">
                 <a th:href="@{/login}"
-                   class="inline-flex items-center justify-center min-h-[48px] px-3 sm:px-4 rounded-xl text-sm sm:text-base text-slate-700 hover:text-primary hover:bg-slate-50 font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                   class="inline-flex items-center justify-center min-h-[48px] px-2 sm:px-4 rounded-xl text-xs sm:text-base text-slate-700 hover:text-primary hover:bg-slate-50 font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                     Iniciar sesión
                 </a>
                 <a th:href="@{/registro}"
-                   class="inline-flex items-center justify-center min-h-[48px] bg-primary text-white text-sm sm:text-base px-4 sm:px-5 rounded-xl font-medium hover:bg-primary-hover shadow-sm transition-all hover-scale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 whitespace-nowrap">
+                   class="inline-flex items-center justify-center min-h-[48px] bg-primary text-white text-xs sm:text-base px-2.5 sm:px-5 rounded-xl font-medium hover:bg-primary-hover shadow-sm transition-all hover-scale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 whitespace-nowrap">
                     Registrarse
                 </a>
             </div>
 
             <div th:if="${session.sesion != null}"
                  th:with="rolHeader=${session.sesion.rol != null ? #strings.replace(session.sesion.rol, 'ROLE_', '').toUpperCase() : ''}"
-                 class="flex items-center gap-1.5 sm:gap-4 min-w-0">
+                 class="flex items-center gap-0.5 sm:gap-4 min-w-0 flex-shrink-0">
                 <a th:if="${rolHeader == 'DONANTE'}"
                    th:href="@{/notificaciones}"
-                   class="relative inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-xl text-slate-600 hover:text-primary hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                   class="relative inline-flex items-center justify-center min-h-[48px] min-w-[44px] sm:min-w-[48px] rounded-xl text-slate-600 hover:text-primary hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                    aria-label="Notificaciones"
                    title="Notificaciones">
                     <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
@@ -82,7 +82,7 @@
                 </a>
                 <a th:if="${rolHeader == 'ENTIDAD_BENEFICIARIA'}"
                    th:href="@{/entidad/notificaciones}"
-                   class="relative inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-xl text-slate-600 hover:text-primary hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                   class="relative inline-flex items-center justify-center min-h-[48px] min-w-[44px] sm:min-w-[48px] rounded-xl text-slate-600 hover:text-primary hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                    aria-label="Notificaciones de la entidad"
                    title="Notificaciones">
                     <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
@@ -91,7 +91,7 @@
                           aria-hidden="true"></span>
                     <span th:if="${hayNotificacionesNoLeidas}" class="sr-only">Tenés notificaciones sin leer</span>
                 </a>
-                <div class="flex items-center gap-1 sm:gap-3 border-l border-slate-200 pl-2 sm:pl-4 min-w-0">
+                <div class="flex items-center gap-0.5 sm:gap-3 border-l border-slate-200 pl-1.5 sm:pl-4 min-w-0">
                     <span class="hidden md:inline-flex items-center gap-1 text-sm text-slate-600 truncate max-w-[260px]">
                         <span th:text="${session.sesion?.username}" class="font-medium text-slate-800 truncate">usuario</span>
                         <span th:text="'(' + ${session.sesion?.rolLegible()} + ')'" class="text-slate-600 flex-shrink-0">(Rol)</span>
@@ -99,7 +99,7 @@
                     <a th:href="@{/cambiar-password}"
                        aria-label="Cambiar contraseña"
                        title="Cambiar contraseña"
-                       class="inline-flex items-center justify-center gap-1.5 text-sm text-slate-700 hover:text-primary hover:bg-slate-50 font-medium transition-colors rounded-xl px-2.5 min-h-[48px] min-w-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 whitespace-nowrap">
+                       class="inline-flex items-center justify-center gap-1.5 text-sm text-slate-700 hover:text-primary hover:bg-slate-50 font-medium transition-colors rounded-xl px-1.5 sm:px-2.5 min-h-[48px] min-w-[44px] sm:min-w-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 whitespace-nowrap">
                         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                         </svg>
@@ -107,7 +107,7 @@
                     </a>
                     <!-- El modal vive al final del body, nunca dentro del header sticky. -->
                     <button type="button" data-abre-modal="modal-cerrar-sesion"
-                            class="inline-flex items-center justify-center min-h-[48px] px-2.5 sm:px-3 text-xs sm:text-sm text-slate-700 hover:text-rose-700 hover:bg-rose-50 font-medium transition-colors whitespace-nowrap rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                            class="inline-flex items-center justify-center min-h-[48px] px-2 sm:px-3 text-xs sm:text-sm text-slate-700 hover:text-rose-700 hover:bg-rose-50 font-medium transition-colors whitespace-nowrap rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                         Cerrar sesión
                     </button>
                 </div>

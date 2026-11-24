@@ -24,6 +24,8 @@ public interface EntidadesBeneficiariasService {
 
   void confirmacionDeDonacion(Long idDonacion, MultipartFile[] fotos);
 
+  void reportarInconveniente(Long idDonacion, String motivo);
+
   void editarNecesidad(NecesidadDto necesidadDto, Long idEntidad);
 
   void aumentarCantidadNecesidad(Long idNecesidad, Long idEntidad, int nuevaCantidad);

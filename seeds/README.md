@@ -107,7 +107,7 @@ Todas las contraseñas están pre-hasheadas con BCrypt compatible con Spring Sec
 ## 🌟 Criterios de la Landing Page y Mapa de Entregadas
 
 El frontend procesa las donaciones de la Landing (`/` y `/home`) y el mapa interactivo de entregadas (`/donaciones/mapa`) de acuerdo a las siguientes reglas del dominio:
-1. **Filtro por Mes y Año Actual:** La consulta al backend solicita `estado=ENTREGADA`, `anio={currentYear}`, `mes={currentMonth}`. El seed utiliza funciones dinámicas de MySQL (`NOW() - INTERVAL X DAY`) garantizando que las donaciones entregadas (#6, #7, #8, #12, #14, #15) siempre aparezcan, sin importar cuándo se ejecute la prueba.
+1. **Consulta Unificada de Entregas Recientes:** Tanto la Landing (`/` y `/home`) como el mapa interactivo (`/donaciones/mapa`) solicitan `estado=ENTREGADA` (sin excluir el mes calendario en curso), garantizando que tanto los registros del seed (#6, #7, #8, #12, #14, #15) como cualquier entrega confirmada en el día aparezcan de inmediato.
 2. **Top 5 Destacadas:** Ordena por fecha de entrega descendente (`fechaEntrega DESC`), mostrando las 5 entregas más recientes con el nombre de la institución beneficiaria y el detalle de bienes donados.
 3. **Grilla de 3 Fotos:** Filtra las donaciones destacadas que poseen fotos de alta resolución en Unsplash para renderizar la galería visual de la landing.
 4. **Agrupación y Marcadores en el Mapa:** Identifica las coordenadas no nulas de las entidades beneficiarias (5 ubicaciones reales en CABA y GBA: Escobar, Luján, Lomas de Zamora, San Martín y Villa Soldati), generando los marcadores interactivos en Leaflet con el detalle de las donaciones recibidas por cada entidad.

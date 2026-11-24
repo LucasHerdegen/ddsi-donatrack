@@ -21,8 +21,10 @@ import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +40,10 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
 
   private static final Logger log =
       LoggerFactory.getLogger(EntidadesBeneficiariasServiceImplem.class);
+  private static final int MAX_FOTOS_CONFIRMACION = 10;
+  private static final long MAX_FOTO_BYTES = 5L * 1024L * 1024L;
+  private static final Set<String> MIMES_IMAGEN_PERMITIDOS =
+      Set.of("image/png", "image/jpeg", "image/jpg", "image/webp");
   private static final ParameterizedTypeReference<List<NecesidadDto>> TIPO_LISTA_NECESIDADES =
       new ParameterizedTypeReference<>() {};
   private static final ParameterizedTypeReference<List<DonacionesAsignadasDto>>
@@ -123,33 +129,99 @@ public class EntidadesBeneficiariasServiceImplem implements EntidadesBeneficiari
 
   @Override
   public void confirmacionDeDonacion(Long idDonacion, MultipartFile[] fotos) {
-    try {
-      List<String> listFotos = new ArrayList<>();
+    List<String> listFotos = new ArrayList<>();
 
-      if (fotos != null) {
-        for (MultipartFile foto : fotos) {
-          if (foto != null && !foto.isEmpty()) {
-            String contentType = foto.getContentType();
-            if (contentType == null || !contentType.startsWith("image/")) {
-              contentType = "image/jpeg";
-            }
-            String base64 = Base64.getEncoder().encodeToString(foto.getBytes());
-            listFotos.add("data:" + contentType + ";base64," + base64);
-          }
+    if (fotos != null) {
+      for (MultipartFile foto : fotos) {
+        if (foto == null || foto.isEmpty()) {
+          continue;
         }
+        if (listFotos.size() >= MAX_FOTOS_CONFIRMACION) {
+          throw new IllegalArgumentException(
+              "Podés adjuntar como máximo " + MAX_FOTOS_CONFIRMACION + " fotos por entrega.");
+        }
+        listFotos.add(codificarFotoValida(foto));
       }
+    }
 
-      FotosEntidadesDto dto = new FotosEntidadesDto(listFotos);
+    if (listFotos.isEmpty()) {
+      throw new IllegalArgumentException(
+          "Debés adjuntar al menos una foto válida para confirmar la recepción.");
+    }
 
-      restClient.post()
-          .uri("/api/entregas/{idEntrega}/fotos", idDonacion)
-          .contentType(MediaType.APPLICATION_JSON)
-          .body(dto)
-          .retrieve()
-          .toBodilessEntity();
+    FotosEntidadesDto dto = new FotosEntidadesDto(listFotos);
+
+    restClient.post()
+        .uri("/api/entregas/{idEntrega}/fotos", idDonacion)
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(dto)
+        .retrieve()
+        .toBodilessEntity();
+  }
+
+  @Override
+  public void reportarInconveniente(Long idDonacion, String motivo) {
+    if (motivo == null || motivo.isBlank()) {
+      throw new IllegalArgumentException("Describí el motivo del inconveniente.");
+    }
+    restClient.post()
+        .uri("/api/entregas/{idEntrega}/falla", idDonacion)
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(Map.of("motivo", motivo.trim()))
+        .retrieve()
+        .toBodilessEntity();
+  }
+
+  private String codificarFotoValida(MultipartFile foto) {
+    if (foto.getSize() > MAX_FOTO_BYTES) {
+      throw new IllegalArgumentException("Cada imagen debe pesar como máximo 5 MB.");
+    }
+    String rawContentType = foto.getContentType();
+    String mimeNormalizado = rawContentType == null
+        ? ""
+        : rawContentType.trim().toLowerCase(Locale.ROOT);
+    if (!MIMES_IMAGEN_PERMITIDOS.contains(mimeNormalizado)) {
+      throw new IllegalArgumentException(
+          "Solo se permiten imágenes en formato PNG, JPG, JPEG o WebP.");
+    }
+
+    byte[] bytes;
+    try {
+      bytes = foto.getBytes();
     } catch (IOException e) {
       throw new RuntimeException("Error al procesar las fotos de la donación", e);
     }
+
+    if (bytes.length == 0 || !esImagenSoportada(bytes)) {
+      throw new IllegalArgumentException(
+          "El archivo seleccionado no es una imagen válida (PNG, JPG, JPEG o WebP).");
+    }
+
+    String mimeDataUri = "image/jpg".equals(mimeNormalizado) ? "image/jpeg" : mimeNormalizado;
+    String base64 = Base64.getEncoder().encodeToString(bytes);
+    return "data:" + mimeDataUri + ";base64," + base64;
+  }
+
+  private boolean esImagenSoportada(byte[] bytes) {
+    boolean esPng = bytes.length >= 4
+        && (bytes[0] & 0xFF) == 0x89
+        && bytes[1] == 0x50
+        && bytes[2] == 0x4E
+        && bytes[3] == 0x47;
+    boolean esJpeg = bytes.length >= 3
+        && (bytes[0] & 0xFF) == 0xFF
+        && (bytes[1] & 0xFF) == 0xD8
+        && (bytes[2] & 0xFF) == 0xFF;
+    boolean esWebp = bytes.length >= 12
+        && bytes[0] == 'R'
+        && bytes[1] == 'I'
+        && bytes[2] == 'F'
+        && bytes[3] == 'F'
+        && bytes[8] == 'W'
+        && bytes[9] == 'E'
+        && bytes[10] == 'B'
+        && bytes[11] == 'P';
+    return esPng || esJpeg || esWebp;
   }
 
   @Override

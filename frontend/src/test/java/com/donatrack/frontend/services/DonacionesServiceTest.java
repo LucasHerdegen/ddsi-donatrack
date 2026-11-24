@@ -261,20 +261,64 @@ public class DonacionesServiceTest {
   }
 
   @Test
-  @DisplayName("Happy Path: landing conserva la consulta por anio y mes del mes calendario anterior")
-  void landingMantieneConsultaMesAnterior() {
-    LocalDate mesAnterior = LocalDate.now().minusMonths(1);
-    String expectedUrl = "http://localhost:8086/api/donaciones/segmentadas?estado=ENTREGADA"
-        + "&page=1&size=200&anio=" + mesAnterior.getYear()
-        + "&mes=" + mesAnterior.getMonthValue();
+  @DisplayName("Happy Path: landing consulta todas las entregadas e incluye donaciones entregadas hoy")
+  void landingConsultaTodasLasEntregadasEIncluyeEntregasDeHoy() {
+    String hoy = LocalDate.now().toString();
+    String json = """
+        {
+          "content": [
+            {
+              "id": 6,
+              "descripcion": "100 cajas de fideos",
+              "estado": "ENTREGADA",
+              "fotos": ["https://example.com/foto6.jpg"],
+              "bienes": [],
+              "entidadBeneficiaria": {
+                "id": 17,
+                "razonSocial": "Comedor Escobar Sonrisas",
+                "ubicacion": { "latitud": -34.35115, "longitud": -58.78980, "barrio": "Escobar" }
+              },
+              "historialEstados": [
+                { "nombre": "ENTREGADA", "fecha": "2026-10-29T12:00:00" }
+              ],
+              "cantidadItems": 100,
+              "fechaIngreso": "2026-10-25"
+            },
+            {
+              "id": 16,
+              "descripcion": "Lote de camperas y buzos infantiles de algodón",
+              "estado": "ENTREGADA",
+              "fotos": ["/api/entregas/16/fotos/0"],
+              "bienes": [],
+              "entidadBeneficiaria": {
+                "id": 17,
+                "razonSocial": "Comedor Escobar Sonrisas",
+                "ubicacion": { "latitud": -34.35115, "longitud": -58.78980, "barrio": "Escobar" }
+              },
+              "historialEstados": [
+                { "nombre": "ENTREGADA", "fecha": "%sT15:30:00" }
+              ],
+              "cantidadItems": 25,
+              "fechaIngreso": "%s"
+            }
+          ]
+        }
+        """.formatted(hoy, hoy);
 
-    mockServer.expect(requestTo(expectedUrl))
+    mockServer.expect(requestTo(
+            "http://localhost:8086/api/donaciones/segmentadas?estado=ENTREGADA&page=1&size=200"))
         .andExpect(method(HttpMethod.GET))
-        .andRespond(withSuccess("{\"content\":[]}", MediaType.APPLICATION_JSON));
+        .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
 
     ResultadoLanding resultado = service.landing();
 
     mockServer.verify();
-    assertTrue(resultado.destacadas().isEmpty());
+    assertEquals(2, resultado.destacadas().size());
+    assertEquals(
+        "Lote de camperas y buzos infantiles de algodón",
+        resultado.destacadas().get(0).descripcion());
+    assertEquals("/api/entregas/16/fotos/0", resultado.fotos().get(0).foto());
+    assertEquals(1, resultado.marcadores().size());
+    assertEquals(2, resultado.marcadores().get(0).donaciones().size());
   }
 }

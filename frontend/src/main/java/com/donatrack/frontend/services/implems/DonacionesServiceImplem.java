@@ -397,7 +397,7 @@ public class DonacionesServiceImplem implements DonacionesService {
   }
 
   public ResultadoLanding landing() {
-    ResultadoDonaciones entregadas = entregadas();
+    ResultadoDonaciones entregadas = todasLasEntregadas();
     List<DonacionDestacadaDto> destacadas = destacar(entregadas.donaciones());
 
     return new ResultadoLanding(
@@ -465,43 +465,24 @@ public class DonacionesServiceImplem implements DonacionesService {
     }
   }
 
-  private ResultadoDonaciones entregadas() {
-    LocalDate mesAnterior = LocalDate.now().minusMonths(1);
-
-    try {
-      return new ResultadoDonaciones(
-          pedirEntregadas(mesAnterior.getYear(), mesAnterior.getMonthValue()), false);
-    } catch (BackendNoDisponibleException e) {
-      return new ResultadoDonaciones(DatosDeEjemplo.entregadas(), true);
-    }
-  }
-
   private ResultadoDonaciones todasLasEntregadas() {
     try {
-      return new ResultadoDonaciones(pedirEntregadas(null, null), false);
+      return new ResultadoDonaciones(pedirEntregadas(), false);
     } catch (BackendNoDisponibleException e) {
       return new ResultadoDonaciones(DatosDeEjemplo.entregadas(), true);
     }
   }
 
-  private List<DonacionDestacadaDto> pedirEntregadas(Integer anio, Integer mes) {
+  private List<DonacionDestacadaDto> pedirEntregadas() {
     PaginaDeDonaciones pagina;
 
     try {
       pagina = this.restClient.get()
-          .uri(builder -> {
-            var uri = builder.path(RUTA_SEGMENTADAS)
-                .queryParam("estado", ESTADO_ENTREGADA)
-                .queryParam("page", PRIMERA_PAGINA)
-                .queryParam("size", TOPE_POR_PAGINA);
-            if (anio != null) {
-              uri.queryParam("anio", anio);
-            }
-            if (mes != null) {
-              uri.queryParam("mes", mes);
-            }
-            return uri.build();
-          })
+          .uri(builder -> builder.path(RUTA_SEGMENTADAS)
+              .queryParam("estado", ESTADO_ENTREGADA)
+              .queryParam("page", PRIMERA_PAGINA)
+              .queryParam("size", TOPE_POR_PAGINA)
+              .build())
           .retrieve()
           .body(PaginaDeDonaciones.class);
     } catch (RestClientException e) {

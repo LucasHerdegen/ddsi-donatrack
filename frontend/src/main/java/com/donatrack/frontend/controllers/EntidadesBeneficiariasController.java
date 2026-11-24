@@ -53,6 +53,9 @@ public class EntidadesBeneficiariasController {
   private static final Logger log = LoggerFactory.getLogger(EntidadesBeneficiariasController.class);
   private static final Set<String> PERIODICIDADES_VALIDAS =
       Set.of("SEMANAL", "QUINCENAL", "MENSUAL");
+  private static final String FLASH_DONACION_CONFIRMADA_ID = "donacionRecienConfirmadaId";
+  private static final String FLASH_DONACION_FALLIDA_ID = "donacionRecienFallidaId";
+  private static final int MAX_LONGITUD_RECLAMO = 1000;
 
   private final EntidadesBeneficiariasService entidadesService;
   private final EntidadBeneficiariaIdResolver entidadIdResolver;
@@ -224,12 +227,12 @@ public class EntidadesBeneficiariasController {
       RedirectAttributes redirectAttributes) {
     Long idEntidad = idEntidadDe(session);
     Long idUsuario = idUsuarioDe(session);
-    DonacionesAsignadasDto donacion = entidadesService.obtenerDonaciones(idEntidad).stream()
-        .filter(a -> a.id().equals(id))
-        .findFirst()
-        .orElse(null);
+    DonacionesAsignadasDto donacion = buscarDonacionEnTraslado(
+        id,
+        idEntidad,
+        redirectAttributes,
+        "Solo podés informar un inconveniente cuando la donación está en traslado.");
     if (donacion == null) {
-      redirectAttributes.addFlashAttribute("mensajeError", "No se encontró la donación indicada.");
       return "redirect:/entidad/donacionesAsignadas";
     }
     model.addAttribute("id", id);
@@ -243,15 +246,51 @@ public class EntidadesBeneficiariasController {
   }
 
   @PostMapping("/entidad/donacionesAsignadas/{id}/confirmar-recepcion/reclamo")
-  public String enviarReclamo(@PathVariable Long id, @RequestParam String mensaje) {
-    return "redirect:/entidad/donacionesAsignadas";
+  public String enviarReclamo(
+      @PathVariable Long id,
+      @RequestParam(value = "mensaje", required = false) String mensaje,
+      RedirectAttributes redirectAttributes) {
+    if (mensaje == null || mensaje.isBlank() || mensaje.trim().length() > MAX_LONGITUD_RECLAMO) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "Describí el motivo del inconveniente (entre 1 y "
+              + MAX_LONGITUD_RECLAMO
+              + " caracteres).");
+      return "redirect:/entidad/donacionesAsignadas/" + id + "/confirmar-recepcion/reclamo";
+    }
+
+    try {
+      entidadesService.reportarInconveniente(id, mensaje.trim());
+      redirectAttributes.addFlashAttribute(
+          "mensajeExito",
+          "Se registró el inconveniente para la donación #" + id + ".");
+      redirectAttributes.addFlashAttribute(FLASH_DONACION_FALLIDA_ID, id);
+      return "redirect:/entidad/donacionesAsignadas";
+    } catch (DemasiadasSolicitudesException ex) {
+      throw ex;
+    } catch (RestClientResponseException ex) {
+      log.warn("Error HTTP al registrar inconveniente de donación {}: {}", id, ex.getMessage());
+      redirectAttributes.addFlashAttribute("mensajeError", extraerMensajeError(ex));
+      return "redirect:/entidad/donacionesAsignadas/" + id + "/confirmar-recepcion/reclamo";
+    } catch (RuntimeException ex) {
+      log.warn(
+          "Error al registrar inconveniente de donación {}: {}", id, ex.getMessage(), ex);
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "No pudimos registrar el inconveniente en este momento. "
+              + "Probá nuevamente en unos instantes.");
+      return "redirect:/entidad/donacionesAsignadas/" + id + "/confirmar-recepcion/reclamo";
+    }
   }
 
   @GetMapping("/entidad/donacionesAsignadas")
   public String verDonaciones(Model model, HttpSession session) {
     Long idEntidad = idEntidadDe(session);
     Long idUsuario = idUsuarioDe(session);
-    List<DonacionesAsignadasDto> donaciones = entidadesService.obtenerDonaciones(idEntidad);
+    Long confirmadaId = extraerIdFlash(model.getAttribute(FLASH_DONACION_CONFIRMADA_ID));
+    Long fallidaId = extraerIdFlash(model.getAttribute(FLASH_DONACION_FALLIDA_ID));
+    List<DonacionesAsignadasDto> donaciones = proyectarEstadoReciente(
+        entidadesService.obtenerDonaciones(idEntidad), confirmadaId, fallidaId);
     model.addAttribute("idEntidad", idEntidad);
     model.addAttribute("titulo", "Estado de donaciones");
     model.addAttribute("vista", "donaciones");
@@ -270,12 +309,12 @@ public class EntidadesBeneficiariasController {
     Long idEntidad = idEntidadDe(session);
     Long idUsuario = idUsuarioDe(session);
 
-    DonacionesAsignadasDto donacion = entidadesService.obtenerDonaciones(idEntidad).stream()
-        .filter(a -> a.id().equals(id))
-        .findFirst()
-        .orElse(null);
+    DonacionesAsignadasDto donacion = buscarDonacionEnTraslado(
+        id,
+        idEntidad,
+        redirectAttributes,
+        "Solo podés confirmar la recepción de donaciones que están en traslado.");
     if (donacion == null) {
-      redirectAttributes.addFlashAttribute("mensajeError", "No se encontró la donación indicada.");
       return "redirect:/entidad/donacionesAsignadas";
     }
     model.addAttribute("vista", "imagenes");
@@ -303,7 +342,11 @@ public class EntidadesBeneficiariasController {
       redirectAttributes.addFlashAttribute(
           "mensajeExito",
           "Recepción de la donación #" + id + " confirmada correctamente.");
+      redirectAttributes.addFlashAttribute(FLASH_DONACION_CONFIRMADA_ID, id);
       return "redirect:/entidad/donacionesAsignadas";
+    } catch (IllegalArgumentException ex) {
+      redirectAttributes.addFlashAttribute("mensajeError", ex.getMessage());
+      return "redirect:/entidad/donaciones/" + id + "/confirmar-recepcion";
     } catch (DemasiadasSolicitudesException ex) {
       throw ex;
     } catch (RestClientResponseException ex) {
@@ -317,6 +360,78 @@ public class EntidadesBeneficiariasController {
           "No pudimos confirmar la recepción en este momento. Probá nuevamente en unos instantes.");
       return "redirect:/entidad/donaciones/" + id + "/confirmar-recepcion";
     }
+  }
+
+  private DonacionesAsignadasDto buscarDonacionEnTraslado(
+      Long id,
+      Long idEntidad,
+      RedirectAttributes redirectAttributes,
+      String mensajeEstadoInvalido) {
+    DonacionesAsignadasDto donacion = entidadesService.obtenerDonaciones(idEntidad).stream()
+        .filter(a -> a.id().equals(id))
+        .findFirst()
+        .orElse(null);
+    if (donacion == null) {
+      redirectAttributes.addFlashAttribute("mensajeError", "No se encontró la donación indicada.");
+      return null;
+    }
+    if (!esEnTraslado(donacion)) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          mensajeEstadoInvalido + " Estado actual: " + donacion.estadoLegible() + ".");
+      return null;
+    }
+    return donacion;
+  }
+
+  private boolean esEnTraslado(DonacionesAsignadasDto donacion) {
+    if (donacion == null || donacion.estado() == null) {
+      return false;
+    }
+    String normalizado = donacion.estado().trim().toUpperCase(Locale.ROOT);
+    return "EN_TRASLADO".equals(normalizado) || "EN TRASLADO".equals(normalizado);
+  }
+
+  private Long extraerIdFlash(Object valor) {
+    return valor instanceof Number numero ? numero.longValue() : null;
+  }
+
+  private List<DonacionesAsignadasDto> proyectarEstadoReciente(
+      List<DonacionesAsignadasDto> donaciones,
+      Long confirmadaId,
+      Long fallidaId) {
+    if (donaciones == null || (confirmadaId == null && fallidaId == null)) {
+      return donaciones;
+    }
+    return donaciones.stream()
+        .map(d -> proyectarItem(d, confirmadaId, fallidaId))
+        .toList();
+  }
+
+  private DonacionesAsignadasDto proyectarItem(
+      DonacionesAsignadasDto donacion,
+      Long confirmadaId,
+      Long fallidaId) {
+    if (donacion == null || !esEnTraslado(donacion)) {
+      return donacion;
+    }
+    if (Objects.equals(donacion.id(), confirmadaId)) {
+      return new DonacionesAsignadasDto(
+          donacion.id(),
+          donacion.descripcion(),
+          "ENTREGADA",
+          donacion.fechaIngreso(),
+          donacion.cantidadItems());
+    }
+    if (Objects.equals(donacion.id(), fallidaId)) {
+      return new DonacionesAsignadasDto(
+          donacion.id(),
+          donacion.descripcion(),
+          "ENTREGA_FALLIDA",
+          donacion.fechaIngreso(),
+          donacion.cantidadItems());
+    }
+    return donacion;
   }
 
   @GetMapping("/entidad/necesidades")

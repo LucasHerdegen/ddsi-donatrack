@@ -208,6 +208,20 @@ class EntregasControllerTest {
   }
 
   @Test
+  @DisplayName("Failing Path: POST /api/entregas/{id}/fotos rechaza cuerpo vacío o fotos en blanco con 400")
+  void cargarFotos_PayloadInvalido_Retorna400() throws Exception {
+    for (String body : List.of("{}", "{\"fotos\":[]}", "{\"fotos\":[\"\"]}")) {
+      mockMvc.perform(post("/api/entregas/{id}/fotos", 1L)
+              .requestAttr("jwtClaims", claimsConRol("ENTIDAD_BENEFICIARIA"))
+              .contentType(MediaType.APPLICATION_JSON)
+              .content(body))
+          .andExpect(status().isBadRequest());
+    }
+
+    verify(entregasService, never()).cargarFotos(anyLong(), any(), any());
+  }
+
+  @Test
   @DisplayName("Happy Path: GET /api/entregas/{id}/fotos/{index} devuelve binario con Content-Type")
   void obtenerFoto_CuandoExiste_RetornaBytesYContentType() throws Exception {
     byte[] bytes = new byte[] {1, 2, 3, 4};

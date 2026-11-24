@@ -10,6 +10,7 @@ import com.donatrack.serviciologistica.domain.entregas.Parada;
 import com.donatrack.serviciologistica.domain.transportes.Camion;
 import com.donatrack.serviciologistica.domain.transportes.Coordenada;
 import com.donatrack.serviciologistica.dtos.coordenadas.SeguimientoDto;
+import com.donatrack.serviciologistica.dtos.coordenadas.UbicacionCamionDto;
 import com.donatrack.serviciologistica.exceptions.AccesoDenegadoException;
 import com.donatrack.serviciologistica.repositories.CamionRepository;
 import com.donatrack.serviciologistica.repositories.CoordenadaRepository;
@@ -87,5 +88,24 @@ class TelemetriaServiceTest {
     assertThatThrownBy(() -> telemetriaService.getSeguimiento(
         11L, new UsuarioAutenticadoJwt(18L, "ENTIDAD_BENEFICIARIA")))
         .isInstanceOf(AccesoDenegadoException.class);
+  }
+
+  @Test
+  @DisplayName("getDashboard omite coordenadas huérfanas de camiones inexistentes sin fallar")
+  void getDashboard_OmiteCoordenadasHuerfanasYSigueFuncionando() {
+    ObjectId camionValidoId = new ObjectId("6520a0000000000000000003");
+    ObjectId camionHuerfanoId = new ObjectId("6520a000b43c434600054f6f");
+    Camion camionValido = new Camion(camionValidoId, 20.0, 3.0, 2000.0, "IJ 789 KL");
+
+    when(coordenadaRepository.getUltimasCoordenadas()).thenReturn(List.of(
+        new Coordenada(camionHuerfanoId, -34.48, -58.65),
+        new Coordenada(camionValidoId, -34.35, -58.78)));
+    when(camionRepository.getCamionPorId(camionHuerfanoId)).thenReturn(null);
+    when(camionRepository.getCamionPorId(camionValidoId)).thenReturn(camionValido);
+
+    List<UbicacionCamionDto> dashboard = telemetriaService.getDashboard();
+
+    assertThat(dashboard).hasSize(1);
+    assertThat(dashboard.get(0).getPatente()).isEqualTo("IJ 789 KL");
   }
 }

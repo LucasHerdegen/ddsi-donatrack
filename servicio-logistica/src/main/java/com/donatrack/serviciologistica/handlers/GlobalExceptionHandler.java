@@ -21,7 +21,9 @@ public class GlobalExceptionHandler {
       MethodArgumentNotValidException ex) {
     Map<String, String> errors = new HashMap<>();
     ex.getBindingResult().getFieldErrors().forEach(error ->
-        errors.put(error.getField(), error.getDefaultMessage()));
+        errors.put(
+            error.getField(),
+            error.getDefaultMessage() != null ? error.getDefaultMessage() : "Valor inválido"));
     return ResponseEntity.badRequest().body(errors);
   }
 
@@ -45,18 +47,19 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler(InvalidTransitionException.class)
-  public ResponseEntity<String> handleTransitionException(InvalidTransitionException ex) {
-    return ResponseEntity.badRequest().body(ex.getMessage());
+  public ResponseEntity<Map<String, String>> handleTransitionException(
+      InvalidTransitionException ex) {
+    return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
   }
 
   @ExceptionHandler(EntregaNullException.class)
-  public ResponseEntity<String> handleEntregaException(EntregaNullException ex) {
-    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+  public ResponseEntity<Map<String, String>> handleEntregaException(EntregaNullException ex) {
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));
   }
 
   @ExceptionHandler(CamionNullException.class)
-  public ResponseEntity<String> handleCamionException(CamionNullException ex) {
-    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+  public ResponseEntity<Map<String, String>> handleCamionException(CamionNullException ex) {
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));
   }
 
   @ExceptionHandler(AccesoDenegadoException.class)

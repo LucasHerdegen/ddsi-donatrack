@@ -38,6 +38,7 @@ import com.donatrack.serviciologistica.exceptions.InvalidTransitionException;
 import com.donatrack.serviciologistica.mappers.EntregasMapper;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
 import com.donatrack.serviciologistica.security.UsuarioAutenticadoJwt;
+import com.donatrack.serviciologistica.services.ObjectStorageService;
 import com.donatrack.serviciologistica.services.implem.EntregasServiceImplem;
 import com.donatrack.serviciologistica.services.implem.PublicadorService;
 import java.time.LocalDate;
@@ -85,7 +86,7 @@ class EntregasServiceTest {
 
     assertThatThrownBy(() -> entregasService.empezarTraslado(entregaDiariaId))
         .isInstanceOf(EntregaNullException.class)
-        .hasMessageContaining("The EntregaDiaria with ID " + entregaDiariaId + " was not found");
+        .hasMessageContaining("No se encontró la ruta diaria con ID " + entregaDiariaId);
   }
 
   @Test
@@ -130,19 +131,21 @@ class EntregasServiceTest {
   @Test
   void cargarFotos_ShouldThrowEntregaNullException_IfEntregaWasNotFound() {
     Long entregaId = 1L;
-    EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("foto1.jpg"));
+    EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("data:image/png;base64,iVBORw0KGgo="));
     when(entregasRepository.getEntrega(entregaId)).thenReturn(null);
 
     assertThatThrownBy(() -> entregasService.cargarFotos(entregaId, dto))
         .isInstanceOf(EntregaNullException.class)
-        .hasMessageContaining("The Entrega with ID " + entregaId + " was not found");
+        .hasMessageContaining("No se encontró la entrega con ID " + entregaId);
   }
 
   @Test
   void cargarFotos_ShouldUpdateStateAddFotosAndPublishEvent_WhenEntregaExists() {
     Long entregaId = 1L;
     Entrega entregaMock = mock(Entrega.class);
-    List<String> fotos = List.of("foto1.jpg", "foto2.jpg");
+    List<String> fotos = List.of(
+        "data:image/png;base64,iVBORw0KGgo=",
+        "data:image/jpeg;base64,/9j/4A==");
     EntregaConfirmadaDto dto = new EntregaConfirmadaDto(fotos);
 
     when(entregasRepository.getEntrega(entregaId)).thenReturn(entregaMock);
@@ -373,7 +376,7 @@ class EntregasServiceTest {
 
     assertThatThrownBy(() -> entregasService.registrarFalla(entregaId, "Sede cerrada"))
         .isInstanceOf(EntregaNullException.class)
-        .hasMessageContaining("The Entrega with ID " + entregaId + " was not found");
+        .hasMessageContaining("No se encontró la entrega con ID " + entregaId);
   }
 
   @Test
@@ -406,7 +409,7 @@ class EntregasServiceTest {
 
     assertThatThrownBy(() -> entregasService.regresarDeposito(entregaId))
         .isInstanceOf(EntregaNullException.class)
-        .hasMessageContaining("The Entrega with ID " + entregaId + " was not found");
+        .hasMessageContaining("No se encontró la entrega con ID " + entregaId);
   }
 
   @Test
@@ -513,7 +516,7 @@ class EntregasServiceTest {
     entrega.setEstado(Estados.getEstado(TipoEstado.EN_TRASLADO));
     when(entregasRepository.getEntrega(11L)).thenReturn(entrega);
 
-    EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("data:image/png;base64,AA=="));
+    EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("data:image/png;base64,iVBORw0KGgo="));
     UsuarioAutenticadoJwt otraEntidad = new UsuarioAutenticadoJwt(18L, "ENTIDAD_BENEFICIARIA");
 
     assertThatThrownBy(() -> entregasService.cargarFotos(11L, dto, otraEntidad))
@@ -531,7 +534,7 @@ class EntregasServiceTest {
     when(entregasRepository.getEntrega(14L)).thenReturn(entrega);
     when(entregasMapper.entregaToEntregaDto(entrega)).thenReturn(new EntregaDto());
 
-    EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("data:image/png;base64,AA=="));
+    EntregaConfirmadaDto dto = new EntregaConfirmadaDto(List.of("data:image/png;base64,iVBORw0KGgo="));
     entregasService.cargarFotos(14L, dto, new UsuarioAutenticadoJwt(23L, "ENTIDAD_BENEFICIARIA"));
 
     verify(entregasRepository).guardarEntrega(entrega);
@@ -539,6 +542,35 @@ class EntregasServiceTest {
     entrega.setEstado(Estados.getEstado(TipoEstado.EN_TRASLADO));
     entregasService.cargarFotos(14L, dto, new UsuarioAutenticadoJwt(1L, "ADMIN"));
     verify(entregasRepository, times(2)).guardarEntrega(entrega);
+  }
+
+  @Test
+  @DisplayName("Failing Path: cargarFotos rechaza archivos inválidos sin cambiar estado ni persistir")
+  void cargarFotos_ContenidoInvalido_LanzaIllegalArgumentSinMutarEstado() {
+    Entrega entrega = new Entrega(
+        16L, 5L, List.of(), "Escobar", -34.35, -58.78, 1.0, 0.1, 17L);
+    entrega.setEstado(Estados.getEstado(TipoEstado.EN_TRASLADO));
+    when(entregasRepository.getEntrega(16L)).thenReturn(entrega);
+    UsuarioAutenticadoJwt entidad = new UsuarioAutenticadoJwt(17L, "ENTIDAD_BENEFICIARIA");
+
+    List<String> invalidos = List.of(
+        "",
+        "no-es-una-imagen-ni-base64!!!",
+        "data:image/png;base64,ZXN0byBubyBlcyBpbWFnZW4=",
+        "data:text/plain;base64,aG9sYQ==",
+        Base64.getEncoder().encodeToString(new byte[5 * 1024 * 1024 + 1]));
+
+    for (String payloadInvalido : invalidos) {
+      EntregaConfirmadaDto dtoInvalido = new EntregaConfirmadaDto(List.of(payloadInvalido));
+      assertThatThrownBy(() -> entregasService.cargarFotos(16L, dtoInvalido, entidad))
+          .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    assertThat(entrega.getTipoEstado()).isEqualTo(TipoEstado.EN_TRASLADO);
+    assertThat(entrega.getFotos()).isEmpty();
+    verify(entregasRepository, never()).guardarEntrega(any());
+    verify(publicadorService, never())
+        .publicarDonacionEntregada(any(), any(), any(), anyInt(), any(), any());
   }
 
   @Test
@@ -560,5 +592,52 @@ class EntregasServiceTest {
     entregasService.registrarFalla(11L, "Cerrado", new UsuarioAutenticadoJwt(21L, "CHOFER"));
 
     verify(entregasRepository, times(2)).guardarEntrega(entrega);
+  }
+
+  @Test
+  @DisplayName("Happy y Failing Path: valida foto antes de ObjectStorage y propaga URL CDN")
+  void cargarFotos_ConObjectStorage_ValidaAntesYPublicaUrlCdn() {
+    ObjectStorageService storage = mock(ObjectStorageService.class);
+    EntregasServiceImplem serviceConStorage = new EntregasServiceImplem(
+        entregasRepository,
+        entregasMapper,
+        eventPublisher,
+        publicadorService,
+        asignacionJob,
+        batchJobLogger,
+        storage);
+
+    Entrega entrega = new Entrega(
+        16L,
+        5L,
+        List.of(new Bien("Camperas", "", "unidades", 25)),
+        "Calle Asborno 840",
+        -34.35115,
+        -58.7898,
+        10.0,
+        0.5,
+        17L);
+    entrega.setEstado(Estados.getEstado(TipoEstado.EN_TRASLADO));
+    when(entregasRepository.getEntrega(16L)).thenReturn(entrega);
+
+    EntregaConfirmadaDto invalido = new EntregaConfirmadaDto(List.of("no-es-una-imagen"));
+    assertThatThrownBy(() -> serviceConStorage.cargarFotos(
+        16L, invalido, new UsuarioAutenticadoJwt(17L, "ENTIDAD_BENEFICIARIA")))
+        .isInstanceOf(IllegalArgumentException.class);
+    verify(storage, never()).almacenarImagen(any(), any());
+
+    String fotoPng = "data:image/png;base64,iVBORw0KGgo=";
+    String cdnUrl = "https://cdn.example.com/storage/v1/object/public/assets/entregas/16/foto.png";
+    when(storage.almacenarImagen(fotoPng, "entregas/16")).thenReturn(cdnUrl);
+    when(entregasMapper.entregaToEntregaDto(entrega)).thenReturn(new EntregaDto());
+
+    serviceConStorage.cargarFotos(
+        16L,
+        new EntregaConfirmadaDto(List.of(fotoPng)),
+        new UsuarioAutenticadoJwt(17L, "ENTIDAD_BENEFICIARIA"));
+
+    verify(storage).almacenarImagen(fotoPng, "entregas/16");
+    verify(publicadorService).publicarDonacionEntregada(
+        16L, 5L, 17L, 25, LocalDate.now(), List.of(cdnUrl));
   }
 }

@@ -22,10 +22,14 @@ public class Estado
     this.posiblesEstados = new EnumMap<>(TipoEstado.class);
   }
 
-  public void pasarSiguienteEstado(Entrega entrega, TipoEstado tipoEstado)
-  {
-    if (!this.posiblesEstados.containsKey(tipoEstado))
-      throw new InvalidTransitionException("Cannot transit from " + this.tipoEstado + " to " + tipoEstado);
+  public void pasarSiguienteEstado(Entrega entrega, TipoEstado tipoEstado) {
+    if (!this.posiblesEstados.containsKey(tipoEstado)) {
+      throw new InvalidTransitionException(
+          "No se puede cambiar el estado de la entrega de "
+              + this.tipoEstado
+              + " a "
+              + tipoEstado);
+    }
 
     entrega.setEstado(this.posiblesEstados.get(tipoEstado));
   }

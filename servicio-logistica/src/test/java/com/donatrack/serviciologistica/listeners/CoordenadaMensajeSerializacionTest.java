@@ -57,6 +57,27 @@ class CoordenadaMensajeSerializacionTest {
   }
 
   @Test
+  void coordenadaMensajeDtoPreservaObjectIdEnRoundTripRabbitMq() {
+    ObjectId camionId = new ObjectId("6520a0000000000000000003");
+    CoordenadaMensajeDto original = new CoordenadaMensajeDto(camionId, -34.48, -58.65);
+
+    Jackson2JsonMessageConverter converter = new RabbitMQConfig().messageConverter();
+    Message serialized = converter.toMessage(original, new MessageProperties());
+    String rawJson = new String(serialized.getBody(), StandardCharsets.UTF_8);
+
+    assertThat(rawJson).contains("\"camionId\":\"6520a0000000000000000003\"");
+
+    serialized.getMessageProperties().setInferredArgumentType(CoordenadaMensajeDto.class);
+    Object deserialized = converter.fromMessage(serialized);
+
+    assertThat(deserialized).isInstanceOf(CoordenadaMensajeDto.class);
+    CoordenadaMensajeDto resultado = (CoordenadaMensajeDto) deserialized;
+    assertThat(resultado.getCamionId()).isEqualTo(camionId);
+    assertThat(resultado.getLatitud()).isEqualTo(-34.48);
+    assertThat(resultado.getLongitud()).isEqualTo(-58.65);
+  }
+
+  @Test
   void seguimientoDtoYUbicacionCamionDtoSerializanCamionIdComoString() throws Exception {
     ObjectId camionId = new ObjectId("6520a0000000000000000001");
     LocalDateTime ahora = LocalDateTime.of(2026, 11, 3, 15, 0);

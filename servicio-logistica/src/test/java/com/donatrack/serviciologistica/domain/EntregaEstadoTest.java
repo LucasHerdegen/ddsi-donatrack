@@ -76,7 +76,7 @@ class EntregaEstadoTest
   {
     assertThatThrownBy(() -> entrega.pasarSiguienteEstado(TipoEstado.ENTREGADA))
         .isInstanceOf(InvalidTransitionException.class)
-        .hasMessageContaining("Cannot transit from PENDIENTE to ENTREGADA");
+        .hasMessageContaining("No se puede cambiar el estado de la entrega de PENDIENTE a ENTREGADA");
   }
 
   @Test
@@ -84,7 +84,8 @@ class EntregaEstadoTest
   {
     assertThatThrownBy(() -> entrega.pasarSiguienteEstado(TipoEstado.NO_RECIBIDA))
         .isInstanceOf(InvalidTransitionException.class)
-        .hasMessageContaining("Cannot transit from PENDIENTE to NO_RECIBIDA");
+        .hasMessageContaining(
+            "No se puede cambiar el estado de la entrega de PENDIENTE a NO_RECIBIDA");
   }
 
   @Test

@@ -1,16 +1,20 @@
 package com.donatrack.frontend.controllers;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -22,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
 import com.donatrack.frontend.dto.api.donaciones.NecesidadMaterialRequestDto;
 import com.donatrack.frontend.dto.vistas.CategoriaDto;
+import com.donatrack.frontend.dto.vistas.DonacionesAsignadasDto;
 import com.donatrack.frontend.dto.vistas.NecesidadDto;
 import com.donatrack.frontend.dto.vistas.NotificacionDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
@@ -40,6 +45,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -381,5 +387,95 @@ class EntidadesBeneficiariasControllerTest {
         .andExpect(redirectedUrl("/entidad/necesidades"));
 
     verify(entidadesService).aumentarCantidadNecesidad(4L, 17L, 45);
+  }
+
+  @Test
+  @DisplayName("GET confirmar-recepcion permite EN_TRASLADO y bloquea donación ya ENTREGADA")
+  void confirmarRecepcionFormulario_ValidaEstadoEnTraslado() throws Exception {
+    DonacionesAsignadasDto enTraslado = new DonacionesAsignadasDto(
+        16L, "Camperas infantiles", "EN_TRASLADO", LocalDate.now(), 25);
+    DonacionesAsignadasDto entregada = new DonacionesAsignadasDto(
+        6L, "Fideos guiseros", "ENTREGADA", LocalDate.now(), 100);
+    when(entidadesService.obtenerDonaciones(10L)).thenReturn(List.of(enTraslado, entregada));
+
+    mockMvc.perform(get("/entidad/donaciones/16/confirmar-recepcion").session(session))
+        .andExpect(status().isOk())
+        .andExpect(model().attribute("vista", "imagenes"));
+
+    mockMvc.perform(get("/entidad/donaciones/6/confirmar-recepcion").session(session))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/entidad/donacionesAsignadas"))
+        .andExpect(flash().attributeExists("mensajeError"));
+  }
+
+  @Test
+  @DisplayName(
+      "POST confirmar-recepcion proyecta Entregada en redirect inmediato y rechaza inválidos")
+  void confirmarRecepcionPost_HappyPathYValidacionFoto() throws Exception {
+    MockMultipartFile archivoInvalido = new MockMultipartFile(
+        "fotos", "bad.txt", "text/plain", "texto".getBytes());
+    doThrow(new IllegalArgumentException("Solo se permiten imágenes"))
+        .when(entidadesService).confirmacionDeDonacion(eq(16L), any());
+
+    mockMvc.perform(multipart("/entidad/donaciones/16/recepcion")
+            .file(archivoInvalido)
+            .session(session))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/entidad/donaciones/16/confirmar-recepcion"))
+        .andExpect(flash().attribute("mensajeError", "Solo se permiten imágenes"));
+
+    reset(entidadesService);
+    when(entidadesService.obtenerNotificaciones(10L)).thenReturn(List.of());
+    when(entidadesService.obtenerEntidad(10L))
+        .thenReturn(new EntidadBeneficiariaDto(10L, "Fundación Sol", null));
+
+    MockMultipartFile pngValido = new MockMultipartFile(
+        "fotos",
+        "ok.png",
+        "image/png",
+        new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
+
+    mockMvc.perform(multipart("/entidad/donaciones/16/recepcion")
+            .file(pngValido)
+            .session(session))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/entidad/donacionesAsignadas"))
+        .andExpect(flash().attributeExists("mensajeExito"))
+        .andExpect(flash().attribute("donacionRecienConfirmadaId", 16L));
+
+    DonacionesAsignadasDto todaviaEnTraslado = new DonacionesAsignadasDto(
+        16L, "Camperas infantiles", "EN_TRASLADO", LocalDate.now(), 25);
+    when(entidadesService.obtenerDonaciones(10L)).thenReturn(List.of(todaviaEnTraslado));
+
+    mockMvc.perform(get("/entidad/donacionesAsignadas")
+            .session(session)
+            .flashAttr("donacionRecienConfirmadaId", 16L))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Entregada")))
+        .andExpect(
+            content().string(not(containsString("/entidad/donaciones/16/confirmar-recepcion"))));
+  }
+
+  @Test
+  @DisplayName("POST reclamo valida mensaje obligatorio y delega en reportarInconveniente")
+  void enviarReclamo_ValidaYReportaInconveniente() throws Exception {
+    mockMvc.perform(post("/entidad/donacionesAsignadas/16/confirmar-recepcion/reclamo")
+            .session(session)
+            .param("mensaje", "   "))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/entidad/donacionesAsignadas/16/confirmar-recepcion/reclamo"))
+        .andExpect(flash().attributeExists("mensajeError"));
+
+    verify(entidadesService, never()).reportarInconveniente(any(), any());
+
+    mockMvc.perform(post("/entidad/donacionesAsignadas/16/confirmar-recepcion/reclamo")
+            .session(session)
+            .param("mensaje", "Faltó una caja cerrada"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/entidad/donacionesAsignadas"))
+        .andExpect(flash().attributeExists("mensajeExito"))
+        .andExpect(flash().attribute("donacionRecienFallidaId", 16L));
+
+    verify(entidadesService).reportarInconveniente(16L, "Faltó una caja cerrada");
   }
 }

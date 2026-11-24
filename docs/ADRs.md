@@ -41,6 +41,7 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-019](#adr-019-autorización-de-pertenencia-anti-idor-validación-geoespacial-estricta-y-unificación-horaria-art-en-logística-y-persistencia) | Autorización de Pertenencia (Anti-IDOR), Validación Geoespacial Estricta y Unificación Horaria ART en Logística y Persistencia | Aceptado | 2026-11-23 |
 | [ADR-020](#adr-020-operación-resiliente-y-contenerizada-del-simulador-de-flota-script-camiones-con-perfil-docker-simulador) | Operación Resiliente y Contenerizada del Simulador de Flota (`script-camiones`) con Perfil Docker `simulador` | Aceptado | 2026-11-23 |
 | [ADR-021](#adr-021-almacenamiento-de-imágenes-en-object-storage-y-entrega-por-cdn-supabase-storage-con-fallback-base64) | Almacenamiento de Imágenes en Object Storage y Entrega por CDN (Supabase Storage con Fallback Base64) | Aceptado | 2026-11-23 |
+| [ADR-022](#adr-022-transparencia-inmediata-en-landing-pública-integridad-de-telemetría-rest-y-endurecimiento-del-flujo-de-entrega) | Transparencia Inmediata en Landing Pública, Integridad de Telemetría REST y Endurecimiento del Flujo de Entrega | Aceptado | 2026-11-23 |
 
 ---
 
@@ -938,4 +939,48 @@ Asimismo, el módulo `frontend` debe mantenerse como un **cliente liviano desaco
 - `servicio-donaciones/src/main/resources/application.properties`
 - `servicio-logistica/src/main/resources/application.properties`
 - `docker-compose.yml`, `.env.example`
+
+---
+
+## ADR-022: Transparencia Inmediata en Landing Pública, Integridad de Telemetría REST y Endurecimiento del Flujo de Entrega
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-23
+
+### Contexto
+Durante la auditoría end-to-end del **Flujo Principal 6 (Monitoreo en tiempo real y confirmación de entrega)** se detectaron inconsistencias entre servicios y contratos públicos:
+1. En `frontend`, `DonacionesServiceImplem.landing()` seguía filtrando por el mes calendario anterior (`LocalDate.now().minusMonths(1)`), mientras que `/donaciones/mapa` consultaba todas las entregas (`todasLasEntregadas()`, ADR-018). Como resultado, una entrega confirmada en el día aparecía en `/donaciones/mapa` pero quedaba excluida de la landing pública (`/home`).
+2. En `servicio-logistica`, `CoordenadaMensajeDto` serializaba `ObjectId camionId` con el serializer genérico de Jackson en lugar de hexadecimal (`ToStringSerializer`), corrompiendo el identificador en RabbitMQ al utilizar `POST /api/telemetria/camiones/{camionId}/coordenadas` y provocando `HTTP 404` global en `GET /api/telemetria/dashboard` ante coordenadas huérfanas.
+3. Ni el frontend ni `POST /api/entregas/{id}/fotos` validaban formato real (MIME y magic bytes) ni tamaño antes de transicionar una entrega a `ENTREGADA`; además, `NotificacionesListener` carecía de aislamiento de excepciones, `NotificacionesClient` omitía el agradecimiento y comprobante al donante, y `DonacionesListener` permanecía como código muerto riesgoso.
+4. En `api-gateway`, `GET /api/entregas/diarias/hoy` permanecía abierto sin JWT aunque el simulador `script-camiones` consume la red interna directo sobre `servicio-logistica:8083` (ADR-020).
+
+### Decisión
+1. **Landing pública alineada con entregas recientes (extiende ADR-018):**
+   - `DonacionesServiceImplem.landing()` pasa a consumir `todasLasEntregadas()` (mismo endpoint `GET /api/donaciones/segmentadas?estado=ENTREGADA&page=1&size=200` sin exclusión del mes actual), ordenando por fecha de entrega descendente (`MAX_DESTACADAS = 5`, `FOTOS_EN_LA_GRILLA = 3`) para reflejar en tiempo real las entregas confirmadas hoy.
+2. **Integridad de ingesta REST de telemetría y dashboard resiliente:**
+   - Anotar `CoordenadaMensajeDto.camionId` con `@JsonSerialize(using = ToStringSerializer.class)` para preservar el `ObjectId` hexadecimal exacto al publicar hacia `coordenadas.exchange`.
+   - Validar existencia del camión en `CoordenadaServiceImpl.publicar` (`404 CamionNullException` si no existe) y omitir coordenadas huérfanas con `WARN` en `TelemetriaService.getDashboard()`.
+3. **Validación estricta de comprobantes, resiliencia de notificaciones y limpieza:**
+   - Validar MIME permitido (`image/png`, `image/jpeg`, `image/webp`), magic bytes y límite de `5 MB` en ambas capas (`EntidadesBeneficiariasServiceImplem` y `EntregasServiceImplem.procesarCargaFotos`) antes de cambiar el estado a `ENTREGADA` y antes de invocar `ObjectStorageService` (cero objetos huérfanos en CDN).
+   - Bloquear reapertura del formulario de confirmación si la donación no está en `EN_TRASLADO` (`EntidadesBeneficiariasController`), proyectar optimistamente el estado recién confirmado tras el `302` por carrera asíncrona con RabbitMQ, y conectar el formulario de inconvenientes (`enviarReclamo`) con `POST /api/entregas/{id}/falla`.
+   - Aislar fallos en `NotificacionesListener` (`try/catch`), enriquecer la notificación de entrega con agradecimiento y referencia al comprobante en `/mis-donaciones`, publicar `donacion.entregada` antes de los eventos internos, y eliminar `DonacionesListener`.
+4. **Endurecimiento perimetral de `GET /api/entregas/diarias/hoy` en `api-gateway`:**
+   - Quitar `GET /api/entregas/diarias/hoy` de `PoliticaRutasPublicas` (exige JWT válido en el borde público :8086), manteniendo el acceso directo en red interna Docker (`http://servicio-logistica:8083`) para `script-camiones`.
+
+### Alternativas Consideradas
+1. **Filtrar `landing()` por ventana deslizante `[hoy - 30 días, hoy]` en el frontend:** descartada porque ante períodos sin actividad dejaría la landing vacía mientras `/donaciones/mapa` ya resuelve `todasLasEntregadas()` con orden descendente por fecha.
+2. **Dejar `GET /api/entregas/diarias/hoy` público en `api-gateway`:** descartada para no exponer recorridos y patentes en el borde externo cuando `script-camiones` opera en red interna (ADR-020).
+
+### Consecuencias
+- **Positivas:** Flujo Principal 6 consistente punta a punta desde telemetría REST/gRPC hasta landing anónima en tiempo real; eliminación de corrupción silenciosa de `ObjectId` y de comprobantes inválidos o subidas huérfanas a CDN.
+- **Negativas / Trade-offs:** Clientes externos que consulten `GET /api/entregas/diarias/hoy` a través del Gateway (:8086) ahora deben presentar un JWT válido.
+
+### Referencias
+- `frontend/src/main/java/com/donatrack/frontend/services/implems/DonacionesServiceImplem.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/EntidadesBeneficiariasController.java`
+- `frontend/src/main/java/com/donatrack/frontend/services/implems/EntidadesBeneficiariasServiceImplem.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/dtos/coordenadas/CoordenadaMensajeDto.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/EntregasServiceImplem.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/clients/NotificacionesClient.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/security/PoliticaRutasPublicas.java`
 

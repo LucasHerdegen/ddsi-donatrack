@@ -16,8 +16,10 @@ import com.donatrack.serviciologistica.security.UsuarioAutenticadoJwt;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TelemetriaService {
@@ -27,7 +29,8 @@ public class TelemetriaService {
 
   public List<UbicacionCamionDto> getDashboard() {
     return this.coordenadaRepository.getUltimasCoordenadas().stream()
-        .map(this::toUbicacionDto)
+        .map(this::toUbicacionDtoOpcional)
+        .filter(Objects::nonNull)
         .toList();
   }
 
@@ -98,11 +101,13 @@ public class TelemetriaService {
         coordenada != null ? coordenada.getTimestamp() : null);
   }
 
-  private UbicacionCamionDto toUbicacionDto(Coordenada coordenada)
-  {
+  private UbicacionCamionDto toUbicacionDtoOpcional(Coordenada coordenada) {
     Camion camion = camionRepository.getCamionPorId(coordenada.getCamionId());
     if (camion == null) {
-      throw new CamionNullException("No existe camión con id: " + coordenada.getCamionId());
+      log.warn(
+          "Omitiendo coordenada huérfana para camión inexistente: {}",
+          coordenada.getCamionId());
+      return null;
     }
     return new UbicacionCamionDto(
         coordenada.getCamionId(),
