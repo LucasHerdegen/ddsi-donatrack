@@ -1,5 +1,15 @@
 package com.donatrack.serviciodonaciones.services;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
 import com.donatrack.serviciodonaciones.batch.BatchJobResult;
 import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.AsignadorDonaciones;
@@ -11,16 +21,12 @@ import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
 import com.donatrack.serviciodonaciones.repositories.DonacionSegmentadaRepository;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.repositories.RankingNecesidadesRepository;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AsignacionDonacionesJobTest {
@@ -35,7 +41,7 @@ class AsignacionDonacionesJobTest {
   private EntidadBeneficiariaRepository entidadRepo;
 
   @Mock
-  private RankingNecesidadesRepository rankingNecesidadesRepository; // Reemplazamos al viejo sugerenciaRepo
+  private RankingNecesidadesRepository rankingNecesidadesRepository;
 
   @InjectMocks
   private AsignacionDonacionesJob asignacionJob;
@@ -53,7 +59,8 @@ class AsignacionDonacionesJobTest {
     List<EntidadBeneficiaria> entidades = List.of(entidadMock);
     List<RankingNecesidades> rankingsDevueltos = List.of(rankingMock);
 
-    when(donacionRepo.findByTipoEstado(TipoEstadoDonacion.EN_DEPOSITO)).thenReturn(donacionesPendientes);
+    when(donacionRepo.findByTipoEstado(TipoEstadoDonacion.EN_DEPOSITO))
+        .thenReturn(donacionesPendientes);
     when(entidadRepo.findAll()).thenReturn(entidades);
     when(asignador.asignar(donacionMock, entidades)).thenReturn(rankingsDevueltos);
 
@@ -62,12 +69,13 @@ class AsignacionDonacionesJobTest {
     assertTrue(result.exitoso());
     assertEquals(1, result.elementosProcesados());
     assertEquals(0, result.errores());
+    assertEquals("Matchmaking completado: 1 donación en depósito evaluada.", result.detalle());
 
     verify(rankingNecesidadesRepository, times(1)).save(rankingMock);
   }
 
   @Test
-  void ejecutar_SinCandidatas_IncrementaErrores() {
+  void ejecutar_SinCandidatas_NoIncrementaErroresYReportaSinCompatibles() {
     DonacionSegmentada donacionMock = mock(DonacionSegmentada.class);
     EntidadBeneficiaria entidadMock = mock(EntidadBeneficiaria.class);
 
@@ -76,7 +84,8 @@ class AsignacionDonacionesJobTest {
 
     List<RankingNecesidades> rankingsVacios = List.of();
 
-    when(donacionRepo.findByTipoEstado(TipoEstadoDonacion.EN_DEPOSITO)).thenReturn(donacionesPendientes);
+    when(donacionRepo.findByTipoEstado(TipoEstadoDonacion.EN_DEPOSITO))
+        .thenReturn(donacionesPendientes);
     when(entidadRepo.findAll()).thenReturn(entidades);
     when(asignador.asignar(donacionMock, entidades)).thenReturn(rankingsVacios);
 
@@ -84,9 +93,29 @@ class AsignacionDonacionesJobTest {
 
     assertTrue(result.exitoso());
     assertEquals(1, result.elementosProcesados());
-
-    assertEquals(1, result.errores());
+    assertEquals(0, result.errores());
+    assertTrue(result.detalle().contains("1 sin necesidades compatibles"));
+    assertFalse(result.detalle().contains("error"));
 
     verify(rankingNecesidadesRepository, never()).save(any());
+  }
+
+  @Test
+  void ejecutar_ConExcepcionReal_IncrementaErrores() {
+    DonacionSegmentada donacionMock = mock(DonacionSegmentada.class);
+    EntidadBeneficiaria entidadMock = mock(EntidadBeneficiaria.class);
+
+    when(donacionRepo.findByTipoEstado(TipoEstadoDonacion.EN_DEPOSITO))
+        .thenReturn(List.of(donacionMock));
+    when(entidadRepo.findAll()).thenReturn(List.of(entidadMock));
+    when(asignador.asignar(donacionMock, List.of(entidadMock)))
+        .thenThrow(new IllegalStateException("Fallo inesperado"));
+
+    BatchJobResult result = asignacionJob.ejecutar();
+
+    assertTrue(result.exitoso());
+    assertEquals(1, result.elementosProcesados());
+    assertEquals(1, result.errores());
+    assertTrue(result.detalle().contains("1 error"));
   }
 }

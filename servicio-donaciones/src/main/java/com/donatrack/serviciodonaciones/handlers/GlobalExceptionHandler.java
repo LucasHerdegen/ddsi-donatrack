@@ -50,7 +50,7 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(DonacionNullException.class)
   public ResponseEntity<String> handleDonacionException(DonacionNullException ex) {
-    return ResponseEntity.notFound().build();
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
   }
 
   @ExceptionHandler(InvalidTransitionException.class)

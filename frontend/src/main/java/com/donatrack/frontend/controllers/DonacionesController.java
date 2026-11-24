@@ -529,11 +529,26 @@ public class DonacionesController {
       return "redirect:/forbidden";
     }
 
+    if (asignacionForm == null || asignacionForm.getDonacionId() == null) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "Debés seleccionar una donación válida para realizar la asignación.");
+      return "redirect:/disponibles";
+    }
+
+    Long donacionId = asignacionForm.getDonacionId();
+    if (asignacionForm.getNecesidadMaterialId() == null) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          "Debés seleccionar una necesidad material destino para confirmar la asignación.");
+      return "redirect:/asignaciones/" + donacionId;
+    }
+
     try {
       donacionService.asignarDonacion(asignacionForm);
       redirectAttributes.addFlashAttribute(
           "mensajeExito",
-          "Donación #" + asignacionForm.getDonacionId()
+          "Donación #" + donacionId
               + " asignada correctamente (estado: Asignación realizada). "
               + "Se notificó a la entidad beneficiaria y a la persona donante.");
       return "redirect:/disponibles";
@@ -541,12 +556,12 @@ public class DonacionesController {
       redirectAttributes.addFlashAttribute(
           "mensajeError",
           "No se pudo confirmar la asignación: " + extraerMensajeError(ex));
-      return "redirect:/asignaciones/" + asignacionForm.getDonacionId();
+      return "redirect:/asignaciones/" + donacionId;
     } catch (RestClientException ex) {
       redirectAttributes.addFlashAttribute(
           "mensajeError",
           "No se pudo comunicar con el servicio de donaciones para confirmar la asignación.");
-      return "redirect:/asignaciones/" + asignacionForm.getDonacionId();
+      return "redirect:/asignaciones/" + donacionId;
     }
   }
 
@@ -561,11 +576,14 @@ public class DonacionesController {
 
     try {
       BatchJobResultDto resultado = donacionService.ejecutarAsignacion();
-      String mensaje = (resultado != null && resultado.mensaje() != null
-          && !resultado.mensaje().isBlank())
-          ? resultado.mensaje()
+      String detalle = resultado != null ? resultado.mensajeEfectivo() : null;
+      String mensaje = detalle != null
+          ? detalle
           : "El algoritmo de matchmaking se ejecutó correctamente.";
       redirectAttributes.addFlashAttribute("mensajeExito", mensaje);
+      if (donacionId != null) {
+        redirectAttributes.addFlashAttribute("matchmakingRecienEjecutado", true);
+      }
     } catch (RestClientResponseException ex) {
       redirectAttributes.addFlashAttribute(
           "mensajeError",

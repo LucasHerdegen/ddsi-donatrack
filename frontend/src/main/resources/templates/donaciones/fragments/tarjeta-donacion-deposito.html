@@ -24,8 +24,12 @@
         <!-- Body con badges, foto opcional y campos tabulados -->
         <th:block class="body-donacion-card">
             <div class="space-y-3 mt-1">
-                <!-- Badges consistentes de Estado y Condición -->
+                <!-- Badges consistentes de ID, Estado y Condición -->
                 <div class="flex flex-wrap items-center justify-center gap-2 pb-2">
+                    <span th:if="${donacion.id != null}"
+                          th:text="'#' + ${donacion.id}"
+                          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                    </span>
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200">
                         En depósito
                     </span>

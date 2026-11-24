@@ -14,6 +14,7 @@ import com.donatrack.serviciodonaciones.batch.BatchJobResult;
 import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.AsignacionRankingRequestDto;
 import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.RankingNecesidadesDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
+import com.donatrack.serviciodonaciones.exceptions.DonacionNullException;
 import com.donatrack.serviciodonaciones.services.RankingNecesidadesService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
@@ -217,5 +218,24 @@ class RankingNecesidadesControllerTest {
             .requestAttr("jwtClaims", createClaims("DONANTE"))
             .contentType(MediaType.APPLICATION_JSON))
         .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("Failing Path: POST /api/rankings/asignacion con donación inexistente devuelve 404 con mensaje")
+  void asignarDonacion_DonacionInexistente_Retorna404ConMensaje() throws Exception {
+    AsignacionRankingRequestDto requestDto = AsignacionRankingRequestDto.builder()
+        .donacionId(999999L)
+        .necesidadMaterialId(4L)
+        .build();
+
+    when(rankingService.asignarDonacionANecesidad(eq(999999L), eq(4L)))
+        .thenThrow(new DonacionNullException("Donación con id 999999 no encontrada"));
+
+    mockMvc.perform(post("/api/rankings/asignacion")
+            .requestAttr("jwtClaims", createClaims("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(requestDto)))
+        .andExpect(status().isNotFound())
+        .andExpect(content().string("Donación con id 999999 no encontrada"));
   }
 }

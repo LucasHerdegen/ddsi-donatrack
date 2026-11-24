@@ -1,6 +1,7 @@
 package com.donatrack.serviciodonaciones.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -261,15 +262,17 @@ class RankingNecesidadesServiceTest {
   }
 
   @Test
-  @DisplayName("Failing Path: impide asignar una donación que no está EN_DEPOSITO")
+  @DisplayName("Failing Path: impide asignar una donación que no está en depósito con mensaje legible")
   void asignarDonacionANecesidad_DonacionNoEnDeposito_ThrowsInvalidTransition() {
     DonacionSegmentada donacionMock = mock(DonacionSegmentada.class);
     when(donacionMock.getTipoEstado()).thenReturn(TipoEstadoDonacion.ASIGNACION_REALIZADA);
     when(donacionSegmentadaRepository.findById(1L)).thenReturn(Optional.of(donacionMock));
 
-    assertThrows(
+    InvalidTransitionException ex = assertThrows(
         InvalidTransitionException.class,
         () -> rankingService.asignarDonacionANecesidad(1L, 2L));
+    assertTrue(ex.getMessage().contains("En depósito"));
+    assertFalse(ex.getMessage().contains("EN_DEPOSITO"));
     verify(necesidadMaterialRepository, never()).save(any());
   }
 

@@ -2,6 +2,8 @@ package com.donatrack.frontend.controllers;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -22,6 +24,7 @@ import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.dto.vistas.SubcategoriDto;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 import com.donatrack.frontend.services.DonacionService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -31,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -40,6 +44,9 @@ class DonacionesAsignacionesControllerTest {
 
   @Autowired
   private MockMvc mockMvc;
+
+  @Autowired
+  private ObjectMapper objectMapper;
 
   @MockitoBean
   private DonacionService donacionService;
@@ -165,7 +172,117 @@ class DonacionesAsignacionesControllerTest {
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl("/asignaciones/2"))
         .andExpect(flash().attribute(
-            "mensajeExito", "Rankings recalculados correctamente"));
+            "mensajeExito", "Rankings recalculados correctamente"))
+        .andExpect(flash().attribute("matchmakingRecienEjecutado", true));
+  }
+
+  @Test
+  @DisplayName("BatchJobResultDto deserializa inicio, fin y detalle del backend")
+  void batchJobResultDto_DeserializaCamposBackend() throws Exception {
+    String json = """
+        {
+          "nombreJob": "asignacion-donaciones",
+          "inicio": "2026-11-24T02:14:58",
+          "fin": "2026-11-24T02:14:59",
+          "elementosProcesados": 6,
+          "errores": 0,
+          "exitoso": true,
+          "detalle": "Matchmaking completado: 6 donaciones en depósito evaluadas."
+        }
+        """;
+
+    BatchJobResultDto dto = objectMapper.readValue(json, BatchJobResultDto.class);
+    assertNotNull(dto.inicio());
+    assertNotNull(dto.fin());
+    assertEquals(
+        "Matchmaking completado: 6 donaciones en depósito evaluadas.",
+        dto.mensajeEfectivo());
+  }
+
+  @Test
+  @DisplayName("POST /asignaciones sin donacionId redirige a /disponibles sin ir a /asignaciones/null")
+  void confirmarAsignacion_SinDonacionId_RedirigeDisponibles() throws Exception {
+    mockMvc.perform(post("/asignaciones")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin()))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/disponibles"))
+        .andExpect(flash().attributeExists("mensajeError"));
+
+    verify(donacionService, never()).asignarDonacion(any());
+  }
+
+  @Test
+  @DisplayName("POST /asignaciones sin necesidadMaterialId redirige a /asignaciones/{id}")
+  void confirmarAsignacion_SinNecesidadId_RedirigeAAsignacion() throws Exception {
+    mockMvc.perform(post("/asignaciones")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin())
+            .param("donacionId", "24"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/asignaciones/24"))
+        .andExpect(flash().attributeExists("mensajeError"));
+
+    verify(donacionService, never()).asignarDonacion(any());
+  }
+
+  @Test
+  @DisplayName("GET /asignaciones/23 sin candidatas muestra unidad singular y mensaje claro tras ejecutar")
+  void verRanking_SinCandidatasTrasEjecutar_MuestraMensajeClaroYUnidadSingular() throws Exception {
+    DonacionSegmentadaDto sinCandidatas = new DonacionSegmentadaDto(
+        23L,
+        "Mesa de comedor nueva",
+        "EN_DEPOSITO",
+        List.of(),
+        List.of(),
+        null,
+        List.of(),
+        1,
+        LocalDate.now(),
+        new SubcategoriaDto(31L, "Mesas y Pupitres", 3L, "Mobiliario", "unidades"));
+
+    when(donacionService.obtenerRankingAlgoritmos(23L)).thenReturn(List.of());
+    when(donacionService.obtenerDonacionSegmentadaPorId(23L))
+        .thenReturn(Optional.of(sinCandidatas));
+
+    mockMvc.perform(get("/asignaciones/23")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin()))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Sin rankings disponibles para esta donación")))
+        .andExpect(content().string(containsString("Ejecutar matchmaking ahora")))
+        .andExpect(content().string(containsString(">unidad<")))
+        .andExpect(content().string(not(containsString("Recalcular matchmaking"))));
+
+    mockMvc.perform(get("/asignaciones/23")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin())
+            .flashAttr("matchmakingRecienEjecutado", true))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("No se encontraron necesidades activas compatibles")))
+        .andExpect(content().string(containsString("Mesas y Pupitres")))
+        .andExpect(content().string(containsString(">unidad<")))
+        .andExpect(content().string(not(containsString(">unidades<"))));
+  }
+
+  @Test
+  @DisplayName("GET /disponibles muestra el badge #ID de cada donación en depósito")
+  void verDisponibles_MuestraBadgeId() throws Exception {
+    DonacionSegmentadaDto donacion = new DonacionSegmentadaDto(
+        25L,
+        "Lote mixto depósito",
+        "EN_DEPOSITO",
+        List.of(),
+        List.of(),
+        null,
+        List.of(),
+        50,
+        LocalDate.now(),
+        new SubcategoriaDto(10L, "No perecederos", 1L, "Alimentos", "paquetes"));
+
+    when(donacionService.obtenerDonacionesEnDeposito(1L))
+        .thenReturn(new PageImpl<>(List.of(donacion)));
+
+    mockMvc.perform(get("/disponibles")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin()))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("#25")));
   }
 
   @Test
@@ -213,6 +330,7 @@ class DonacionesAsignacionesControllerTest {
         .andExpect(status().isOk())
         .andExpect(model().attribute("permiteMatchmaking", false))
         .andExpect(content().string(containsString("Entregada")))
+        .andExpect(content().string(not(containsString("Cantidad en depósito"))))
         .andExpect(content().string(containsString(
             "Esta donación ya no está disponible para matchmaking")))
         .andExpect(content().string(not(containsString("Recalcular matchmaking"))));

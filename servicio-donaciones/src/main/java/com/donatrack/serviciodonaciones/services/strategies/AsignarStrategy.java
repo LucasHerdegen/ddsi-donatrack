@@ -15,7 +15,9 @@ import com.donatrack.serviciodonaciones.exceptions.EntidadBeneficiariaNullExcept
 import com.donatrack.serviciodonaciones.exceptions.InvalidTransitionException;
 import com.donatrack.serviciodonaciones.repositories.DonacionEntranteRepository;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
+import java.text.Normalizer;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -126,15 +128,28 @@ public class AsignarStrategy implements TransicionStrategy {
     }
     String direccion = ubicacion.getDireccion();
     String barrio = ubicacion.getBarrio();
-    if (direccion != null && !direccion.isBlank() && barrio != null && !barrio.isBlank()) {
-      return direccion + ", " + barrio;
+    boolean tieneDireccion = direccion != null && !direccion.isBlank();
+    boolean tieneBarrio = barrio != null && !barrio.isBlank();
+    if (tieneDireccion && tieneBarrio) {
+      String direccionLimpia = direccion.trim();
+      String barrioLimpio = barrio.trim();
+      if (normalizarTexto(direccionLimpia).contains(normalizarTexto(barrioLimpio))) {
+        return direccionLimpia;
+      }
+      return direccionLimpia + ", " + barrioLimpio;
     }
-    if (direccion != null && !direccion.isBlank()) {
-      return direccion;
+    if (tieneDireccion) {
+      return direccion.trim();
     }
-    if (barrio != null && !barrio.isBlank()) {
-      return barrio;
+    if (tieneBarrio) {
+      return barrio.trim();
     }
     return entidad.getRazonSocial();
+  }
+
+  private String normalizarTexto(String texto) {
+    return Normalizer.normalize(texto, Normalizer.Form.NFD)
+        .replaceAll("\\p{M}", "")
+        .toLowerCase(Locale.ROOT);
   }
 }

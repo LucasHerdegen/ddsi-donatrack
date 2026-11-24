@@ -87,7 +87,7 @@ public class RankingNecesidadesServiceImplem implements RankingNecesidadesServic
 
     if (donacion.getTipoEstado() != TipoEstadoDonacion.EN_DEPOSITO) {
       throw new InvalidTransitionException(
-          "Solo se pueden asignar donaciones que se encuentren en estado EN_DEPOSITO");
+          "Solo se pueden asignar donaciones que se encuentren en estado «En depósito».");
     }
 
     NecesidadMaterial necesidad = necesidadMaterialRepository.findById(necesidadMaterialId)

@@ -76,10 +76,41 @@ class AsignarStrategyAndPublisherTest {
     assertEquals(17L, evento.getEntidadUsuarioId());
     assertEquals("Comedor Escobar Sonrisas", evento.getEntidadNombre());
     assertEquals("10 unidades de Sillas y Bancos", evento.getDescripcionDonacion());
+    assertEquals("Calle Asborno 840, Escobar", evento.getDestino());
     assertEquals(1, evento.getBienes().size());
     assertEquals("ENT-002", evento.getCodigo());
     assertEquals(4L, evento.getIdUsuario());
     assertEquals("Comedor Escobar Sonrisas", evento.getEntidad());
+  }
+
+  @Test
+  @DisplayName("AsignarStrategy no duplica el barrio cuando la dirección ya lo incluye")
+  void asignarStrategy_NoDuplicaBarrioEnDestino() {
+    EntidadBeneficiariaRepository entidadRepo = mock(EntidadBeneficiariaRepository.class);
+    DonacionEntranteRepository entranteRepo = mock(DonacionEntranteRepository.class);
+    ApplicationEventPublisher springPublisher = mock(ApplicationEventPublisher.class);
+
+    EntidadBeneficiaria entidad = new EntidadBeneficiaria(
+        "Centro Recreativo y Social Quilmes",
+        new Ubicacion(-34.724, -58.256, "Quilmes", "Mitre 650, Quilmes"));
+    entidad.setId(29L);
+    entidad.setUsuarioId(31L);
+
+    Subcategoria sillas = new Subcategoria("Sillas y Bancos", null, 30L);
+    Bien bien = new Bien(4L, "Sillas usadas", null, "unidades", 6, sillas, false, false, null);
+    DonacionSegmentada donacion =
+        new DonacionSegmentada(LocalDate.now(), List.of(bien), sillas, 22L);
+
+    when(entidadRepo.findById(29L)).thenReturn(Optional.of(entidad));
+    when(entranteRepo.findByDonacionSegmentadaId(22L)).thenReturn(Optional.empty());
+
+    AsignarStrategy strategy = new AsignarStrategy(entidadRepo, entranteRepo, springPublisher);
+    strategy.ejecutar(donacion, new ComandoTransicionDto(ComandoTransicion.ASIGNAR, null, 29L, null));
+
+    ArgumentCaptor<DonacionAsignadaEvent> captor =
+        ArgumentCaptor.forClass(DonacionAsignadaEvent.class);
+    verify(springPublisher).publishEvent(captor.capture());
+    assertEquals("Mitre 650, Quilmes", captor.getValue().getDestino());
   }
 
   @Test

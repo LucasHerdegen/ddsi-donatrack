@@ -87,7 +87,6 @@ public class AsignacionDonacionesJob implements BatchJob {
 
           if (noVacios.isEmpty()) {
             sinCandidatas++;
-            errores++;
           } else {
             for (RankingNecesidades ranking : noVacios) {
               rankingNecesidadesRepository.save(ranking);
@@ -105,12 +104,34 @@ public class AsignacionDonacionesJob implements BatchJob {
     }
 
     LocalDateTime fin = LocalDateTime.now();
-    String resumen = String.format(
-        "Matchmaking completado: %d donaciones en depósito evaluadas (%d sin candidatas, %d errores)",
-        procesados,
-        sinCandidatas,
-        errores);
+    String resumen = construirResumen(procesados, sinCandidatas, errores);
     return new BatchJobResult(getNombre(), inicio, fin, procesados, errores, true, resumen);
+  }
+
+  private String construirResumen(int procesados, int sinCandidatas, int errores) {
+    if (procesados == 0) {
+      return "Matchmaking completado: no hay donaciones en depósito pendientes de evaluación.";
+    }
+    String base = String.format(
+        "Matchmaking completado: %d %s en depósito %s",
+        procesados,
+        procesados == 1 ? "donación" : "donaciones",
+        procesados == 1 ? "evaluada" : "evaluadas");
+    if (sinCandidatas == 0 && errores == 0) {
+      return base + ".";
+    }
+    StringBuilder detalle = new StringBuilder(" (");
+    if (sinCandidatas > 0) {
+      detalle.append(sinCandidatas).append(" sin necesidades compatibles");
+    }
+    if (errores > 0) {
+      if (sinCandidatas > 0) {
+        detalle.append(", ");
+      }
+      detalle.append(errores).append(errores == 1 ? " error" : " errores");
+    }
+    detalle.append(").");
+    return base + detalle;
   }
 
   private void renovarNecesidadesVencidas(List<EntidadBeneficiaria> entidades, LocalDate hoy) {
