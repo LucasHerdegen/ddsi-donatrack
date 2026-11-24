@@ -22,6 +22,7 @@ import com.donatrack.serviciodonaciones.dtos.necesidades.SubcategoriaRefDto;
 import com.donatrack.serviciodonaciones.exceptions.SubcategoriaNullException;
 import com.donatrack.serviciodonaciones.exceptions.UnauthorizedAccessException;
 import com.donatrack.serviciodonaciones.mappers.NecesidadMapper;
+import com.donatrack.serviciodonaciones.repositories.DonacionSegmentadaRepository;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.repositories.NecesidadMaterialRepository;
 import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
@@ -53,6 +54,9 @@ class NecesidadMaterialServiceTest {
 
   @Mock
   private NecesidadMapper necesidadMapper;
+
+  @Mock
+  private DonacionSegmentadaRepository donacionSegmentadaRepository;
 
   @InjectMocks
   private NecesidadMaterialServiceImplem service;
@@ -358,5 +362,39 @@ class NecesidadMaterialServiceTest {
     assertThrows(
         UnauthorizedAccessException.class,
         () -> service.validarAccesoEntidad(1L, otraEntidad));
+  }
+
+  @Test
+  @DisplayName("Happy Path: getNecesidadesPorEntidad mapea cantidadEnCamino cuando hay envíos")
+  void testGetNecesidadesPorEntidad_MapeaCantidadEnCamino() {
+    EntidadBeneficiaria entidad =
+        new EntidadBeneficiaria("Comedor", new Ubicacion(-34.0, -58.0, "Escobar", ""));
+    entidad.setId(17L);
+
+    NecesidadMaterial n1 = new NecesidadMaterial();
+    n1.setId(4L);
+    n1.setCantidadSolicitada(100);
+    n1.setCantidadRecibida(60);
+    entidad.setNecesidades(new ArrayList<>(List.of(n1)));
+
+    NecesidadMaterialDto dtoConEnCamino = NecesidadMaterialDto.builder()
+        .id(4L)
+        .cantidadSolicitada(100)
+        .cantidadRecibida(60)
+        .cantidadRestante(40)
+        .cantidadEnCamino(30)
+        .build();
+
+    when(entidadBeneficiariaRepository.findById(17L)).thenReturn(Optional.of(entidad));
+    when(donacionSegmentadaRepository.sumarCantidadesComprometidasPorNecesidades(any(), any()))
+        .thenReturn(List.<Object[]>of(new Object[] {4L, 30L}));
+    when(necesidadMapper.necesidadToNecesidadDto(n1, entidad, null, 30))
+        .thenReturn(dtoConEnCamino);
+
+    List<NecesidadMaterialDto> resultado = service.getNecesidadesPorEntidad(17L, null);
+
+    assertEquals(1, resultado.size());
+    assertEquals(30, resultado.getFirst().cantidadEnCamino());
+    verify(necesidadMapper).necesidadToNecesidadDto(n1, entidad, null, 30);
   }
 }

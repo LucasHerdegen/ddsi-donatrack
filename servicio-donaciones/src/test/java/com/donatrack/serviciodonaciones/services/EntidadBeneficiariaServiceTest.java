@@ -1,36 +1,41 @@
 package com.donatrack.serviciodonaciones.services;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.donatrack.serviciodonaciones.domain.donaciones.Bien;
-import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.donaciones.Subcategoria;
 import com.donatrack.serviciodonaciones.domain.donantes.Ubicacion;
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
+import com.donatrack.serviciodonaciones.domain.necesidadmaterial.NecesidadMaterial;
+import com.donatrack.serviciodonaciones.domain.necesidadmaterial.PeriodicidadNecesidad;
 import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
 import com.donatrack.serviciodonaciones.dtos.donantes.UbicacionDto;
 import com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias.DonacionesAsignadasDto;
 import com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias.EntidadBeneficiariaDto;
 import com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias.EntidadBeneficiariaRequestDto;
+import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialDto;
 import com.donatrack.serviciodonaciones.mappers.EntidadBeneficiariaMapper;
 import com.donatrack.serviciodonaciones.mappers.UbicacionMapper;
 import com.donatrack.serviciodonaciones.repositories.DonacionEntranteRepository;
 import com.donatrack.serviciodonaciones.repositories.DonacionSegmentadaRepository;
 import com.donatrack.serviciodonaciones.repositories.EntidadBeneficiariaRepository;
 import com.donatrack.serviciodonaciones.services.implem.EntidadBeneficiariaService;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 class EntidadBeneficiariaServiceTest {
 
@@ -120,5 +125,43 @@ class EntidadBeneficiariaServiceTest {
         when(repository.existsById(99L)).thenReturn(false);
 
         assertThrows(RuntimeException.class, () -> service.getDonacionesAsignadas(99L, null, null));
+    }
+
+    @Test
+    void testGetByIdRenuevaRecurrenteVencidaYEnriqueceEnCamino() {
+        EntidadBeneficiaria entidad = new EntidadBeneficiaria("Comedor", null);
+        entidad.setId(17L);
+        NecesidadMaterial vencida = new NecesidadMaterial();
+        vencida.setId(5L);
+        vencida.setEsRecurrente(true);
+        vencida.setPeriodicidad(PeriodicidadNecesidad.SEMANAL);
+        vencida.setCantidadSolicitada(40);
+        vencida.setCantidadRecibida(40);
+        vencida.setFechaInicioPeriodo(LocalDate.now().minusDays(10));
+        vencida.setFechaFinPeriodo(LocalDate.now().minusDays(3));
+        entidad.setNecesidades(new ArrayList<>(List.of(vencida)));
+
+        NecesidadMaterialDto necDto = NecesidadMaterialDto.builder()
+                .id(5L)
+                .cantidadSolicitada(40)
+                .cantidadRecibida(0)
+                .esRecurrente(true)
+                .build();
+        EntidadBeneficiariaDto baseDto = EntidadBeneficiariaDto.builder()
+                .id(17L)
+                .razonSocial("Comedor")
+                .necesidades(List.of(necDto))
+                .build();
+
+        when(repository.findById(17L)).thenReturn(Optional.of(entidad));
+        when(mapper.entidadToEntidadDto(entidad)).thenReturn(baseDto);
+        when(donacionSegmentadaRepository.sumarCantidadesComprometidasPorNecesidades(any(), any()))
+                .thenReturn(List.<Object[]>of(new Object[] {5L, 20L}));
+
+        EntidadBeneficiariaDto resultado = service.getById(17L);
+
+        assertEquals(0, vencida.getCantidadRecibida());
+        assertEquals(1, vencida.getPeriodosRenovados());
+        assertEquals(20, resultado.getNecesidades().getFirst().cantidadEnCamino());
     }
 }

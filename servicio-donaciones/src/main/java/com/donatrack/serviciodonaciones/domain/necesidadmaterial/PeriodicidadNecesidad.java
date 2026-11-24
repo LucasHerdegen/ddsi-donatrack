@@ -33,7 +33,7 @@ public enum PeriodicidadNecesidad {
     LocalDate base = desde != null ? desde : LocalDate.now();
     return switch (this) {
       case SEMANAL -> base.plusWeeks(1);
-      case QUINCENAL -> base.plusWeeks(2);
+      case QUINCENAL -> base.plusDays(15);
       default -> base.plusMonths(1);
     };
   }

@@ -4,6 +4,7 @@ import com.donatrack.serviciodonaciones.domain.donaciones.Bien;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
 import com.donatrack.serviciodonaciones.domain.entidadbeneficiaria.EntidadBeneficiaria;
 import com.donatrack.serviciodonaciones.domain.necesidadmaterial.NecesidadMaterial;
+import com.donatrack.serviciodonaciones.repositories.DonacionSegmentadaRepository;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,19 +22,26 @@ import org.springframework.stereotype.Component;
 @Component
 public class CompatibilidadSemantica implements AlgoritmoAsignacion {
 
+  private final DonacionSegmentadaRepository donacionRepository;
   private final double pesoTextual;
   private final double pesoVolumen;
   private final double pesoTipo;
 
   public CompatibilidadSemantica() {
-    this(0.40, 0.40, 0.20);
+    this(null, 0.40, 0.40, 0.20);
+  }
+
+  public CompatibilidadSemantica(double pesoTextual, double pesoVolumen, double pesoTipo) {
+    this(null, pesoTextual, pesoVolumen, pesoTipo);
   }
 
   @Autowired
   public CompatibilidadSemantica(
+      @Autowired(required = false) DonacionSegmentadaRepository donacionRepository,
       @Value("${matchmaking.semantica.a1:0.40}") double pesoTextual,
       @Value("${matchmaking.semantica.a2:0.40}") double pesoVolumen,
       @Value("${matchmaking.semantica.a3:0.20}") double pesoTipo) {
+    this.donacionRepository = donacionRepository;
     this.pesoTextual = pesoTextual;
     this.pesoVolumen = pesoVolumen;
     this.pesoTipo = pesoTipo;
@@ -61,6 +70,9 @@ public class CompatibilidadSemantica implements AlgoritmoAsignacion {
     int cantDonada = donacion.cantidad();
     Long subcategoriaDonacionId = donacion.getSubcategoria().getId();
     LocalDate hoy = LocalDate.now();
+    Map<Long, Integer> enCaminoPorNecesidad =
+        FiltroCandidatasMatchmaking.precalcularCompromisosEnCamino(
+            donacionRepository, entidades, subcategoriaDonacionId, hoy);
     List<CandidataSemantica> candidatas = new ArrayList<>();
 
     for (EntidadBeneficiaria entidad : entidades) {
@@ -68,16 +80,11 @@ public class CompatibilidadSemantica implements AlgoritmoAsignacion {
         continue;
       }
       for (NecesidadMaterial necesidad : entidad.getNecesidades()) {
-        if (necesidad == null
-            || !necesidad.estaActivaParaMatchmaking(hoy)
-            || necesidad.getSubcategoria() == null
-            || !Objects.equals(necesidad.getSubcategoria().getId(), subcategoriaDonacionId)) {
+        int cantObjetivo = FiltroCandidatasMatchmaking.calcularCantidadObjetivoDisponible(
+            necesidad, subcategoriaDonacionId, hoy, enCaminoPorNecesidad);
+        if (cantObjetivo <= 0) {
           continue;
         }
-
-        int cantObjetivo = necesidad.getCantidadRestante() > 0
-            ? necesidad.getCantidadRestante()
-            : necesidad.getCantidadSolicitada();
         double x1 = calcularSimilitudTextual(descripcionDonacion, necesidad.getDescripcion());
         double x2 = calcularCoberturaVolumen(cantDonada, cantObjetivo);
         double x3 = calcularTipoNecesidad(necesidad.isEsRecurrente());

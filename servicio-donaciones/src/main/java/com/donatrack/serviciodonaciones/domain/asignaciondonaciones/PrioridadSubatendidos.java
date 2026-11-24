@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -58,6 +58,9 @@ public class PrioridadSubatendidos implements AlgoritmoAsignacion {
     LocalDate hoy = LocalDate.now();
     LocalDate hace3Meses = hoy.minusMonths(3);
     Long subcategoriaDonacionId = donacion.getSubcategoria().getId();
+    Map<Long, Integer> enCaminoPorNecesidad =
+        FiltroCandidatasMatchmaking.precalcularCompromisosEnCamino(
+            donacionRepository, entidades, subcategoriaDonacionId, hoy);
     List<CandidataSubatendida> candidatas = new ArrayList<>();
 
     for (EntidadBeneficiaria entidad : entidades) {
@@ -74,10 +77,9 @@ public class PrioridadSubatendidos implements AlgoritmoAsignacion {
       String detalle = "Donaciones último trimestre: " + cantDonacionesTrimestre;
 
       for (NecesidadMaterial necesidad : entidad.getNecesidades()) {
-        if (necesidad == null
-            || !necesidad.estaActivaParaMatchmaking(hoy)
-            || necesidad.getSubcategoria() == null
-            || !Objects.equals(necesidad.getSubcategoria().getId(), subcategoriaDonacionId)) {
+        int cantObjetivo = FiltroCandidatasMatchmaking.calcularCantidadObjetivoDisponible(
+            necesidad, subcategoriaDonacionId, hoy, enCaminoPorNecesidad);
+        if (cantObjetivo <= 0) {
           continue;
         }
         candidatas.add(new CandidataSubatendida(necesidad, score, detalle));

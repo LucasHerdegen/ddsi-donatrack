@@ -190,6 +190,7 @@ public class DonacionServiceImplem implements DonacionService
   }
 
   @Override
+  @Transactional
   public DonacionSegmentadaDto changeDonacionState(Long id, ComandoTransicionDto comandoTransicion)
   {
     var donacionSegmentada = this.donacionSegmentadaRepository.findById(id)

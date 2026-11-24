@@ -4,6 +4,7 @@ import com.donatrack.serviciodonaciones.domain.donantes.TipoDonante;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteDto;
 import com.donatrack.serviciodonaciones.dtos.donantes.DonanteQuery;
 import com.donatrack.serviciodonaciones.services.DonanteService;
+import graphql.GraphQLContext;
 import org.springframework.data.domain.Page;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
@@ -13,9 +14,13 @@ import org.springframework.stereotype.Controller;
 public class DonanteQueryResolver {
 
   private final DonanteService donanteService;
+  private final GraphQlAuthorizationService authorizationService;
 
-  public DonanteQueryResolver(DonanteService donanteService) {
+  public DonanteQueryResolver(
+      DonanteService donanteService,
+      GraphQlAuthorizationService authorizationService) {
     this.donanteService = donanteService;
+    this.authorizationService = authorizationService;
   }
 
   @QueryMapping
@@ -25,7 +30,9 @@ public class DonanteQueryResolver {
       @Argument String apellido,
       @Argument TipoDonante tipoDonante,
       @Argument Integer page,
-      @Argument Integer size) {
+      @Argument Integer size,
+      GraphQLContext context) {
+    authorizationService.requerirAdmin(context);
     DonanteQuery query = DonanteQuery.builder()
         .page(page != null ? page : 1)
         .size(size != null ? size : 10)
@@ -38,7 +45,8 @@ public class DonanteQueryResolver {
   }
 
   @QueryMapping
-  public DonanteDto donante(@Argument Long id) {
+  public DonanteDto donante(@Argument Long id, GraphQLContext context) {
+    authorizationService.requerirPermisoDonante(context, id);
     return donanteService.getDonante(id);
   }
 }

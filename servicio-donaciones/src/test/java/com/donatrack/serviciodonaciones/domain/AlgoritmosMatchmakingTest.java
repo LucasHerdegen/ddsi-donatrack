@@ -173,6 +173,43 @@ class AlgoritmosMatchmakingTest {
     assertFalse(rankings.get(1).getItems().getFirst().isEnConsenso());
   }
 
+  @Test
+  @DisplayName("Algoritmos excluyen necesidades cubiertas por donaciones en camino")
+  void algoritmosExcluyenNecesidadesCubiertasConDonacionesEnCamino() {
+    Subcategoria sillas = new Subcategoria("Sillas y Bancos", null, 30L);
+    Bien bien = new Bien(1L, "Sillas", null, "unidades", 10, sillas, false, true, null);
+    DonacionSegmentada donacion =
+        new DonacionSegmentada(LocalDate.now(), List.of(bien), sillas, 99L);
+
+    EntidadBeneficiaria entidad = new EntidadBeneficiaria("Escobar", new Ubicacion());
+    entidad.setId(17L);
+    NecesidadMaterial cubiertaEnCamino =
+        crearNecesidad(501L, sillas, "Sillas cubiertas en camino", 30, 15, false);
+    NecesidadMaterial disponible =
+        crearNecesidad(502L, sillas, "Sillas abiertas", 30, 10, false);
+    entidad.agregarNecesidad(cubiertaEnCamino);
+    entidad.agregarNecesidad(disponible);
+
+    DonacionSegmentadaRepository repo = mock(DonacionSegmentadaRepository.class);
+    when(repo.contarDonacionesUltimoTrimestreExcluyendoEstados(eq(17L), any(), any()))
+        .thenReturn(0);
+    when(repo.sumarCantidadesComprometidasPorNecesidades(any(), any()))
+        .thenReturn(List.of(
+            new Object[] {501L, 15L},
+            new Object[] {502L, 5L}));
+
+    CompatibilidadSemantica semantica = new CompatibilidadSemantica(repo, 0.40, 0.40, 0.20);
+    PrioridadSubatendidos subatendidos = new PrioridadSubatendidos(repo, 0.10);
+
+    RankingNecesidades rankSem = semantica.asignar(donacion, List.of(entidad));
+    RankingNecesidades rankSub = subatendidos.asignar(donacion, List.of(entidad));
+
+    assertEquals(1, rankSem.getItems().size());
+    assertEquals(502L, rankSem.getItems().getFirst().getNecesidad().getId());
+    assertEquals(1, rankSub.getItems().size());
+    assertEquals(502L, rankSub.getItems().getFirst().getNecesidad().getId());
+  }
+
   private NecesidadMaterial crearNecesidad(
       Long id,
       Subcategoria subcategoria,

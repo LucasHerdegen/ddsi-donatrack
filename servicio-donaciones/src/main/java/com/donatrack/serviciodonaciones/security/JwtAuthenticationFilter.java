@@ -21,24 +21,36 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter
   private final JwtUtils jwtUtils;
   private final List<String> excludedPaths;
 
-  public JwtAuthenticationFilter(JwtUtils jwtUtils,
-                                 @Value("${jwt.excluded-paths:/v3/api-docs,/swagger-ui,/actuator,/graphql,/graphiql}") String[] excludedPathsArray)
-  {
+  public JwtAuthenticationFilter(
+      JwtUtils jwtUtils,
+      @Value("${jwt.excluded-paths:/v3/api-docs,/swagger-ui,/actuator,/graphiql}")
+      String[] excludedPathsArray) {
     this.jwtUtils = jwtUtils;
     this.excludedPaths = Arrays.asList(excludedPathsArray);
   }
 
   @Override
-  protected boolean shouldNotFilter(HttpServletRequest request)
-  {
+  protected boolean shouldNotFilter(HttpServletRequest request) {
     String path = request.getRequestURI();
-    if (excludedPaths.stream().anyMatch(path::startsWith))
+    if (excludedPaths.stream().anyMatch(path::startsWith)) {
       return true;
+    }
 
-    if ("GET".equalsIgnoreCase(request.getMethod()))
-      return path.startsWith("/api/donaciones/segmentadas") || path.startsWith("/api/entidades-beneficiarias");
+    if ("GET".equalsIgnoreCase(request.getMethod())) {
+      return path.startsWith("/api/donaciones/segmentadas")
+          || esRutaPublicaEntidades(path);
+    }
 
     return false;
+  }
+
+  private boolean esRutaPublicaEntidades(String path) {
+    String normalizado = path.endsWith("/") && path.length() > 1
+        ? path.substring(0, path.length() - 1)
+        : path;
+    return normalizado.startsWith("/api/entidades-beneficiarias")
+        && !normalizado.startsWith("/api/entidades-beneficiarias/usuario")
+        && !normalizado.endsWith("/donaciones");
   }
 
   @Override

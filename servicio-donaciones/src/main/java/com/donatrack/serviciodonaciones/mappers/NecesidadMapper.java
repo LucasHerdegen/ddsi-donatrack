@@ -21,6 +21,14 @@ public class NecesidadMapper {
       NecesidadMaterial necesidad,
       EntidadBeneficiaria entidad,
       RankingNecesidadItem item) {
+    return necesidadToNecesidadDto(necesidad, entidad, item, 0);
+  }
+
+  public NecesidadMaterialDto necesidadToNecesidadDto(
+      NecesidadMaterial necesidad,
+      EntidadBeneficiaria entidad,
+      RankingNecesidadItem item,
+      int cantidadEnCamino) {
     if (necesidad == null) {
       return null;
     }
@@ -40,6 +48,7 @@ public class NecesidadMapper {
         .cantidadSolicitada(necesidad.getCantidadSolicitada())
         .cantidadRecibida(necesidad.getCantidadRecibida())
         .cantidadRestante(necesidad.getCantidadRestante())
+        .cantidadEnCamino(Math.max(0, cantidadEnCamino))
         .porcentajeCobertura(necesidad.getPorcentajeCobertura())
         .esUrgente(necesidad.isEsUrgente())
         .esRecurrente(necesidad.isEsRecurrente())

@@ -154,8 +154,11 @@ public class NecesidadMaterial {
   }
 
   public boolean renovarSiCorresponde(LocalDate fechaReferencia) {
-    if (!this.esRecurrente || this.periodicidad == null) {
+    if (!this.esRecurrente) {
       return false;
+    }
+    if (this.periodicidad == null) {
+      this.periodicidad = PeriodicidadNecesidad.SEMANAL;
     }
     LocalDate hoy = fechaReferencia != null ? fechaReferencia : LocalDate.now();
     boolean renovada = false;
@@ -200,10 +203,18 @@ public class NecesidadMaterial {
     return !estaCerrada();
   }
 
-  public void asignarDonacion(DonacionSegmentada donacionSegmentada) {
-    if (donacionSegmentada != null) {
+  public int getCantidadRestanteDisponible(int cantidadComprometidaEnCurso) {
+    return Math.max(0, getCantidadRestante() - Math.max(0, cantidadComprometidaEnCurso));
+  }
+
+  public void registrarEntregaConfirmada(DonacionSegmentada donacionSegmentada) {
+    if (donacionSegmentada != null && donacionSegmentada.cantidad() > 0) {
       this.cantidadRecibida += donacionSegmentada.cantidad();
     }
+  }
+
+  public void asignarDonacion(DonacionSegmentada donacionSegmentada) {
+    registrarEntregaConfirmada(donacionSegmentada);
   }
 
   public void revertirAsignacion(DonacionSegmentada donacionSegmentada) {

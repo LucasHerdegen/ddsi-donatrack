@@ -439,16 +439,16 @@ INSERT INTO `donacion_segmentada` (`id`, `id_donacion_entrante`, `id_subcategori
 (4, 4, 10, 17, 4, CURDATE() - INTERVAL 6 DAY, 'LISTA_PARA_ENTREGAR', NULL),
 
 -- 5. EN_TRASLADO (Arcos Plateados - Donante 15 -> Escuela Rural 10 [18], Camión 1)
-(5, 5, 31, 18, 2, CURDATE() - INTERVAL 7 DAY, 'EN_TRASLADO', NULL),
+(5, 5, 31, 18, NULL, CURDATE() - INTERVAL 7 DAY, 'EN_TRASLADO', NULL),
 
 -- 6. ENTREGADA (El Ahorro - Donante 14 -> Comedor Escobar 17) - DESTACADA EN LANDING #1
-(6, 4, 10, 17, 4, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 10 DAY, 'ENTREGADA', NULL),
+(6, 4, 10, 17, NULL, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 10 DAY, 'ENTREGADA', NULL),
 
 -- 7. ENTREGADA (Martín Rodríguez - Donante 4 -> Escuela Rural 10 [18]) - DESTACADA EN LANDING #2 Y MIS DONACIONES
 (7, 2, 30, 18, 1, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 12 DAY, 'ENTREGADA', NULL),
 
 -- 8. ENTREGADA (TechCorp - Donante 13 -> Hospital Gandulfo 19) - DESTACADA EN LANDING #3
-(8, 3, 20, 19, 3, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 15 DAY, 'ENTREGADA', NULL),
+(8, 3, 20, 19, NULL, LAST_DAY(CURDATE() - INTERVAL 1 MONTH) - INTERVAL 15 DAY, 'ENTREGADA', NULL),
 
 -- 9. VENCIDA (Sofía López - Donante 5)
 (9, 6, 11, NULL, NULL, CURDATE() - INTERVAL 16 DAY, 'VENCIDA', 'Fecha de vencimiento superada en depósito antes de poder ser distribuidos'),
@@ -504,7 +504,7 @@ INSERT INTO `bien` (`id`, `id_donacion_segmentada`, `id_subcategoria`, `descripc
 (4, 3, 20, 'Camperas de pluma e impermeables talle L/XL', 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?q=80&w=800', 'unidades', 30, FALSE, TRUE, NULL),
 
 -- Donación 4: Lista para entregar (Fideos El Ahorro)
-(5, 4, 10, 'Paquetes de fideos spaghetti 500g', 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?q=80&w=800', 'paquetes', 80, FALSE, TRUE, CURDATE() + INTERVAL 180 DAY),
+(5, 4, 10, 'Paquetes de fideos spaghetti 500g', 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?q=80&w=800', 'paquetes', 30, FALSE, TRUE, CURDATE() + INTERVAL 180 DAY),
 
 -- Donación 5: En traslado (Pupitres Arcos Plateados)
 (6, 5, 31, 'Pupitres dobles de madera reforzada', 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?q=80&w=800', 'unidades', 12, FALSE, FALSE, NULL),
@@ -513,7 +513,7 @@ INSERT INTO `bien` (`id`, `id_donacion_segmentada`, `id_subcategoria`, `descripc
 (7, 6, 10, '100 paquetes de fideos', 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?q=80&w=800', 'paquetes', 100, FALSE, TRUE, CURDATE() + INTERVAL 150 DAY),
 
 -- Donación 7: Entregada (Sillas Martín Rodríguez -> Escuela Rural 10) -> DESTACADA EN LANDING #2
-(8, 7, 30, 'Lote de mobiliario (mesas y sillas)', 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?q=80&w=800', 'unidades', 20, FALSE, FALSE, NULL),
+(8, 7, 30, 'Lote de 15 sillas escolares', 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?q=80&w=800', 'unidades', 15, FALSE, FALSE, NULL),
 
 -- Donación 8: Entregada (Camperas TechCorp -> Hospital Gandulfo) -> DESTACADA EN LANDING #3
 (9, 8, 20, '50 camperas de abrigo', 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?q=80&w=800', 'unidades', 50, FALSE, TRUE, NULL),
