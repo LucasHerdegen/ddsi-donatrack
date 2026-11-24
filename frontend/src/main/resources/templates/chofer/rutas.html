@@ -1,17 +1,25 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="contenido" class="space-y-8">
+<div th:fragment="contenido"
+     th:with="rolSesion=${session.sesion != null and session.sesion.rol != null ? #strings.replace(session.sesion.rol, 'ROLE_', '').toUpperCase() : ''},
+              esAdmin=${rolSesion == 'ADMIN' or rolSesion == 'ADMINISTRADOR'}"
+     class="space-y-8">
 
     <section class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800 mb-2">
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800 mb-2"
+                  th:text="${esAdmin ? 'Panel de Logística — Administración' : 'Panel de Logística — Chofer'}">
                 Panel de Logística — Chofer
             </span>
-            <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">
+            <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight"
+                th:text="${esAdmin ? 'Rutas de Reparto' : 'Mis Rutas de Reparto'}">
                 Mis Rutas de Reparto
             </h1>
-            <p class="text-slate-600 mt-2 text-base">
+            <p class="text-slate-600 mt-2 text-base"
+               th:text="${esAdmin
+                   ? 'Supervisá las rutas planificadas, las incidencias reportadas y confirmá el regreso al depósito de entregas fallidas.'
+                   : 'Iniciá el recorrido de las rutas planificadas y reportá incidencias en destino cuando una entrega no pueda concretarse.'}">
                 Iniciá el recorrido de las rutas planificadas y reportá incidencias en destino cuando una entrega no pueda concretarse.
             </p>
         </div>
@@ -37,7 +45,7 @@
     <section th:if="${rutas != null and !rutas.isEmpty()}" class="space-y-6" aria-label="Rutas asignadas">
         <article th:each="ruta : ${rutas}"
                  th:with="totalParadas=${ruta.paradas != null ? #lists.size(ruta.paradas) : 0},
-                          paradasResueltas=${ruta.paradas != null ? #lists.size(ruta.paradas.?[estado == 'ENTREGADA' or estado == 'NO_RECIBIDA']) : 0},
+                          paradasResueltas=${ruta.paradas != null ? #lists.size(ruta.paradas.?[estado == 'ENTREGADA' or estado == 'NO_RECIBIDA' or estado == 'DEVUELTA_DEPOSITO']) : 0},
                           recorridoFinalizado=${!ruta.tieneEntregasPendientes and totalParadas > 0 and paradasResueltas == totalParadas}"
                  class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
 
@@ -122,7 +130,11 @@
                                       class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-900">
                                     Entrega fallida
                                 </span>
-                                <span th:if="${parada.estado != 'PENDIENTE' and parada.estado != 'EN_TRASLADO' and parada.estado != 'ENTREGADA' and parada.estado != 'NO_RECIBIDA'}"
+                                <span th:if="${parada.estado == 'DEVUELTA_DEPOSITO'}"
+                                      class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900">
+                                    Devuelta al depósito
+                                </span>
+                                <span th:if="${parada.estado != 'PENDIENTE' and parada.estado != 'EN_TRASLADO' and parada.estado != 'ENTREGADA' and parada.estado != 'NO_RECIBIDA' and parada.estado != 'DEVUELTA_DEPOSITO'}"
                                       class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-800"
                                       th:text="${parada.estado != null ? parada.estado : 'Sin estado'}">
                                     Estado
@@ -148,10 +160,29 @@
                             </a>
                         </div>
 
-                        <div th:if="${parada.estado == 'NO_RECIBIDA' and parada.motivoFalla != null}"
-                             class="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-900">
-                            <span class="font-semibold">Motivo registrado:</span>
-                            <span th:text="${parada.motivoFalla}">Motivo</span>
+                        <div th:if="${parada.estado == 'NO_RECIBIDA'}"
+                             class="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-900 space-y-2">
+                            <p th:if="${parada.motivoFalla != null and !#strings.isEmpty(parada.motivoFalla)}">
+                                <span class="font-semibold">Motivo registrado:</span>
+                                <span th:text="${parada.motivoFalla}">Motivo</span>
+                            </p>
+                            <p class="text-xs font-medium text-rose-800">
+                                Señalada para regresar al depósito y poder ser replanificada a futuro.
+                            </p>
+                            <div th:if="${esAdmin}" class="pt-1">
+                                <button type="button"
+                                        data-abre-modal="modal-regresar-deposito"
+                                        th:attr="data-modal-action=@{/chofer/entregas/{id}/deposito(id=${parada.entregaId})},
+                                                 data-modal-mensaje='¿Confirmás el regreso físico al depósito de la entrega #' + ${parada.entregaId} + '? La donación volverá a estado En depósito para ser replanificada.'"
+                                        class="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white text-xs sm:text-sm font-semibold px-4 py-2.5 hover:bg-primary-hover transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                                    Confirmar regreso al depósito
+                                </button>
+                            </div>
+                        </div>
+
+                        <div th:if="${parada.estado == 'DEVUELTA_DEPOSITO'}"
+                             class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-900">
+                            La donación regresó al depósito y quedó disponible para su reasignación y replanificación.
                         </div>
 
                         <details th:if="${parada.estado == 'EN_TRASLADO'}"
@@ -260,6 +291,19 @@
             mensaje='Las entregas pendientes de esta ruta pasarán a estado En traslado.',
             textoConfirmar='Iniciar recorrido',
             accion='/chofer/rutas',
+            tipo='normal',
+            icono=null,
+            httpMethod='post',
+            mensajeHtml=null
+        )}"></div>
+
+    <div th:if="${esAdmin and rutas != null and !rutas.isEmpty()}"
+         th:replace="~{fragments/modal-confirmacion :: modal(
+            modalId='modal-regresar-deposito',
+            titulo='¿Confirmar regreso al depósito?',
+            mensaje='La donación pasará nuevamente a estado En depósito para poder ser reasignada y replanificada.',
+            textoConfirmar='Confirmar regreso',
+            accion='/chofer/entregas',
             tipo='normal',
             icono=null,
             httpMethod='post',

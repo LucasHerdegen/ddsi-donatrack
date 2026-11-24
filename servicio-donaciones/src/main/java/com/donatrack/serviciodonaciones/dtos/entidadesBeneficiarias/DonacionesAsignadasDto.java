@@ -12,6 +12,15 @@ public record DonacionesAsignadasDto(
     String descripcion,
     String estado,
     LocalDate fechaIngreso,
-    int cantidadItems
+    int cantidadItems,
+    String justificacion
 ) {
+  public DonacionesAsignadasDto(
+      Long id,
+      String descripcion,
+      String estado,
+      LocalDate fechaIngreso,
+      int cantidadItems) {
+    this(id, descripcion, estado, fechaIngreso, cantidadItems, null);
+  }
 }

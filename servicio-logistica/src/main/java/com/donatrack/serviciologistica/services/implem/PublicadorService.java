@@ -87,6 +87,6 @@ public class PublicadorService {
     Map<String, Object> payload = new HashMap<>();
     payload.put("donacionId", donacionId);
 
-    this.rabbitTemplate.convertAndSend(exchange, "donacion.vuelta_deposito", payload);
+    this.rabbitTemplate.convertAndSend(exchange, "donacion.devuelta", payload);
   }
 }

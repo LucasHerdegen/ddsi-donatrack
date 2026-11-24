@@ -12,4 +12,7 @@ public interface UsuarioRepository {
   Usuario saveEntidad(Usuario Entidad);
   void delete(Usuario usuario);
 
+  default List<Usuario> findAdministradores() {
+    return List.of();
+  }
 }

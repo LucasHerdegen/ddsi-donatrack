@@ -67,6 +67,11 @@ public class InMemoryUsuarioRepository implements UsuarioRepository {
       case ENTIDAD_BENEFICIARIA -> {
         return this.entidadesBeneficiarias.stream().filter(d -> d.getId().equals(id)).findFirst();
       }
+      case ADMIN -> {
+        return this.usuarios.stream()
+            .filter(u -> u.getId().equals(id) && esRolAdmin(u.getRol()))
+            .findFirst();
+      }
       default -> {
         return Optional.empty();
       }
@@ -107,5 +112,16 @@ public class InMemoryUsuarioRepository implements UsuarioRepository {
       return;
     }
     this.usuarios.removeIf(d -> d.getId().equals(usuario.getId()));
+  }
+
+  @Override
+  public List<Usuario> findAdministradores() {
+    return this.usuarios.stream()
+        .filter(u -> esRolAdmin(u.getRol()))
+        .toList();
+  }
+
+  private boolean esRolAdmin(String rol) {
+    return "ADMIN".equalsIgnoreCase(rol) || "ADMINISTRADOR".equalsIgnoreCase(rol);
   }
 }

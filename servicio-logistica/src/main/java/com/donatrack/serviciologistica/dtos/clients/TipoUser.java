@@ -1,7 +1,7 @@
 package com.donatrack.serviciologistica.dtos.clients;
 
-public enum TipoUser
-{
+public enum TipoUser {
   DONANTE,
-  ENTIDAD_BENEFICIARIA
+  ENTIDAD_BENEFICIARIA,
+  ADMIN
 }

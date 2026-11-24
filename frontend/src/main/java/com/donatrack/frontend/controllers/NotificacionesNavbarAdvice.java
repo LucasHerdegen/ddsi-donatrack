@@ -27,16 +27,26 @@ public class NotificacionesNavbarAdvice {
       return;
     }
     String uri = request.getRequestURI();
-    if (uri != null && uri.startsWith("/notificaciones")) {
+    if (uri != null
+        && (uri.startsWith("/notificaciones") || uri.startsWith("/entidad/notificaciones"))) {
       return;
     }
     if (!"GET".equalsIgnoreCase(request.getMethod())) {
       return;
     }
     SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
-    if (sesion != null && SeguridadUtil.esDonante(session) && sesion.id() != null) {
+    if (sesion == null || sesion.id() == null) {
+      return;
+    }
+    if (SeguridadUtil.esDonante(session) || SeguridadUtil.esAdmin(session)) {
       boolean tieneSinLeer = notificacionesService.tieneNotificacionesSinLeer(sesion.id());
       model.addAttribute("tieneNotificacionesSinLeer", tieneSinLeer);
+      return;
+    }
+    if (SeguridadUtil.esEntidadBeneficiaria(session)
+        && !model.containsAttribute("hayNotificacionesNoLeidas")) {
+      boolean tieneSinLeer = notificacionesService.tieneNotificacionesSinLeer(sesion.id());
+      model.addAttribute("hayNotificacionesNoLeidas", tieneSinLeer);
     }
   }
 }

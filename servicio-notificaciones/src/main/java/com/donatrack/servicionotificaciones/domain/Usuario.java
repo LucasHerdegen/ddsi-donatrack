@@ -35,6 +35,11 @@ public class Usuario {
   @Column(name = "fecha_ultima_donacion")
   private Date fechaUltimaDonancion;
 
+  @Getter
+  @Setter
+  @Column(name = "rol")
+  private String rol;
+
   @Transient
   private GestorContactos gestorContactos;
 
@@ -67,6 +72,7 @@ public class Usuario {
   public Usuario(Usuario usuario) {
     this.id = usuario.getId();
     this.fechaUltimaDonancion = usuario.getFechaUltimaDonancion();
+    this.rol = usuario.getRol();
     this.gestorContactos = usuario.getGestorContactos();
   }
 

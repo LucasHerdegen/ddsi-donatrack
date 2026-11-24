@@ -69,7 +69,7 @@
             <div th:if="${session.sesion != null}"
                  th:with="rolHeader=${session.sesion.rol != null ? #strings.replace(session.sesion.rol, 'ROLE_', '').toUpperCase() : ''}"
                  class="flex items-center gap-0.5 sm:gap-4 min-w-0 flex-shrink-0">
-                <a th:if="${rolHeader == 'DONANTE'}"
+                <a th:if="${rolHeader == 'DONANTE' or rolHeader == 'ADMIN' or rolHeader == 'ADMINISTRADOR'}"
                    th:href="@{/notificaciones}"
                    class="relative inline-flex items-center justify-center min-h-[48px] min-w-[44px] sm:min-w-[48px] rounded-xl text-slate-600 hover:text-primary hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                    aria-label="Notificaciones"

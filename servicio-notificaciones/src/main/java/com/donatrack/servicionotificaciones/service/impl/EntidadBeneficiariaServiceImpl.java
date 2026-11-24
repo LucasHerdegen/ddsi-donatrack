@@ -70,11 +70,25 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
         .findById(TipoUser.ENTIDAD_BENEFICIARIA, notificacion.getEntidadId())
         .orElseThrow(() -> new UsuarioNullException(
             "No se encontró al usuario con ID " + notificacion.getEntidadId()));
-    String mensaje = "Lo sentimos, Su donación no pudo ser entregada con éxito en la fecha: "
-        + notificacion.getFechaEntrega()
-        + " Entregado por el camion " + notificacion.getPatenteCamion();
+    String detalleFecha = notificacion.getFechaEntrega() != null
+        ? " el " + notificacion.getFechaEntrega()
+        : "";
+    String detalleCamion = notificacion.getPatenteCamion() != null
+        && !notificacion.getPatenteCamion().isBlank()
+        ? " (camión " + notificacion.getPatenteCamion().trim() + ")"
+        : "";
+    String detalleMotivo = notificacion.getMotivo() != null
+        && !notificacion.getMotivo().isBlank()
+        ? " Motivo: " + notificacion.getMotivo().trim() + "."
+        : "";
+    String mensaje = "No se pudo completar la entrega programada para tu entidad"
+        + detalleFecha
+        + detalleCamion
+        + "."
+        + detalleMotivo
+        + " Regresará al depósito para coordinar su replanificación.";
 
-    String titulo = "Donación no entregada";
+    String titulo = "Problema con la entrega";
     this.notificador.notificar(mensaje, usuario, titulo);
   }
 }

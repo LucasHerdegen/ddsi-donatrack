@@ -10,4 +10,8 @@ public interface ChoferService {
   void iniciarTraslado(String entregaDiariaId);
 
   void registrarFalla(Long entregaId, String motivo);
+
+  default void regresarDeposito(Long entregaId) {
+    throw new UnsupportedOperationException("No implementado");
+  }
 }

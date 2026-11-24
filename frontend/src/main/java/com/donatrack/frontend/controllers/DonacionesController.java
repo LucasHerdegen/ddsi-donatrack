@@ -491,8 +491,17 @@ public class DonacionesController {
               + "Probá nuevamente en unos instantes.");
     }
 
+    List<DonacionSegmentadaDto> donacionesFallidas = List.of();
+    try {
+      List<DonacionSegmentadaDto> fallidas = donacionService.obtenerDonacionesEntregaFallida();
+      donacionesFallidas = fallidas != null ? fallidas : List.of();
+    } catch (BackendNoDisponibleException | RestClientException ex) {
+      log.warn("Error consultando entregas fallidas pendientes de depósito: {}", ex.getMessage());
+    }
+
     model.addAttribute("titulo", "Donaciones Disponibles en Depósito");
     model.addAttribute("donaciones", donaciones);
+    model.addAttribute("donacionesFallidas", donacionesFallidas);
     model.addAttribute("totalPages", totalPages);
     model.addAttribute("currentPage", paginaValida);
 

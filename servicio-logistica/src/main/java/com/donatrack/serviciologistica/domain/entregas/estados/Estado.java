@@ -24,11 +24,18 @@ public class Estado
 
   public void pasarSiguienteEstado(Entrega entrega, TipoEstado tipoEstado) {
     if (!this.posiblesEstados.containsKey(tipoEstado)) {
+      String estadoActual = this.tipoEstado != null
+          ? this.tipoEstado.etiquetaLegible()
+          : "Sin estado";
+      String estadoDestino = tipoEstado != null
+          ? tipoEstado.etiquetaLegible()
+          : "Desconocido";
       throw new InvalidTransitionException(
-          "No se puede cambiar el estado de la entrega de "
-              + this.tipoEstado
-              + " a "
-              + tipoEstado);
+          "No se puede cambiar el estado de la entrega de «"
+              + estadoActual
+              + "» a «"
+              + estadoDestino
+              + "».");
     }
 
     entrega.setEstado(this.posiblesEstados.get(tipoEstado));

@@ -60,16 +60,40 @@ public class NotificacionesClient {
       return;
     }
 
-    String detalleMotivo =
-        (motivo != null && !motivo.isBlank()) ? ". Motivo: " + motivo.trim() : "";
-    String mensajeDonante = "Hubo un problema con la entrega de tu donación" + detalleMotivo;
+    String referenciaDonacion = "#" + entrega.getId();
+    String detalleDestino = (entrega.getDestino() != null && !entrega.getDestino().isBlank())
+        ? " hacia " + entrega.getDestino().trim()
+        : "";
+    String detalleMotivo = (motivo != null && !motivo.isBlank())
+        ? " Motivo: " + motivo.trim() + "."
+        : "";
+
+    String mensajeDonante = "No se pudo completar la entrega de tu donación "
+        + referenciaDonacion
+        + detalleDestino
+        + "."
+        + detalleMotivo
+        + " Quedó señalada para regresar al depósito y ser replanificada.";
     this.enviarNotificacion(entrega.getDonanteId(), TipoUser.DONANTE, mensajeDonante);
 
-    String mensajeEntidad = "No se pudo completar la entrega programada" + detalleMotivo;
+    String mensajeEntidad = "No se pudo completar la entrega programada de la donación "
+        + referenciaDonacion
+        + detalleDestino
+        + "."
+        + detalleMotivo
+        + " Regresará al depósito para coordinar su replanificación.";
     this.enviarNotificacion(
         resolverUsuarioEntidad(entrega),
         TipoUser.ENTIDAD_BENEFICIARIA,
         mensajeEntidad);
+
+    String mensajeAdmin = "Incidente en entrega de donación "
+        + referenciaDonacion
+        + detalleDestino
+        + "."
+        + detalleMotivo
+        + " Quedó señalada para regresar al depósito y ser replanificada.";
+    this.enviarNotificacion(null, TipoUser.ADMIN, mensajeAdmin);
   }
 
   public void notificarConfirmacionEntrega(Long entregaId) {
@@ -137,7 +161,7 @@ public class NotificacionesClient {
   }
 
   private void enviarNotificacion(Long idUsuario, TipoUser tipo, String mensaje) {
-    if (idUsuario == null) {
+    if (idUsuario == null && tipo != TipoUser.ADMIN) {
       log.warn("Omitiendo notificación {} sin usuario destinatario: {}", tipo, mensaje);
       return;
     }

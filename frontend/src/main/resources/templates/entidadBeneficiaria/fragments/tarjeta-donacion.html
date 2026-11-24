@@ -95,6 +95,12 @@
 
                         </div>
 
+                        <div th:if="${donacion.estado == 'ENTREGA_FALLIDA' and donacion.justificacion != null and !#strings.isEmpty(donacion.justificacion)}"
+                             class="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-900">
+                            <span class="font-semibold">Motivo registrado:</span>
+                            <span th:text="${donacion.justificacion}">Motivo</span>
+                        </div>
+
                         <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
 
                             <a th:if="${donacion.estado == 'EN_TRASLADO'}"
@@ -109,7 +115,17 @@
                                 Ver mapa en vivo
                             </a>
 
-                            <p th:unless="${donacion.estado == 'EN_TRASLADO'}"
+                            <p th:if="${donacion.estado == 'ENTREGA_FALLIDA'}"
+                               class="text-xs text-rose-800 font-medium">
+                                La entrega no pudo concretarse. Regresará al depósito para coordinar su replanificación.
+                            </p>
+
+                            <p th:if="${donacion.estado == 'ENTREGADA'}"
+                               class="text-xs text-emerald-800 font-medium">
+                                Recepción confirmada correctamente.
+                            </p>
+
+                            <p th:if="${donacion.estado != 'EN_TRASLADO' and donacion.estado != 'ENTREGA_FALLIDA' and donacion.estado != 'ENTREGADA'}"
                                class="text-xs text-slate-600 italic">
                                 Las opciones de recepción y seguimiento en vivo se habilitan cuando la donación está en traslado.
                             </p>

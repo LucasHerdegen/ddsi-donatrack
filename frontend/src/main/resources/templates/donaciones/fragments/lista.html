@@ -33,7 +33,8 @@
                               th:classappend="${donacion.estado.nombre == 'Entregada' ? 'bg-emerald-500' :
                                               (donacion.estado.nombre == 'En traslado' ? 'bg-blue-500' :
                                               (donacion.estado.nombre == 'En depósito' ? 'bg-amber-500' :
-                                              (donacion.estado.nombre == 'Lista para entregar' or donacion.estado.nombre == 'Asignación realizada' ? 'bg-indigo-500' : 'bg-slate-400')))}">
+                                              (donacion.estado.nombre == 'Lista para entregar' or donacion.estado.nombre == 'Asignación realizada' ? 'bg-indigo-500' :
+                                              (donacion.estado.nombre == 'Entrega fallida' or donacion.estado.nombre == 'Vencida' ? 'bg-rose-500' : 'bg-slate-400'))))}">
                         </span>
                         <h2 class="font-bold text-slate-800 text-sm tracking-tight whitespace-nowrap" th:text="'Donación #' + ${donacion.id}"></h2>
                     </div>
@@ -43,7 +44,8 @@
                                           (donacion.estado.nombre == 'En traslado' ? 'bg-blue-100 text-blue-900 border border-blue-200' :
                                           (donacion.estado.nombre == 'En depósito' ? 'bg-amber-100 text-amber-900 border border-amber-200' :
                                           (donacion.estado.nombre == 'Lista para entregar' or donacion.estado.nombre == 'Asignación realizada' ? 'bg-indigo-100 text-indigo-900 border border-indigo-200' :
-                                          'bg-slate-100 text-slate-700 border border-slate-200')))}"
+                                          (donacion.estado.nombre == 'Entrega fallida' or donacion.estado.nombre == 'Vencida' ? 'bg-rose-100 text-rose-900 border border-rose-200' :
+                                          'bg-slate-100 text-slate-700 border border-slate-200'))))}"
                           th:text="${donacion.estado.nombre}">
                     </span>
                 </div>
@@ -145,8 +147,11 @@
                 </div>
 
                 <!-- Justificación o nota -->
-                <div th:if="${donacion.justificacion != null and !donacion.justificacion.isBlank()}" class="bg-indigo-50/60 p-2 rounded-lg border border-indigo-100 text-indigo-900">
-                    <span class="font-semibold">Nota: </span>
+                <div th:if="${donacion.justificacion != null and !donacion.justificacion.isBlank()}"
+                     th:with="esAlerta=${donacion.estado != null and (donacion.estado.nombre == 'Entrega fallida' or donacion.estado.nombre == 'Vencida')}"
+                     th:class="${esAlerta ? 'bg-rose-50 p-2.5 rounded-lg border border-rose-200 text-rose-900' : 'bg-indigo-50/60 p-2 rounded-lg border border-indigo-100 text-indigo-900'}">
+                    <span class="font-semibold"
+                          th:text="${donacion.estado != null and donacion.estado.nombre == 'Entrega fallida' ? 'Motivo de falla: ' : (donacion.estado != null and donacion.estado.nombre == 'Vencida' ? 'Motivo: ' : 'Nota: ')}">Nota: </span>
                     <span th:text="${donacion.justificacion}"></span>
                 </div>
 

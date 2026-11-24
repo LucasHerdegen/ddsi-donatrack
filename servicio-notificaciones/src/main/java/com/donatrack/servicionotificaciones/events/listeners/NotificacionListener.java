@@ -35,21 +35,24 @@ public class NotificacionListener {
       concurrency = "${donatrack.rabbitmq.nueva-notificacion.concurrency:4-8}")
   public void onNuevaNotificacion(NotificationRequest notificacionAsignacionRequest) {
     try {
-      if (notificacionAsignacionRequest.email() != null
-          && !notificacionAsignacionRequest.email().isBlank()) {
-        mediosContactoService.crear(new MedioContactoRequest(
-            notificacionAsignacionRequest.idUsuario(),
-            notificacionAsignacionRequest.email(),
-            TipoContacto.EMAIL,
-            true));
-      }
-      if (notificacionAsignacionRequest.telefono() != null
-          && !notificacionAsignacionRequest.telefono().isBlank()) {
-        mediosContactoService.crear(new MedioContactoRequest(
-            notificacionAsignacionRequest.idUsuario(),
-            notificacionAsignacionRequest.telefono(),
-            TipoContacto.WHATSAPP,
-            false));
+      if (notificacionAsignacionRequest != null
+          && notificacionAsignacionRequest.idUsuario() != null) {
+        if (notificacionAsignacionRequest.email() != null
+            && !notificacionAsignacionRequest.email().isBlank()) {
+          mediosContactoService.crear(new MedioContactoRequest(
+              notificacionAsignacionRequest.idUsuario(),
+              notificacionAsignacionRequest.email(),
+              TipoContacto.EMAIL,
+              true));
+        }
+        if (notificacionAsignacionRequest.telefono() != null
+            && !notificacionAsignacionRequest.telefono().isBlank()) {
+          mediosContactoService.crear(new MedioContactoRequest(
+              notificacionAsignacionRequest.idUsuario(),
+              notificacionAsignacionRequest.telefono(),
+              TipoContacto.WHATSAPP,
+              false));
+        }
       }
       usuariosService.notificar(notificacionAsignacionRequest);
     } catch (UsuarioNullException e) {

@@ -55,13 +55,14 @@ public class EntidadesBeneficiariasController {
       Set.of("SEMANAL", "QUINCENAL", "MENSUAL");
   private static final String FLASH_DONACION_CONFIRMADA_ID = "donacionRecienConfirmadaId";
   private static final String FLASH_DONACION_FALLIDA_ID = "donacionRecienFallidaId";
+  private static final String FLASH_DONACION_FALLIDA_MOTIVO = "donacionRecienFallidaMotivo";
   private static final String MENSAJE_EDICION_NO_HABILITADA =
       "La edición o baja directa de necesidades no está habilitada. "
           + "Para ampliar una demanda abierta usá la opción 'Aumentar cantidad'.";
   private static final String MENSAJE_NECESIDAD_CERRADA =
       "Esta necesidad extraordinaria ya se encuentra satisfecha y cerrada; "
           + "no admite aumentos de cantidad.";
-  private static final int MAX_LONGITUD_RECLAMO = 1000;
+  private static final int MAX_LONGITUD_RECLAMO = 500;
 
   private final EntidadesBeneficiariasService entidadesService;
   private final EntidadBeneficiariaIdResolver entidadIdResolver;
@@ -274,6 +275,7 @@ public class EntidadesBeneficiariasController {
           "mensajeExito",
           "Se registró el inconveniente para la donación #" + id + ".");
       redirectAttributes.addFlashAttribute(FLASH_DONACION_FALLIDA_ID, id);
+      redirectAttributes.addFlashAttribute(FLASH_DONACION_FALLIDA_MOTIVO, mensaje.trim());
       return "redirect:/entidad/donacionesAsignadas";
     } catch (DemasiadasSolicitudesException ex) {
       throw ex;
@@ -298,8 +300,10 @@ public class EntidadesBeneficiariasController {
     Long idUsuario = idUsuarioDe(session);
     Long confirmadaId = extraerIdFlash(model.getAttribute(FLASH_DONACION_CONFIRMADA_ID));
     Long fallidaId = extraerIdFlash(model.getAttribute(FLASH_DONACION_FALLIDA_ID));
+    Object motivoFlash = model.getAttribute(FLASH_DONACION_FALLIDA_MOTIVO);
+    String fallidaMotivo = motivoFlash instanceof String s && !s.isBlank() ? s : null;
     List<DonacionesAsignadasDto> donaciones = proyectarEstadoReciente(
-        entidadesService.obtenerDonaciones(idEntidad), confirmadaId, fallidaId);
+        entidadesService.obtenerDonaciones(idEntidad), confirmadaId, fallidaId, fallidaMotivo);
     model.addAttribute("idEntidad", idEntidad);
     model.addAttribute("titulo", "Estado de donaciones");
     model.addAttribute("vista", "donaciones");
@@ -408,19 +412,21 @@ public class EntidadesBeneficiariasController {
   private List<DonacionesAsignadasDto> proyectarEstadoReciente(
       List<DonacionesAsignadasDto> donaciones,
       Long confirmadaId,
-      Long fallidaId) {
+      Long fallidaId,
+      String fallidaMotivo) {
     if (donaciones == null || (confirmadaId == null && fallidaId == null)) {
       return donaciones;
     }
     return donaciones.stream()
-        .map(d -> proyectarItem(d, confirmadaId, fallidaId))
+        .map(d -> proyectarItem(d, confirmadaId, fallidaId, fallidaMotivo))
         .toList();
   }
 
   private DonacionesAsignadasDto proyectarItem(
       DonacionesAsignadasDto donacion,
       Long confirmadaId,
-      Long fallidaId) {
+      Long fallidaId,
+      String fallidaMotivo) {
     if (donacion == null || !esEnTraslado(donacion)) {
       return donacion;
     }
@@ -430,15 +436,18 @@ public class EntidadesBeneficiariasController {
           donacion.descripcion(),
           "ENTREGADA",
           donacion.fechaIngreso(),
-          donacion.cantidadItems());
+          donacion.cantidadItems(),
+          donacion.justificacion());
     }
     if (Objects.equals(donacion.id(), fallidaId)) {
+      String motivoEfectivo = fallidaMotivo != null ? fallidaMotivo : donacion.justificacion();
       return new DonacionesAsignadasDto(
           donacion.id(),
           donacion.descripcion(),
           "ENTREGA_FALLIDA",
           donacion.fechaIngreso(),
-          donacion.cantidadItems());
+          donacion.cantidadItems(),
+          motivoEfectivo);
     }
     return donacion;
   }

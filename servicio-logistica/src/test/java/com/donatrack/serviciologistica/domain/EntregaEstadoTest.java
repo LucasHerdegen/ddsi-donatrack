@@ -62,13 +62,29 @@ class EntregaEstadoTest
   }
 
   @Test
-  void testTransicionNoRecibidaAPendiente()
+  void testTransicionNoRecibidaADevueltaDepositoYReactivacionPendiente()
   {
     entrega.pasarSiguienteEstado(TipoEstado.EN_TRASLADO);
     entrega.pasarSiguienteEstado(TipoEstado.NO_RECIBIDA);
-    entrega.pasarSiguienteEstado(TipoEstado.PENDIENTE);
+    entrega.pasarSiguienteEstado(TipoEstado.DEVUELTA_DEPOSITO);
 
+    assertThat(entrega.getTipoEstado()).isEqualTo(TipoEstado.DEVUELTA_DEPOSITO);
+
+    entrega.pasarSiguienteEstado(TipoEstado.PENDIENTE);
     assertThat(entrega.getTipoEstado()).isEqualTo(TipoEstado.PENDIENTE);
+  }
+
+  @Test
+  void testTransicionInvalidaNoRecibidaAPendienteDirecta()
+  {
+    entrega.pasarSiguienteEstado(TipoEstado.EN_TRASLADO);
+    entrega.pasarSiguienteEstado(TipoEstado.NO_RECIBIDA);
+
+    assertThatThrownBy(() -> entrega.pasarSiguienteEstado(TipoEstado.PENDIENTE))
+        .isInstanceOf(InvalidTransitionException.class)
+        .hasMessageContaining(
+            "No se puede cambiar el estado de la entrega de «Entrega fallida» "
+                + "a «Lista para entregar».");
   }
 
   @Test
@@ -76,7 +92,8 @@ class EntregaEstadoTest
   {
     assertThatThrownBy(() -> entrega.pasarSiguienteEstado(TipoEstado.ENTREGADA))
         .isInstanceOf(InvalidTransitionException.class)
-        .hasMessageContaining("No se puede cambiar el estado de la entrega de PENDIENTE a ENTREGADA");
+        .hasMessageContaining(
+            "No se puede cambiar el estado de la entrega de «Lista para entregar» a «Entregada».");
   }
 
   @Test
@@ -85,7 +102,8 @@ class EntregaEstadoTest
     assertThatThrownBy(() -> entrega.pasarSiguienteEstado(TipoEstado.NO_RECIBIDA))
         .isInstanceOf(InvalidTransitionException.class)
         .hasMessageContaining(
-            "No se puede cambiar el estado de la entrega de PENDIENTE a NO_RECIBIDA");
+            "No se puede cambiar el estado de la entrega de «Lista para entregar» "
+                + "a «Entrega fallida».");
   }
 
   @Test

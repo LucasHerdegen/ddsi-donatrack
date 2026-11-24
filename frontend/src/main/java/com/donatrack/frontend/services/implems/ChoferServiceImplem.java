@@ -89,4 +89,30 @@ public class ChoferServiceImplem implements ChoferService {
           "No se pudo conectar con el servicio de logística para registrar la incidencia.");
     }
   }
+
+  @Override
+  public void regresarDeposito(Long entregaId) {
+    try {
+      this.restClient.post()
+          .uri("/api/entregas/{id}/deposito", entregaId)
+          .retrieve()
+          .toBodilessEntity();
+    } catch (HttpClientErrorException.BadRequest e) {
+      String detalle = ExtractorMensajeError.extraer(
+          e, "No se pudo confirmar el regreso al depósito de la entrega.");
+      throw new IllegalArgumentException(detalle, e);
+    } catch (HttpClientErrorException.NotFound e) {
+      throw new IllegalArgumentException("No se encontró la entrega indicada.", e);
+    } catch (HttpClientErrorException.Forbidden | HttpClientErrorException.Unauthorized e) {
+      throw new IllegalStateException(
+          "No tenés permisos para confirmar el regreso al depósito.", e);
+    } catch (RestClientException e) {
+      log.warn(
+          "Error al confirmar regreso a depósito de entrega {}: {}",
+          entregaId,
+          e.getMessage());
+      throw new BackendNoDisponibleException(
+          "No se pudo conectar con el servicio de logística para confirmar el regreso.");
+    }
+  }
 }

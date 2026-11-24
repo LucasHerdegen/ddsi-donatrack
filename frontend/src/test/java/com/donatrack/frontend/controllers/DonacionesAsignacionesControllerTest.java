@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.donatrack.frontend.dto.api.donaciones.BatchJobResultDto;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
+import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
 import com.donatrack.frontend.dto.vistas.NecesidadMaterialDto;
 import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
@@ -352,5 +353,38 @@ class DonacionesAsignacionesControllerTest {
     mockMvc.perform(get("/asignaciones"))
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl("/login"));
+  }
+
+  @Test
+  @DisplayName("GET /disponibles muestra entregas fallidas pendientes de regreso al depósito")
+  void verDisponibles_MuestraEntregasFallidasPendientes() throws Exception {
+    DonacionSegmentadaDto fallida = new DonacionSegmentadaDto(
+        13L,
+        "Pupitres escolares de madera",
+        "ENTREGA_FALLIDA",
+        List.of(),
+        List.of(),
+        new EntidadBeneficiariaDto(
+            18L, "Escuela Rural N° 10", null),
+        List.of(),
+        15,
+        LocalDate.now(),
+        new SubcategoriaDto(30L, "Sillas y Bancos", 3L, "Mobiliario", "unidades"),
+        "Se tocó timbre reiteradas veces y no hubo respuesta");
+
+    when(donacionService.obtenerDonacionesEnDeposito(1L))
+        .thenReturn(new PageImpl<>(List.of()));
+    when(donacionService.obtenerDonacionesEntregaFallida())
+        .thenReturn(List.of(fallida));
+
+    mockMvc.perform(get("/disponibles")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin()))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString(
+            "Entregas fallidas pendientes de regreso al depósito")))
+        .andExpect(content().string(containsString("Pupitres escolares de madera")))
+        .andExpect(content().string(containsString(
+            "Se tocó timbre reiteradas veces y no hubo respuesta")))
+        .andExpect(content().string(containsString("Confirmar regreso al depósito")));
   }
 }

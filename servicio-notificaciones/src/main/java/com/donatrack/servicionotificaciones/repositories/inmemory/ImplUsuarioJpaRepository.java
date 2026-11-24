@@ -54,4 +54,9 @@ public class ImplUsuarioJpaRepository implements UsuarioRepository {
   public void delete(Usuario usuario) {
     repository.delete(usuario);
   }
+
+  @Override
+  public List<Usuario> findAdministradores() {
+    return repository.findAdministradores();
+  }
 }
