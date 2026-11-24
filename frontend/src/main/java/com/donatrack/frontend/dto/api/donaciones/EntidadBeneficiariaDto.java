@@ -17,4 +17,14 @@ public record EntidadBeneficiariaDto(
   public EntidadBeneficiariaDto(Long id, String razonSocial, UbicacionDto ubicacion) {
     this(id, razonSocial, ubicacion, List.of());
   }
+
+  public long cantidadNecesidadesActivas() {
+    return necesidades.stream()
+        .filter(n -> n != null && n.estaActiva())
+        .count();
+  }
+
+  public boolean tieneNecesidadesRegistradas() {
+    return !necesidades.isEmpty();
+  }
 }

@@ -335,4 +335,22 @@ class DonacionesAsignacionesControllerTest {
             "Esta donación ya no está disponible para matchmaking")))
         .andExpect(content().string(not(containsString("Recalcular matchmaking"))));
   }
+
+  @Test
+  @DisplayName("H-02: GET /asignaciones redirige a /disponibles para ADMIN y protege otros roles")
+  void verAsignacionesGet_RedirigeDisponiblesYProtegeRoles() throws Exception {
+    mockMvc.perform(get("/asignaciones")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin()))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/disponibles"));
+
+    mockMvc.perform(get("/asignaciones")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionDonante()))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/forbidden"));
+
+    mockMvc.perform(get("/asignaciones"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/login"));
+  }
 }

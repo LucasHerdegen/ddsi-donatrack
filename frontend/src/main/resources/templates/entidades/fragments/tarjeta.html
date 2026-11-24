@@ -19,13 +19,18 @@
             </div>
 
             <!-- Resumen de necesidades -->
-            <div class="mt-2">
-                <span th:if="${entidad.necesidades != null and !entidad.necesidades.isEmpty()}"
+            <div class="mt-2" th:with="activas=${entidad.cantidadNecesidadesActivas()}">
+                <span th:if="${activas > 0}"
                       class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200">
                     <span class="w-1.5 h-1.5 rounded-full bg-amber-600 mr-1.5" aria-hidden="true"></span>
-                    <span th:text="${entidad.necesidades.size() + (entidad.necesidades.size() == 1 ? ' necesidad activa' : ' necesidades activas')}"></span>
+                    <span th:text="${activas + (activas == 1 ? ' necesidad activa' : ' necesidades activas')}"></span>
                 </span>
-                <span th:if="${entidad.necesidades == null or entidad.necesidades.isEmpty()}"
+                <span th:if="${activas == 0 and entidad.tieneNecesidadesRegistradas()}"
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5" aria-hidden="true"></span>
+                    <span>Todas las necesidades cubiertas</span>
+                </span>
+                <span th:if="${!entidad.tieneNecesidadesRegistradas()}"
                       class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
                     Sin necesidades registradas
                 </span>
@@ -84,11 +89,12 @@
             <div th:if="${entidad.necesidades != null and !entidad.necesidades.isEmpty()}" class="space-y-2">
                 <th:block th:each="necesidad, iterStat : ${entidad.necesidades}">
                     <div th:if="${iterStat.index < 3}" class="bg-white p-2.5 rounded-xl border border-slate-200/80 shadow-sm space-y-1">
-                        <div class="flex items-center justify-between gap-1.5">
-                            <span class="font-medium text-slate-800 truncate" th:text="${necesidad.nombre() != null and !necesidad.nombre().isBlank() ? necesidad.nombre() : 'Necesidad'}"></span>
-                            <div class="flex items-center gap-1 flex-shrink-0">
-                                <span th:if="${necesidad.estaCerrada()}" class="text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold px-1.5 py-0.5 rounded">Cubierta</span>
-                                <span th:if="${!necesidad.estaCerrada() and necesidad.esUrgente()}" class="text-[10px] bg-rose-50 text-rose-800 border border-rose-200 font-bold px-1.5 py-0.5 rounded">Urgente</span>
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <span class="font-medium text-slate-800 truncate min-w-0" th:text="${necesidad.nombre() != null and !necesidad.nombre().isBlank() ? necesidad.nombre() : 'Necesidad'}"></span>
+                            <div class="flex flex-wrap items-center gap-1 flex-shrink-0">
+                                <span th:if="${necesidad.estaCerradaEfectiva()}" class="text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold px-1.5 py-0.5 rounded">Cubierta</span>
+                                <span th:if="${!necesidad.estaCerradaEfectiva() and necesidad.estaSatisfechaEfectiva()}" class="text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold px-1.5 py-0.5 rounded">Satisfecha en período</span>
+                                <span th:if="${necesidad.estaActiva() and necesidad.esUrgente()}" class="text-[10px] bg-rose-50 text-rose-800 border border-rose-200 font-bold px-1.5 py-0.5 rounded">Urgente</span>
                                 <span th:if="${necesidad.esRecurrente()}" class="text-[10px] bg-blue-50 text-blue-800 border border-blue-200 font-medium px-1.5 py-0.5 rounded" th:text="${necesidad.periodicidad() != null ? 'Recurrente (' + necesidad.periodicidad().toLowerCase() + ')' : 'Recurrente'}">Recurrente</span>
                                 <span th:unless="${necesidad.esRecurrente()}" class="text-[10px] bg-amber-50 text-amber-900 border border-amber-200 font-medium px-1.5 py-0.5 rounded">Extraordinaria</span>
                             </div>

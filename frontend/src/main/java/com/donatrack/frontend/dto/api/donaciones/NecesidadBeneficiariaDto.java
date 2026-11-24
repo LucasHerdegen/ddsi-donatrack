@@ -17,6 +17,7 @@ public record NecesidadBeneficiariaDto(
     boolean esUrgente,
     LocalDate fecha,
     String periodicidad,
+    boolean estaSatisfecha,
     boolean estaCerrada,
     @JsonProperty("subCategoria")
     SubcategoriDto subCategoria) {
@@ -41,7 +42,21 @@ public record NecesidadBeneficiariaDto(
         esUrgente,
         fecha,
         null,
+        cantidadSolicitada > 0 && cantidadRecibida >= cantidadSolicitada,
         !esRecurrente && cantidadSolicitada > 0 && cantidadRecibida >= cantidadSolicitada,
         null);
+  }
+
+  public boolean estaSatisfechaEfectiva() {
+    return estaSatisfecha
+        || (cantidadSolicitada > 0 && cantidadRecibida >= cantidadSolicitada);
+  }
+
+  public boolean estaCerradaEfectiva() {
+    return estaCerrada || (!esRecurrente && estaSatisfechaEfectiva());
+  }
+
+  public boolean estaActiva() {
+    return !estaCerradaEfectiva() && !estaSatisfechaEfectiva();
   }
 }

@@ -12,7 +12,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
+import com.donatrack.frontend.dto.api.donaciones.NecesidadBeneficiariaDto;
+import com.donatrack.frontend.dto.vistas.SubcategoriDto;
 import com.donatrack.frontend.services.EntidadesService;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -164,5 +167,41 @@ public class EntidadesControllerTest {
         .andExpect(view().name("layout/base"))
         .andExpect(model().attributeExists("errorServicio"))
         .andExpect(content().string(containsString("No se encontraron entidades")));
+  }
+
+  @Test
+  @DisplayName(
+      "H-01: /busqueda-entidades cuenta solo necesidades activas y muestra Satisfecha en período")
+  void verEntidadesDistingueActivasCubiertasYRecurrentesSatisfechas() throws Exception {
+    NecesidadBeneficiariaDto cerrada1 = new NecesidadBeneficiariaDto(
+        1L, "Sillas escolares", "Sillas", "Inundación",
+        30, 30, false, true, LocalDate.now(), null, true, true,
+        new SubcategoriDto(30L, "Sillas y Bancos", "unidades"));
+    NecesidadBeneficiariaDto cerrada2 = new NecesidadBeneficiariaDto(
+        2L, "Bancos y pupitres", "Bancos", "Reconstrucción",
+        20, 20, false, true, LocalDate.now(), null, true, true,
+        new SubcategoriDto(31L, "Mesas y Pupitres", "unidades"));
+    EntidadBeneficiariaDto escuela = new EntidadBeneficiariaDto(
+        18L, "Escuela Rural N° 10", null, List.of(cerrada1, cerrada2));
+
+    NecesidadBeneficiariaDto recParcial = new NecesidadBeneficiariaDto(
+        4L, "Fideos secos", "Almuerzos", null,
+        100, 60, true, false, LocalDate.now(), "SEMANAL", false, false,
+        new SubcategoriDto(10L, "No perecederos", "paquetes"));
+    NecesidadBeneficiariaDto recSatisfecha = new NecesidadBeneficiariaDto(
+        5L, "Leche y yogures", "Meriendas", null,
+        40, 40, true, false, LocalDate.now(), "SEMANAL", true, false,
+        new SubcategoriDto(11L, "Frescos y Lácteos", "unidades"));
+    EntidadBeneficiariaDto comedor = new EntidadBeneficiariaDto(
+        17L, "Comedor Escobar Sonrisas", null, List.of(recParcial, recSatisfecha));
+
+    when(entidadesService.obtenerEntidades(null)).thenReturn(List.of(escuela, comedor));
+
+    mockMvc.perform(get("/busqueda-entidades"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Todas las necesidades cubiertas")))
+        .andExpect(content().string(containsString("1 necesidad activa")))
+        .andExpect(content().string(not(containsString("2 necesidades activas"))))
+        .andExpect(content().string(containsString("Satisfecha en período")));
   }
 }

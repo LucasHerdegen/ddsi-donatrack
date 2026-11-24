@@ -488,9 +488,23 @@ class EntidadesBeneficiariasControllerTest {
 
     mockMvc.perform(post("/entidad/necesidades/4/aumentar-cantidad")
             .sessionAttr(AuthController.ATRIBUTO_SESION, sesionEntidadEscobar())
+            .param("cantidadSolicitada", "-5"))
+        .andExpect(status().isOk())
+        .andExpect(model().attributeHasFieldErrors("aumento", "cantidadSolicitada"))
+        .andExpect(content().string(containsString("La cantidad debe ser mayor a 0")))
+        .andExpect(content().string(not(containsString("La nueva cantidad debe ser mayor"))))
+        .andExpect(content().string(containsString("border-rose-500")))
+        .andExpect(content().string(containsString("autofocus=\"autofocus\"")));
+
+    verify(entidadesService, never()).aumentarCantidadNecesidad(any(), any(), eq(-5));
+
+    mockMvc.perform(post("/entidad/necesidades/4/aumentar-cantidad")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionEntidadEscobar())
             .param("cantidadSolicitada", "20"))
         .andExpect(status().isOk())
-        .andExpect(model().attributeHasFieldErrors("aumento", "cantidadSolicitada"));
+        .andExpect(model().attributeHasFieldErrors("aumento", "cantidadSolicitada"))
+        .andExpect(content().string(containsString("La nueva cantidad debe ser mayor a la actual")))
+        .andExpect(content().string(containsString("border-rose-500")));
 
     verify(entidadesService, never()).aumentarCantidadNecesidad(any(), any(), eq(20));
 

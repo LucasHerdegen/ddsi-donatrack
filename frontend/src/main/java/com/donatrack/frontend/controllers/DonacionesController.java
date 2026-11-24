@@ -521,6 +521,14 @@ public class DonacionesController {
     return "redirect:/disponibles";
   }
 
+  @GetMapping("/asignaciones")
+  public String verAsignaciones(HttpSession session) {
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
+    return "redirect:/disponibles";
+  }
+
   @PostMapping("/asignaciones")
   public String asignarDonacion(
       HttpSession session,
