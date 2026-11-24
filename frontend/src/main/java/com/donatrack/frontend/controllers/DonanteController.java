@@ -47,6 +47,7 @@ public class DonanteController {
       BindingResult bindingResult,
       Model model) {
     if (!SeguridadUtil.estaAutenticado(session)) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
     if (!SeguridadUtil.esAdmin(session)) {
@@ -154,6 +155,7 @@ public class DonanteController {
       @RequestParam("file") MultipartFile file,
       RedirectAttributes redirectAttributes) {
     if (!SeguridadUtil.estaAutenticado(session)) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
     if (!SeguridadUtil.esAdmin(session)) {
@@ -186,6 +188,7 @@ public class DonanteController {
       Model model,
       RedirectAttributes redirectAttributes) {
     if (!SeguridadUtil.estaAutenticado(session)) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
     if (!SeguridadUtil.esAdmin(session)) {
@@ -226,6 +229,7 @@ public class DonanteController {
   public String obtenerVistaMiImpacto(HttpSession session, Model model) {
     SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
     if (sesion == null) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
     if (!SeguridadUtil.esDonante(session)) {

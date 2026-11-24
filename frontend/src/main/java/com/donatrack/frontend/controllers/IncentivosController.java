@@ -33,6 +33,7 @@ public class IncentivosController {
     SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
 
     if (sesion == null) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
     if (!SeguridadUtil.esDonante(session)) {
@@ -78,6 +79,7 @@ public class IncentivosController {
       RedirectAttributes redirectAttributes) {
     SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
     if (sesion == null) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
     if (!SeguridadUtil.esDonante(session)) {

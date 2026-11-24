@@ -3,6 +3,7 @@ package com.donatrack.frontend.config;
 import com.donatrack.frontend.controllers.AuthController;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.exceptions.DemasiadasSolicitudesException;
+import com.donatrack.frontend.exceptions.SesionExpiradaException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
@@ -10,16 +11,19 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -45,7 +49,29 @@ public class RestClientConfig {
             (request, response) -> {
               throw construirExcepcionRateLimit(response);
             })
+        .defaultStatusHandler(
+            status -> status.value() == HttpStatus.UNAUTHORIZED.value(),
+            this::manejarNoAutorizado)
         .build();
+  }
+
+  private void manejarNoAutorizado(HttpRequest request, ClientHttpResponse response)
+      throws IOException {
+    String path = request.getURI().getPath();
+    boolean esRutaAuth = path != null && path.startsWith("/api/auth/");
+    if (!esRutaAuth && request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
+      throw new SesionExpiradaException(AuthController.MENSAJE_SESION_EXPIRADA);
+    }
+    byte[] bodyBytes;
+    try (InputStream bodyStream = response.getBody()) {
+      bodyBytes = bodyStream.readAllBytes();
+    }
+    throw HttpClientErrorException.create(
+        HttpStatus.UNAUTHORIZED,
+        response.getStatusText(),
+        response.getHeaders(),
+        bodyBytes,
+        StandardCharsets.UTF_8);
   }
 
   private ClientHttpRequestInterceptor interceptorJwtDeSesion() {

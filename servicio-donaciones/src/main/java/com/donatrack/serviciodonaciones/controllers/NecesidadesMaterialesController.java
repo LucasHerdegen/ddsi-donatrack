@@ -6,6 +6,7 @@ import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialReques
 import com.donatrack.serviciodonaciones.exceptions.UnauthorizedAccessException;
 import com.donatrack.serviciodonaciones.security.JwtUser;
 import com.donatrack.serviciodonaciones.security.JwtUserDto;
+import com.donatrack.serviciodonaciones.security.RolesPermitidos;
 import com.donatrack.serviciodonaciones.services.NecesidadMaterialService;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -36,6 +37,7 @@ public class NecesidadesMaterialesController {
   private final NecesidadMaterialService necesidadMaterialService;
   private final Validator validator;
 
+  @RolesPermitidos({"ENTIDAD_BENEFICIARIA", "ADMIN"})
   @PostMapping({"/{idEntidad}/necesidades/nueva", "/{idEntidad}/necesidades"})
   public ResponseEntity<NecesidadMaterialDto> registrarNecesidad(
       @JwtUser JwtUserDto user,
@@ -57,6 +59,7 @@ public class NecesidadesMaterialesController {
     return ResponseEntity.ok(necesidadMaterialService.getNecesidadesPorEntidad(idEntidad, query));
   }
 
+  @RolesPermitidos({"ENTIDAD_BENEFICIARIA", "ADMIN"})
   @PatchMapping("/{idEntidad}/necesidades/{idNecesidad}/aumentar-cantidad")
   public ResponseEntity<Void> aumentarCantidad(
       @JwtUser JwtUserDto user,

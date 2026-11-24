@@ -23,6 +23,7 @@ import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.dto.vistas.TipoDonante;
 import com.donatrack.frontend.services.DonanteService;
+import com.donatrack.frontend.services.NotificacionesService;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -49,6 +50,9 @@ public class DonanteControllerTest {
 
   @MockitoBean
   private DonanteService donanteService;
+
+  @MockitoBean
+  private NotificacionesService notificacionesService;
 
   private MockHttpSession adminSession;
 

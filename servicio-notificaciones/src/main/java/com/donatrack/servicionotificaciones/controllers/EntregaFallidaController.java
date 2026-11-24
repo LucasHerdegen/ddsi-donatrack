@@ -1,5 +1,6 @@
 package com.donatrack.servicionotificaciones.controllers;
 
+import com.donatrack.servicionotificaciones.Security.SoloAdmin;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionEntregaFallida;
 import com.donatrack.servicionotificaciones.service.interfaces.DonanteService;
 import com.donatrack.servicionotificaciones.service.interfaces.EntidadBeneficiariaService;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@SoloAdmin
 @RestController
 @RequestMapping("/api/notificaciones/EntregaFallida")
 public class EntregaFallidaController {

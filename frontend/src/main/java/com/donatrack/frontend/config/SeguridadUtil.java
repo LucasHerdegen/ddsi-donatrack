@@ -30,6 +30,12 @@ public final class SeguridadUtil {
     return "ENTIDAD_BENEFICIARIA".equals(rolNormalizado(session));
   }
 
+  public static void marcarAdvertenciaLogin(HttpSession session, String mensaje) {
+    if (session != null && mensaje != null && !mensaje.isBlank()) {
+      session.setAttribute(AuthController.ATRIBUTO_ADVERTENCIA_LOGIN, mensaje);
+    }
+  }
+
   private static SesionUsuario obtenerSesion(HttpSession session) {
     if (session == null) {
       return null;

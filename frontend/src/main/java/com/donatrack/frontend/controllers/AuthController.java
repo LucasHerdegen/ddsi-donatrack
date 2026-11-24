@@ -19,6 +19,7 @@ import com.donatrack.frontend.forms.TipoCuenta;
 import com.donatrack.frontend.forms.TipoOrganizacion;
 import com.donatrack.frontend.services.AutenticacionService;
 import com.donatrack.frontend.services.DonacionesService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -27,6 +28,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -36,7 +38,14 @@ public class AuthController {
   public static final String ATRIBUTO_REGISTRO = "registroTipoCuenta";
   public static final String ATRIBUTO_SESION_ADMIN = "sesionAdminOriginal";
   public static final String ATRIBUTO_SESION_NUEVO_USUARIO = "sesionNuevoUsuario";
+  public static final String ATRIBUTO_ADVERTENCIA_LOGIN = "advertenciaLogin";
+  public static final String MENSAJE_REQUIERE_LOGIN =
+      "Iniciá sesión para acceder a la sección solicitada.";
+  public static final String MENSAJE_SESION_EXPIRADA =
+      "Tu sesión expiró. Volvé a iniciar sesión para continuar.";
 
+  private static final String MENSAJE_ERROR_OAUTH2 =
+      "No pudimos completar el inicio de sesión externo. Intentá nuevamente.";
   private static final String SERVICIO_CAIDO =
       "El servicio de autenticación no está disponible en este momento. "
           + "Probá de nuevo en unos minutos.";
@@ -61,9 +70,35 @@ public class AuthController {
   }
 
   @GetMapping("/login")
-  public String mostrarLogin(Model model) {
+  public String mostrarLogin(
+      HttpServletRequest request,
+      @RequestParam(required = false) String error,
+      @RequestParam(required = false) Boolean requiereLogin,
+      @RequestParam(required = false) Boolean sesionExpirada,
+      Model model) {
     model.addAttribute("titulo", "Iniciar sesión");
     model.addAttribute("loginForm", new LoginForm());
+
+    HttpSession session = request != null ? request.getSession(false) : null;
+    if (session != null) {
+      Object advertenciaSesion = session.getAttribute(ATRIBUTO_ADVERTENCIA_LOGIN);
+      if (advertenciaSesion instanceof String texto && !texto.isBlank()) {
+        session.removeAttribute(ATRIBUTO_ADVERTENCIA_LOGIN);
+        model.addAttribute("advertencia", texto);
+      }
+    }
+
+    if (!model.containsAttribute("advertencia")) {
+      if (Boolean.TRUE.equals(sesionExpirada)) {
+        model.addAttribute("advertencia", MENSAJE_SESION_EXPIRADA);
+      } else if (Boolean.TRUE.equals(requiereLogin)) {
+        model.addAttribute("advertencia", MENSAJE_REQUIERE_LOGIN);
+      }
+    }
+
+    if ("oauth2".equalsIgnoreCase(error) && !model.containsAttribute("error")) {
+      model.addAttribute("error", MENSAJE_ERROR_OAUTH2);
+    }
 
     return "auth/login";
   }
@@ -304,6 +339,7 @@ public class AuthController {
   @GetMapping("/cambiar-password")
   public String mostrarCambiarPassword(HttpSession session, Model model) {
     if (sesionDe(session) == null) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
 
@@ -322,6 +358,7 @@ public class AuthController {
       Model model,
       RedirectAttributes redirectAttributes) {
     if (sesionDe(session) == null) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
 

@@ -12,8 +12,9 @@
         </div>
     </div>
 
-    <div class="mb-6 max-w-md w-full mx-auto md:mx-0 space-y-3" th:if="${mensaje != null or error != null}">
+    <div class="mb-6 max-w-md w-full mx-auto md:mx-0 space-y-3" th:if="${mensaje != null or advertencia != null or error != null}">
         <div th:replace="~{fragments/alerta :: exito(${mensaje})}"></div>
+        <div th:replace="~{fragments/alerta :: advertencia(${advertencia})}"></div>
         <div th:replace="~{fragments/alerta :: error(${error})}"></div>
     </div>
 

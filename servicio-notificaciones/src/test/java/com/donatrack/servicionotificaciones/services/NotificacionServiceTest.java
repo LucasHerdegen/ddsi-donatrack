@@ -9,17 +9,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.donatrack.servicionotificaciones.domain.Notificacion;
+import com.donatrack.servicionotificaciones.domain.Usuario;
+import com.donatrack.servicionotificaciones.dto.Security.JwtUserDto;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionDto;
 import com.donatrack.servicionotificaciones.repositories.NotificacionRepository;
 import com.donatrack.servicionotificaciones.service.impl.NotificacionServicieImpl;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
-import java.util.Optional;
 
 public class NotificacionServiceTest {
 
@@ -80,5 +82,31 @@ public class NotificacionServiceTest {
     assertTrue(yaLeida.isLeida());
     verify(repository).save(noLeida);
     verify(repository, never()).save(yaLeida);
+  }
+
+  @Test
+  @DisplayName("Security Path: marcarComoLeida(id, user) valida pertenencia (403 ajeno, 200 dueño)")
+  void marcarComoLeidaValidaPertenencia() {
+    Usuario laura = new Usuario();
+    laura.setId(3L);
+
+    Notificacion notificacion = new Notificacion();
+    notificacion.setId(10L);
+    notificacion.setUsuario(laura);
+    notificacion.setLeida(false);
+
+    when(repository.findById(10L)).thenReturn(Optional.of(notificacion));
+    when(repository.save(any(Notificacion.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    JwtUserDto sofia = JwtUserDto.builder().id(5L).rol("DONANTE").build();
+    ResponseStatusException ex = assertThrows(
+        ResponseStatusException.class, () -> service.marcarComoLeida(10L, sofia));
+    assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+    verify(repository, never()).save(any());
+
+    JwtUserDto duena = JwtUserDto.builder().id(3L).rol("DONANTE").build();
+    NotificacionDto ok = service.marcarComoLeida(10L, duena);
+    assertTrue(ok.leida());
+    verify(repository).save(notificacion);
   }
 }

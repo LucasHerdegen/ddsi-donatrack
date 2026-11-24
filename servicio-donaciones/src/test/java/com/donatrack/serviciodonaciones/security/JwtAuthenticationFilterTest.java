@@ -8,6 +8,9 @@ import static org.mockito.Mockito.when;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class JwtAuthenticationFilterTest {
 
@@ -204,6 +208,32 @@ class JwtAuthenticationFilterTest {
 
     assertEquals(HttpServletResponse.SC_UNAUTHORIZED, byIdResp.getStatus());
     verify(filterChain, never()).doFilter(byIdReq, byIdResp);
+  }
+
+  @Test
+  @DisplayName("Petición con refresh token firmado retorna 401 Unauthorized")
+  void requestConRefreshTokenRetorna401() throws Exception {
+    String secreto =
+        "oUmDLUfDCp9OiWe2YkbmiL6ISaL4O/ufhLT6E2lEHbI3im6nrMFaNLN6IL/GiB/JJP2lM2GdOTvA+yopUW/7Ew==";
+    JwtUtils realJwtUtils = new JwtUtils();
+    ReflectionTestUtils.setField(realJwtUtils, "jwtSecret", secreto);
+    JwtAuthenticationFilter realFilter = new JwtAuthenticationFilter(
+        realJwtUtils, new String[]{"/v3/api-docs", "/swagger-ui", "/actuator"});
+
+    String refreshToken = Jwts.builder()
+        .claim("token_type", "REFRESH")
+        .subject("admin")
+        .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(secreto)))
+        .compact();
+
+    MockHttpServletRequest refreshReq = new MockHttpServletRequest("POST", "/api/donaciones");
+    refreshReq.addHeader(HttpHeaders.AUTHORIZATION, "Bearer " + refreshToken);
+    MockHttpServletResponse refreshResp = new MockHttpServletResponse();
+
+    realFilter.doFilter(refreshReq, refreshResp, filterChain);
+
+    assertEquals(HttpServletResponse.SC_UNAUTHORIZED, refreshResp.getStatus());
+    verify(filterChain, never()).doFilter(refreshReq, refreshResp);
   }
 }
 

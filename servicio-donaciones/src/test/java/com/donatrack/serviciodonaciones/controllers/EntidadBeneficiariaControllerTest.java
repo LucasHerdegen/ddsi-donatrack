@@ -8,6 +8,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -80,5 +83,24 @@ class EntidadBeneficiariaControllerTest {
         .andExpect(status().isForbidden());
 
     verify(service, never()).getDonacionesAsignadas(any(), any(), any());
+  }
+
+  @Test
+  @DisplayName("Security Path: POST y PUT con body vacío y rol DONANTE retornan 403 antes que 400")
+  void crearYActualizarEntidad_ConRolDonanteYBodyVacio_RetornaForbidden() throws Exception {
+    mockMvc.perform(post("/api/entidades-beneficiarias")
+            .requestAttr("jwtClaims", createClaims("DONANTE", 3L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{}"))
+        .andExpect(status().isForbidden());
+
+    mockMvc.perform(put("/api/entidades-beneficiarias/1")
+            .requestAttr("jwtClaims", createClaims("DONANTE", 3L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{}"))
+        .andExpect(status().isForbidden());
+
+    verify(service, never()).crear(any(), any());
+    verify(service, never()).update(any(), any());
   }
 }

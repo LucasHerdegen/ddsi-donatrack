@@ -3,6 +3,7 @@ package com.donatrack.frontend.controllers;
 import static com.donatrack.frontend.controllers.AuthController.ATRIBUTO_SESION;
 
 import com.donatrack.frontend.config.ExtractorMensajeError;
+import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
 import com.donatrack.frontend.dto.api.donaciones.NecesidadMaterialRequestDto;
 import com.donatrack.frontend.dto.vistas.CategoriaDto;
@@ -738,6 +739,7 @@ public class EntidadesBeneficiariasController {
       HttpSession session,
       RedirectAttributes redirectAttributes) {
     if (session == null || session.getAttribute(ATRIBUTO_SESION) == null) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
     try {
@@ -757,6 +759,7 @@ public class EntidadesBeneficiariasController {
       HttpSession session,
       RedirectAttributes redirectAttributes) {
     if (session == null || session.getAttribute(ATRIBUTO_SESION) == null) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
     Long idUsuario = idUsuarioDe(session);

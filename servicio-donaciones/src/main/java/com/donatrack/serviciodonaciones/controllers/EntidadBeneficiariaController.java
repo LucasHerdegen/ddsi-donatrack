@@ -6,6 +6,7 @@ import com.donatrack.serviciodonaciones.dtos.entidadesBeneficiarias.EntidadBenef
 import com.donatrack.serviciodonaciones.exceptions.UnauthorizedAccessException;
 import com.donatrack.serviciodonaciones.security.JwtUser;
 import com.donatrack.serviciodonaciones.security.JwtUserDto;
+import com.donatrack.serviciodonaciones.security.RolesPermitidos;
 import com.donatrack.serviciodonaciones.security.SoloAdmin;
 import com.donatrack.serviciodonaciones.services.NecesidadMaterialService;
 import com.donatrack.serviciodonaciones.services.implem.EntidadBeneficiariaService;
@@ -35,6 +36,7 @@ public class EntidadBeneficiariaController {
   private final EntidadBeneficiariaService service;
   private final NecesidadMaterialService necesidadMaterialService;
 
+  @RolesPermitidos({"ENTIDAD_BENEFICIARIA", "ADMIN"})
   @PostMapping
   public ResponseEntity<EntidadBeneficiariaDto> crearEntidad(
       @JwtUser JwtUserDto user,
@@ -77,6 +79,7 @@ public class EntidadBeneficiariaController {
     return ResponseEntity.ok(entidades);
   }
 
+  @RolesPermitidos({"ENTIDAD_BENEFICIARIA", "ADMIN"})
   @PutMapping("/{id}")
   public ResponseEntity<EntidadBeneficiariaDto> update(
       @JwtUser JwtUserDto user,

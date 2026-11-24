@@ -20,6 +20,7 @@ import com.donatrack.frontend.dto.vistas.MisionDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.services.IncentivosService;
+import com.donatrack.frontend.services.NotificacionesService;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -41,6 +42,9 @@ public class IncentivosControllerTest {
 
   @MockitoBean
   private IncentivosService incentivosService;
+
+  @MockitoBean
+  private NotificacionesService notificacionesService;
 
   @Test
   @DisplayName("Happy Path: GET /mis-incentivos muestra categorias alcanzadas, actual, misiones e insignias con url")
