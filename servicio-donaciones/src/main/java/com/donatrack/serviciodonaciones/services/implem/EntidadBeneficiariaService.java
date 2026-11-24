@@ -151,6 +151,7 @@ public class EntidadBeneficiariaService {
               .estado(ds.getTipoEstado() != null ? ds.getTipoEstado().name() : null)
               .fechaIngreso(ds.getFechaIngreso())
               .cantidadItems(ds.cantidad())
+              .justificacion(ds.getJustificacion())
               .build();
         })
         .toList());

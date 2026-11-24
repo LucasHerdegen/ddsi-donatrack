@@ -1,5 +1,6 @@
 package com.donatrack.servicionotificaciones.services;
 
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -8,6 +9,7 @@ import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionCategoriaRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionDonacionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionEntregaFallida;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionMisionRequest;
 import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
@@ -163,5 +165,32 @@ class DonanteServiceTest
     String mensajeEsperado = "Detectamos que en estos últimos veinte días no realizaste donaciones!";
     verify(this.notificador, times(1)).notificar(mensajeEsperado, usuario1,"Incentivo a donar");
     verify(this.notificador, times(1)).notificar(mensajeEsperado, usuario2,"Incentivo a donar");
+  }
+
+  @Test
+  @DisplayName("Al notificar entrega fallida al donante incluye motivo y regreso al deposito")
+  void notificarEntregaFallidaExitoso()
+  {
+    Long idUsuario = 601L;
+    Usuario usuario = new Usuario();
+    usuario.setId(idUsuario);
+    NotificacionEntregaFallida request = new NotificacionEntregaFallida();
+    request.setDonanteId(idUsuario);
+    request.setPatenteCamion("AB 123 CD");
+    request.setMotivo("Sede cerrada");
+
+    when(this.usuarioRepository.findById(TipoUser.DONANTE, idUsuario))
+        .thenReturn(Optional.of(usuario));
+
+    this.donanteService.notificarEntregaFallida(request);
+
+    ArgumentCaptor<String> mensajeCaptor = ArgumentCaptor.forClass(String.class);
+    verify(this.notificador).notificar(
+        mensajeCaptor.capture(),
+        eq(usuario),
+        eq("Problema con la entrega"));
+    Assertions.assertTrue(mensajeCaptor.getValue().contains("Motivo: Sede cerrada"));
+    Assertions.assertTrue(mensajeCaptor.getValue().contains("regresar al depósito"));
+    Assertions.assertTrue(mensajeCaptor.getValue().contains("AB 123 CD"));
   }
 }

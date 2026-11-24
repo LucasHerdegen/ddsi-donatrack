@@ -42,7 +42,7 @@ public class NotificacionesController {
       return "redirect:/login";
     }
 
-    if (!SeguridadUtil.esDonante(session)) {
+    if (!SeguridadUtil.esDonante(session) && !SeguridadUtil.esAdmin(session)) {
       return "redirect:/forbidden";
     }
 
@@ -81,7 +81,7 @@ public class NotificacionesController {
       SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
-    if (!SeguridadUtil.esDonante(session)) {
+    if (!SeguridadUtil.esDonante(session) && !SeguridadUtil.esAdmin(session)) {
       return "redirect:/forbidden";
     }
 
@@ -112,7 +112,7 @@ public class NotificacionesController {
       SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
-    if (!SeguridadUtil.esDonante(session)) {
+    if (!SeguridadUtil.esDonante(session) && !SeguridadUtil.esAdmin(session)) {
       return "redirect:/forbidden";
     }
 

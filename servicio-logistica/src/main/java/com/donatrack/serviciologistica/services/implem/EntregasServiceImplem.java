@@ -104,34 +104,42 @@ public class EntregasServiceImplem implements EntregasService {
     if (donacion == null || donacion.donacionId() == null) {
       return;
     }
-    if (this.entregasRepository.getEntrega(donacion.donacionId()) != null) {
+
+    Entrega existente = this.entregasRepository.getEntrega(donacion.donacionId());
+    if (existente != null
+        && existente.getTipoEstado() != TipoEstado.DEVUELTA_DEPOSITO
+        && existente.getTipoEstado() != TipoEstado.NO_RECIBIDA) {
       return;
     }
 
-    List<Bien> bienes;
-    if (donacion.bienes() != null && !donacion.bienes().isEmpty()) {
-      bienes = donacion.bienes().stream()
-          .map(b -> new Bien(b.getDescripcion(), "", b.getMagnitud(), b.getCantidad()))
-          .toList();
-    } else {
-      String descripcion = donacion.descripcionDonacion() != null
-          && !donacion.descripcionDonacion().isBlank()
-          ? donacion.descripcionDonacion()
-          : "Donación #" + donacion.donacionId();
-      bienes = List.of(new Bien(descripcion, "", "unidades", 1));
-    }
-
-    String destino = donacion.destino() != null && !donacion.destino().isBlank()
-        ? donacion.destino()
-        : (donacion.entidadNombre() != null && !donacion.entidadNombre().isBlank()
-            ? donacion.entidadNombre()
-            : "Destino asignado");
-
+    List<Bien> bienes = resolverBienes(donacion);
+    String destino = resolverDestino(donacion);
     double peso = donacion.pesoKg() > 0 ? donacion.pesoKg() : 1.0;
     double volumen = donacion.volumenM3() > 0 ? donacion.volumenM3() : 0.1;
-    String codigo = donacion.codigo() != null && !donacion.codigo().isBlank()
-        ? donacion.codigo()
-        : ("ENT-" + String.format("%03d", donacion.donacionId()));
+    String codigo = resolverCodigo(donacion);
+
+    if (existente != null) {
+      if (existente.getTipoEstado() == TipoEstado.NO_RECIBIDA) {
+        existente.pasarSiguienteEstado(TipoEstado.DEVUELTA_DEPOSITO);
+      }
+      existente.pasarSiguienteEstado(TipoEstado.PENDIENTE);
+      if (donacion.donanteId() != null) {
+        existente.setDonanteId(donacion.donanteId());
+      }
+      existente.reemplazarBienes(bienes);
+      existente.setDestino(destino);
+      existente.setLatitud(donacion.latitud());
+      existente.setLongitud(donacion.longitud());
+      existente.setPesoKg(peso);
+      existente.setVolumenM3(volumen);
+      existente.setEntidadBeneficiariaId(donacion.entidadBeneficiariaId());
+      existente.setEntidadUsuarioId(donacion.entidadUsuarioId());
+      existente.setCodigo(codigo);
+      existente.setMotivoFalla(null);
+      existente.setFechaEntregada(null);
+      this.entregasRepository.guardarEntrega(existente);
+      return;
+    }
 
     Entrega entrega = new Entrega(
         donacion.donacionId(),
@@ -147,6 +155,35 @@ public class EntregasServiceImplem implements EntregasService {
     entrega.setCodigo(codigo);
 
     this.entregasRepository.guardarEntrega(entrega);
+  }
+
+  private List<Bien> resolverBienes(DonacionAsignadaRequest donacion) {
+    if (donacion.bienes() != null && !donacion.bienes().isEmpty()) {
+      return donacion.bienes().stream()
+          .map(b -> new Bien(b.getDescripcion(), "", b.getMagnitud(), b.getCantidad()))
+          .toList();
+    }
+    String descripcion = donacion.descripcionDonacion() != null
+        && !donacion.descripcionDonacion().isBlank()
+        ? donacion.descripcionDonacion()
+        : "Donación #" + donacion.donacionId();
+    return List.of(new Bien(descripcion, "", "unidades", 1));
+  }
+
+  private String resolverDestino(DonacionAsignadaRequest donacion) {
+    if (donacion.destino() != null && !donacion.destino().isBlank()) {
+      return donacion.destino();
+    }
+    if (donacion.entidadNombre() != null && !donacion.entidadNombre().isBlank()) {
+      return donacion.entidadNombre();
+    }
+    return "Destino asignado";
+  }
+
+  private String resolverCodigo(DonacionAsignadaRequest donacion) {
+    return donacion.codigo() != null && !donacion.codigo().isBlank()
+        ? donacion.codigo()
+        : ("ENT-" + String.format("%03d", donacion.donacionId()));
   }
 
   @Override
@@ -645,7 +682,7 @@ public class EntregasServiceImplem implements EntregasService {
       throw new EntregaNullException("No se encontró la entrega con ID " + entregaId);
     }
 
-    entrega.pasarSiguienteEstado(TipoEstado.PENDIENTE);
+    entrega.pasarSiguienteEstado(TipoEstado.DEVUELTA_DEPOSITO);
     entrega.setMotivoFalla(null);
 
     this.entregasRepository.guardarEntrega(entrega);

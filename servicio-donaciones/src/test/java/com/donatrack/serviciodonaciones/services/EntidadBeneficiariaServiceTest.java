@@ -105,7 +105,8 @@ class EntidadBeneficiariaServiceTest {
         Subcategoria subcategoria = new Subcategoria("Ropa", null, 1L);
         Bien bien = new Bien(1L, "Remera", null, "unidades", 5, subcategoria, false, true, null);
         DonacionSegmentada ds = new DonacionSegmentada(LocalDate.now(), List.of(bien), subcategoria, 10L);
-        ds.setTipoEstado(TipoEstadoDonacion.ASIGNACION_REALIZADA);
+        ds.setTipoEstado(TipoEstadoDonacion.ENTREGA_FALLIDA);
+        ds.setJustificacion("Sede cerrada");
 
         when(donacionSegmentadaRepository.findByEntidadBeneficiariaId(entidadId)).thenReturn(List.of(ds));
         when(donacionEntranteRepository.findByDonacionSegmentadaId(10L)).thenReturn(Optional.empty());
@@ -115,9 +116,10 @@ class EntidadBeneficiariaServiceTest {
         assertNotNull(resultado);
         assertEquals(1, resultado.size());
         assertEquals(10L, resultado.get(0).id());
-        assertEquals("ASIGNACION_REALIZADA", resultado.get(0).estado());
+        assertEquals("ENTREGA_FALLIDA", resultado.get(0).estado());
         assertEquals(5, resultado.get(0).cantidadItems());
         assertEquals("Ropa", resultado.get(0).descripcion());
+        assertEquals("Sede cerrada", resultado.get(0).justificacion());
     }
 
     @Test

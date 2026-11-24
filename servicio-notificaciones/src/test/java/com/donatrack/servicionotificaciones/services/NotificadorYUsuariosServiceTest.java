@@ -25,6 +25,7 @@ import com.donatrack.servicionotificaciones.service.impl.UsuariosServiceImpl;
 import com.donatrack.servicionotificaciones.service.notificadores.Notificador;
 import com.donatrack.servicionotificaciones.service.notificadores.NotificadorImpl;
 import com.donatrack.servicionotificaciones.service.senders.Email.EmailSendGridSender;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -221,5 +222,38 @@ class NotificadorYUsuariosServiceTest {
         eq("Felicidades conseguiste una nueva insignia: Primera Donación"),
         eq(usuario),
         eq("Nueva insignia"));
+  }
+
+  @Test
+  void usuariosService_NotificarAdminBroadcast_NotificaATodosLosAdministradores() {
+    UsuarioRepository usuarioRepo = mock(UsuarioRepository.class);
+    Notificador notificador = mock(Notificador.class);
+    Usuario admin1 = new Usuario();
+    admin1.setId(1L);
+    admin1.setRol("ADMIN");
+    Usuario admin2 = new Usuario();
+    admin2.setId(2L);
+    admin2.setRol("ADMIN");
+    when(usuarioRepo.findAdministradores()).thenReturn(List.of(admin1, admin2));
+
+    UsuariosServiceImpl service = new UsuariosServiceImpl(notificador, usuarioRepo);
+    String mensaje =
+        "Incidente en entrega de donación #13. Motivo: Cerrado. Quedó señalada para regresar.";
+    service.notificar(new NotificationRequest(null, TipoUser.ADMIN, mensaje));
+
+    verify(notificador).notificar(eq(mensaje), eq(admin1), eq("Problema con la entrega"));
+    verify(notificador).notificar(eq(mensaje), eq(admin2), eq("Problema con la entrega"));
+  }
+
+  @Test
+  void usuariosService_NotificarAdminSinAdministradores_NoLanzaExcepcion() {
+    UsuarioRepository usuarioRepo = mock(UsuarioRepository.class);
+    Notificador notificador = mock(Notificador.class);
+    when(usuarioRepo.findAdministradores()).thenReturn(List.of());
+
+    UsuariosServiceImpl service = new UsuariosServiceImpl(notificador, usuarioRepo);
+    service.notificar(new NotificationRequest(null, TipoUser.ADMIN, "Incidente en entrega #13"));
+
+    verify(notificador, never()).notificar(any(), any(), any());
   }
 }

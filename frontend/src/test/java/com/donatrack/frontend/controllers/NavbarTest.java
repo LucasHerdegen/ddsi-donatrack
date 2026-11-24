@@ -70,9 +70,10 @@ public class NavbarTest {
   }
 
   @Test
-  @DisplayName("Happy Path: Rol ADMIN renderiza enlaces de administrador y no muestra campanita")
-  void navbarRolAdminRenderizaAccesosAdminYSinCampana() throws Exception {
+  @DisplayName("Happy Path: Rol ADMIN renderiza enlaces de administrador y campana de notificaciones")
+  void navbarRolAdminRenderizaAccesosAdminYCampana() throws Exception {
     when(entidadesService.obtenerEntidades(any())).thenReturn(List.of());
+    when(notificacionesService.tieneNotificacionesSinLeer(1L)).thenReturn(true);
 
     MockHttpSession session = new MockHttpSession();
     session.setAttribute(AuthController.ATRIBUTO_SESION, new SesionUsuario(1L, "adminUser", "ADMIN", "token"));
@@ -83,14 +84,16 @@ public class NavbarTest {
         .andExpect(content().string(containsString("/donantes")))
         .andExpect(content().string(containsString("/rankings")))
         .andExpect(content().string(containsString("/disponibles")))
-        .andExpect(content().string(not(containsString("/mis-donaciones"))))
-        .andExpect(content().string(not(containsString("href=\"/notificaciones\""))));
+        .andExpect(content().string(containsString("href=\"/notificaciones\"")))
+        .andExpect(content().string(containsString("bg-accent ring-2 ring-white")))
+        .andExpect(content().string(not(containsString("/mis-donaciones"))));
   }
 
   @Test
-  @DisplayName("Happy Path: Rol ENTIDAD_BENEFICIARIA renderiza enlaces correspondientes y sin campanita")
-  void navbarRolEntidadBeneficiariaRenderizaAccesosConIdYSinCampana() throws Exception {
+  @DisplayName("Happy Path: Rol ENTIDAD_BENEFICIARIA renderiza enlaces, campana y punto rojo en /home")
+  void navbarRolEntidadBeneficiariaRenderizaAccesosYCampanaConPuntoRojo() throws Exception {
     when(entidadesService.obtenerEntidades(any())).thenReturn(List.of());
+    when(notificacionesService.tieneNotificacionesSinLeer(42L)).thenReturn(true);
 
     MockHttpSession session = new MockHttpSession();
     session.setAttribute(AuthController.ATRIBUTO_SESION, new SesionUsuario(42L, "comedorSanCayetano", "ENTIDAD_BENEFICIARIA", "token"));
@@ -100,6 +103,8 @@ public class NavbarTest {
         .andExpect(content().string(containsString("/entidad/donacionesAsignadas")))
         .andExpect(content().string(containsString("/entidad/mapaDonaciones")))
         .andExpect(content().string(containsString("/entidad/necesidades")))
+        .andExpect(content().string(containsString("href=\"/entidad/notificaciones\"")))
+        .andExpect(content().string(containsString("bg-accent ring-2 ring-white")))
         .andExpect(content().string(not(containsString("/mis-donaciones"))))
         .andExpect(content().string(not(containsString("href=\"/notificaciones\""))));
   }

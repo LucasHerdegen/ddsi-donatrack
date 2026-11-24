@@ -1,16 +1,28 @@
 package com.donatrack.frontend.dto.vistas;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record DonacionesAsignadasDto(
         Long id,
         String descripcion,
         String estado,
         LocalDate fechaIngreso,
-        int cantidadItems
+        int cantidadItems,
+        String justificacion
 ) {
+
+  public DonacionesAsignadasDto(
+      Long id,
+      String descripcion,
+      String estado,
+      LocalDate fechaIngreso,
+      int cantidadItems) {
+    this(id, descripcion, estado, fechaIngreso, cantidadItems, null);
+  }
 
   private static final DateTimeFormatter FORMATO_FECHA =
       DateTimeFormatter.ofPattern("dd/MM/yyyy");

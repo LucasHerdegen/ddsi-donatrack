@@ -29,6 +29,78 @@
             </div>
         </div>
 
+        <!-- Entregas fallidas pendientes de regreso al depósito -->
+        <section th:if="${donacionesFallidas != null and !donacionesFallidas.isEmpty()}"
+                 aria-label="Entregas fallidas pendientes de regreso al depósito"
+                 class="bg-rose-50/70 border border-rose-200 rounded-2xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-900 border border-rose-200 mb-1.5">
+                        Atención requerida
+                    </span>
+                    <h2 class="text-xl font-bold text-slate-900">
+                        Entregas fallidas pendientes de regreso al depósito
+                    </h2>
+                    <p class="text-sm text-slate-600 mt-0.5">
+                        Confirmá el reingreso físico al depósito para habilitar nuevamente la asignación y replanificación.
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <article th:each="fallida : ${donacionesFallidas}"
+                         class="bg-white rounded-2xl border border-rose-200 p-5 shadow-sm flex flex-col justify-between gap-4">
+                    <div class="space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"
+                                  th:text="'#' + ${fallida.id}">#11</span>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-900 border border-rose-200">
+                                Entrega fallida · Pendiente de regreso
+                            </span>
+                        </div>
+
+                        <h3 class="text-base font-bold text-slate-900"
+                            th:text="${fallida.descripcion != null and !#strings.isEmpty(fallida.descripcion) ? fallida.descripcion : 'Donación #' + fallida.id}">
+                            Descripción
+                        </h3>
+
+                        <p th:if="${fallida.entidadBeneficiaria != null and fallida.entidadBeneficiaria.razonSocial != null}"
+                           class="text-xs text-slate-600">
+                            <span class="font-semibold text-slate-700">Destino previo:</span>
+                            <span th:text="${fallida.entidadBeneficiaria.razonSocial}">Entidad</span>
+                        </p>
+
+                        <div th:if="${fallida.justificacion != null and !#strings.isEmpty(fallida.justificacion)}"
+                             class="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-900">
+                            <span class="font-semibold">Motivo registrado:</span>
+                            <span th:text="${fallida.justificacion}">Motivo</span>
+                        </div>
+                    </div>
+
+                    <button type="button"
+                            data-abre-modal="modal-regresar-deposito-disponibles"
+                            th:attr="data-modal-action=@{/chofer/entregas/{id}/deposito(id=${fallida.id}, origen='disponibles')},
+                                     data-modal-mensaje='¿Confirmás el regreso físico al depósito de la donación #' + ${fallida.id} + '? Pasará nuevamente a estado En depósito para poder replanificarla.'"
+                            class="w-full min-h-[48px] inline-flex items-center justify-center rounded-xl bg-primary text-white text-sm font-semibold px-4 py-2.5 hover:bg-primary-hover transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                        Confirmar regreso al depósito
+                    </button>
+                </article>
+            </div>
+        </section>
+
+        <div th:if="${donacionesFallidas != null and !donacionesFallidas.isEmpty()}"
+             th:replace="~{fragments/modal-confirmacion :: modal(
+                modalId='modal-regresar-deposito-disponibles',
+                titulo='¿Confirmar regreso al depósito?',
+                mensaje='La donación pasará nuevamente a estado En depósito para poder ser reasignada y replanificada.',
+                textoConfirmar='Confirmar regreso',
+                accion='/chofer/entregas',
+                tipo='normal',
+                icono=null,
+                httpMethod='post',
+                mensajeHtml=null
+            )}"></div>
+
         <!-- Grilla de Tarjetas -->
         <div th:if="${donaciones != null and !donaciones.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             <div th:each="donacion : ${donaciones}">

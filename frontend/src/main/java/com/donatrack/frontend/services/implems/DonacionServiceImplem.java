@@ -147,6 +147,30 @@ public class DonacionServiceImplem implements DonacionService {
   }
 
   @Override
+  public List<DonacionSegmentadaDto> obtenerDonacionesEntregaFallida() {
+    DonacionSegmentadaQuery query = DonacionSegmentadaQuery.builder()
+        .page(1)
+        .size(50)
+        .estado(TipoEstadoDonacion.ENTREGA_FALLIDA)
+        .build();
+
+    try {
+      Page<DonacionSegmentadaDto> response = this.restClient.get()
+          .uri(uriBuilder -> uriBuilder
+              .path("/api/donaciones/segmentadas")
+              .queryParams(query.toQueryParams())
+              .build())
+          .retrieve()
+          .body(TIPO_PAGINA);
+
+      return response != null ? response.getContent() : List.of();
+    } catch (RestClientException e) {
+      log.warn("Error consultando entregas fallidas vía REST: {}", e.getMessage());
+      return List.of();
+    }
+  }
+
+  @Override
   public Optional<DonacionSegmentadaDto> obtenerDonacionSegmentadaPorId(Long donacionSegmentadaId) {
     if (donacionSegmentadaId == null) {
       return Optional.empty();

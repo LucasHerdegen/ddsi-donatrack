@@ -38,4 +38,19 @@ class ImplUsuarioJpaRepositoryTest {
     assertEquals(1, resultado.size());
     assertEquals(12L, resultado.get(0).getId());
   }
+
+  @Test
+  void findAdministradores_DelegaEnJpaRepository() {
+    UsuarioJpaRepository jpaRepo = mock(UsuarioJpaRepository.class);
+    Usuario admin = new Usuario();
+    admin.setId(1L);
+    admin.setRol("ADMIN");
+    when(jpaRepo.findAdministradores()).thenReturn(List.of(admin));
+
+    ImplUsuarioJpaRepository repo = new ImplUsuarioJpaRepository(jpaRepo);
+    List<Usuario> resultado = repo.findAdministradores();
+
+    assertEquals(1, resultado.size());
+    assertEquals(1L, resultado.get(0).getId());
+  }
 }

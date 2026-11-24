@@ -119,10 +119,24 @@ public class DonanteServiceImpl implements DonanteService {
         .findById(TipoUser.DONANTE, notificacion.getDonanteId())
         .orElseThrow(() -> new UsuarioNullException(
             "No se encontró al usuario con ID " + notificacion.getDonanteId()));
-    String mensaje = "Lo sentimos, Su donación no pudo ser  entregada con éxito! en la fecha: "
-        + notificacion.getFechaEntrega()
-        + " Entregado por el camion " + notificacion.getPatenteCamion();
-    String titulo = "Donación no entregada";
+    String detalleFecha = notificacion.getFechaEntrega() != null
+        ? " el " + notificacion.getFechaEntrega()
+        : "";
+    String detalleCamion = notificacion.getPatenteCamion() != null
+        && !notificacion.getPatenteCamion().isBlank()
+        ? " (camión " + notificacion.getPatenteCamion().trim() + ")"
+        : "";
+    String detalleMotivo = notificacion.getMotivo() != null
+        && !notificacion.getMotivo().isBlank()
+        ? " Motivo: " + notificacion.getMotivo().trim() + "."
+        : "";
+    String mensaje = "No se pudo completar la entrega de tu donación"
+        + detalleFecha
+        + detalleCamion
+        + "."
+        + detalleMotivo
+        + " Quedó señalada para regresar al depósito y ser replanificada.";
+    String titulo = "Problema con la entrega";
     this.notificador.notificar(mensaje, usuario, titulo);
   }
 

@@ -96,6 +96,10 @@ public class Entrega {
     return this.fotos != null ? Collections.unmodifiableList(this.fotos) : Collections.emptyList();
   }
 
+  public void reemplazarBienes(List<Bien> nuevosBienes) {
+    this.bienes = nuevosBienes != null ? new ArrayList<>(nuevosBienes) : new ArrayList<>();
+  }
+
   public void agregarFotos(List<String> nuevasFotos) {
     if (this.fotos == null) {
       this.fotos = new ArrayList<>();

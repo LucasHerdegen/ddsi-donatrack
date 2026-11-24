@@ -36,7 +36,7 @@
                            class="block text-lg font-semibold text-slate-800">
                         Motivo del reclamo <span class="text-rose-600" aria-hidden="true">*</span>
                     </label>
-                    <span id="contador-reclamo" class="text-xs text-slate-600">0/1000</span>
+                    <span id="contador-reclamo" class="text-xs text-slate-600">0/500</span>
                 </div>
 
                 <p class="text-sm text-slate-600 mb-3">
@@ -46,9 +46,9 @@
                 <textarea id="mensaje"
                           name="mensaje"
                           rows="6"
-                          maxlength="1000"
+                          maxlength="500"
                           required
-                          oninput="var c = document.getElementById('contador-reclamo'); if (c) { c.textContent = this.value.length + '/1000'; }"
+                          oninput="var c = document.getElementById('contador-reclamo'); if (c) { c.textContent = this.value.length + '/500'; }"
                           placeholder="Escribí acá el motivo de tu reclamo..."
                           class="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-800 bg-white resize-y focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"></textarea>
             </div>

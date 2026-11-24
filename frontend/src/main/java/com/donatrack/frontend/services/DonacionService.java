@@ -16,6 +16,10 @@ public interface DonacionService {
 
   Page<DonacionSegmentadaDto> obtenerDonacionesEnDeposito(Long numPag);
 
+  default List<DonacionSegmentadaDto> obtenerDonacionesEntregaFallida() {
+    return List.of();
+  }
+
   default Optional<DonacionSegmentadaDto> obtenerDonacionSegmentadaPorId(Long donacionSegmentadaId) {
     return Optional.empty();
   }

@@ -13,13 +13,15 @@ public class Estados
     var enTraslado = new Estado(TipoEstado.EN_TRASLADO);
     var entregada = new Estado(TipoEstado.ENTREGADA);
     var noRecibida = new Estado(TipoEstado.NO_RECIBIDA);
+    var devueltaDeposito = new Estado(TipoEstado.DEVUELTA_DEPOSITO);
 
     pendiente.agregarPosibleEstado(TipoEstado.EN_TRASLADO, enTraslado);
     enTraslado.agregarPosibleEstado(TipoEstado.ENTREGADA, entregada);
     enTraslado.agregarPosibleEstado(TipoEstado.NO_RECIBIDA, noRecibida);
-    noRecibida.agregarPosibleEstado(TipoEstado.PENDIENTE, pendiente);
+    noRecibida.agregarPosibleEstado(TipoEstado.DEVUELTA_DEPOSITO, devueltaDeposito);
+    devueltaDeposito.agregarPosibleEstado(TipoEstado.PENDIENTE, pendiente);
 
-    estados = Arrays.asList(pendiente, enTraslado, entregada, noRecibida);
+    estados = Arrays.asList(pendiente, enTraslado, entregada, noRecibida, devueltaDeposito);
   }
 
   private Estados()

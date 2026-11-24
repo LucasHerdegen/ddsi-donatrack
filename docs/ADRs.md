@@ -1327,3 +1327,53 @@ Al diagnosticar por qué las filas en `outbox_notificacion` registraban invariab
 - `servicio-notificaciones/src/test/java/com/donatrack/servicionotificaciones/services/MedioContactoServiceTest.java`
 - `.agents/references/architecture-and-messaging.md`
 
+---
+
+## ADR-029: Notificación Broadcast a Administradores, Sincronización `donacion.devuelta` y Ciclo de Replanificación Logística (Flujo de Error 3)
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-11-24
+- **Módulos afectados:** `servicio-logistica`, `servicio-notificaciones`, `servicio-donaciones`, `frontend`, `seeds/seed-mysql.sql`
+
+### Contexto
+Al auditar end-to-end el **Flujo de Error 3 ("Entrega no satisfactoria en destino logístico")**, se detectaron tres brechas estructurales que impedían cumplir los resultados esperados:
+1. **Ausencia de notificación e interfaz para la Persona Administradora:** `NotificacionesClient.notificarFallaEntrega` emitía alertas únicamente para `DONANTE` y `ENTIDAD_BENEFICIARIA`. El enum `TipoUser` excluía a `ADMIN`, `servicio-notificaciones` no exponía consulta de administradores y `frontend` (`NotificacionesController`, `NotificacionesNavbarAdvice`, `layout/base.html`) redirigía a `/forbidden` al rol `ADMIN`.
+2. **Desincronización silenciosa de RabbitMQ al regresar al depósito:** `PublicadorService.publicarDonacionEnDeposito` publicaba en `donaciones.topic` con routing key `donacion.vuelta_deposito`, mientras `servicio-donaciones` vincula `sd.donacion.devuelta.queue` a `donacion.devuelta`, provocando descarte silencioso y desincronización entre MongoDB y MySQL.
+3. **Ciclo de vida y UI de replanificación incompletos:** `regresarDeposito` pasaba la entrega directamente de `NO_RECIBIDA` a `PENDIENTE` conservando el destino/entidad previos y su presencia en `EntregaDiaria` vieja, mientras `crearEntregaConDonacion` ignoraba asignaciones posteriores si existía el documento previo. Además, el frontend carecía de aviso/botón para confirmar regreso al depósito desde `/chofer/rutas` o `/disponibles`.
+
+### Decisión
+1. **Soporte de rol `ADMIN` en Notificaciones e Interfaz Web:**
+   - Incorporar `TipoUser.ADMIN` en `servicio-logistica` y `servicio-notificaciones`. En `NotificacionesClient.notificarFallaEntrega`, publicar mensajes enriquecidos (`#id`, destino, motivo y próximo paso) para `DONANTE`, `ENTIDAD_BENEFICIARIA` y `ADMIN` (`idUsuario = null`).
+   - En `servicio-notificaciones` (`Usuario`, `UsuarioJpaRepository`, `UsuariosServiceImpl`), resolver el broadcast por rol `ADMIN`/`ADMINISTRADOR` desde `donatrack_db.usuario` y persistir/despachar in-app + Outbox a todos los administradores (incorporando sus `medio_contacto` en `seeds/seed-mysql.sql`).
+   - Habilitar `/notificaciones`, la campana global y el punto de no leídas para `ADMIN` y `ENTIDAD_BENEFICIARIA` en `frontend` (`NotificacionesController`, `NotificacionesNavbarAdvice`, `layout/base.html`).
+2. **Alineación de Contrato RabbitMQ y Estados en `servicio-logistica`:**
+   - Corregir `PublicadorService.publicarDonacionEnDeposito` para emitir exactamente con routing key `donacion.devuelta`.
+   - Incorporar el estado `TipoEstado.DEVUELTA_DEPOSITO` en `servicio-logistica` (`NO_RECIBIDA -> DEVUELTA_DEPOSITO -> PENDIENTE`) junto con etiquetas legibles en español en `TipoEstado`/`Estado`, aislando la entrega devuelta de `AsignacionRutasJob` mientras vuelve a estado `EN_DEPOSITO` en `servicio-donaciones`.
+   - Actualizar `EntregasServiceImplem.crearEntregaConDonacion` para reactivar a `PENDIENTE` una entrega en `DEVUELTA_DEPOSITO` (o `NO_RECIBIDA`), actualizando destino, coordenadas, bienes y entidad beneficiaria ante una reasignación.
+3. **Visibilidad Operativa en Frontend y Consistencia Cross-Servicio:**
+   - Agregar `POST /chofer/entregas/{id}/deposito` exclusivo para `ADMIN` en `ChoferController` y exponerlo tanto en paradas `NO_RECIBIDA` de `/chofer/rutas` como en una sección dedicada de entregas fallidas en `/disponibles`.
+   - Propagar `justificacion` en `DonacionesAsignadasDto` de `servicio-donaciones` y `frontend` para que la entidad visualice el motivo registrado, unificar el límite de reclamo a 500 caracteres y alinear la paleta `rose` en `/mis-donaciones`.
+
+### Alternativas Consideradas
+1. **Consultar por REST desde `servicio-logistica` los IDs de usuarios `ADMIN` en `servicio-autenticacion`:** descartada porque acoplaría síncronamente un flujo asíncrono ante caídas de autenticación; delegar la resolución de administradores por rol en `servicio-notificaciones` sobre su propia tabla `usuario` mantiene la resiliencia y el desacoplamiento por RabbitMQ.
+2. **Eliminar físicamente el documento `Entrega` de MongoDB en `regresarDeposito`:** descartada porque borraría la trazabilidad operativa en logística y rompería referencias históricas de `EntregaDiaria`; introducir `DEVUELTA_DEPOSITO` preserva el historial y permite rehidratar la entrega al reasignarla.
+
+### Consecuencias
+- **Positivas:** Notificación efectiva a los tres actores exigidos (Entidad Beneficiaria, Donante y Administrador), sincronización confiable de regreso al depósito entre MongoDB y MySQL vía `donacion.devuelta`, replanificación limpia ante nuevas asignaciones sin datos residuales y mensajes de error/UI consistentes.
+- **Negativas / Trade-offs:** La tabla `usuario` de `servicio-notificaciones` asume lectura de la columna `rol` compartida en `donatrack_db` (nullable en JPA para compatibilidad con tests H2).
+
+### Referencias
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/domain/entregas/estados/TipoEstado.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/domain/entregas/estados/Estados.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/EntregasServiceImplem.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/PublicadorService.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/clients/NotificacionesClient.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/service/impl/UsuariosServiceImpl.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/dtos/entidadesBeneficiarias/DonacionesAsignadasDto.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/ChoferController.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/NotificacionesController.java`
+- `frontend/src/main/resources/templates/chofer/rutas.html`
+- `frontend/src/main/resources/templates/donaciones/disponibles.html`
+- `seeds/seed-mysql.sql`
+
+

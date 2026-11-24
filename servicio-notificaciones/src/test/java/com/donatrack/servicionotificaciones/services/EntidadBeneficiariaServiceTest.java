@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionAsignacionRequest;
+import com.donatrack.servicionotificaciones.dto.notificaciones.NotificacionEntregaFallida;
 import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
 import com.donatrack.servicionotificaciones.exceptions.UsuarioNullException;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -71,6 +73,32 @@ class EntidadBeneficiariaServiceTest {
 
     verify(this.usuarioRepository).findById(Mockito.any(TipoUser.class), Mockito.eq(idUsuario));
     verifyNoInteractions(this.notificador);
+  }
+
+  @Test
+  @DisplayName("Al notificar entrega fallida a entidad incluye motivo y aviso de replanificacion")
+  void notificarEntregaFallidaEntidadExitosa() {
+    Long idUsuario = 4403L;
+    Usuario usuario = new Usuario();
+    usuario.setId(idUsuario);
+    NotificacionEntregaFallida request = new NotificacionEntregaFallida();
+    request.setEntidadId(idUsuario);
+    request.setPatenteCamion("EF 456 GH");
+    request.setMotivo("Nadie respondió el timbre");
+
+    when(this.usuarioRepository.findById(TipoUser.ENTIDAD_BENEFICIARIA, idUsuario))
+        .thenReturn(Optional.of(usuario));
+
+    this.entidadBeneficiariaService.notificarEntregaFallida(request);
+
+    ArgumentCaptor<String> mensajeCaptor = ArgumentCaptor.forClass(String.class);
+    verify(this.notificador).notificar(
+        mensajeCaptor.capture(),
+        Mockito.eq(usuario),
+        Mockito.eq("Problema con la entrega"));
+    Assertions.assertTrue(
+        mensajeCaptor.getValue().contains("Motivo: Nadie respondió el timbre"));
+    Assertions.assertTrue(mensajeCaptor.getValue().contains("replanificación"));
   }
 
 }

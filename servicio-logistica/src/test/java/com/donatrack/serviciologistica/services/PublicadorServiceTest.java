@@ -44,4 +44,20 @@ class PublicadorServiceTest {
     assertThat(payload).containsEntry("fecha", "2026-11-23");
     assertThat(payload).containsEntry("fotos", List.of("/api/entregas/11/fotos/0"));
   }
+
+  @Test
+  @DisplayName("publicarDonacionEnDeposito publica en donaciones.topic con key donacion.devuelta")
+  @SuppressWarnings("unchecked")
+  void publicarDonacionEnDeposito_PublicaConRoutingKeyDonacionDevuelta() {
+    RabbitTemplate rabbitTemplate = mock(RabbitTemplate.class);
+    PublicadorService service = new PublicadorService(rabbitTemplate, "donaciones.topic");
+
+    service.publicarDonacionEnDeposito(13L);
+
+    ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+    verify(rabbitTemplate)
+        .convertAndSend(eq("donaciones.topic"), eq("donacion.devuelta"), captor.capture());
+
+    assertThat(captor.getValue()).containsEntry("donacionId", 13L);
+  }
 }

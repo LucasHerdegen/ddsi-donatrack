@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -172,11 +173,27 @@ public class NotificacionesControllerTest {
   }
 
   @Test
-  @DisplayName("Security Path: POST /notificaciones/leer-todas con rol ADMIN redirige a /forbidden")
-  void marcarTodasComoLeidasAdminRedirigeAForbidden() throws Exception {
+  @DisplayName("Happy Path: POST /notificaciones/leer-todas con rol ADMIN marca notificaciones")
+  void marcarTodasComoLeidasAdminExitoso() throws Exception {
     SesionUsuario sesionAdmin = new SesionUsuario(1L, "admin", "ADMIN", "token");
 
-    mockMvc.perform(post("/notificaciones/leer-todas").sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin))
+    mockMvc.perform(post("/notificaciones/leer-todas")
+            .param("limite", "10")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/notificaciones?limite=10"))
+        .andExpect(flash().attributeExists("mensajeExito"));
+
+    verify(notificacionesService).marcarTodasComoLeidas(1L);
+  }
+
+  @Test
+  @DisplayName("Security Path: POST /notificaciones/leer-todas con rol CHOFER redirige a /forbidden")
+  void marcarTodasComoLeidasChoferRedirigeAForbidden() throws Exception {
+    SesionUsuario sesionChofer = new SesionUsuario(21L, "carlos.chofer", "CHOFER", "token");
+
+    mockMvc.perform(post("/notificaciones/leer-todas")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionChofer))
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl("/forbidden"));
 
@@ -194,11 +211,36 @@ public class NotificacionesControllerTest {
   }
 
   @Test
-  @DisplayName("Security Path: Usuario con rol ADMIN es redirigido a /forbidden")
-  void accesoRolAdminRedirigeAForbidden() throws Exception {
+  @DisplayName("Happy Path: Usuario con rol ADMIN accede a su centro de notificaciones")
+  void verNotificacionesRolAdminExitoso() throws Exception {
     SesionUsuario sesionAdmin = new SesionUsuario(1L, "admin", "ADMIN", "token");
+    List<NotificacionDto> listaAdmin = List.of(
+        new NotificacionDto(
+            50L,
+            "Problema con la entrega",
+            "Incidente en entrega #13",
+            "24/11/2026 12:30",
+            false,
+            "INFO"));
+    when(notificacionesService.obtenerNotificaciones(1L)).thenReturn(listaAdmin);
 
-    mockMvc.perform(get("/notificaciones").sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin))
+    mockMvc.perform(get("/notificaciones")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin))
+        .andExpect(status().isOk())
+        .andExpect(view().name("layout/base"))
+        .andExpect(content().string(containsString("Problema con la entrega")))
+        .andExpect(content().string(containsString("Incidente en entrega #13")));
+
+    verify(notificacionesService).obtenerNotificaciones(1L);
+  }
+
+  @Test
+  @DisplayName("Security Path: Usuario con rol CHOFER es redirigido a /forbidden en /notificaciones")
+  void accesoRolChoferRedirigeAForbidden() throws Exception {
+    SesionUsuario sesionChofer = new SesionUsuario(21L, "carlos.chofer", "CHOFER", "token");
+
+    mockMvc.perform(get("/notificaciones")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionChofer))
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl("/forbidden"));
 

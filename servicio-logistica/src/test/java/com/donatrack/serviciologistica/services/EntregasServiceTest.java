@@ -424,10 +424,55 @@ class EntregasServiceTest {
     EntregaDto result = entregasService.regresarDeposito(entregaId);
 
     assertThat(result).isEqualTo(expectedDto);
-    verify(entregaMock, times(1)).pasarSiguienteEstado(TipoEstado.PENDIENTE);
+    verify(entregaMock, times(1)).pasarSiguienteEstado(TipoEstado.DEVUELTA_DEPOSITO);
     verify(entregaMock, times(1)).setMotivoFalla(null);
+    verify(entregasRepository, times(1)).guardarEntrega(entregaMock);
     verify(eventPublisher, never()).publishEvent(any());
     verify(publicadorService, times(1)).publicarDonacionEnDeposito(entregaId);
+  }
+
+  @Test
+  @DisplayName("Happy Path: crearEntregaConDonacion reactiva entrega DEVUELTA_DEPOSITO")
+  void crearEntregaConDonacion_CuandoEstaDevueltaDeposito_ActualizaYReactivaPendiente() {
+    Entrega entregaExistente = new Entrega(
+        13L,
+        4L,
+        List.of(new Bien("Pupitres viejos", "", "unidades", 5)),
+        "Destino Anterior 123",
+        -34.57,
+        -59.10,
+        10.0,
+        0.5,
+        18L);
+    entregaExistente.pasarSiguienteEstado(TipoEstado.EN_TRASLADO);
+    entregaExistente.pasarSiguienteEstado(TipoEstado.NO_RECIBIDA);
+    entregaExistente.setMotivoFalla("Cerrado");
+    entregaExistente.pasarSiguienteEstado(TipoEstado.DEVUELTA_DEPOSITO);
+
+    DonacionAsignadaRequest reasignacion = new DonacionAsignadaRequest(
+        13L,
+        4L,
+        List.of(new BienDto("Pupitres nuevos", "unidades", 12)),
+        "Nuevo Destino 456",
+        -34.61,
+        -58.42,
+        18.0,
+        0.9,
+        19L,
+        19L);
+
+    when(entregasRepository.getEntrega(13L)).thenReturn(entregaExistente);
+    entregasService.crearEntregaConDonacion(reasignacion);
+
+    verify(entregasRepository, times(1)).guardarEntrega(entregaExistente);
+    assertThat(entregaExistente.getTipoEstado()).isEqualTo(TipoEstado.PENDIENTE);
+    assertThat(entregaExistente.getDestino()).isEqualTo("Nuevo Destino 456");
+    assertThat(entregaExistente.getEntidadBeneficiariaId()).isEqualTo(19L);
+    assertThat(entregaExistente.getEntidadUsuarioId()).isEqualTo(19L);
+    assertThat(entregaExistente.getMotivoFalla()).isNull();
+    assertThat(entregaExistente.getBienes()).hasSize(1);
+    assertThat(entregaExistente.getBienes().getFirst().getDescripcion())
+        .isEqualTo("Pupitres nuevos");
   }
 
   @Test

@@ -700,6 +700,9 @@ INSERT INTO `registro_estado` (`id_donacion_segmentada`, `estado`, `fecha`) VALU
 -- Cada notificación apunta OBLIGATORIAMENTE a un id_medio válido.
 -- --------------------------------------------------------------------
 INSERT INTO `medio_contacto` (`id`, `id_usuario`, `medio`, `tipo`, `predeterminado`) VALUES
+-- Administradores (alertas operativas e incidencias logisticas)
+(30, 1, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
+(31, 2, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
 -- Donantes Personas Humanas (todos los EMAIL apuntan al correo real de pruebas/demo)
 (1, 3, 'lucasarielrodriguez2019@gmail.com', 'EMAIL', b'1'),
 (2, 3, '+54 11 5555-1234', 'WHATSAPP', b'0'),

@@ -604,13 +604,38 @@ class EntidadesBeneficiariasControllerTest {
 
     mockMvc.perform(post("/entidad/donacionesAsignadas/16/confirmar-recepcion/reclamo")
             .session(session)
+            .param("mensaje", "a".repeat(501)))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/entidad/donacionesAsignadas/16/confirmar-recepcion/reclamo"))
+        .andExpect(flash().attributeExists("mensajeError"));
+
+    verify(entidadesService, never()).reportarInconveniente(any(), any());
+
+    mockMvc.perform(post("/entidad/donacionesAsignadas/16/confirmar-recepcion/reclamo")
+            .session(session)
             .param("mensaje", "Faltó una caja cerrada"))
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl("/entidad/donacionesAsignadas"))
         .andExpect(flash().attributeExists("mensajeExito"))
-        .andExpect(flash().attribute("donacionRecienFallidaId", 16L));
+        .andExpect(flash().attribute("donacionRecienFallidaId", 16L))
+        .andExpect(flash().attribute("donacionRecienFallidaMotivo", "Faltó una caja cerrada"));
 
     verify(entidadesService).reportarInconveniente(16L, "Faltó una caja cerrada");
+
+    DonacionesAsignadasDto donacionFallida = new DonacionesAsignadasDto(
+        16L,
+        "Camperas infantiles",
+        "ENTREGA_FALLIDA",
+        LocalDate.now(),
+        25,
+        "Se tocó timbre reiteradas veces");
+    when(entidadesService.obtenerDonaciones(10L)).thenReturn(List.of(donacionFallida));
+
+    mockMvc.perform(get("/entidad/donacionesAsignadas").session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Entrega fallida")))
+        .andExpect(content().string(containsString("Motivo registrado:")))
+        .andExpect(content().string(containsString("Se tocó timbre reiteradas veces")));
   }
 
   @Test

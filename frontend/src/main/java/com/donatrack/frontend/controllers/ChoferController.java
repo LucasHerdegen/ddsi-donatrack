@@ -116,6 +116,38 @@ public class ChoferController {
     return "redirect:/chofer/rutas";
   }
 
+  @PostMapping("/entregas/{entregaId}/deposito")
+  public String regresarDeposito(
+      HttpSession session,
+      @PathVariable Long entregaId,
+      @RequestParam(name = "origen", required = false) String origen,
+      RedirectAttributes redirectAttributes) {
+    if (!SeguridadUtil.estaAutenticado(session)) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
+      return "redirect:/login";
+    }
+    if (!SeguridadUtil.esAdmin(session)) {
+      return "redirect:/forbidden";
+    }
+
+    String destinoRedirect = "disponibles".equalsIgnoreCase(origen)
+        ? "redirect:/disponibles"
+        : "redirect:/chofer/rutas";
+
+    try {
+      this.choferService.regresarDeposito(entregaId);
+      redirectAttributes.addFlashAttribute(
+          "mensajeExito",
+          "Donación #"
+              + entregaId
+              + " confirmada de regreso en depósito. Ya queda disponible para replanificar.");
+    } catch (IllegalArgumentException | IllegalStateException | BackendNoDisponibleException e) {
+      redirectAttributes.addFlashAttribute("mensajeError", e.getMessage());
+    }
+
+    return destinoRedirect;
+  }
+
   private String verificarAcceso(HttpSession session) {
     if (!SeguridadUtil.estaAutenticado(session)) {
       SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);

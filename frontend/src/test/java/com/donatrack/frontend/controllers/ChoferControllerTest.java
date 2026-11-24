@@ -223,4 +223,63 @@ class ChoferControllerTest {
         .andExpect(redirectedUrl("/registro"))
         .andExpect(flash().attributeExists("mensajeExito"));
   }
+
+  @Test
+  @DisplayName("Happy Path: ADMIN ve encabezado de Administración y botón regresar al depósito")
+  void verRutasComoAdminMuestraEncabezadoYBotonesDeposito() throws Exception {
+    RutaChoferApiDto ruta = new RutaChoferApiDto(
+        "6520b0000000000000000001",
+        "6520a0000000000000000001",
+        "AB 123 CD",
+        LocalDate.now(),
+        180,
+        45,
+        false,
+        List.of(
+            new ParadaChoferApiDto(
+                1, 11L, "ENT-011", "Calle Asborno 840", -34.35, -58.78,
+                "NO_RECIBIDA", "Sede cerrada", List.of("20 unidades - Quesos")),
+            new ParadaChoferApiDto(
+                2, 10L, "ENT-010", "Mitre 3420", -34.57, -58.53,
+                "DEVUELTA_DEPOSITO", null, List.of("25 unidades - Frazadas"))));
+    when(choferService.obtenerRutasDelDia()).thenReturn(List.of(ruta));
+
+    mockMvc.perform(get("/chofer/rutas")
+            .session(sesionConRol(1L, "admin", "ADMIN")))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Panel de Logística — Administración")))
+        .andExpect(content().string(containsString("Confirmar regreso al depósito")))
+        .andExpect(content().string(containsString("Señalada para regresar al depósito")))
+        .andExpect(content().string(containsString("Devuelta al depósito")));
+  }
+
+  @Test
+  @DisplayName("Happy + RBAC: POST /chofer/entregas/{id}/deposito solo permitido para ADMIN")
+  void regresarDepositoSoloAdminYRedirigeSegunOrigen() throws Exception {
+    mockMvc.perform(post("/chofer/entregas/11/deposito"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/login"));
+
+    mockMvc.perform(post("/chofer/entregas/11/deposito")
+            .session(sesionConRol(21L, "carlos.chofer", "CHOFER")))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/forbidden"));
+
+    verify(choferService, never()).regresarDeposito(anyLong());
+
+    doNothing().when(choferService).regresarDeposito(11L);
+
+    mockMvc.perform(post("/chofer/entregas/11/deposito")
+            .session(sesionConRol(1L, "admin", "ADMIN")))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/chofer/rutas"))
+        .andExpect(flash().attributeExists("mensajeExito"));
+
+    mockMvc.perform(post("/chofer/entregas/11/deposito")
+            .param("origen", "disponibles")
+            .session(sesionConRol(1L, "admin", "ADMIN")))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/disponibles"))
+        .andExpect(flash().attributeExists("mensajeExito"));
+  }
 }
