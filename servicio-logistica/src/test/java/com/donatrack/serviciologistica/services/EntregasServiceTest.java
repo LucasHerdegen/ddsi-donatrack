@@ -640,4 +640,32 @@ class EntregasServiceTest {
     verify(publicadorService).publicarDonacionEntregada(
         16L, 5L, 17L, 25, LocalDate.now(), List.of(cdnUrl));
   }
+
+  @Test
+  @DisplayName("Happy Path: obtenerFoto retorna redirección externa cuando la foto es URL CDN")
+  void obtenerFoto_CuandoEsUrlCdn_RetornaRedireccion() {
+    String urlCdn = "https://proyecto.supabase.co/storage/v1/object/public/assets/entregas/20/a.png";
+    Entrega entrega = new Entrega(
+        20L, 8L, List.of(), "San Martín", -34.57, -58.53, 1.0, 0.1, 20L);
+    entrega.agregarFotos(List.of(urlCdn));
+    when(entregasRepository.getEntrega(20L)).thenReturn(entrega);
+
+    var foto = entregasService.obtenerFoto(20L, 0);
+
+    assertThat(foto.esUrlExterna()).isTrue();
+    assertThat(foto.urlExterna()).isEqualTo(urlCdn);
+  }
+
+  @Test
+  @DisplayName("Failing Path: obtenerFoto lanza EntregaNullException si la URL externa no tiene host")
+  void obtenerFoto_CuandoUrlSinHost_LanzaEntregaNullException() {
+    Entrega entrega = new Entrega(
+        20L, 8L, List.of(), "San Martín", -34.57, -58.53, 1.0, 0.1, 20L);
+    entrega.agregarFotos(List.of("https:///sin-host"));
+    when(entregasRepository.getEntrega(20L)).thenReturn(entrega);
+
+    assertThatThrownBy(() -> entregasService.obtenerFoto(20L, 0))
+        .isInstanceOf(EntregaNullException.class)
+        .hasMessageContaining("URL de foto inválida");
+  }
 }

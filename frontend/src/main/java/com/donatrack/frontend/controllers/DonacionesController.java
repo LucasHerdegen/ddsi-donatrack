@@ -4,6 +4,7 @@ import com.donatrack.frontend.config.ExtractorMensajeError;
 import com.donatrack.frontend.config.JsonDeVista;
 import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.config.StringToLongConverter;
+import com.donatrack.frontend.config.ValidadorImagenUtil;
 import com.donatrack.frontend.dto.api.donaciones.BatchJobResultDto;
 import com.donatrack.frontend.dto.api.donaciones.ComandoTransicion;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
@@ -57,9 +58,6 @@ public class DonacionesController {
   private static final int DEFAULT_MIS_DONACIONES_PAGE = 1;
   private static final int DEFAULT_MIS_DONACIONES_SIZE = 10;
   private static final Set<Integer> TAMANOS_PERMITIDOS_MIS_DONACIONES = Set.of(10, 20, 50);
-  private static final long MAX_FOTO_BYTES = 5L * 1024 * 1024;
-  private static final Set<String> TIPOS_IMAGEN_PERMITIDOS = Set.of(
-      "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif");
 
   private final DonacionService donacionService;
   private final DonacionesService donacionesService;
@@ -360,11 +358,8 @@ public class DonacionesController {
       return;
     }
 
-    String contentType = fotoArchivo.getContentType();
-    String mimeNormalizado = contentType == null
-        ? ""
-        : contentType.trim().toLowerCase(Locale.ROOT);
-    if (!TIPOS_IMAGEN_PERMITIDOS.contains(mimeNormalizado)) {
+    String mimeFinal = ValidadorImagenUtil.normalizarMimePermitido(fotoArchivo.getContentType());
+    if (mimeFinal == null) {
       bindingResult.rejectValue(
           "bienes[" + index + "].fotoArchivo",
           "error.fotoArchivo",
@@ -372,7 +367,7 @@ public class DonacionesController {
       return;
     }
 
-    if (fotoArchivo.getSize() > MAX_FOTO_BYTES) {
+    if (fotoArchivo.getSize() > ValidadorImagenUtil.MAX_FOTO_BYTES) {
       bindingResult.rejectValue(
           "bienes[" + index + "].fotoArchivo",
           "error.fotoArchivo",
@@ -381,9 +376,17 @@ public class DonacionesController {
     }
 
     try {
-      String mimeFinal = "image/jpg".equals(mimeNormalizado) ? "image/jpeg" : mimeNormalizado;
-      String base64 = Base64.getEncoder().encodeToString(fotoArchivo.getBytes());
-      bien.setFoto("data:" + mimeFinal + ";base64," + base64);
+      byte[] bytes = fotoArchivo.getBytes();
+      String tipoDetectado = ValidadorImagenUtil.detectarTipoPorFirma(bytes);
+      if (tipoDetectado == null) {
+        bindingResult.rejectValue(
+            "bienes[" + index + "].fotoArchivo",
+            "error.fotoArchivo",
+            "La fotografía debe ser una imagen válida (JPG, PNG, WEBP o GIF).");
+        return;
+      }
+      String base64 = Base64.getEncoder().encodeToString(bytes);
+      bien.setFoto("data:" + tipoDetectado + ";base64," + base64);
     } catch (IOException ex) {
       log.warn("Error leyendo fotografía adjunta en bien {}: {}", index, ex.getMessage());
       bindingResult.rejectValue(

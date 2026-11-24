@@ -73,6 +73,10 @@
                 if (labelToggle) labelToggle.textContent = 'Ocultar detalles';
             }
 
+            if (window.mapaDonaciones) {
+                window.mapaDonaciones.invalidateSize({ pan: false });
+            }
+
             if (centrar) {
                 window.centrarEnMapa(id);
             }
@@ -132,6 +136,13 @@
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap contributors'
             }).addTo(map);
+
+            if (typeof ResizeObserver !== 'undefined') {
+                var mapResizeObserver = new ResizeObserver(function () {
+                    map.invalidateSize({ pan: false });
+                });
+                mapResizeObserver.observe(contenedor);
+            }
 
             function formatearTimestampVista(ts) {
                 if (!ts) return '';

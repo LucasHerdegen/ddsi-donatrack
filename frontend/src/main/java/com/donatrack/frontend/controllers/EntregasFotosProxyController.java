@@ -1,5 +1,6 @@
 package com.donatrack.frontend.controllers;
 
+import java.net.URI;
 import java.time.Duration;
 import java.util.Objects;
 import org.springframework.http.CacheControl;
@@ -31,6 +32,16 @@ public class EntregasFotosProxyController {
           .uri("/api/entregas/{id}/fotos/{index}", id, index)
           .retrieve()
           .toEntity(byte[].class);
+
+      if (respuesta.getStatusCode().is3xxRedirection()) {
+        URI location = respuesta.getHeaders().getLocation();
+        if (location != null) {
+          return ResponseEntity.status(HttpStatus.FOUND)
+              .location(location)
+              .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())
+              .build();
+        }
+      }
 
       byte[] cuerpo = respuesta.getBody();
       if (cuerpo == null || cuerpo.length == 0) {

@@ -30,6 +30,7 @@ import com.donatrack.serviciologistica.security.UsuarioAutenticadoJwt;
 import com.donatrack.serviciologistica.services.EntregasService;
 import com.donatrack.serviciologistica.services.ObjectStorageService;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.Base64;
 import java.util.Comparator;
@@ -334,6 +335,17 @@ public class EntregasServiceImplem implements EntregasService {
       throw new EntregaNullException("Contenido de foto inválido para entrega " + entregaId);
     }
     String trimmed = raw.trim();
+    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+      try {
+        URI uri = URI.create(trimmed);
+        if (uri.getHost() == null || uri.getHost().isBlank()) {
+          throw new EntregaNullException("URL de foto inválida para entrega " + entregaId);
+        }
+        return FotoEntregaDto.redireccion(uri.toString());
+      } catch (IllegalArgumentException ex) {
+        throw new EntregaNullException("URL de foto inválida para entrega " + entregaId);
+      }
+    }
     String base64Payload = trimmed;
     String contentType = null;
 

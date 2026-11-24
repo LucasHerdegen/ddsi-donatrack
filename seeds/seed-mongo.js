@@ -314,7 +314,7 @@ db.entregas.insertMany([
     bienes: [
       {
         descripcion: "Bancos individuales de estudio escolar de madera",
-        foto: "https://images.unsplash.com/photo-1580481077195-c22ae0134766?q=80&w=800",
+        foto: "https://images.unsplash.com/photo-1503602642458-232111445657?q=80&w=800",
         magnitud: "unidades",
         cantidad: 15
       }

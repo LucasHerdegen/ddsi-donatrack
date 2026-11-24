@@ -70,6 +70,8 @@ public class ObjectStorageServiceImplem implements ObjectStorageService {
 
     ImagenDecodificada imagen = decodificarImagen(limpia);
     if (imagen == null) {
+      log.warn("El contenido recibido no corresponde a una imagen válida (PNG, JPEG, GIF o WEBP). "
+          + "Se omite subida a Object Storage.");
       return imagenBase64OUrl;
     }
 
@@ -107,7 +109,6 @@ public class ObjectStorageServiceImplem implements ObjectStorageService {
   }
 
   private static ImagenDecodificada decodificarImagen(String raw) {
-    String contentType = null;
     String base64Payload = raw;
 
     if (raw.startsWith("data:")) {
@@ -120,11 +121,8 @@ public class ObjectStorageServiceImplem implements ObjectStorageService {
       String mime = (semiIdx >= 0 ? header.substring(0, semiIdx) : header)
           .trim()
           .toLowerCase(Locale.ROOT);
-      if ("image/jpg".equals(mime)) {
-        mime = "image/jpeg";
-      }
-      if (mime.startsWith("image/")) {
-        contentType = mime;
+      if (!mime.startsWith("image/") || "image/svg+xml".equals(mime)) {
+        return null;
       }
       base64Payload = raw.substring(comaIdx + 1).trim();
     }
@@ -140,11 +138,9 @@ public class ObjectStorageServiceImplem implements ObjectStorageService {
       return null;
     }
 
+    String contentType = detectarContentType(bytes);
     if (contentType == null) {
-      contentType = detectarContentType(bytes);
-      if (contentType == null) {
-        return null;
-      }
+      return null;
     }
 
     return new ImagenDecodificada(bytes, contentType);

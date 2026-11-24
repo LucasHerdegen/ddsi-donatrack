@@ -9,9 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.net.URI;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -45,6 +47,24 @@ class EntregasFotosProxyControllerTest {
         .andExpect(status().isOk())
         .andExpect(header().string("Content-Type", "image/png"))
         .andExpect(content().bytes(bytes));
+
+    mockServer.verify();
+  }
+
+  @Test
+  @DisplayName("Happy Path: proxy reenvía 302 Location cuando logística redirige a URL CDN")
+  void obtenerFotoEntrega_RedireccionCdn_Retorna302() throws Exception {
+    String urlCdn = "https://proyecto.supabase.co/storage/v1/object/public/assets/entregas/20/a.png";
+    HttpHeaders headers = new HttpHeaders();
+    headers.setLocation(URI.create(urlCdn));
+
+    mockServer.expect(requestTo("http://localhost:8086/api/entregas/20/fotos/0"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withStatus(HttpStatus.FOUND).headers(headers));
+
+    mockMvc.perform(get("/api/entregas/20/fotos/0"))
+        .andExpect(status().isFound())
+        .andExpect(header().string("Location", urlCdn));
 
     mockServer.verify();
   }

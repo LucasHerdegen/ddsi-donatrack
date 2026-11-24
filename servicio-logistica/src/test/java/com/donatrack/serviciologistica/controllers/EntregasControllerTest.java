@@ -235,6 +235,18 @@ class EntregasControllerTest {
   }
 
   @Test
+  @DisplayName("Happy Path: GET /api/entregas/{id}/fotos/{index} con URL CDN retorna 302 Location")
+  void obtenerFoto_CuandoEsUrlCdn_Retorna302ConLocation() throws Exception {
+    String urlCdn = "https://proyecto.supabase.co/storage/v1/object/public/assets/entregas/20/a.png";
+    when(entregasService.obtenerFoto(20L, 0))
+        .thenReturn(FotoEntregaDto.redireccion(urlCdn));
+
+    mockMvc.perform(get("/api/entregas/20/fotos/0"))
+        .andExpect(status().isFound())
+        .andExpect(header().string("Location", urlCdn));
+  }
+
+  @Test
   @DisplayName("Failing Path: GET /api/entregas/{id}/fotos/{index} inexistente retorna 404")
   void obtenerFoto_CuandoNoExiste_Retorna404() throws Exception {
     when(entregasService.obtenerFoto(11L, 9))

@@ -183,6 +183,34 @@ class DonacionesRecepcionControllerTest {
   }
 
   @Test
+  @DisplayName("Failing Path: POST /donaciones rechaza MIME falsificado sin magic bytes de imagen")
+  void crearDonacion_FotoConMimeFalsificado_RechazaConErrorDeCampo() throws Exception {
+    when(donacionesService.obtenerTodasSubcategorias()).thenReturn(subcategoriasDePrueba());
+    when(donanteService.obtenerDonantePorId(3L)).thenReturn(donanteLaura());
+
+    MockMultipartFile archivoFalso = new MockMultipartFile(
+        "bienes[0].fotoArchivo",
+        "falso.jpg",
+        "image/jpeg",
+        "no es una imagen".getBytes(StandardCharsets.UTF_8));
+
+    mockMvc.perform(multipart("/donaciones")
+            .file(archivoFalso)
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin())
+            .param("donanteId", "3")
+            .param("descripcion", "Lote con foto falsificada")
+            .param("bienes[0].descripcion", "Sillas")
+            .param("bienes[0].subcategoria", "Sillas y Bancos")
+            .param("bienes[0].magnitud", "Unidades")
+            .param("bienes[0].cantidad", "2"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("donaciones/donacion"))
+        .andExpect(model().attributeHasFieldErrors("donacion", "bienes[0].fotoArchivo"));
+
+    verify(donacionService, never()).crearDonacion(any());
+  }
+
+  @Test
   @DisplayName("Failing Path: POST /donaciones rechaza bien perecedero sin fecha de vencimiento")
   void crearDonacion_PerecederoSinFecha_RechazaConErrorDeCampo() throws Exception {
     when(donacionesService.obtenerTodasSubcategorias()).thenReturn(subcategoriasDePrueba());

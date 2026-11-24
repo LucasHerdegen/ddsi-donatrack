@@ -26,6 +26,7 @@ import com.donatrack.serviciologistica.repositories.EntregasRepository;
 import com.donatrack.serviciologistica.services.implem.EntregasServiceImplem;
 import com.donatrack.serviciologistica.services.implem.ObjectStorageServiceImplem;
 import com.donatrack.serviciologistica.services.implem.PublicadorService;
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -148,5 +149,26 @@ class ObjectStorageServiceTest {
         anyInt(),
         any(),
         eq(List.of(urlCdn)));
+  }
+
+  @Test
+  @DisplayName("Failing Path: MIME falsificado o SVG sin magic bytes válidos no se sube a Supabase")
+  void almacenarImagen_ContenidoNoImagen_NoSubeASupabase() {
+    ObjectStorageServiceImplem service = new ObjectStorageServiceImplem(
+        builder.build(),
+        SUPABASE_URL,
+        SUPABASE_KEY,
+        BUCKET);
+
+    String textoConMimeFalso = "data:image/jpeg;base64,"
+        + Base64.getEncoder().encodeToString("texto plano".getBytes(StandardCharsets.UTF_8));
+    String svgPayload = "data:image/svg+xml;base64,"
+        + Base64.getEncoder().encodeToString("<svg></svg>".getBytes(StandardCharsets.UTF_8));
+
+    assertThat(service.almacenarImagen(textoConMimeFalso, "entregas/104"))
+        .isEqualTo(textoConMimeFalso);
+    assertThat(service.almacenarImagen(svgPayload, "entregas/104"))
+        .isEqualTo(svgPayload);
+    mockServer.verify();
   }
 }

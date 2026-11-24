@@ -14,6 +14,7 @@ import com.donatrack.serviciologistica.security.UsuarioAutenticadoJwt;
 import com.donatrack.serviciologistica.services.EntregasService;
 import io.jsonwebtoken.Claims;
 import jakarta.validation.Valid;
+import java.net.URI;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
@@ -74,6 +75,12 @@ public class EntregasController {
   @GetMapping("/{id}/fotos/{index}")
   public ResponseEntity<byte[]> obtenerFoto(@PathVariable Long id, @PathVariable int index) {
     FotoEntregaDto foto = this.entregasService.obtenerFoto(id, index);
+    if (foto.esUrlExterna()) {
+      return ResponseEntity.status(HttpStatus.FOUND)
+          .location(URI.create(foto.urlExterna()))
+          .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())
+          .build();
+    }
     return ResponseEntity.ok()
         .contentType(MediaType.parseMediaType(foto.contentType()))
         .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())

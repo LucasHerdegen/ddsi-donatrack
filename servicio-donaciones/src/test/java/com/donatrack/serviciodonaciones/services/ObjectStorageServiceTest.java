@@ -9,6 +9,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.donatrack.serviciodonaciones.services.implem.ObjectStorageServiceImplem;
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -109,6 +110,27 @@ class ObjectStorageServiceTest {
     String resultado = service.almacenarImagen(DATA_URI_PNG, "donaciones");
 
     assertThat(resultado).isEqualTo(DATA_URI_PNG);
+    mockServer.verify();
+  }
+
+  @Test
+  @DisplayName("Failing Path: MIME falsificado o SVG sin magic bytes válidos no se sube a Supabase")
+  void almacenarImagen_ContenidoNoImagen_NoSubeASupabase() {
+    ObjectStorageServiceImplem service = new ObjectStorageServiceImplem(
+        builder.build(),
+        SUPABASE_URL,
+        SUPABASE_KEY,
+        BUCKET);
+
+    String textoConMimeFalso = "data:image/jpeg;base64,"
+        + Base64.getEncoder().encodeToString("no es un jpg".getBytes(StandardCharsets.UTF_8));
+    String svgPayload = "data:image/svg+xml;base64,"
+        + Base64.getEncoder().encodeToString("<svg></svg>".getBytes(StandardCharsets.UTF_8));
+
+    assertThat(service.almacenarImagen(textoConMimeFalso, "donaciones"))
+        .isEqualTo(textoConMimeFalso);
+    assertThat(service.almacenarImagen(svgPayload, "donaciones"))
+        .isEqualTo(svgPayload);
     mockServer.verify();
   }
 }
