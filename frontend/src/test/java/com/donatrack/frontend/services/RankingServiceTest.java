@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.donatrack.frontend.dto.api.incentivos.RankingQuery;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -73,6 +75,21 @@ class RankingServiceTest {
     Page<DonanteRankingDto> pagina = service.obtenerRanking(null, null, new RankingQuery());
     assertNotNull(pagina);
     assertTrue(pagina.isEmpty());
+  }
+
+  @Test
+  @DisplayName("Edge Path: obtenerRanking ante 404 de período sin ranking retorna Page.empty()")
+  void testObtenerRankingPeriodoInexistente404RetornaVacio() {
+    mockServer.expect(requestTo("http://localhost:8082/api/ranking/2020/1?page=1&size=6"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+    RankingQuery query = RankingQuery.builder().page(1).size(6).build();
+    Page<DonanteRankingDto> pagina = service.obtenerRanking(2020L, 1L, query);
+
+    assertNotNull(pagina);
+    assertTrue(pagina.isEmpty());
+    mockServer.verify();
   }
 
   @Test

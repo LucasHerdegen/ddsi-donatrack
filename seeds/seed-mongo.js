@@ -489,7 +489,7 @@ db.entregas.insertMany([
         descripcion: "Frazadas térmicas y camperas para guardia hospitalaria",
         foto: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?q=80&w=800",
         magnitud: "unidades",
-        cantidad: 25
+        cantidad: 55
       }
     ],
     fotos: [],

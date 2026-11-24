@@ -101,7 +101,28 @@ public class IncentivosControllerTest {
         .andExpect(content().string(containsString("Otorgada por solidaridad")))
         .andExpect(content().string(containsString("20/11/2026")))
         .andExpect(content().string(containsString("https://mastodon.social/@donatrack/999")))
-        .andExpect(content().string(containsString("Ocultar insignias")));
+        .andExpect(content().string(containsString("Ocultar insignias")))
+        .andExpect(content().string(containsString("border-b-primary")))
+        .andExpect(content().string(containsString("border-l-slate-200")));
+  }
+
+  @Test
+  @DisplayName("Happy Path: GET /mis-incentivos?tab=misiones renderiza tab Misiones activo desde SSR")
+  void verIncentivosConTabMisionesActivaDesdeSsr() throws Exception {
+    SesionUsuario sesion = new SesionUsuario(7L, "valentina.garcia", "DONANTE", "fake-token");
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute(AuthController.ATRIBUTO_SESION, sesion);
+
+    when(incentivosService.obtenerCategorias(any())).thenReturn(List.of());
+    when(incentivosService.obtenerMisiones(any())).thenReturn(List.of());
+    when(incentivosService.obtenerInsignias(any())).thenReturn(List.of());
+    when(incentivosService.obtenerVisibilidadInsignias(any())).thenReturn(Optional.of(true));
+
+    mockMvc.perform(get("/mis-incentivos").param("tab", "misiones").session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("id=\"tab-btn-misiones\"")))
+        .andExpect(content().string(containsString("border-l-slate-200")))
+        .andExpect(content().string(containsString("border-b-primary")));
   }
 
   @Test

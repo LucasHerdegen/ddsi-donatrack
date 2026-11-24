@@ -11,6 +11,7 @@ import java.util.List;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -44,6 +45,8 @@ public class RankingServiceImplem implements RankingService {
           .body(TIPO_PAGINA_RANKING);
 
       return response != null ? response : Page.empty();
+    } catch (HttpClientErrorException.NotFound e) {
+      return Page.empty();
     } catch (RestClientException e) {
       throw new BackendNoDisponibleException(
           "El servicio de incentivos no está disponible al consultar el ranking");

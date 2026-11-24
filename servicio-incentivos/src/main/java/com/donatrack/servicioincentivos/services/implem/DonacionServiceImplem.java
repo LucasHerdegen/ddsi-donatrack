@@ -22,6 +22,10 @@ import com.donatrack.servicioincentivos.repositories.categoriaDonateJpaRepositor
 import com.donatrack.servicioincentivos.services.DonacionService;
 import com.donatrack.servicioincentivos.services.NotificacionInsigniaN8nService;
 import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -176,6 +180,11 @@ public class DonacionServiceImplem implements DonacionService {
       return;
     }
 
+    Set<Long> idsInsigniasPrevias = donante.getInsigniasObtenidas().stream()
+        .map(Insignia::getId)
+        .filter(Objects::nonNull)
+        .collect(Collectors.toSet());
+
     Insignia otorgada = donante.completarMision(misionCumplida);
     Mision siguiente = donanteRepository.getMision(misionCumplida.getSigMisionId());
     String nombreNuevaCategoria = null;
@@ -187,13 +196,27 @@ public class DonacionServiceImplem implements DonacionService {
       donante.setMisionActual(siguiente);
     }
 
-    donanteRepository.guardar(donante);
+    Donante guardado = donanteRepository.guardar(donante);
+    Donante persistido = guardado != null ? guardado : donante;
+    Insignia insigniaPersistida =
+        resolverInsigniaPersistida(persistido, otorgada, idsInsigniasPrevias);
 
-    notificarMision(donante, misionCumplida);
-    notificarInsignia(donante, otorgada);
+    notificarMision(persistido, misionCumplida);
+    notificarInsignia(persistido, insigniaPersistida);
     if (nombreNuevaCategoria != null) {
-      notificarCategoria(donante, nombreNuevaCategoria);
+      notificarCategoria(persistido, nombreNuevaCategoria);
     }
+  }
+
+  private Insignia resolverInsigniaPersistida(
+      Donante persistido, Insignia otorgada, Set<Long> idsInsigniasPrevias) {
+    if (otorgada == null || otorgada.getId() != null) {
+      return otorgada;
+    }
+    return persistido.getInsigniasObtenidas().stream()
+        .filter(i -> i.getId() != null && !idsInsigniasPrevias.contains(i.getId()))
+        .max(Comparator.comparingLong(Insignia::getId))
+        .orElse(otorgada);
   }
 
   private String promoverCategoriaSiCorresponde(Donante donante, Mision siguiente) {
@@ -232,13 +255,18 @@ public class DonacionServiceImplem implements DonacionService {
           .orElse(null);
       if (urlPublicacion != null
           && !urlPublicacion.isBlank()
-          && insignia.getId() != null
           && insigniaJpaRepository != null) {
-        try {
-          insigniaJpaRepository.actualizarUrlPublicacion(insignia.getId(), urlPublicacion.trim());
-        } catch (RuntimeException ex) {
-          log.warn("No se pudo persistir urlPublicacion para insignia {}: {}",
-              insignia.getId(), ex.getMessage());
+        if (insignia.getId() == null) {
+          log.warn("No se pudo persistir urlPublicacion porque la insignia '{}' del donante {} "
+              + "no tiene ID asignado", insignia.getNombre(), donante.getId());
+        } else {
+          try {
+            insigniaJpaRepository.actualizarUrlPublicacion(
+                insignia.getId(), urlPublicacion.trim());
+          } catch (RuntimeException ex) {
+            log.warn("No se pudo persistir urlPublicacion para insignia {}: {}",
+                insignia.getId(), ex.getMessage());
+          }
         }
       }
       InsigniaObtenidaEvento eventoFinal = eventoBase.conUrlPublicacion(urlPublicacion);

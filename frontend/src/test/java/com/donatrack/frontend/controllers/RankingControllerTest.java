@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -66,10 +67,30 @@ public class RankingControllerTest {
         .andExpect(model().attribute("servicioNoDisponible", false))
         .andExpect(model().attribute("rankingsExistentes", existentes))
         .andExpect(model().attribute("donante", List.of(donante)))
-        .andExpect(content().string(containsString("Ranking de Donantes")));
+        .andExpect(content().string(containsString("Ranking de Donantes")))
+        .andExpect(content().string(containsString("id=\"iconoCalcularRanking\"")));
 
     verify(rankingService).obtenerRankingsExistentes();
     verify(rankingService).obtenerRanking(eq(2026L), eq(11L), any());
+  }
+
+  @Test
+  @DisplayName("Edge Path: Período sin datos muestra estado vacío y no error de indisponibilidad")
+  void obtenerVistaRankingPeriodoSinDatosMuestraEstadoVacio() throws Exception {
+    List<RankingExistenteDto> existentes = List.of(new RankingExistenteDto(2026, 11));
+    when(rankingService.obtenerRankingsExistentes()).thenReturn(existentes);
+    when(rankingService.obtenerRanking(eq(2020L), eq(1L), any())).thenReturn(Page.empty());
+
+    mockMvc.perform(get("/rankings")
+            .param("anio", "2020")
+            .param("mes", "1")
+            .session(sesionDe("ADMIN")))
+        .andExpect(status().isOk())
+        .andExpect(view().name("ranking/ranking"))
+        .andExpect(model().attribute("servicioNoDisponible", false))
+        .andExpect(content().string(containsString("No hay datos de ranking")))
+        .andExpect(content().string(not(containsString(
+            "El servicio de estadísticas y ranking no se encuentra disponible temporalmente"))));
   }
 
   @Test

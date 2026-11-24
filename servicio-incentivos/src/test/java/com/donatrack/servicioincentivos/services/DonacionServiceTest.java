@@ -152,6 +152,38 @@ class DonacionServiceTest {
   }
 
   @Test
+  void resolverIdDeInsigniaTrasMergeDeJpaPersisteUrlPublicacion() {
+    Donante donante = valentina();
+    donante.agregarInsignia(
+        new Insignia(112L, "Primera Donación", "Primera", "star.svg", LocalDate.of(2026, 10, 15)));
+    donante.nuevaDonacion(
+        new Donacion(505L, 17L, "Alimentos", EstadoDonacion.EN_DEPOSITO, LocalDate.now(), 60));
+
+    when(donanteRepository.getDonante(7L)).thenReturn(donante);
+    when(donanteRepository.getMision(3L)).thenReturn(rachaConstante);
+    when(categoriaRepository.findById(2L)).thenReturn(Optional.of(sostenedor));
+    when(notificacionInsigniaN8nService.publicarInsignia(any(InsigniaObtenidaEvento.class)))
+        .thenReturn(Optional.of("https://mastodon.social/@donatrack/777888"));
+    when(donanteRepository.guardar(donante)).thenAnswer(invocation -> {
+      // Simula EntityManager.merge: la instancia retornada tiene copia con ID generado,
+      // mientras la insignia transitoria original conserva id == null.
+      Donante copiaGestionada = new Donante(7L, "Valentina García", sostenedor, rachaConstante);
+      copiaGestionada.agregarInsignia(
+          new Insignia(112L, "Primera Donación", "Primera", "star.svg", LocalDate.of(2026, 10, 15)));
+      copiaGestionada.agregarInsignia(
+          new Insignia(301L, "Hábil Donador", "Más de 50 bienes", "habil.svg", LocalDate.now()));
+      return copiaGestionada;
+    });
+
+    donacionService.procesarDonacionEntregada(
+        505L,
+        new DonacionEntregadaRequest(505L, 7L, 17L, "Alimentos", 60, LocalDate.now()));
+
+    verify(insigniaJpaRepository).actualizarUrlPublicacion(
+        301L, "https://mastodon.social/@donatrack/777888");
+  }
+
+  @Test
   void unaDonacionChicaNoCumpleNiNotifica() {
     Donante donante = valentina();
     when(donanteRepository.getDonante(7L)).thenReturn(donante);

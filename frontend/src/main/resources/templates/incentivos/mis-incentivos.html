@@ -19,31 +19,31 @@
             <button type="button"
                     role="tab"
                     id="tab-btn-categorias"
-                    aria-selected="true"
+                    th:attr="aria-selected=${tabActiva == null or tabActiva == 'categorias'},tabindex=${tabActiva == null or tabActiva == 'categorias' ? 0 : -1}"
                     aria-controls="tab-content-categorias"
-                    tabindex="0"
                     onclick="showTab('categorias')"
-                    class="tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg font-semibold transition-colors text-primary bg-white border-b-2 border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    class="tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg transition-colors border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+                    th:classappend="${tabActiva == null or tabActiva == 'categorias'} ? 'font-semibold text-primary bg-white border-b-primary' : 'font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-100 border-b-transparent'">
                 Categorías
             </button>
             <button type="button"
                     role="tab"
                     id="tab-btn-misiones"
-                    aria-selected="false"
+                    th:attr="aria-selected=${tabActiva == 'misiones'},tabindex=${tabActiva == 'misiones' ? 0 : -1}"
                     aria-controls="tab-content-misiones"
-                    tabindex="-1"
                     onclick="showTab('misiones')"
-                    class="tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg font-medium transition-colors border-l border-slate-200 text-slate-600 hover:text-slate-800 hover:bg-slate-100 border-b-2 border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    class="tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg transition-colors border-l border-l-slate-200 border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+                    th:classappend="${tabActiva == 'misiones'} ? 'font-semibold text-primary bg-white border-b-primary' : 'font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-100 border-b-transparent'">
                 Misiones
             </button>
             <button type="button"
                     role="tab"
                     id="tab-btn-insignias"
-                    aria-selected="false"
+                    th:attr="aria-selected=${tabActiva == 'insignias'},tabindex=${tabActiva == 'insignias' ? 0 : -1}"
                     aria-controls="tab-content-insignias"
-                    tabindex="-1"
                     onclick="showTab('insignias')"
-                    class="tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg font-medium transition-colors border-l border-slate-200 text-slate-600 hover:text-slate-800 hover:bg-slate-100 border-b-2 border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    class="tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg transition-colors border-l border-l-slate-200 border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+                    th:classappend="${tabActiva == 'insignias'} ? 'font-semibold text-primary bg-white border-b-primary' : 'font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-100 border-b-transparent'">
                 Insignias
             </button>
         </div>
@@ -53,7 +53,8 @@
              role="tabpanel"
              aria-labelledby="tab-btn-categorias"
              tabindex="0"
-             class="tab-content flex-grow p-5 sm:p-8 bg-slate-50 block">
+             class="tab-content flex-grow p-5 sm:p-8 bg-slate-50"
+             th:classappend="${tabActiva == null or tabActiva == 'categorias'} ? 'block' : 'hidden'">
             <div th:if="${categorias != null and !categorias.isEmpty()}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
                 <div th:each="categoria : ${categorias}"
                      class="border rounded-2xl p-6 flex flex-col items-center justify-between text-center transition-all min-h-[220px]"
@@ -98,7 +99,8 @@
              role="tabpanel"
              aria-labelledby="tab-btn-misiones"
              tabindex="0"
-             class="tab-content flex-grow p-5 sm:p-8 bg-slate-50 hidden">
+             class="tab-content flex-grow p-5 sm:p-8 bg-slate-50"
+             th:classappend="${tabActiva == 'misiones'} ? 'block' : 'hidden'">
             <div th:if="${misiones != null and !misiones.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div th:each="mision : ${misiones}" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
                     <div>
@@ -151,7 +153,8 @@
              role="tabpanel"
              aria-labelledby="tab-btn-insignias"
              tabindex="0"
-             class="tab-content flex-grow p-5 sm:p-8 bg-slate-50 hidden">
+             class="tab-content flex-grow p-5 sm:p-8 bg-slate-50"
+             th:classappend="${tabActiva == 'insignias'} ? 'block' : 'hidden'">
 
             <!-- Control de visibilidad pública -->
             <div th:if="${servicioNoDisponible != true}"
@@ -237,7 +240,8 @@
             buttons.forEach(function (el) {
                 el.setAttribute('aria-selected', 'false');
                 el.setAttribute('tabindex', '-1');
-                el.className = 'tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg font-medium transition-colors border-l border-slate-200 text-slate-600 hover:text-slate-800 hover:bg-slate-100 border-b-2 border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset';
+                const divisorIzquierdo = el.id === 'tab-btn-categorias' ? '' : ' border-l border-l-slate-200';
+                el.className = 'tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg font-medium transition-colors' + divisorIzquierdo + ' text-slate-600 hover:text-slate-800 hover:bg-slate-100 border-b-2 border-b-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset';
             });
 
             const targetContent = document.getElementById('tab-content-' + tabId);
@@ -250,10 +254,8 @@
             if (targetBtn) {
                 targetBtn.setAttribute('aria-selected', 'true');
                 targetBtn.setAttribute('tabindex', '0');
-                targetBtn.className = 'tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg font-semibold transition-colors border-l border-slate-200 text-primary bg-white border-b-2 border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset';
-                if (tabId === 'categorias') {
-                    targetBtn.classList.remove('border-l', 'border-slate-200');
-                }
+                const divisorIzquierdo = tabId === 'categorias' ? '' : ' border-l border-l-slate-200';
+                targetBtn.className = 'tab-btn min-h-[48px] py-3.5 px-2 text-center text-base sm:text-lg font-semibold transition-colors' + divisorIzquierdo + ' text-primary bg-white border-b-2 border-b-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset';
                 if (enfocarTab) {
                     targetBtn.focus();
                 }

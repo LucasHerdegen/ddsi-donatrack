@@ -17,5 +17,5 @@ public interface DonanteRepository {
 
   boolean existe(Long id);
 
-  void guardar(Donante donante);
+  Donante guardar(Donante donante);
 }
