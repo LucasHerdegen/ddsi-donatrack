@@ -14,6 +14,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.services.DonanteService;
+import com.donatrack.frontend.services.NotificacionesService;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,9 +25,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.Map;
-import java.util.Optional;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -35,6 +35,9 @@ public class MiImpactoControllerTest {
 
   @MockitoBean
   private DonanteService donanteService;
+
+  @MockitoBean
+  private NotificacionesService notificacionesService;
 
   private MockHttpSession sesionDe(Long id, String rol) {
     MockHttpSession session = new MockHttpSession();

@@ -302,6 +302,8 @@ services:
       - SENDGRID_SIMULATED=${SENDGRID_SIMULATED:-false}
       - SENDGRID_SIMULATE_BULK=${SENDGRID_SIMULATE_BULK:-true}
       - SENDGRID_ALLOWED_RECIPIENTS=${SENDGRID_ALLOWED_RECIPIENTS:-}
+      - SENDGRID_WEBHOOK_SECRET=${SENDGRID_WEBHOOK_SECRET:-dev-sendgrid-webhook-placeholder}
+      - TWILIO_WEBHOOK_SECRET=${TWILIO_WEBHOOK_SECRET:-dev-twilio-webhook-placeholder}
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:8084/api/health || exit 1"]
       interval: 10s

@@ -46,6 +46,7 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-024](#adr-024-aislamiento-de-despacho-masivo-en-outboxsendgrid-validación-estricta-csv-y-sincronización-de-perfiles-de-donantes) | Aislamiento de Despacho Masivo en Outbox/SendGrid, Validación Estricta CSV y Sincronización de Perfiles de Donantes | Aceptado | 2026-11-23 |
 | [ADR-025](#adr-025-propiedad-del-ranking-mensual-en-servicio-incentivos-control-anti-idor-reglas-de-entrega-efectiva-y-difusión-social-completa-flujo-8) | Propiedad del Ranking Mensual en `servicio-incentivos`, Control Anti-IDOR, Reglas de Entrega Efectiva y Difusión Social Completa (Flujo 8) | Aceptada | 2026-11-23 |
 | [ADR-026](#adr-026-acotamiento-de-acceso-público-sanitización-de-pii-en-donaciones-segmentadas-y-validación-doble-de-fotografías-flujo-3) | Acotamiento de Acceso Público, Sanitización de PII en Donaciones Segmentadas y Validación Doble de Fotografías (Flujo 3) | Aceptada | 2026-11-24 |
+| [ADR-027](#adr-027-endurecimiento-integral-de-seguridad-defensa-en-profundidad-en-notificacionesgraphqlrefresh-tokens-y-manejo-de-sesión-en-frontend-flujo-de-error-1) | Endurecimiento Integral de Seguridad, Defensa en Profundidad en Notificaciones/GraphQL/Refresh Tokens y Manejo de Sesión en Frontend (Flujo de Error 1) | Aceptada | 2026-11-24 |
 
 ---
 
@@ -1215,3 +1216,58 @@ Durante la auditoría QA end-to-end del **Flujo Principal 3** (recepción y segm
 - `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/validations/ValidadorImagenBien.java`
 - `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/dtos/bienes/BienPostDto.java`
 - `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/implem/ObjectStorageServiceImplem.java`
+
+---
+
+## ADR-027: Endurecimiento Integral de Seguridad, Defensa en Profundidad en Notificaciones/GraphQL/Refresh Tokens y Manejo de Sesión en Frontend (Flujo de Error 1)
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-11-24
+- **Módulos afectados:** `servicio-notificaciones`, `servicio-donaciones`, `servicio-incentivos`, `servicio-logistica`, `servicio-autenticacion`, `frontend`, `docker-compose.yml`
+
+### Contexto
+Durante la auditoría end-to-end del **Flujo de Error 1 (Control de accesos y seguridad)** se comprobaron controles efectivos en `api-gateway` (`401`, hardening HTTP y rate limit Redis `429`) y vistas bloqueadas en `frontend`, pero surgieron 7 brechas críticas, medias y menores:
+1. En `servicio-notificaciones`, `JwtAuthenticationFilter.shouldNotFilter` eximía cualquier endpoint distinto de `GET /api/notificaciones/{id}` (dejando abiertos `POST /api/notificaciones/{id}`, `/leer`, `/leer-todas`, `/usuarios/medios` y `/donante/**`/`/entidad-beneficiaria/**`/`/EntregaFallida/**`/`/EntregaRealizada/**`), `NotificacionController.validarAccesoUsuario` operaba en modo *fail-open* cuando `@JwtUser` era `null`, `POST /{id}/leer` carecía de control de titularidad y no existía `@SoloAdmin`/`AdminAuthorizationInterceptor`. Además, los webhooks en `/api/notificaciones/estados/**` no verificaban firma HMAC y `TwilioWebhookController` usaba `@PathParam` (WebSocket) en lugar de `@PathVariable`.
+2. En `servicio-donaciones`, el resolver GraphQL `donacionEntrante(id)` retornaba datos sensibles del donante (incluido DNI) a cualquier usuario autenticado, y `EntidadBeneficiariaController` ejecutaba Bean Validation (`400`) antes de validar el rol (`403`) ante cuerpos inválidos.
+3. Si bien `api-gateway` rechazaba `token_type=REFRESH` con `401`, los `JwtUtils` de `servicio-donaciones`, `servicio-incentivos`, `servicio-logistica` y `servicio-notificaciones` aceptaban el firma de un `REFRESH` token en llamadas directas sin gateway.
+4. En `frontend`, la redirección automática hacia `/login` por acceso anónimo a rutas protegidas no mostraba mensaje de advertencia, `?error=oauth2` no renderizaba alerta de error, y una respuesta `401 Unauthorized` ante JWT expirado fuera de `/api/auth/**` no invalidaba la sesión ni redirigía a `/login`.
+5. `GlobalExceptionHandler` en `servicio-autenticacion` exponía `ex.getClass().getName()` ante excepciones internas `500`.
+
+### Decisión
+1. **Cierre total de bypass JWT, anti-IDOR y webhooks HMAC en `servicio-notificaciones`:**
+   - Restringir `JwtAuthenticationFilter.shouldNotFilter` exclusivamente a `/v3/api-docs`, `/swagger-ui`, `/actuator`, `/api/health` y `/api/notificaciones/estados`.
+   - Convertir `NotificacionController` (*fail-closed* con `401` si falta `@JwtUser`, `403` si no es dueño ni `ADMIN`), exigir titularidad o `ADMIN` en `NotificacionServicieImpl.marcarComoLeida(id, user)` y `MediosContactoController`, y agregar `@SoloAdmin` + `AdminAuthorizationInterceptor` en los controladores internos/disparo de notificaciones.
+   - Validar firmas `X-Signature: sha256=<hex>` mediante `ValidadorWebhookNotificaciones` (`SENDGRID_WEBHOOK_SECRET` / `TWILIO_WEBHOOK_SECRET`) devolviendo `401` si son inválidas o ausentes, y corregir `@PathVariable("idNotificacion")` en `TwilioWebhookController`.
+2. **Defensa en profundidad en `JwtUtils`, GraphQL y RBAC temprano:**
+   - Rechazar tokens con `token_type=REFRESH` lanzando `UnsupportedJwtException` (`401`) en `JwtUtils` de `servicio-donaciones`, `servicio-incentivos`, `servicio-logistica` y `servicio-notificaciones`.
+   - Aplicar `GraphQlAuthorizationService.requerirPermisoDonante` en `DonacionQueryResolver.donacionEntrante`.
+   - Incorporar `@RolesPermitidos` en `AdminAuthorizationInterceptor` de `servicio-donaciones` y anotar `EntidadBeneficiariaController` (`crearEntidad`, `update`) y `NecesidadesMaterialesController` (`registrarNecesidad`, `aumentarCantidad`) con `{"ENTIDAD_BENEFICIARIA", "ADMIN"}` para responder `403` antes de la validación del payload.
+3. **Experiencia de acceso denegado/sesión expirada en `frontend` y sanitización en `servicio-autenticacion`:**
+   - Propagar un atributo de advertencia de un solo uso (`ATRIBUTO_ADVERTENCIA_LOGIN`) hacia `/login` al redirigir usuarios no autenticados, manejar `?error=oauth2`, e incorporar `SesionExpiradaException` + `SesionExpiradaExceptionHandler` desde `RestClientConfig` únicamente en llamadas autenticadas fuera de `/api/auth/**` (manteniendo el manejo `HttpClientErrorException.Unauthorized` de `AutenticacionServiceImplem`).
+   - Sanitizar `handleAllOtherExceptions` en `servicio-autenticacion` registrando el detalle vía SLF4J y devolviendo un mensaje genérico `500`.
+
+### Alternativas Consideradas
+1. **Pasar `?requiereLogin=true` en la query string en todas las redirecciones a `/login`:** descartada porque rompería contratos existentes en controladores/tests que esperan `redirect:/login` exacto; el atributo de sesión de un solo uso mantiene el URI `/login` limpio y además evita mensajes obsoletos al recargar.
+2. **Interceptar `401` en `/api/auth/**` dentro de `RestClientConfig` con `SesionExpiradaException`:** descartada porque login, registro y cambio de contraseña usan `401` para credenciales actuales inválidas.
+
+### Consecuencias
+- **Positivas:** Paridad completa entre el borde (`api-gateway`) y cada microservicio ante llamadas directas (Postman), eliminación de los IDOR en `servicio-notificaciones` y GraphQL, rechazo temprano `403` antes de validación `400`, webhooks autenticados por HMAC-SHA256 y UX clara de advertencia en `/login` para accesos anónimos o sesiones expiradas.
+- **Negativas / Trade-offs:** Cualquier consumidor futuro que invoque webhooks de `/api/notificaciones/estados/**` debe firmar el cuerpo con HMAC-SHA256 en `X-Signature`; las llamadas internas REST hacia `servicio-notificaciones` requieren JWT con rol `ADMIN`.
+
+### Referencias
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/dto/Security/JwtAuthenticationFilter.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/Security/AdminAuthorizationInterceptor.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/Security/ValidadorWebhookNotificaciones.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/controllers/NotificacionController.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/controllers/MediosContactoController.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/controllers/webhooks/SengridWebhookController.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/controllers/webhooks/TwilioWebhookController.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/graphql/DonacionQueryResolver.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/security/AdminAuthorizationInterceptor.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/controllers/EntidadBeneficiariaController.java`
+- `servicio-autenticacion/src/main/java/com/donatrack/servicioautenticacion/handlers/GlobalExceptionHandler.java`
+- `frontend/src/main/java/com/donatrack/frontend/config/RestClientConfig.java`
+- `frontend/src/main/java/com/donatrack/frontend/handlers/SesionExpiradaExceptionHandler.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/AuthController.java`
+- `frontend/src/main/resources/templates/auth/login.html`
+- `docker-compose.yml`

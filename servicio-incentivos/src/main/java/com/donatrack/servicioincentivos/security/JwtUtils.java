@@ -3,6 +3,7 @@ package com.donatrack.servicioincentivos.security;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.UnsupportedJwtException;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import javax.crypto.SecretKey;
@@ -22,10 +23,16 @@ public class JwtUtils {
   }
 
   public Claims validateAndGetClaims(String token) throws JwtException {
-    return Jwts.parser()
+    Claims claims = Jwts.parser()
         .verifyWith(getSigningKey())
         .build()
         .parseSignedClaims(token)
         .getPayload();
+    String tokenType = claims.get("token_type", String.class);
+    if ("REFRESH".equalsIgnoreCase(tokenType)) {
+      throw new UnsupportedJwtException(
+          "Los refresh tokens no pueden utilizarse para acceder a recursos protegidos.");
+    }
+    return claims;
   }
 }

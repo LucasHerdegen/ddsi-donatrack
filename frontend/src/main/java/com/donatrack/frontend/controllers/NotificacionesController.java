@@ -38,6 +38,7 @@ public class NotificacionesController {
 
     SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
     if (sesion == null) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
 
@@ -77,6 +78,7 @@ public class NotificacionesController {
       RedirectAttributes redirectAttributes) {
 
     if (session == null || session.getAttribute(AuthController.ATRIBUTO_SESION) == null) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
     if (!SeguridadUtil.esDonante(session)) {
@@ -107,6 +109,7 @@ public class NotificacionesController {
     }
     SesionUsuario sesion = (SesionUsuario) session.getAttribute(AuthController.ATRIBUTO_SESION);
     if (sesion == null) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
     if (!SeguridadUtil.esDonante(session)) {

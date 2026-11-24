@@ -33,6 +33,9 @@ class AdminAuthInterceptorTest {
 
     assertFalse(resultado);
     assertEquals("/login", response.getRedirectedUrl());
+    assertEquals(
+        AuthController.MENSAJE_REQUIERE_LOGIN,
+        request.getSession(false).getAttribute(AuthController.ATRIBUTO_ADVERTENCIA_LOGIN));
   }
 
   @Test
@@ -45,6 +48,9 @@ class AdminAuthInterceptorTest {
 
     assertFalse(resultado);
     assertEquals("/login", response.getRedirectedUrl());
+    assertEquals(
+        AuthController.MENSAJE_REQUIERE_LOGIN,
+        session.getAttribute(AuthController.ATRIBUTO_ADVERTENCIA_LOGIN));
   }
 
   @Test

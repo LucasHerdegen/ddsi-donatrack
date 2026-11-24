@@ -118,6 +118,7 @@ public class ChoferController {
 
   private String verificarAcceso(HttpSession session) {
     if (!SeguridadUtil.estaAutenticado(session)) {
+      SeguridadUtil.marcarAdvertenciaLogin(session, AuthController.MENSAJE_REQUIERE_LOGIN);
       return "redirect:/login";
     }
     if (!SeguridadUtil.esChofer(session) && !SeguridadUtil.esAdmin(session)) {

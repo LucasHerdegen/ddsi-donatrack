@@ -1,30 +1,42 @@
 package com.donatrack.frontend.controllers;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.donatrack.frontend.config.RestClientConfig;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
+import com.donatrack.frontend.exceptions.SesionExpiradaException;
 import com.donatrack.frontend.forms.TipoCuenta;
 import com.donatrack.frontend.services.AutenticacionService;
 import com.donatrack.frontend.services.DonacionesService;
 import com.donatrack.frontend.services.DonanteService;
+import com.sun.net.httpserver.HttpServer;
 import jakarta.servlet.http.HttpSession;
+import java.net.InetSocketAddress;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -153,5 +165,90 @@ class AuthControllerTest {
     assertThat(resSession).isNotNull();
     assertThat(resSession.getAttribute(AuthController.ATRIBUTO_SESION)).isEqualTo(sesionNuevo);
     assertThat(resSession.getAttribute(AuthController.ATRIBUTO_REGISTRO)).isNull();
+  }
+
+  @Test
+  @DisplayName("H-04: Acceso anonimo a /admin/camiones redirige a /login y muestra advertencia una vez")
+  void accesoAnonimoMuestraAdvertenciaUnaSolaVez() throws Exception {
+    MvcResult redir = mockMvc.perform(get("/admin/camiones"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/login"))
+        .andReturn();
+
+    MockHttpSession session = (MockHttpSession) redir.getRequest().getSession(false);
+    assertThat(session).isNotNull();
+
+    mockMvc.perform(get("/login").session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString(AuthController.MENSAJE_REQUIERE_LOGIN)));
+
+    mockMvc.perform(get("/login").session(session))
+        .andExpect(status().isOk())
+        .andExpect(content().string(not(containsString(AuthController.MENSAJE_REQUIERE_LOGIN))));
+  }
+
+  @Test
+  @DisplayName("H-04: GET /login?error=oauth2 muestra mensaje de error amigable")
+  void errorOauth2EnLoginMuestraBanner() throws Exception {
+    mockMvc.perform(get("/login").param("error", "oauth2"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString(
+            "No pudimos completar el inicio de sesión externo. Intentá nuevamente.")));
+  }
+
+  @Test
+  @DisplayName("H-04: SesionExpiradaException invalida sesion y redirige a /login con advertencia")
+  void sesionExpiradaInvalidaSesionYRedirigeConAdvertencia() throws Exception {
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute(
+        AuthController.ATRIBUTO_SESION,
+        new SesionUsuario(1L, "admin", "ADMIN", "jwt-expirado"));
+    when(donanteService.obtenerDontantes(any()))
+        .thenThrow(new SesionExpiradaException(AuthController.MENSAJE_SESION_EXPIRADA));
+
+    MvcResult res = mockMvc.perform(get("/donantes").session(session))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/login"))
+        .andReturn();
+
+    MockHttpSession nuevaSesion = (MockHttpSession) res.getRequest().getSession(false);
+    assertThat(nuevaSesion).isNotNull();
+    assertThat(nuevaSesion.getAttribute(AuthController.ATRIBUTO_SESION)).isNull();
+
+    mockMvc.perform(get("/login").session(nuevaSesion))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString(AuthController.MENSAJE_SESION_EXPIRADA)));
+  }
+
+  @Test
+  @DisplayName("H-04: RestClientConfig distingue 401 de /api/auth/* vs sesion expirada")
+  void restClientDiferencia401AuthYSesionExpirada() throws Exception {
+    HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext("/", exchange -> {
+      exchange.sendResponseHeaders(401, -1);
+      exchange.close();
+    });
+    server.start();
+    try {
+      String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
+      RestClient client = new RestClientConfig().restClient(baseUrl);
+
+      assertThrows(
+          SesionExpiradaException.class,
+          () -> client.get()
+              .uri("/api/donantes/me")
+              .header(HttpHeaders.AUTHORIZATION, "Bearer expired-token")
+              .retrieve()
+              .toBodilessEntity());
+
+      assertThrows(
+          HttpClientErrorException.Unauthorized.class,
+          () -> client.post()
+              .uri("/api/auth/login")
+              .retrieve()
+              .toBodilessEntity());
+    } finally {
+      server.stop(0);
+    }
   }
 }

@@ -48,8 +48,14 @@ public class NotificacionController {
   }
 
   @PostMapping("/{id}/leer")
-  public ResponseEntity<NotificacionDto> marcarComoLeida(@PathVariable Long id) {
-    return ResponseEntity.ok(service.marcarComoLeida(id));
+  public ResponseEntity<NotificacionDto> marcarComoLeida(
+      @PathVariable Long id,
+      @JwtUser JwtUserDto user) {
+    if (user == null || user.getId() == null) {
+      throw new ResponseStatusException(
+          HttpStatus.UNAUTHORIZED, "Autenticación requerida para modificar notificaciones");
+    }
+    return ResponseEntity.ok(service.marcarComoLeida(id, user));
   }
 
   @PostMapping("/usuario/{usuarioId}/leer-todas")
@@ -62,8 +68,9 @@ public class NotificacionController {
   }
 
   private void validarAccesoUsuario(Long usuarioObjetivoId, JwtUserDto user) {
-    if (user == null) {
-      return;
+    if (user == null || user.getId() == null) {
+      throw new ResponseStatusException(
+          HttpStatus.UNAUTHORIZED, "Autenticación requerida para consultar notificaciones");
     }
     String rolNormalizado = user.getRol() == null
         ? ""

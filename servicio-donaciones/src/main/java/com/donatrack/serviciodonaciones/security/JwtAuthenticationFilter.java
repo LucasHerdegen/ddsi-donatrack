@@ -100,7 +100,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
       return;
     }
 
-    String token = authHeader.substring(7);
+    String token = authHeader.substring(7).trim();
+    if (token.isEmpty()) {
+      response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Empty Bearer token");
+      return;
+    }
     try {
       Claims claims = jwtUtils.validateAndGetClaims(token);
       request.setAttribute("jwtClaims", claims);

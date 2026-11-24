@@ -40,6 +40,9 @@ class ChoferAndEntidadInterceptorTest {
   void choferInterceptorSinSesionRedirigeALogin() throws Exception {
     assertFalse(choferInterceptor.preHandle(request, response, new Object()));
     assertEquals("/login", response.getRedirectedUrl());
+    assertEquals(
+        AuthController.MENSAJE_REQUIERE_LOGIN,
+        request.getSession(false).getAttribute(AuthController.ATRIBUTO_ADVERTENCIA_LOGIN));
   }
 
   @Test
@@ -74,6 +77,9 @@ class ChoferAndEntidadInterceptorTest {
   void entidadInterceptorBloqueaNoAutorizados() throws Exception {
     assertFalse(entidadInterceptor.preHandle(request, response, new Object()));
     assertEquals("/login", response.getRedirectedUrl());
+    assertEquals(
+        AuthController.MENSAJE_REQUIERE_LOGIN,
+        request.getSession(false).getAttribute(AuthController.ATRIBUTO_ADVERTENCIA_LOGIN));
 
     MockHttpServletResponse responseChofer = new MockHttpServletResponse();
     asignarSesion("CHOFER");
