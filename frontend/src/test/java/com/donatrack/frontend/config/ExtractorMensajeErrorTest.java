@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 
 class ExtractorMensajeErrorTest {
 
@@ -63,5 +64,30 @@ class ExtractorMensajeErrorTest {
     assertThat(ExtractorMensajeError.extraer(ex, DEFECTO))
         .isEqualTo("Fecha límite pasada");
     assertThat(ExtractorMensajeError.extraer(null, DEFECTO)).isEqualTo(DEFECTO);
+  }
+
+  @Test
+  @DisplayName("H-03: filtra textos genéricos HTTP en inglés pero conserva mensajes de fallback en español")
+  void filtraErroresGenericosHttpYConservaFallbackEspanol() {
+    HttpServerErrorException ex500 = HttpServerErrorException.create(
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        "Internal Server Error",
+        HttpHeaders.EMPTY,
+        "{\"status\":500,\"error\":\"Internal Server Error\",\"path\":\"/api/x\"}"
+            .getBytes(StandardCharsets.UTF_8),
+        StandardCharsets.UTF_8);
+
+    assertThat(ExtractorMensajeError.extraer(ex500, DEFECTO)).isEqualTo(DEFECTO);
+
+    HttpServerErrorException ex503 = HttpServerErrorException.create(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        "Service Unavailable",
+        HttpHeaders.EMPTY,
+        "{\"status\":503,\"message\":\"El servicio no está disponible temporalmente.\"}"
+            .getBytes(StandardCharsets.UTF_8),
+        StandardCharsets.UTF_8);
+
+    assertThat(ExtractorMensajeError.extraer(ex503, DEFECTO))
+        .isEqualTo("El servicio no está disponible temporalmente.");
   }
 }

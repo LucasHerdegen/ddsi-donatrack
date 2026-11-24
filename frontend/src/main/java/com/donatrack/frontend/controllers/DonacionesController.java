@@ -27,6 +27,7 @@ import jakarta.validation.Valid;
 import java.io.IOException;
 import java.text.Normalizer;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
@@ -313,6 +314,9 @@ public class DonacionesController {
     }
 
     if (bindingResult.hasErrors()) {
+      if (donacionForm.getBienes() == null || donacionForm.getBienes().isEmpty()) {
+        donacionForm.setBienes(new ArrayList<>(List.of(new BienForm())));
+      }
       model.addAttribute("titulo", "Nueva Donación");
       model.addAttribute("todasSubcategorias", todasSubcategorias);
       cargarDonanteSiExiste(model, donacionForm.getDonanteId());

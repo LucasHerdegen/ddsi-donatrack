@@ -2,6 +2,7 @@ package com.donatrack.frontend.forms;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,6 +22,7 @@ public class BienForm {
   private MultipartFile fotoArchivo;
 
   @NotBlank(message = "Debe especificar la magnitud (ej. Kg, Litros, Unidades)")
+  @Size(max = 50, message = "La magnitud no puede superar los 50 caracteres")
   private String magnitud;
 
   @Min(value = 1, message = "La cantidad debe ser mayor a 0")

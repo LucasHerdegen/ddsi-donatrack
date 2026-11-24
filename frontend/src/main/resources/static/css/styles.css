@@ -10,6 +10,14 @@ body {
     outline-offset: 2px;
 }
 
+/* Evita que el header sticky oculte campos enfocados tras errores de validación */
+input,
+select,
+textarea,
+button {
+    scroll-margin-top: 11rem;
+}
+
 /* Custom Scrollbar for better aesthetics */
 ::-webkit-scrollbar {
     width: 8px;

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ public class BienPostDto {
   private final String descripcion;
   private final String foto;
   @NotBlank(message = "La magnitud es obligatoria")
+  @Size(max = 50, message = "La magnitud no puede superar los 50 caracteres")
   private final String magnitud;
   @Positive(message = "La cantidad tiene que ser mayor a 0")
   private final int cantidad;

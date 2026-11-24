@@ -2,6 +2,7 @@ package com.donatrack.frontend.controllers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -274,5 +275,37 @@ class DonacionesRecepcionControllerTest {
             .sessionAttr(AuthController.ATRIBUTO_SESION, sesionDonante()))
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl("/forbidden"));
+  }
+
+  @Test
+  @DisplayName("Error Flow 2 (H-02/H-04): POST /donaciones traduce typeMismatch y muestra error de lista sin bienes")
+  void crearDonacion_TraduceTypeMismatchYRenderizaErrorSinBienes() throws Exception {
+    when(donacionesService.obtenerTodasSubcategorias()).thenReturn(subcategoriasDePrueba());
+    when(donanteService.obtenerDonantePorId(3L)).thenReturn(donanteLaura());
+
+    mockMvc.perform(multipart("/donaciones")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin())
+            .param("donanteId", "3")
+            .param("descripcion", "Lote con cantidad invalida")
+            .param("bienes[0].descripcion", "Leche")
+            .param("bienes[0].subcategoria", "No perecederos")
+            .param("bienes[0].magnitud", "Unidades")
+            .param("bienes[0].cantidad", "abc"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("donaciones/donacion"))
+        .andExpect(content().string(containsString("Ingresá una cantidad entera mayor a 0.")))
+        .andExpect(content().string(not(containsString("Failed to convert"))));
+
+    mockMvc.perform(multipart("/donaciones")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin())
+            .param("donanteId", "3")
+            .param("descripcion", "Lote sin bienes"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("donaciones/donacion"))
+        .andExpect(model().attributeHasFieldErrors("donacion", "bienes"))
+        .andExpect(content().string(containsString("Debe incluir al menos un bien en la donación")))
+        .andExpect(content().string(containsString("bienes[0].descripcion")));
+
+    verify(donacionService, never()).crearDonacion(any());
   }
 }

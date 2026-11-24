@@ -22,8 +22,10 @@ public class DonacionEntrantePostDto
 
   @NotEmpty(message = "La lista de bienes es requerida")
   @Size(min = 1, message = "Se requiere al menos un bien para donar")
-  @Valid
-  private final List<BienPostDto> bienes;
+  private final List<
+      @NotNull(message = "Cada bien de la donación es obligatorio")
+      @Valid
+      BienPostDto> bienes;
 
   public DonacionEntrantePostDto(Long donanteId, String descripcion, List<BienPostDto> bienes)
   {

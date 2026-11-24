@@ -32,6 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class NecesidadMaterialServiceImplem implements NecesidadMaterialService {
 
+  private static final int MAX_LONGITUD_NOMBRE = 120;
+
   private final EntidadBeneficiariaRepository entidadBeneficiariaRepository;
   private final SubcategoriaRepository subcategoriaRepository;
   private final NecesidadMaterialRepository necesidadMaterialRepository;
@@ -260,12 +262,21 @@ public class NecesidadMaterialServiceImplem implements NecesidadMaterialService 
 
   private String resolverNombre(NecesidadMaterialRequestDto dto, Subcategoria subcategoria) {
     if (dto.getNombre() != null && !dto.getNombre().isBlank()) {
-      return dto.getNombre().trim();
+      return acotarNombre(dto.getNombre().trim());
     }
     if (dto.getDescripcion() != null && !dto.getDescripcion().isBlank()) {
-      return dto.getDescripcion().trim();
+      return acotarNombre(dto.getDescripcion().trim());
     }
-    return subcategoria.getNombre();
+    return acotarNombre(subcategoria.getNombre());
+  }
+
+  private static String acotarNombre(String valor) {
+    if (valor == null) {
+      return null;
+    }
+    return valor.length() > MAX_LONGITUD_NOMBRE
+        ? valor.substring(0, MAX_LONGITUD_NOMBRE)
+        : valor;
   }
 
   private String resolverDescripcion(NecesidadMaterialRequestDto dto, String nombreFallback) {

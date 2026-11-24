@@ -10,6 +10,9 @@ import com.donatrack.serviciodonaciones.exceptions.UnauthorizedAccessException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.HashMap;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -19,6 +22,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
+
+  private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<Map<String, String>> handleValidationExceptions(
@@ -72,6 +77,14 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(HttpMessageNotReadableException.class)
   public ResponseEntity<String> handleMessageNotReadable(HttpMessageNotReadableException ex) {
     return ResponseEntity.badRequest().body("Formato de solicitud inválido");
+  }
+
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  public ResponseEntity<String> handleDataIntegrityViolation(
+      DataIntegrityViolationException ex) {
+    log.warn("Violación de integridad de datos al procesar solicitud: {}", ex.getMessage());
+    return ResponseEntity.badRequest().body(
+        "Los datos enviados exceden los límites permitidos o violan una restricción.");
   }
 
   @ExceptionHandler(UnauthenticatedException.class)
