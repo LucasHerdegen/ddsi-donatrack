@@ -4,60 +4,54 @@ import com.donatrack.servicionotificaciones.domain.Usuario;
 import com.donatrack.servicionotificaciones.dto.notificaciones.TipoUser;
 import com.donatrack.servicionotificaciones.repositories.UsuarioJpaRepository;
 import com.donatrack.servicionotificaciones.repositories.UsuarioRepository;
-import org.springframework.stereotype.Repository;
-
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.stereotype.Repository;
 
 @Repository
 public class ImplUsuarioJpaRepository implements UsuarioRepository {
 
-    private final UsuarioJpaRepository repository;
+  private final UsuarioJpaRepository repository;
 
-    public ImplUsuarioJpaRepository(UsuarioJpaRepository repository) {
-        this.repository = repository;
-    }
+  public ImplUsuarioJpaRepository(UsuarioJpaRepository repository) {
+    this.repository = repository;
+  }
 
-    @Override
-    public List<Usuario> findWithDayGreaterThan(int dias) {
+  @Override
+  public List<Usuario> findWithDayGreaterThan(int dias) {
+    Instant instanteActual = Instant.now();
 
-        Instant instanteActual = new Date().toInstant();
+    return repository.findAll()
+        .stream()
+        .filter(usuario -> usuario.getFechaUltimaDonancion() != null)
+        .filter(usuario ->
+            ChronoUnit.DAYS.between(
+                usuario.getFechaUltimaDonancion().toInstant(),
+                instanteActual
+            ) > dias
+        )
+        .toList();
+  }
 
-        return repository.findAll()
-                .stream()
-                .filter(usuario ->
-                        ChronoUnit.DAYS.between(
-                                usuario.getFechaUltimaDonancion().toInstant(),
-                                instanteActual
-                        ) > dias
-                )
-                .toList();
-    }
+  @Override
+  public Optional<Usuario> findById(TipoUser tipoUser, Long id) {
+    return repository.findById(id);
+  }
 
-    @Override
-    public Optional<Usuario> findById(TipoUser tipoUser, Long id) {
+  @Override
+  public Usuario save(Usuario usuario) {
+    return repository.save(usuario);
+  }
 
-        return repository.findById(id);
-        //TODO
-                //.filter(usuario -> usuario.getTipoUser() == tipoUser);
-    }
+  @Override
+  public Usuario saveEntidad(Usuario entidad) {
+    return repository.save(entidad);
+  }
 
-    @Override
-    public Usuario save(Usuario usuario) {
-        return repository.save(usuario);
-    }
-
-    @Override
-    public Usuario saveEntidad(Usuario entidad) {
-        return repository.save(entidad);
-    }
-
-    @Override
-    public void delete(Usuario usuario) {
-        repository.delete(usuario);
-    }
-
+  @Override
+  public void delete(Usuario usuario) {
+    repository.delete(usuario);
+  }
 }

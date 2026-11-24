@@ -206,6 +206,9 @@ public class EntidadesBeneficiariasController {
       return porNombre;
     }
 
+    if (form.getCategoria() == null || form.getCategoria().isBlank()) {
+      result.rejectValue("categoria", "categoria.requerida", "Seleccioná una categoría");
+    }
     result.rejectValue(
         "subcategoriaId",
         "error.subcategoriaId",

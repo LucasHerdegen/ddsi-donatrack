@@ -17,7 +17,7 @@ Reglas específicas aplicables al módulo `frontend`. Complementa el `AGENTS.md`
   - `RegistroPendienteInterceptor`: obliga a completar el perfil tras registro/SSO.
   - `AdminAuthInterceptor`: protege rutas administrativas (`/admin/**`, `/camiones/**`, `/asignaciones/**`, `/donantes/**`, `/rankings/**`, etc.) redirigiendo a `/forbidden` (403) si `!SeguridadUtil.esAdmin(...)`.
   - `ChoferAuthInterceptor`: protege `/chofer/**` (permite `CHOFER` y `ADMIN`; sin sesión redirige a `/login`, otro rol a `/forbidden`).
-  - `EntidadAuthInterceptor`: protege `/entidad/**` (permite `ENTIDAD_BENEFICIARIA` y `ADMIN`; sin sesión redirige a `/login`, otro rol a `/forbidden`).
+  - `EntidadAuthInterceptor`: protege `/entidad/**` (permite exclusivamente `ENTIDAD_BENEFICIARIA`; sin sesión redirige a `/login`, otro rol —incluido `ADMIN`— a `/forbidden`).
 - Si se agrega una nueva ruta exclusiva de `ADMIN`, registrarla obligatoriamente en `WebMvcConfig.addInterceptors(...)` y validar también en el backend (defensa en profundidad).
 
 ## 3. Plantillas Thymeleaf, Tailwind y JS

@@ -94,10 +94,14 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
+  const nombreInput = formularioNecesidad.querySelector("#nombre");
+  const descripcionInput = formularioNecesidad.querySelector("#descripcion");
   const selectCategoria = formularioNecesidad.querySelector("#categoria");
   const inputSubcategoria = formularioNecesidad.querySelector("#subcategoria");
   const hiddenSubcategoriaId = formularioNecesidad.querySelector("#subcategoriaId");
   const containerSubcategoria = formularioNecesidad.querySelector(".custom-dropdown-container");
+  const cantidadInput = formularioNecesidad.querySelector("#cantidadSolicitada");
+  const campoCantidad = document.getElementById("campo-cantidad-solicitada");
   const unidadBadge = document.getElementById("unidad-medida-badge");
   const cantidadUnidad = document.getElementById("unidad-cantidad-sufijo");
 
@@ -107,6 +111,79 @@ document.addEventListener("DOMContentLoaded", () => {
   const motivoInput = document.getElementById("motivo");
   const fechaLimiteInput = document.getElementById("fechaLimite");
   const periodicidadSelect = document.getElementById("periodicidad");
+
+  const PERIODICIDADES_VALIDAS = new Set(["SEMANAL", "QUINCENAL", "MENSUAL"]);
+
+  const obtenerContenedorCampo = (input, campo) => {
+    if (campo === "cantidadSolicitada" && campoCantidad) {
+      return campoCantidad;
+    }
+    return input ? input.parentElement : null;
+  };
+
+  const limpiarErrorCampoNecesidad = (input, campo) => {
+    if (!input) {
+      return;
+    }
+    input.classList.remove("border-rose-500", "focus:ring-rose-500", "focus:border-rose-500");
+    input.classList.add("border-slate-300", "focus:ring-primary", "focus:border-primary");
+    input.setAttribute("aria-invalid", "false");
+    const contenedor = obtenerContenedorCampo(input, campo);
+    if (contenedor) {
+      contenedor.querySelectorAll(`[data-error-campo="${campo}"], .error-msg`).forEach((el) => {
+        el.remove();
+      });
+    }
+  };
+
+  const mostrarErrorCampoNecesidad = (input, campo, mensaje) => {
+    if (!input) {
+      return;
+    }
+    input.classList.add("border-rose-500", "focus:ring-rose-500", "focus:border-rose-500");
+    input.classList.remove("border-slate-300", "focus:ring-primary", "focus:border-primary");
+    input.setAttribute("aria-invalid", "true");
+    const contenedor = obtenerContenedorCampo(input, campo);
+    if (!contenedor) {
+      return;
+    }
+    const existentes = contenedor.querySelectorAll(`[data-error-campo="${campo}"], .error-msg`);
+    let errorP = existentes[0] || null;
+    existentes.forEach((el, idx) => {
+      if (idx > 0) {
+        el.remove();
+      }
+    });
+    if (!errorP) {
+      errorP = document.createElement("p");
+      errorP.setAttribute("role", "alert");
+      contenedor.appendChild(errorP);
+    }
+    errorP.setAttribute("data-error-campo", campo);
+    errorP.className = "error-msg mt-1 text-sm text-rose-600";
+    errorP.textContent = mensaje;
+  };
+
+  const obtenerFechaHoyLocal = () => {
+    if (typeof obtenerFechaHoy === "function") {
+      return obtenerFechaHoy();
+    }
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  };
+
+  const limpiarErroresSubcategoria = () => {
+    if (!containerSubcategoria) {
+      return;
+    }
+    if (typeof limpiarErrorDropdown === "function") {
+      limpiarErrorDropdown(containerSubcategoria);
+    }
+    containerSubcategoria.querySelectorAll(".error-msg").forEach((el) => el.remove());
+  };
 
   const normalizar = (texto) => {
     if (typeof normalizarTexto === "function") {
@@ -204,13 +281,16 @@ document.addEventListener("DOMContentLoaded", () => {
       actualizarUnidad("unidades", false);
     }
 
-    if (typeof limpiarErrorDropdown === "function" && containerSubcategoria) {
-      limpiarErrorDropdown(containerSubcategoria);
+    if (limpiarSiNoCoincide) {
+      limpiarErroresSubcategoria();
     }
   };
 
   if (selectCategoria) {
-    selectCategoria.addEventListener("change", () => actualizarEstadoSubcategoria(true));
+    selectCategoria.addEventListener("change", () => {
+      limpiarErrorCampoNecesidad(selectCategoria, "categoria");
+      actualizarEstadoSubcategoria(true);
+    });
     actualizarEstadoSubcategoria(false);
   }
 
@@ -226,15 +306,53 @@ document.addEventListener("DOMContentLoaded", () => {
       if (hiddenSubcategoriaId) {
         hiddenSubcategoriaId.value = item.getAttribute("data-id") || "";
       }
+      limpiarErroresSubcategoria();
       actualizarUnidad(item.getAttribute("data-unidad"), true);
     });
   }
 
   if (inputSubcategoria) {
-    inputSubcategoria.addEventListener("input", sincronizarSubcategoriaSeleccionada);
+    inputSubcategoria.addEventListener("input", () => {
+      limpiarErroresSubcategoria();
+      sincronizarSubcategoriaSeleccionada();
+    });
     inputSubcategoria.addEventListener("change", sincronizarSubcategoriaSeleccionada);
     inputSubcategoria.addEventListener("blur", () => {
       setTimeout(sincronizarSubcategoriaSeleccionada, 220);
+    });
+  }
+
+  if (nombreInput) {
+    nombreInput.addEventListener("input", () => {
+      limpiarErrorCampoNecesidad(nombreInput, "nombre");
+    });
+  }
+  if (descripcionInput) {
+    descripcionInput.addEventListener("input", () => {
+      limpiarErrorCampoNecesidad(descripcionInput, "descripcion");
+    });
+  }
+  if (cantidadInput) {
+    cantidadInput.addEventListener("input", () => {
+      limpiarErrorCampoNecesidad(cantidadInput, "cantidadSolicitada");
+    });
+  }
+  if (motivoInput) {
+    motivoInput.addEventListener("input", () => {
+      limpiarErrorCampoNecesidad(motivoInput, "motivo");
+    });
+  }
+  if (fechaLimiteInput) {
+    fechaLimiteInput.addEventListener("input", () => {
+      limpiarErrorCampoNecesidad(fechaLimiteInput, "fechaLimite");
+    });
+    fechaLimiteInput.addEventListener("change", () => {
+      limpiarErrorCampoNecesidad(fechaLimiteInput, "fechaLimite");
+    });
+  }
+  if (periodicidadSelect) {
+    periodicidadSelect.addEventListener("change", () => {
+      limpiarErrorCampoNecesidad(periodicidadSelect, "periodicidad");
     });
   }
 
@@ -250,15 +368,162 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (motivoInput) {
       motivoInput.disabled = esRecurrente;
+      if (esRecurrente) {
+        limpiarErrorCampoNecesidad(motivoInput, "motivo");
+      }
     }
     if (fechaLimiteInput) {
       fechaLimiteInput.disabled = esRecurrente;
+      if (esRecurrente) {
+        limpiarErrorCampoNecesidad(fechaLimiteInput, "fechaLimite");
+      }
     }
     if (periodicidadSelect) {
       periodicidadSelect.disabled = !esRecurrente;
+      if (!esRecurrente) {
+        limpiarErrorCampoNecesidad(periodicidadSelect, "periodicidad");
+      }
     }
   };
 
   radiosTipo.forEach((radio) => radio.addEventListener("change", actualizarTipo));
   actualizarTipo();
+
+  formularioNecesidad.addEventListener("submit", (e) => {
+    let tieneError = false;
+    let primerCampoInvalido = null;
+    const registrarPrimerError = (el) => {
+      tieneError = true;
+      if (!primerCampoInvalido && el && !el.disabled) {
+        primerCampoInvalido = el;
+      }
+    };
+
+    if (nombreInput) {
+      if (!nombreInput.value || !nombreInput.value.trim()) {
+        mostrarErrorCampoNecesidad(nombreInput, "nombre", "Ingresá el nombre de la necesidad");
+        registrarPrimerError(nombreInput);
+      } else {
+        limpiarErrorCampoNecesidad(nombreInput, "nombre");
+      }
+    }
+
+    if (descripcionInput) {
+      if (!descripcionInput.value || !descripcionInput.value.trim()) {
+        mostrarErrorCampoNecesidad(descripcionInput, "descripcion", "Ingresá una descripción");
+        registrarPrimerError(descripcionInput);
+      } else {
+        limpiarErrorCampoNecesidad(descripcionInput, "descripcion");
+      }
+    }
+
+    const categoriaElegida = selectCategoria ? (selectCategoria.value || "").trim() : "";
+    if (selectCategoria) {
+      if (!categoriaElegida) {
+        mostrarErrorCampoNecesidad(selectCategoria, "categoria", "Seleccioná una categoría");
+        registrarPrimerError(selectCategoria);
+      } else {
+        limpiarErrorCampoNecesidad(selectCategoria, "categoria");
+      }
+    }
+
+    if (inputSubcategoria && !inputSubcategoria.disabled) {
+      const matched = buscarItemSubcategoria();
+      if (!matched) {
+        if (typeof mostrarErrorDropdown === "function" && containerSubcategoria) {
+          mostrarErrorDropdown(
+            containerSubcategoria,
+            "Seleccioná una subcategoría válida de la lista"
+          );
+        }
+        registrarPrimerError(inputSubcategoria);
+      } else {
+        sincronizarSubcategoriaSeleccionada();
+        limpiarErroresSubcategoria();
+      }
+    } else {
+      limpiarErroresSubcategoria();
+    }
+
+    if (cantidadInput) {
+      const valorRaw = (cantidadInput.value || "").trim();
+      const numero = Number(valorRaw);
+      if (!valorRaw) {
+        mostrarErrorCampoNecesidad(
+          cantidadInput,
+          "cantidadSolicitada",
+          "Ingresá la cantidad solicitada"
+        );
+        registrarPrimerError(cantidadInput);
+      } else if (!Number.isInteger(numero) || numero < 1) {
+        mostrarErrorCampoNecesidad(
+          cantidadInput,
+          "cantidadSolicitada",
+          "La cantidad debe ser mayor a 0"
+        );
+        registrarPrimerError(cantidadInput);
+      } else {
+        limpiarErrorCampoNecesidad(cantidadInput, "cantidadSolicitada");
+      }
+    }
+
+    const seleccionado = formularioNecesidad.querySelector('input[name="tipoNecesidad"]:checked');
+    const esRecurrente = Boolean(seleccionado && seleccionado.value === "RECURRENTE");
+
+    if (esRecurrente) {
+      if (periodicidadSelect) {
+        const valorPer = (periodicidadSelect.value || "").trim().toUpperCase();
+        if (!PERIODICIDADES_VALIDAS.has(valorPer)) {
+          mostrarErrorCampoNecesidad(
+            periodicidadSelect,
+            "periodicidad",
+            "Seleccioná una periodicidad válida (Semanal, Quincenal o Mensual)"
+          );
+          registrarPrimerError(periodicidadSelect);
+        } else {
+          limpiarErrorCampoNecesidad(periodicidadSelect, "periodicidad");
+        }
+      }
+    } else {
+      if (motivoInput && !motivoInput.disabled) {
+        if (!motivoInput.value || !motivoInput.value.trim()) {
+          mostrarErrorCampoNecesidad(
+            motivoInput,
+            "motivo",
+            "Indicá el motivo puntual o emergencia de esta necesidad extraordinaria"
+          );
+          registrarPrimerError(motivoInput);
+        } else {
+          limpiarErrorCampoNecesidad(motivoInput, "motivo");
+        }
+      }
+      if (fechaLimiteInput && !fechaLimiteInput.disabled) {
+        const hoy = obtenerFechaHoyLocal();
+        if (fechaLimiteInput.value && fechaLimiteInput.value < hoy) {
+          mostrarErrorCampoNecesidad(
+            fechaLimiteInput,
+            "fechaLimite",
+            "La fecha límite no puede ser anterior a la fecha actual."
+          );
+          registrarPrimerError(fechaLimiteInput);
+        } else {
+          limpiarErrorCampoNecesidad(fechaLimiteInput, "fechaLimite");
+        }
+      }
+    }
+
+    if (tieneError) {
+      e.preventDefault();
+      if (typeof cerrarTodosDropdowns === "function") {
+        cerrarTodosDropdowns();
+      }
+      if (primerCampoInvalido && document.activeElement !== primerCampoInvalido) {
+        if (primerCampoInvalido === inputSubcategoria
+            && typeof ignorarProximoFocusDropdown !== "undefined") {
+          ignorarProximoFocusDropdown = true;
+        }
+        primerCampoInvalido.focus();
+      }
+    }
+  });
 });

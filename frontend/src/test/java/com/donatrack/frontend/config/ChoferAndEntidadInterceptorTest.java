@@ -69,7 +69,8 @@ class ChoferAndEntidadInterceptorTest {
   }
 
   @Test
-  @DisplayName("EntidadAuthInterceptor redirige a /login sin sesión y /forbidden para CHOFER/DONANTE")
+  @DisplayName(
+      "EntidadAuthInterceptor redirige a /login sin sesión y /forbidden para CHOFER, DONANTE y ADMIN")
   void entidadInterceptorBloqueaNoAutorizados() throws Exception {
     assertFalse(entidadInterceptor.preHandle(request, response, new Object()));
     assertEquals("/login", response.getRedirectedUrl());
@@ -83,15 +84,20 @@ class ChoferAndEntidadInterceptorTest {
     asignarSesion("DONANTE");
     assertFalse(entidadInterceptor.preHandle(request, responseDonante, new Object()));
     assertEquals("/forbidden", responseDonante.getRedirectedUrl());
+
+    MockHttpServletResponse responseAdmin = new MockHttpServletResponse();
+    asignarSesion("ADMIN");
+    assertFalse(entidadInterceptor.preHandle(request, responseAdmin, new Object()));
+    assertEquals("/forbidden", responseAdmin.getRedirectedUrl());
   }
 
   @Test
-  @DisplayName("EntidadAuthInterceptor permite acceso a ENTIDAD_BENEFICIARIA y ADMIN")
-  void entidadInterceptorPermiteEntidadYAdmin() throws Exception {
+  @DisplayName("EntidadAuthInterceptor permite acceso exclusivamente a ENTIDAD_BENEFICIARIA")
+  void entidadInterceptorPermiteSoloEntidadBeneficiaria() throws Exception {
     asignarSesion("ENTIDAD_BENEFICIARIA");
     assertTrue(entidadInterceptor.preHandle(request, response, new Object()));
 
-    asignarSesion("ADMIN");
+    asignarSesion("ROLE_ENTIDAD_BENEFICIARIA");
     assertTrue(entidadInterceptor.preHandle(request, response, new Object()));
   }
 }

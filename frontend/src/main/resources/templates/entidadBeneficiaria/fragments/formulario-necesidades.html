@@ -133,8 +133,9 @@
 
                 <p th:if="${#fields.hasErrors('nombre')}"
                    role="alert"
+                   data-error-campo="nombre"
                    th:errors="*{nombre}"
-                   class="mt-1 text-sm text-rose-600"></p>
+                   class="error-msg mt-1 text-sm text-rose-600"></p>
             </div>
 
             <div>
@@ -153,8 +154,9 @@
 
                 <p th:if="${#fields.hasErrors('descripcion')}"
                    role="alert"
+                   data-error-campo="descripcion"
                    th:errors="*{descripcion}"
-                   class="mt-1 text-sm text-rose-600"></p>
+                   class="error-msg mt-1 text-sm text-rose-600"></p>
             </div>
 
             <!-- Categoría y Subcategoría encadenadas -->
@@ -180,8 +182,9 @@
 
                     <p th:if="${#fields.hasErrors('categoria')}"
                        role="alert"
+                       data-error-campo="categoria"
                        th:errors="*{categoria}"
-                       class="mt-1 text-sm text-rose-600"></p>
+                       class="error-msg mt-1 text-sm text-rose-600"></p>
                 </div>
 
                 <div class="relative custom-dropdown-container" id="subcategoria-dropdown-container">
@@ -251,7 +254,7 @@
                 </div>
             </div>
 
-            <div>
+            <div id="campo-cantidad-solicitada">
                 <label for="cantidadSolicitada"
                        class="block text-sm font-medium text-slate-700 mb-2">
                     Cantidad solicitada <span class="text-rose-600" aria-hidden="true">*</span>
@@ -273,8 +276,9 @@
 
                 <p th:if="${#fields.hasErrors('cantidadSolicitada')}"
                    role="alert"
+                   data-error-campo="cantidadSolicitada"
                    th:errors="*{cantidadSolicitada}"
-                   class="mt-1 text-sm text-rose-600"></p>
+                   class="error-msg mt-1 text-sm text-rose-600"></p>
             </div>
 
             <!-- Tipo de necesidad: Extraordinaria vs Recurrente -->
@@ -325,8 +329,9 @@
                                class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary bg-white">
                         <p th:if="${#fields.hasErrors('motivo')}"
                            role="alert"
+                           data-error-campo="motivo"
                            th:errors="*{motivo}"
-                           class="mt-1 text-sm text-rose-600"></p>
+                           class="error-msg mt-1 text-sm text-rose-600"></p>
                     </div>
 
                     <div>
@@ -341,8 +346,9 @@
                                class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary bg-white">
                         <p th:if="${#fields.hasErrors('fechaLimite')}"
                            role="alert"
+                           data-error-campo="fechaLimite"
                            th:errors="*{fechaLimite}"
-                           class="mt-1 text-sm text-rose-600"></p>
+                           class="error-msg mt-1 text-sm text-rose-600"></p>
                     </div>
                 </div>
 
@@ -376,8 +382,9 @@
                     </p>
                     <p th:if="${#fields.hasErrors('periodicidad')}"
                        role="alert"
+                       data-error-campo="periodicidad"
                        th:errors="*{periodicidad}"
-                       class="mt-1 text-sm text-rose-600"></p>
+                       class="error-msg mt-1 text-sm text-rose-600"></p>
                 </div>
             </div>
 

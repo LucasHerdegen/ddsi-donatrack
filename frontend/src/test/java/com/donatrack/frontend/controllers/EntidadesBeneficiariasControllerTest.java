@@ -194,8 +194,26 @@ class EntidadesBeneficiariasControllerTest {
         .andExpect(content().string(containsString("Satisfecha en este período")))
         .andExpect(content().string(containsString("Parcial — faltan")))
         .andExpect(content().string(containsString("24")))
+        .andExpect(content().string(containsString("Cierre definitivo:")))
+        .andExpect(content().string(containsString("30 unidades")))
         .andExpect(content().string(containsString("Demanda vigente próximo período")))
         .andExpect(content().string(containsString("Semanal")));
+  }
+
+  @Test
+  @DisplayName("GET /entidad/necesidades y /nueva con sesión ADMIN redirigen a /forbidden")
+  void rutasEntidad_ConSesionAdmin_RedirigenAForbidden() throws Exception {
+    SesionUsuario sesionAdmin = new SesionUsuario(1L, "admin", "ADMIN", "fake-admin-jwt");
+
+    mockMvc.perform(get("/entidad/necesidades")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/forbidden"));
+
+    mockMvc.perform(get("/entidad/necesidades/nueva")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/forbidden"));
   }
 
   @Test
@@ -407,7 +425,13 @@ class EntidadesBeneficiariasControllerTest {
             .param("motivo", ""))
         .andExpect(status().isOk())
         .andExpect(model().attributeHasFieldErrors(
-            "necesidad", "nombre", "descripcion", "cantidadSolicitada", "subcategoriaId", "motivo"));
+            "necesidad",
+            "nombre",
+            "descripcion",
+            "categoria",
+            "cantidadSolicitada",
+            "subcategoriaId",
+            "motivo"));
 
     verify(entidadesService, never()).crearNecesidad(any(), any());
 

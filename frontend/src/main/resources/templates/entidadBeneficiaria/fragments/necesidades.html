@@ -119,15 +119,22 @@
             </p>
 
             <!-- Detalle específico Extraordinaria vs Recurrente -->
-            <div th:if="${!necesidad.esRecurrente and (necesidad.motivo != null or necesidad.fechaLimite != null)}"
-                 class="mb-4 p-3 rounded-lg bg-amber-50/60 border border-amber-200/80 text-xs text-amber-950 flex flex-wrap gap-x-6 gap-y-1">
-                <span th:if="${necesidad.motivo != null and !necesidad.motivo.isBlank()}">
-                    <strong>Motivo:</strong>
-                    <span th:text="${necesidad.motivo}">Motivo</span>
-                </span>
-                <span th:if="${necesidad.fechaLimite != null}">
-                    <strong>Fecha límite:</strong>
-                    <span th:text="${#temporals.format(necesidad.fechaLimite, 'dd/MM/yyyy')}">31/12/2026</span>
+            <div th:if="${!necesidad.esRecurrente and (!necesidad.estaCerrada or (necesidad.motivo != null and !necesidad.motivo.isBlank()) or necesidad.fechaLimite != null)}"
+                 class="mb-4 p-3 rounded-lg bg-amber-50/60 border border-amber-200/80 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+                <div class="flex flex-wrap gap-x-6 gap-y-1">
+                    <span th:if="${necesidad.motivo != null and !necesidad.motivo.isBlank()}">
+                        <strong>Motivo:</strong>
+                        <span th:text="${necesidad.motivo}">Motivo</span>
+                    </span>
+                    <span th:if="${necesidad.fechaLimite != null}">
+                        <strong>Fecha límite:</strong>
+                        <span th:text="${#temporals.format(necesidad.fechaLimite, 'dd/MM/yyyy')}">31/12/2026</span>
+                    </span>
+                </div>
+                <span th:if="${!necesidad.estaCerrada}">
+                    <strong>Cierre definitivo:</strong>
+                    al cubrir
+                    <span th:text="${necesidad.cantidadSolicitada + ' ' + necesidad.unidadMedidaSegura()}">30 unidades</span>
                 </span>
             </div>
 

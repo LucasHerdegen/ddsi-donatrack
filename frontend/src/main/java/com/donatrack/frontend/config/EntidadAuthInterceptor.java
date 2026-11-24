@@ -19,7 +19,7 @@ public class EntidadAuthInterceptor implements HandlerInterceptor {
       response.sendRedirect(request.getContextPath() + "/login");
       return false;
     }
-    if (!SeguridadUtil.esEntidadBeneficiaria(session) && !SeguridadUtil.esAdmin(session)) {
+    if (!SeguridadUtil.esEntidadBeneficiaria(session)) {
       response.sendRedirect(request.getContextPath() + "/forbidden");
       return false;
     }

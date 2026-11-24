@@ -8,6 +8,7 @@ import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
 import com.donatrack.serviciodonaciones.dtos.categorias.CategoriaDto;
 import com.donatrack.serviciodonaciones.dtos.categorias.SubcategoriaDto;
 import com.donatrack.serviciodonaciones.dtos.necesidades.NecesidadMaterialDto;
+import com.donatrack.serviciodonaciones.exceptions.EntidadBeneficiariaNullException;
 import com.donatrack.serviciodonaciones.services.CategoriaService;
 import com.donatrack.serviciodonaciones.services.DonacionService;
 import com.donatrack.serviciodonaciones.services.DonanteService;
@@ -19,10 +20,13 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.graphql.GraphQlTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.graphql.execution.ErrorType;
 import org.springframework.graphql.test.tester.GraphQlTester;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @GraphQlTest
+@Import(GraphQlExceptionResolver.class)
 class NecesidadMaterialQueryResolverTest {
 
     @Autowired
@@ -136,5 +140,26 @@ class NecesidadMaterialQueryResolverTest {
                 .path("necesidadesPorEntidad[0].fechaCreacion").entity(String.class).isEqualTo("2026-11-15")
                 .path("necesidadesPorEntidad[0].subCategoria.nombre").entity(String.class).isEqualTo("Arroz")
                 .path("necesidadesPorEntidad[0].subCategoria.categoria.nombre").entity(String.class).isEqualTo("Alimentos");
+    }
+
+    @Test
+    void necesidadesPorEntidad_EntidadInexistente_RetornaErrorNotFound() {
+        when(necesidadMaterialService.getNecesidadesPorEntidad(eq(999L), any()))
+                .thenThrow(new EntidadBeneficiariaNullException(
+                        "La entidad beneficiaria no fue encontrada"));
+
+        graphQlTester.document("""
+                query($entidadId: ID!) {
+                    necesidadesPorEntidad(entidadId: $entidadId) {
+                        id
+                    }
+                }
+                """)
+                .variable("entidadId", 999L)
+                .execute()
+                .errors()
+                .expect(err -> ErrorType.NOT_FOUND.equals(err.getErrorType())
+                        && "La entidad beneficiaria no fue encontrada".equals(err.getMessage()))
+                .verify();
     }
 }
