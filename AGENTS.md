@@ -22,7 +22,7 @@ El proyecto cursa la **Entrega 6 / Entrega Final** (arquitectura de microservici
 | `frontend` | `8085` | HttpSession | Cliente liviano SSR (Thymeleaf + Tailwind + Leaflet + gRPC-Web), OAuth2 SSO | `/` |
 | `servicio-autenticacion` | `8080` | MySQL (`donatrack_db`) | Registro, login, OAuth2, emisión/refresh de JWT, auditoría de sesiones | `/api/health` |
 | `servicio-donaciones` | `8081` | MySQL (`donatrack_db`) | Donantes, donaciones, segmentación, estados, entidades, necesidades, matchmaking, import CSV | `/actuator/health` |
-| `servicio-incentivos` | `8082` | MySQL (`donatrack_servicio-incentivos`) | Analítica, misiones secuenciales, insignias, categorías, rankings mensuales, webhook n8n | `/api/health` |
+| `servicio-incentivos` | `8082` | MySQL (`donatrack_db`, tabla `donante_incentivo`) | Analítica, misiones secuenciales, insignias, categorías, rankings mensuales, webhook n8n | `/api/health` |
 | `servicio-logistica` | `8083` / `9090` (gRPC) | MongoDB (`ServicioLogisticaDB`, **Morphia ODM**) | Flota de camiones, rutas/entregas, planificador externo (lotes ≤100 + webhook), telemetría gRPC | `/api/health` |
 | `servicio-notificaciones` | `8084` | MySQL (`donatrack_db`) | Dueño de medios de contacto; envío async vía RabbitMQ (SendGrid Email, Twilio SMS/WhatsApp) | `/api/health` |
 | `script-camiones` | CLI | RabbitMQ + OSRM | Simulador Java puro de telemetría GPS por calles reales hacia `coordenadas.exchange` | — |

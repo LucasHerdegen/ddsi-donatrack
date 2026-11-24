@@ -336,7 +336,7 @@ services:
     environment:
       - OTEL_SERVICE_NAME=servicio-incentivos
       - TZ=America/Argentina/Buenos_Aires
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_servicio-incentivos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Argentina/Buenos_Aires&createDatabaseIfNotExist=true
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/donatrack_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Argentina/Buenos_Aires&createDatabaseIfNotExist=true
       - SPRING_RABBITMQ_HOST=rabbitmq
       - N8N_URL=http://n8n:5678
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://service-registry:8761/eureka/

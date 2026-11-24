@@ -43,7 +43,7 @@ Valida que el stack completo de DonaTrack (MySQL, MongoDB, Redis, RabbitMQ, n8n,
    ```
    Revisar causas frecuentes en DonaTrack:
    - `PRECONDITION_FAILED` en RabbitMQ: mismatch de tipo/durabilidad de exchange (`donaciones.topic`, `auth.topic`, `eventos`, `coordenadas.exchange`).
-   - Error de conexión a MySQL en `servicio-incentivos`: verificar `SPRING_DATASOURCE_URL` apuntando a `mysql-db:3306/donatrack_servicio-incentivos`.
+   - Error de conexión a MySQL en `servicio-incentivos`: verificar `SPRING_DATASOURCE_URL` apuntando a `mysql-db:3306/donatrack_db` y la tabla `donante_incentivo` cargada por `seeds/seed-mysql.sql`.
    - `frontend` sin conectividad: verificar `API_BASE_URL=http://api-gateway:8086` y que Eureka (`http://localhost:8761`) registre los 5 microservicios + `servicio-logistica-grpc`.
 5. **Limpieza controlada:**
    - Para frenar sin perder datos/volúmenes: `docker compose down`.

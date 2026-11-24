@@ -1,7 +1,6 @@
 -- ====================================================================
 -- DonaTrack - Script de Seed SQL Integral para MySQL 8.0
--- Bases de datos: donatrack_db (Donaciones, Auth, Notificaciones)
---                donatrack_servicio-incentivos (Incentivos y Gamificación)
+-- Base de datos unificada: donatrack_db (Auth, Donaciones, Notificaciones e Incentivos)
 -- Contraseñas BCrypt:
 --   admin123    -> $2a$10$XVpVkPFMy1xdQXKVW0SpNOGuMfsccPNnGvMgkVDYNx8Q65n3ESXo6
 --   password123 -> $2a$10$atHVZCY6qJ2GQ2acs0PI7umWGVDPKTNlwtCtj6f4yO5b9Nd3l3CaC
@@ -80,6 +79,23 @@ CREATE TABLE `donante` (
   `tipo` VARCHAR(255) DEFAULT NULL,
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_donante_usuario` FOREIGN KEY (`id`) REFERENCES `usuario` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `donante_pendiente` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(255) DEFAULT NULL,
+  `apellido` VARCHAR(255) DEFAULT NULL,
+  `documento` BIGINT DEFAULT NULL,
+  `genero` VARCHAR(255) DEFAULT NULL,
+  `razon_social` VARCHAR(255) DEFAULT NULL,
+  `rubro` VARCHAR(255) DEFAULT NULL,
+  `tipo_donante` VARCHAR(255) DEFAULT NULL,
+  `email` VARCHAR(255) DEFAULT NULL,
+  `telefono` VARCHAR(255) DEFAULT NULL,
+  `password_generada` VARCHAR(255) DEFAULT NULL,
+  `origen_masivo` BIT(1) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_donante_pendiente_email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `entidad_beneficiaria` (
@@ -790,17 +806,17 @@ INSERT INTO `notificacion` (`id`, `id_usuario`, `id_medio`, `titulo_mensaje`, `c
 (36, 16, 16, '¡Bienvenido a DonaTrack!', 'Gracias Fundación Solidaria por sumarse. Desde Mis Incentivos pueden seguir el impacto mensual.', b'1', NOW() - INTERVAL 7 DAY);
 
 -- --------------------------------------------------------------------
--- 2. BASE DE DATOS: donatrack_servicio-incentivos
+-- 2. TABLAS Y DATOS DE INCENTIVOS Y GAMIFICACIÓN (dentro de donatrack_db)
+-- La entidad Donante de servicio-incentivos mapea a `donante_incentivo`
+-- para convivir con `donante` de servicio-donaciones sin colisiones.
 -- --------------------------------------------------------------------
-CREATE DATABASE IF NOT EXISTS `donatrack_servicio-incentivos` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `donatrack_servicio-incentivos`;
 
 DROP TABLE IF EXISTS `ranking_item`;
 DROP TABLE IF EXISTS `ranking`;
 DROP TABLE IF EXISTS `donacion`;
 DROP TABLE IF EXISTS `insignia`;
 DROP TABLE IF EXISTS `mision`;
-DROP TABLE IF EXISTS `donante`;
+DROP TABLE IF EXISTS `donante_incentivo`;
 DROP TABLE IF EXISTS `categoria_donante`;
 
 CREATE TABLE `categoria_donante` (
@@ -836,7 +852,7 @@ CREATE TABLE `mision` (
   CONSTRAINT `fk_mision_categoria` FOREIGN KEY (`id_categoria_donante`) REFERENCES `categoria_donante` (`id_categoria`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `donante` (
+CREATE TABLE `donante_incentivo` (
   `id` BIGINT NOT NULL,
   `nombre` VARCHAR(50) NOT NULL,
   `comienzo_racha` DATE DEFAULT NULL,
@@ -859,7 +875,7 @@ CREATE TABLE `donacion` (
   `cantidad_items` INT NOT NULL DEFAULT 1,
   `en_mision_actual` BOOLEAN NOT NULL DEFAULT FALSE,
   PRIMARY KEY (`id`),
-  CONSTRAINT `fk_donacion_incentivos_donante` FOREIGN KEY (`id_donante`) REFERENCES `donante` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_donacion_incentivos_donante` FOREIGN KEY (`id_donante`) REFERENCES `donante_incentivo` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `ranking` (
@@ -905,7 +921,7 @@ INSERT INTO `mision` (`id`, `nombre`, `descripcion`, `id_insignia`, `cantidad_to
 (5, 'Impacto Transformador', 'Logra 10 donaciones entregadas exitosamente', 4, 10, 'DONACIONES_EXITOSAS', NULL, 3);
 
 -- Donantes en el servicio de incentivos con sus niveles
-INSERT INTO `donante` (`id`, `nombre`, `comienzo_racha`, `id_categoria`, `insignias_visibles`, `ultimo_mes_donacion`) VALUES
+INSERT INTO `donante_incentivo` (`id`, `nombre`, `comienzo_racha`, `id_categoria`, `insignias_visibles`, `ultimo_mes_donacion`) VALUES
 (3, 'Laura Gómez', DATE_SUB(CURDATE(), INTERVAL 3 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),         -- Transformadora (Top 1)
 (4, 'Martín Rodríguez', DATE_SUB(CURDATE(), INTERVAL 1 MONTH), 2, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),    -- Sostenedor (Racha 2/3)
 (5, 'Sofía López', DATE_SUB(CURDATE(), INTERVAL 3 MONTH), 3, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01')),         -- Transformadora (Top 2)
@@ -922,10 +938,10 @@ INSERT INTO `donante` (`id`, `nombre`, `comienzo_racha`, `id_categoria`, `insign
 (16, 'Fundación Solidaria', NULL, 1, TRUE, DATE_FORMAT(CURDATE(), '%Y-%m-01'));
 
 -- Misión actual de cada donante (Flujo 8): Valentina queda en "Gran Aporte" para mostrar el ascenso a Sostenedor
-UPDATE `donante` SET `id_mision_actual` = 2 WHERE `id` = 7;
-UPDATE `donante` SET `id_mision_actual` = 1 WHERE `id` IN (8, 9, 10, 11, 12, 16);
-UPDATE `donante` SET `id_mision_actual` = 3 WHERE `id` IN (4, 6, 15);
-UPDATE `donante` SET `id_mision_actual` = 5 WHERE `id` IN (3, 5, 13, 14);
+UPDATE `donante_incentivo` SET `id_mision_actual` = 2 WHERE `id` = 7;
+UPDATE `donante_incentivo` SET `id_mision_actual` = 1 WHERE `id` IN (8, 9, 10, 11, 12, 16);
+UPDATE `donante_incentivo` SET `id_mision_actual` = 3 WHERE `id` IN (4, 6, 15);
+UPDATE `donante_incentivo` SET `id_mision_actual` = 5 WHERE `id` IN (3, 5, 13, 14);
 
 -- Insignias obtenidas por los donantes (fechas consistentes con el ranking del mes actual)
 INSERT INTO `insignia` (`id`, `nombre`, `descripcion`, `foto`, `fecha`, `id_donante`, `url_publicacion`) VALUES

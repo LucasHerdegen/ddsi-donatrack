@@ -19,6 +19,7 @@ import com.donatrack.servicioincentivos.repositories.MisionJpaRepository;
 import com.donatrack.servicioincentivos.repositories.categoriaDonateJpaRepository;
 import com.donatrack.servicioincentivos.repositories.implem.DonanteRepositoryImplem;
 import com.donatrack.servicioincentivos.services.implem.DonacionServiceImplem;
+import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -62,6 +63,9 @@ class InsigniaUrlPublicacionJpaTest {
 
   @Autowired
   private categoriaDonateJpaRepository categoriaRepository;
+
+  @Autowired
+  private EntityManager entityManager;
 
   @MockitoBean
   private AmqpTemplate rabbitTemplate;
@@ -113,5 +117,10 @@ class InsigniaUrlPublicacionJpaTest {
 
     assertThat(insigniasOtorgadas).hasSize(1);
     assertThat(insigniasOtorgadas.getFirst().getUrlPublicacion()).isEqualTo(urlEsperada);
+
+    Number cantidadEnTablaPropia = (Number) entityManager
+        .createNativeQuery("SELECT COUNT(*) FROM donante_incentivo WHERE id = 7")
+        .getSingleResult();
+    assertThat(cantidadEnTablaPropia.longValue()).isEqualTo(1L);
   }
 }

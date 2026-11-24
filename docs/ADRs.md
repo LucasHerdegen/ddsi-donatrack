@@ -48,6 +48,8 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-026](#adr-026-acotamiento-de-acceso-público-sanitización-de-pii-en-donaciones-segmentadas-y-validación-doble-de-fotografías-flujo-3) | Acotamiento de Acceso Público, Sanitización de PII en Donaciones Segmentadas y Validación Doble de Fotografías (Flujo 3) | Aceptada | 2026-11-24 |
 | [ADR-027](#adr-027-endurecimiento-integral-de-seguridad-defensa-en-profundidad-en-notificacionesgraphqlrefresh-tokens-y-manejo-de-sesión-en-frontend-flujo-de-error-1) | Endurecimiento Integral de Seguridad, Defensa en Profundidad en Notificaciones/GraphQL/Refresh Tokens y Manejo de Sesión en Frontend (Flujo de Error 1) | Aceptada | 2026-11-24 |
 | [ADR-028](#adr-028-suscripción-de-servicio-notificaciones-a-usuario-registrado-en-rabbitmq-para-persistencia-de-contacto-y-despacho-en-outbox) | Suscripción de `servicio-notificaciones` a `usuario.registrado` en RabbitMQ para Persistencia de Contacto y Despacho en Outbox | Aceptada | 2026-11-24 |
+| [ADR-029](#adr-029-notificación-broadcast-a-administradores-sincronización-donaciondevuelta-y-ciclo-de-replanificación-logística-flujo-de-error-3) | Notificación Broadcast a Administradores, Sincronización `donacion.devuelta` y Ciclo de Replanificación Logística (Flujo de Error 3) | Aceptada | 2026-11-24 |
+| [ADR-030](#adr-030-unificación-de-persistencia-relacional-en-donatrack_db-y-aislamiento-de-tabla-donante_incentivo) | Unificación de Persistencia Relacional en `donatrack_db` y Aislamiento de Tabla `donante_incentivo` | Aceptada | 2026-11-24 |
 
 ---
 
@@ -1375,5 +1377,49 @@ Al auditar end-to-end el **Flujo de Error 3 ("Entrega no satisfactoria en destin
 - `frontend/src/main/resources/templates/chofer/rutas.html`
 - `frontend/src/main/resources/templates/donaciones/disponibles.html`
 - `seeds/seed-mysql.sql`
+
+---
+
+## ADR-030: Unificación de Persistencia Relacional en `donatrack_db` y Aislamiento de Tabla `donante_incentivo`
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-11-24
+- **Módulos afectados:** `servicio-incentivos`, `docker-compose.yml`, `seeds/seed-mysql.sql`, `AGENTS.md`, `seeds/README.md`, `.agents/`
+
+### Contexto
+Originalmente `servicio-autenticacion`, `servicio-donaciones` y `servicio-notificaciones` compartían la base relacional `donatrack_db` en MySQL 8, mientras que `servicio-incentivos` utilizaba una base separada (`donatrack_servicio-incentivos`, y puerto local `3307` en `application.properties`).
+
+Al unificar todos los servicios relacionales sobre una única base `donatrack_db` (manteniendo la persistencia políglota con MongoDB en `servicio-logistica` y Redis en `api-gateway`), se detectó una colisión directa de nombres físicos de tabla:
+1. Tanto `servicio-donaciones` (`Donante`) como `servicio-incentivos` (`Donante`) mapeaban `@Table(name = "donante")`.
+2. Ambas entidades tienen esquemas y ciclos de vida incompatibles: en `servicio-donaciones`, `nombre` almacena solo el nombre de pila (nullable en altas iniciales sin CSV) y se administran datos filiatorios/geográficos; en `servicio-incentivos`, `nombre` almacena el nombre legible completo o razón social (`NOT NULL`), más columnas de gamificación (`comienzo_racha`, `id_categoria`, `id_mision_actual`, `insignias_visibles` booleano primitivo).
+3. Compartir la tabla `donante` provocaría race conditions ante el evento `usuario.registrado` (donde `donanteRepository.existe(id)` haría que `servicio-incentivos` omita asignar categoría inicial y primera misión si `servicio-donaciones` insertó primero), sobreescritura silenciosa de `nombre` ante `donante.actualizado` y fallos de integridad referencial.
+4. Ninguna de las otras 6 tablas de `servicio-incentivos` (`categoria_donante`, `insignia`, `mision`, `donacion`, `ranking`, `ranking_item`) ni sus nombres de constraints colisionan con las tablas de `donatrack_db`.
+
+### Decisión
+1. **Unificar el datasource relacional en `donatrack_db`:** actualizar `SPRING_DATASOURCE_URL` en `docker-compose.yml` y `spring.datasource.url` en `servicio-incentivos/src/main/resources/application.properties` para apuntar a `donatrack_db` (puerto `3306`, zona horaria `America/Argentina/Buenos_Aires` acorde a ADR-019).
+2. **Aislar la entidad `Donante` de Incentivos en tabla propia (`donante_incentivo`):** cambiar `@Table(name = "donante")` a `@Table(name = "donante_incentivo")` en `com.donatrack.servicioincentivos.domain.donante.Donante`, preservando intactos el nombre de entidad JPQL (`Donante`), los contratos REST y la sincronización asincrónica por RabbitMQ (`usuario.registrado` y `donante.actualizado`).
+3. **Consolidar el seed SQL:** eliminar la creación de `donatrack_servicio-incentivos` en `seeds/seed-mysql.sql` e integrar sus 7 tablas dentro de `donatrack_db` usando `donante_incentivo` y actualizando la FK `fk_donacion_incentivos_donante`.
+4. **Cobertura de regresión:** verificar mediante consulta nativa en `InsigniaUrlPublicacionJpaTest` que Hibernate persiste y consulta efectivamente sobre `donante_incentivo`.
+
+### Alternativas Consideradas
+1. **Compartir la tabla `donante` entre `servicio-donaciones` y `servicio-incentivos`:** descartada por acoplamiento de esquemas, colisión semántica en `nombre`, conflictos de nulabilidad (`insignias_visibles` / `nombre`) y omisión de asignación de misión/categoría inicial ante `usuario.registrado`.
+2. **Mantener dos bases MySQL separadas (`donatrack_db` y `donatrack_servicio-incentivos`):** descartada a pedido de unificación operativa sobre una única base relacional compartida para todos los servicios MySQL (simplificando despliegue cloud y operación).
+3. **Renombrar todas las tablas de `servicio-incentivos` con prefijo `inc_`:** descartada por innecesaria al no existir otras colisiones de tablas ni de restricciones, minimizando el impacto sobre el esquema y seeds existentes.
+
+### Consecuencias
+- **Positivas:** Todos los microservicios relacionales operan sobre una única base `donatrack_db` sin colisiones ni acoplamiento entre modelos de dominio; se corrige además la inconsistencia histórica del puerto local `3307` y timezone `UTC` en `servicio-incentivos`; los despliegues en proveedores cloud con una sola base MySQL funcionan sin adaptación extra.
+- **Negativas / Trade-offs:** Entornos Docker ya inicializados previamente deben recargar `seeds/seed-mysql.sql` (o recrear el volumen `mysql_data`) para crear las tablas de incentivos dentro de `donatrack_db`.
+
+### Referencias
+- `servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/domain/donante/Donante.java`
+- `servicio-incentivos/src/main/resources/application.properties`
+- `servicio-incentivos/src/test/java/com/donatrack/servicioincentivos/services/InsigniaUrlPublicacionJpaTest.java`
+- `docker-compose.yml`
+- `seeds/seed-mysql.sql`
+- `seeds/README.md`
+- `AGENTS.md`
+- `.agents/references/architecture-and-messaging.md`
+- `.agents/skills/docker-verify/SKILL.md`
+
 
 

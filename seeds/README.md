@@ -6,9 +6,9 @@ Este directorio contiene los scripts de inicialización de datos (**seeds**) par
 
 ## 📂 Archivos del Seed
 
-1. **[`seed-mysql.sql`](./seed-mysql.sql)**: Inicializa y puebla las bases de datos relacionales:
-   - `donatrack_db`: Usuarios (Auth), Donantes, Entidades Beneficiarias, Categorías, Subcategorías, Necesidades, Donaciones Entrantes/Segmentadas, Bienes, Historial de Estados (Auditoría), Medios de Contacto y Notificaciones.
-   - `donatrack_servicio-incentivos`: Categorías de donante (Colaborador, Sostenedor, Transformador), Misiones, Insignias, Donantes en Incentivos y Rankings mensuales (Top 3 destacados e historial en el primer día del mes).
+1. **[`seed-mysql.sql`](./seed-mysql.sql)**: Inicializa y puebla la base de datos relacional unificada `donatrack_db`:
+   - Auth, Donaciones y Notificaciones: Usuarios (Auth), Donantes (`donante`), Entidades Beneficiarias, Categorías, Subcategorías, Necesidades, Donaciones Entrantes/Segmentadas, Bienes, Historial de Estados (Auditoría), Medios de Contacto y Notificaciones.
+   - Incentivos y Gamificación: Categorías de donante (Colaborador, Sostenedor, Transformador), Misiones, Insignias, Donantes en Incentivos (`donante_incentivo`), Donaciones de Incentivos y Rankings mensuales (Top 3 destacados e historial en el primer día del mes).
 2. **[`seed-mongo.js`](./seed-mongo.js)**: Inicializa y puebla la base documental de MongoDB (`ServicioLogisticaDB`):
    - `camiones`: 4 camiones con patentes, volúmenes, alturas y capacidades de carga.
    - `entregas`: Entregas con bienes, fotos, destino, entidad y estados correlacionados con MySQL.

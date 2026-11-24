@@ -27,7 +27,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @Getter
 @Entity
-@Table(name = "donante")
+@Table(name = "donante_incentivo")
 public class Donante {
   @Id
   private Long id;

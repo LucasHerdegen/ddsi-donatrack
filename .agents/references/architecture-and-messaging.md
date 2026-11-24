@@ -13,13 +13,13 @@ Referencia técnica de consulta bajo demanda para evitar errores de integración
 | `frontend` | `8085` | `HttpSession` — Spring MVC + Thymeleaf + OAuth2 Client | `/` |
 | `servicio-autenticacion` | `8080` | MySQL `donatrack_db` (JPA/Hibernate) | `/api/health` |
 | `servicio-donaciones` | `8081` | MySQL `donatrack_db` (JPA/Hibernate) | `/actuator/health` |
-| `servicio-incentivos` | `8082` | MySQL `donatrack_servicio-incentivos` (JPA/Hibernate) | `/api/health` |
+| `servicio-incentivos` | `8082` | MySQL `donatrack_db` (JPA/Hibernate, tabla `donante_incentivo`) | `/api/health` |
 | `servicio-logistica` | `8083` | MongoDB `ServicioLogisticaDB` (**Morphia ODM**) | `/api/health` |
 | `servicio-logistica-grpc` | `9090` | Netty gRPC Server (mismo proceso que `servicio-logistica`) | Eureka metadata |
 | `servicio-notificaciones` | `8084` | MySQL `donatrack_db` (JPA/Hibernate) | `/api/health` |
 | `script-camiones` | CLI | Java puro + RabbitMQ AMQP + OSRM | — |
 
-> **Atención `servicio-incentivos`:** En local `application.properties` apunta a MySQL puerto `3307`; en Docker Compose se sobreescribe vía `SPRING_DATASOURCE_URL` a `mysql-db:3306`.
+> **Nota `servicio-incentivos` (ADR-030):** Comparte `donatrack_db` (puerto `3306`, timezone ART) con Auth, Donaciones y Notificaciones; su entidad `Donante` mapea a `donante_incentivo` para no colisionar con `donante` de `servicio-donaciones`.
 
 ---
 
