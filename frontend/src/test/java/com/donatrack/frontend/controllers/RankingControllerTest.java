@@ -54,9 +54,8 @@ public class RankingControllerTest {
   @Test
   @DisplayName("Happy Path: Administrador consulta rankings existentes y visualiza la lista")
   void obtenerVistaRankingExitoso() throws Exception {
-    List<RankingExistenteDto> existentes = List.of(new RankingExistenteDto(1L, 2026, 11));
-    DonanteRankingDto donante = new DonanteRankingDto(
-        1L, "Laura Gomez", 15, "TRANSFORMADOR", 1, true, 2026, 11);
+    List<RankingExistenteDto> existentes = List.of(new RankingExistenteDto(2026, 11));
+    DonanteRankingDto donante = new DonanteRankingDto(1L, 1L, "Laura Gomez", 15L);
     when(rankingService.obtenerRankingsExistentes()).thenReturn(existentes);
     when(rankingService.obtenerRanking(eq(2026L), eq(11L), any()))
         .thenReturn(new PageImpl<>(List.of(donante)));
@@ -74,7 +73,7 @@ public class RankingControllerTest {
   }
 
   @Test
-  @DisplayName("Degradación: Cuando servicio-incentivos está caído al listar existentes muestra alerta y no estado vacío")
+  @DisplayName("Degradación: Cuando incentivos cae al listar existentes muestra alerta")
   void obtenerVistaRankingCuandoIncentivosCaidoMuestraAlerta() throws Exception {
     when(rankingService.obtenerRankingsExistentes())
         .thenThrow(new BackendNoDisponibleException("Incentivos caído"));
@@ -93,9 +92,9 @@ public class RankingControllerTest {
   }
 
   @Test
-  @DisplayName("Degradación: Cuando servicio-incentivos falla al paginar el ranking muestra alerta")
+  @DisplayName("Degradación: Cuando incentivos falla al paginar el ranking muestra alerta")
   void obtenerVistaRankingCuandoFallaPaginacionMuestraAlerta() throws Exception {
-    List<RankingExistenteDto> existentes = List.of(new RankingExistenteDto(1L, 2026, 11));
+    List<RankingExistenteDto> existentes = List.of(new RankingExistenteDto(2026, 11));
     when(rankingService.obtenerRankingsExistentes()).thenReturn(existentes);
     when(rankingService.obtenerRanking(eq(2026L), eq(11L), any()))
         .thenThrow(new BackendNoDisponibleException("Incentivos timeout"));
