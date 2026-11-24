@@ -4,6 +4,15 @@ const dropzoneFotos = document.getElementById("dropzone-fotos-donacion");
 const errorFotos = document.getElementById("error-fotos-recepcion");
 const formRecepcion = document.getElementById("form-confirmar-recepcion");
 
+const MIMES_IMAGEN_PERMITIDOS = new Set([
+    "image/png",
+    "image/jpeg",
+    "image/jpg",
+    "image/webp"
+]);
+const MAX_FOTOS_CONFIRMACION = 10;
+const MAX_FOTO_BYTES = 5 * 1024 * 1024;
+
 if (inputFotos && preview) {
     let archivosSeleccionados = [];
 
@@ -20,11 +29,16 @@ if (inputFotos && preview) {
 
     function agregarArchivos(fileList) {
         const nuevosArchivos = Array.from(fileList || []);
-        let huboInvalido = false;
+        let mensajeError = "";
 
         nuevosArchivos.forEach(function (archivo) {
-            if (!archivo.type || !archivo.type.startsWith("image/")) {
-                huboInvalido = true;
+            const mime = archivo.type ? archivo.type.trim().toLowerCase() : "";
+            if (!MIMES_IMAGEN_PERMITIDOS.has(mime)) {
+                mensajeError = "Solo se permiten imágenes en formato PNG, JPG, JPEG o WebP.";
+                return;
+            }
+            if (archivo.size > MAX_FOTO_BYTES) {
+                mensajeError = "Cada imagen debe pesar como máximo 5 MB.";
                 return;
             }
             const yaExiste = archivosSeleccionados.some(
@@ -33,13 +47,18 @@ if (inputFotos && preview) {
                     archivoExistente.size === archivo.size &&
                     archivoExistente.lastModified === archivo.lastModified
             );
-            if (!yaExiste) {
-                archivosSeleccionados.push(archivo);
+            if (yaExiste) {
+                return;
             }
+            if (archivosSeleccionados.length >= MAX_FOTOS_CONFIRMACION) {
+                mensajeError = "Podés adjuntar como máximo 10 fotos por entrega.";
+                return;
+            }
+            archivosSeleccionados.push(archivo);
         });
 
-        if (huboInvalido) {
-            mostrarError("Solo se permiten imágenes en formato PNG, JPG o JPEG.");
+        if (mensajeError) {
+            mostrarError(mensajeError);
         } else if (archivosSeleccionados.length > 0) {
             mostrarError("");
         }
@@ -91,9 +110,13 @@ if (inputFotos && preview) {
                 const botonEliminar = document.createElement("button");
                 botonEliminar.type = "button";
                 botonEliminar.setAttribute("aria-label", "Quitar imagen " + (archivo.name || (indice + 1)));
+                botonEliminar.setAttribute("title", "Quitar imagen");
                 botonEliminar.className =
-                    "absolute top-1.5 right-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-rose-600/95 text-white hover:bg-rose-700 shadow-md transition-opacity opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
-                botonEliminar.textContent = "✕";
+                    "absolute top-1.5 right-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-rose-600/95 text-white hover:bg-rose-700 shadow-md transition-opacity opacity-95 hover:opacity-100 focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+                botonEliminar.innerHTML =
+                    '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">'
+                    + '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>'
+                    + '</svg>';
                 botonEliminar.addEventListener("click", function () {
                     eliminarImagen(indice);
                 });

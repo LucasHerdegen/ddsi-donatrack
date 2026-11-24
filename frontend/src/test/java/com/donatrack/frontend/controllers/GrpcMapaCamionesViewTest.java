@@ -76,6 +76,40 @@ class GrpcMapaCamionesViewTest {
         .contains("DonaTrackGrpcCamiones.seguirCamiones");
   }
 
+  @Test
+  @DisplayName("Mapa público limita la altura del popup con scroll interno para evitar recortes")
+  void testMapaPublicoLimitaAlturaPopupConScroll() throws IOException {
+    String mapaPublicoJs = leerRecurso("static/js/donaciones/mapa.js");
+
+    assertThat(mapaPublicoJs)
+        .contains("overflow-y-auto")
+        .contains("calcularAnchoPopup")
+        .contains("calcularAltoListaPopup")
+        .contains("autoPanPaddingTopLeft");
+  }
+
+  @Test
+  @DisplayName("Confirmación de recepción mantiene botón quitar visible y formatos alineados")
+  void testConfirmacionRecepcionFormatosYBotonQuitarVisible() throws IOException {
+    String formHtml =
+        leerRecurso("templates/entidadBeneficiaria/fragments/formulario-imagenes.html");
+    String formJs = leerRecurso("static/js/entidadesBeneficiarias/formulario-imagenes.js");
+    String mapaEntidadHtml =
+        leerRecurso("templates/entidadBeneficiaria/fragments/mapa-donaciones.html");
+
+    assertThat(formHtml)
+        .contains("accept=\"image/png, image/jpeg, image/webp\"")
+        .contains("PNG, JPG, JPEG o WebP");
+    assertThat(formJs)
+        .contains("image/webp")
+        .contains("MAX_FOTOS_CONFIRMACION = 10")
+        .contains("MAX_FOTO_BYTES = 5 * 1024 * 1024")
+        .doesNotContain("sm:opacity-0");
+    assertThat(mapaEntidadHtml)
+        .contains("Confirmar recepción")
+        .doesNotContain("Ver donación");
+  }
+
   private String leerRecurso(String path) throws IOException {
     ClassPathResource resource = new ClassPathResource(path);
     assertThat(resource.exists()).as("Debe existir el recurso %s", path).isTrue();
