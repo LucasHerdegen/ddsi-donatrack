@@ -18,6 +18,16 @@ public final class ExtractorMensajeError {
       List.of("message", "detail", "motivo", "error");
   private static final Set<String> CLAVES_IGNORADAS =
       Set.of("status", "timestamp", "path", "service");
+  private static final Set<String> MENSAJES_GENERICOS_HTTP = Set.of(
+      "internal server error",
+      "bad gateway",
+      "service unavailable",
+      "gateway timeout",
+      "bad request",
+      "not found",
+      "method not allowed",
+      "forbidden",
+      "unauthorized");
 
   private ExtractorMensajeError() {
   }
@@ -131,6 +141,9 @@ public final class ExtractorMensajeError {
       return mensajePorDefecto;
     }
     String limpio = texto.trim();
+    if (MENSAJES_GENERICOS_HTTP.contains(limpio.toLowerCase(Locale.ROOT))) {
+      return mensajePorDefecto;
+    }
     if (limpio.length() > MAX_LONGITUD_MENSAJE
         || limpio.contains("{")
         || limpio.contains("}")

@@ -397,4 +397,35 @@ class NecesidadMaterialServiceTest {
     assertEquals(30, resultado.getFirst().cantidadEnCamino());
     verify(necesidadMapper).necesidadToNecesidadDto(n1, entidad, null, 30);
   }
+
+  @Test
+  @DisplayName("H-03: si nombre viene vacío, resolverNombre acota descripcion a 120 caracteres")
+  void testRegistrarNecesidad_NombreVacioAcotaFallbackDescripcion() {
+    EntidadBeneficiaria entidad =
+        new EntidadBeneficiaria("ONG Test", new Ubicacion(-34.0, -58.0, "Barrio", ""));
+    entidad.setId(1L);
+    entidad.setNecesidades(new ArrayList<>());
+
+    Subcategoria subcategoria = new Subcategoria("Alimentos no perecederos", null, 10L);
+    NecesidadMaterialRequestDto request = NecesidadMaterialRequestDto.builder()
+        .nombre("   ")
+        .descripcion("D".repeat(150))
+        .subcategoria(new SubcategoriaRefDto(10L, "Alimentos no perecederos"))
+        .cantidadSolicitada(5)
+        .esRecurrente(false)
+        .motivo("Urgencia")
+        .build();
+
+    when(entidadBeneficiariaRepository.findById(1L)).thenReturn(Optional.of(entidad));
+    when(subcategoriaRepository.findById(10L)).thenReturn(Optional.of(subcategoria));
+    when(entidadBeneficiariaRepository.saveAndFlush(any(EntidadBeneficiaria.class)))
+        .thenReturn(entidad);
+    when(necesidadMapper.necesidadToNecesidadDto(
+        any(NecesidadMaterial.class), eq(entidad), isNull()))
+        .thenReturn(NecesidadMaterialDto.builder().id(9L).build());
+
+    service.registrarNecesidad(1L, request);
+
+    assertEquals(120, entidad.getNecesidades().getFirst().getNombre().length());
+  }
 }

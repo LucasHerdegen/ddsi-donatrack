@@ -76,6 +76,9 @@
                 <div id="bienesFeedbackAlert" role="alert" aria-live="polite"
                      class="hidden mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"></div>
 
+                <p role="alert" class="error-msg text-rose-600 text-sm mb-4"
+                   th:if="${#fields.hasErrors('bienes')}" th:errors="*{bienes}"></p>
+
                 <!-- Contenedor dinámico abstraído a un fragmento -->
                 <div th:replace="~{donaciones/fragments/bien :: contenedor}"></div>
             </div>

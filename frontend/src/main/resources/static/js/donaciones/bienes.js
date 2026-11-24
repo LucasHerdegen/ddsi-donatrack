@@ -758,9 +758,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }, true);
 
-    // Validación al enviar formularios con dropdowns (donación / necesidad)
+    // Validación al enviar formularios con dropdowns (donación)
     document.querySelectorAll('form').forEach(form => {
-        if (!form.querySelector('.custom-dropdown-container')) {
+        if (form.id === 'necesidadForm' || !form.querySelector('.custom-dropdown-container')) {
             return;
         }
 

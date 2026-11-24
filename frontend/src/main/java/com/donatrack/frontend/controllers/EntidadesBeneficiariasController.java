@@ -667,7 +667,8 @@ public class EntidadesBeneficiariasController {
       return "redirect:/entidad/necesidades";
     }
 
-    if (form.getCantidadSolicitada() != null
+    if (!result.hasFieldErrors("cantidadSolicitada")
+        && form.getCantidadSolicitada() != null
         && form.getCantidadSolicitada() <= necesidadDetalle.cantidadSolicitada()) {
       result.rejectValue(
           "cantidadSolicitada",

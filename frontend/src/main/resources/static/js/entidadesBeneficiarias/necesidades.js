@@ -88,7 +88,75 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // 2. Formulario de necesidades: encadenado categoría -> subcategoría, unidad y tipo
+  // 2. Formulario aumentar cantidad: validación cliente en español
+  const aumentarCantidadForm = document.getElementById("aumentarCantidadForm");
+  if (aumentarCantidadForm) {
+    const cantidadAumentoInput = aumentarCantidadForm.querySelector("#cantidadSolicitada");
+    const cantidadActual = Number(aumentarCantidadForm.getAttribute("data-cantidad-actual") || "0");
+    const contenedorAumento = cantidadAumentoInput ? cantidadAumentoInput.parentElement : null;
+
+    const limpiarErrorAumento = () => {
+      if (!cantidadAumentoInput || !contenedorAumento) {
+        return;
+      }
+      cantidadAumentoInput.classList.remove("border-rose-500", "focus:ring-rose-500", "focus:border-rose-500");
+      cantidadAumentoInput.classList.add("border-slate-300", "focus:ring-primary", "focus:border-primary");
+      cantidadAumentoInput.setAttribute("aria-invalid", "false");
+      contenedorAumento.querySelectorAll('[data-error-campo="cantidadSolicitada"], .error-msg').forEach((el) => {
+        el.remove();
+      });
+    };
+
+    const mostrarErrorAumento = (mensaje) => {
+      if (!cantidadAumentoInput || !contenedorAumento) {
+        return;
+      }
+      cantidadAumentoInput.classList.add("border-rose-500", "focus:ring-rose-500", "focus:border-rose-500");
+      cantidadAumentoInput.classList.remove("border-slate-300", "focus:ring-primary", "focus:border-primary");
+      cantidadAumentoInput.setAttribute("aria-invalid", "true");
+      let errorP = contenedorAumento.querySelector('[data-error-campo="cantidadSolicitada"], .error-msg');
+      if (!errorP) {
+        errorP = document.createElement("p");
+        errorP.setAttribute("role", "alert");
+        contenedorAumento.appendChild(errorP);
+      }
+      errorP.setAttribute("data-error-campo", "cantidadSolicitada");
+      errorP.className = "error-msg mt-1 text-sm text-rose-600";
+      errorP.textContent = mensaje;
+    };
+
+    if (cantidadAumentoInput) {
+      cantidadAumentoInput.addEventListener("input", limpiarErrorAumento);
+    }
+
+    aumentarCantidadForm.addEventListener("submit", (e) => {
+      if (!cantidadAumentoInput) {
+        return;
+      }
+      const raw = (cantidadAumentoInput.value || "").trim();
+      const num = Number(raw);
+      let mensaje = null;
+      if (!raw) {
+        mensaje = "Ingresá la nueva cantidad solicitada";
+      } else if (!Number.isFinite(num) || !Number.isInteger(num)) {
+        mensaje = "Ingresá una cantidad entera mayor a 0";
+      } else if (num < 1) {
+        mensaje = "La cantidad debe ser mayor a 0";
+      } else if (num <= cantidadActual) {
+        mensaje = `La nueva cantidad debe ser mayor a la actual (${cantidadActual})`;
+      }
+
+      if (mensaje) {
+        e.preventDefault();
+        mostrarErrorAumento(mensaje);
+        cantidadAumentoInput.focus();
+      } else {
+        limpiarErrorAumento();
+      }
+    });
+  }
+
+  // 3. Formulario de necesidades: encadenado categoría -> subcategoría, unidad y tipo
   const formularioNecesidad = document.getElementById("necesidadForm");
   if (!formularioNecesidad) {
     return;
@@ -400,8 +468,16 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     if (nombreInput) {
-      if (!nombreInput.value || !nombreInput.value.trim()) {
+      const nombreTrimmed = nombreInput.value ? nombreInput.value.trim() : "";
+      if (!nombreTrimmed) {
         mostrarErrorCampoNecesidad(nombreInput, "nombre", "Ingresá el nombre de la necesidad");
+        registrarPrimerError(nombreInput);
+      } else if (nombreTrimmed.length > 120) {
+        mostrarErrorCampoNecesidad(
+          nombreInput,
+          "nombre",
+          "El nombre no puede superar los 120 caracteres"
+        );
         registrarPrimerError(nombreInput);
       } else {
         limpiarErrorCampoNecesidad(nombreInput, "nombre");
@@ -455,7 +531,14 @@ document.addEventListener("DOMContentLoaded", () => {
           "Ingresá la cantidad solicitada"
         );
         registrarPrimerError(cantidadInput);
-      } else if (!Number.isInteger(numero) || numero < 1) {
+      } else if (!Number.isFinite(numero) || !Number.isInteger(numero)) {
+        mostrarErrorCampoNecesidad(
+          cantidadInput,
+          "cantidadSolicitada",
+          "Ingresá una cantidad entera mayor a 0"
+        );
+        registrarPrimerError(cantidadInput);
+      } else if (numero < 1) {
         mostrarErrorCampoNecesidad(
           cantidadInput,
           "cantidadSolicitada",

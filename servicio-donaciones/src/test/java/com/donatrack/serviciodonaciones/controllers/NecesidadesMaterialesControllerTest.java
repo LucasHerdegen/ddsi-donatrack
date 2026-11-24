@@ -337,6 +337,47 @@ class NecesidadesMaterialesControllerTest {
         .andExpect(status().isForbidden());
   }
 
+  @Test
+  @DisplayName("Error Flow 2 (H-01/H-03): rechaza decimales y nombre > 120 caracteres con 400")
+  void necesidadesYAumentarCantidad_RechazanDecimalesYNombreExcedido() throws Exception {
+    String jsonDecimal = """
+        {
+          "nombre": "Necesidad decimal",
+          "descripcion": "Desc",
+          "subcategoria": { "id": 10, "nombre": "No perecederos" },
+          "cantidadSolicitada": 2.5,
+          "esRecurrente": false,
+          "motivo": "Prueba"
+        }
+        """;
+
+    mockMvc.perform(post("/api/entidades-beneficiarias/{idEntidad}/necesidades", 1L)
+            .requestAttr("jwtClaims", createClaims("ENTIDAD_BENEFICIARIA", 17L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(jsonDecimal))
+        .andExpect(status().isBadRequest());
+
+    NecesidadMaterialRequestDto nombreLargo = NecesidadMaterialRequestDto.builder()
+        .nombre("N".repeat(130))
+        .descripcion("Desc")
+        .subcategoria(new SubcategoriaRefDto(10L, "No perecederos"))
+        .cantidadSolicitada(5)
+        .esRecurrente(false)
+        .motivo("Prueba")
+        .build();
+
+    postearNecesidadComoEntidad(nombreLargo)
+        .andExpect(status().isBadRequest());
+
+    verify(necesidadMaterialService, never()).registrarNecesidad(any(), any());
+
+    mockMvc.perform(patch("/api/entidades-beneficiarias/1/necesidades/4/aumentar-cantidad")
+            .requestAttr("jwtClaims", createClaims("ENTIDAD_BENEFICIARIA", 17L))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"cantidadSolicitada\": 105.5}"))
+        .andExpect(status().isBadRequest());
+  }
+
   private ResultActions postearNecesidadComoEntidad(NecesidadMaterialRequestDto request)
       throws Exception {
     return mockMvc.perform(post("/api/entidades-beneficiarias/{idEntidad}/necesidades", 1L)

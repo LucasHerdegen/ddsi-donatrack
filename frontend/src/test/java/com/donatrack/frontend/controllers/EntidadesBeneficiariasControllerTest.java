@@ -35,6 +35,7 @@ import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 import com.donatrack.frontend.services.DonacionesService;
 import com.donatrack.frontend.services.EntidadBeneficiariaIdResolver;
 import com.donatrack.frontend.services.EntidadesBeneficiariasService;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,10 +45,15 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.client.HttpServerErrorException;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -591,5 +597,79 @@ class EntidadesBeneficiariasControllerTest {
         .andExpect(flash().attribute("donacionRecienFallidaId", 16L));
 
     verify(entidadesService).reportarInconveniente(16L, "Faltó una caja cerrada");
+  }
+
+  @Test
+  @DisplayName("Error Flow 2 (H-02/H-03/H-05): traduce typeMismatch, filtra 500 y evita errores duplicados")
+  void necesidadesYAumentarCantidad_ValidacionErroresEnEspanol() throws Exception {
+    when(entidadIdResolver.resolver(17L)).thenReturn(17L);
+    when(entidadesService.obtenerNotificaciones(17L)).thenReturn(List.of());
+    when(entidadesService.obtenerSubcategorias()).thenReturn(List.of(
+        new SubcategoriaDto(10L, "No perecederos", 1L, "Alimentos", "paquetes")));
+    when(entidadesService.obtenerNecesidades(17L)).thenReturn(List.of(
+        new NecesidadDto(
+            4L,
+            "Fideos secos",
+            "Desc",
+            10,
+            100,
+            false,
+            LocalDate.now(),
+            new SubcategoriDto(10L, "No perecederos", "paquetes"),
+            true)));
+
+    mockMvc.perform(post("/entidad/necesidades/nueva")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionEntidadEscobar())
+            .param("nombre", "N".repeat(130))
+            .param("descripcion", "Desc")
+            .param("subcategoriaId", "10")
+            .param("cantidadSolicitada", "abc")
+            .param("tipoNecesidad", "EXTRAORDINARIA")
+            .param("motivo", "Motivo")
+            .param("fechaLimite", "no-fecha"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("El nombre no puede superar los 120 caracteres")))
+        .andExpect(content().string(containsString("Ingresá una cantidad entera mayor a 0.")))
+        .andExpect(content().string(containsString("Ingresá una fecha límite válida.")))
+        .andExpect(content().string(not(containsString("Failed to convert"))));
+
+    doThrow(
+        HttpServerErrorException.create(
+            HttpStatus.INTERNAL_SERVER_ERROR,
+            "Internal Server Error",
+            HttpHeaders.EMPTY,
+            "{\"status\":500,\"error\":\"Internal Server Error\"}".getBytes(StandardCharsets.UTF_8),
+            StandardCharsets.UTF_8))
+        .when(entidadesService).crearNecesidad(any(), eq(17L));
+
+    mockMvc.perform(post("/entidad/necesidades/nueva")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionEntidadEscobar())
+            .param("nombre", "Nombre valido")
+            .param("descripcion", "Desc valida")
+            .param("subcategoriaId", "10")
+            .param("cantidadSolicitada", "5")
+            .param("tipoNecesidad", "EXTRAORDINARIA")
+            .param("motivo", "Motivo"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Ocurrió un error al procesar la solicitud.")))
+        .andExpect(content().string(not(containsString("Internal Server Error"))));
+
+    MvcResult negResult = mockMvc.perform(post("/entidad/necesidades/4/aumentar-cantidad")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionEntidadEscobar())
+            .param("cantidadSolicitada", "-5"))
+        .andExpect(status().isOk())
+        .andExpect(model().attributeHasFieldErrors("aumento", "cantidadSolicitada"))
+        .andReturn();
+
+    BindingResult br = (BindingResult) negResult.getModelAndView().getModel()
+        .get(BindingResult.MODEL_KEY_PREFIX + "aumento");
+    assertEquals(1, br.getFieldErrorCount("cantidadSolicitada"));
+
+    mockMvc.perform(post("/entidad/necesidades/4/aumentar-cantidad")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionEntidadEscobar())
+            .param("cantidadSolicitada", "1.5"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Ingresá una cantidad entera mayor a 0.")))
+        .andExpect(content().string(not(containsString("Failed to convert"))));
   }
 }

@@ -74,7 +74,7 @@
                     Magnitud <span class="text-rose-600" aria-hidden="true">*</span>
                 </label>
                 <div class="relative">
-                    <input type="text" th:field="*{bienes[__${iterStat.index}__].magnitud}" required autocomplete="off" placeholder="Buscar o seleccionar..."
+                    <input type="text" th:field="*{bienes[__${iterStat.index}__].magnitud}" required maxlength="50" autocomplete="off" placeholder="Buscar o seleccionar..."
                            role="combobox" aria-autocomplete="list" aria-expanded="false"
                            th:attr="aria-controls='dropdown-mag-' + ${iterStat.index}, aria-invalid=${#fields.hasErrors('bienes[__${iterStat.index}__].magnitud') ? 'true' : 'false'}"
                            class="dropdown-input w-full min-h-[48px] rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors bg-white pr-11 cursor-pointer">

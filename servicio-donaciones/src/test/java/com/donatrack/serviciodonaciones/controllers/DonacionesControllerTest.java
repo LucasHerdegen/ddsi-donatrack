@@ -482,4 +482,53 @@ class DonacionesControllerTest {
             .requestAttr("jwtClaims", claimsConRol("ADMIN")))
         .andExpect(status().isNotFound());
   }
+
+  @Test
+  @DisplayName("Failing Path (Flujo E2): POST /api/donaciones rechaza decimal, null en lista y magnitud > 50")
+  void registrarDonacion_RechazaDecimalesNullYLargosExcedidos() throws Exception {
+    String jsonDecimal = """
+        {
+          "donanteId": 3,
+          "descripcion": "Lote decimal",
+          "bienes": [
+            {
+              "descripcion": "Leche",
+              "magnitud": "Unidades",
+              "cantidad": 1.5,
+              "subcategoria": "Frescos y Lácteos",
+              "perecedero": false,
+              "esNuevo": true
+            }
+          ]
+        }
+        """;
+
+    mockMvc.perform(post("/api/donaciones")
+            .requestAttr("jwtClaims", claimsConRol("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(jsonDecimal))
+        .andExpect(status().isBadRequest());
+
+    String jsonElementoNulo = """
+        {
+          "donanteId": 3,
+          "descripcion": "Lote con bien null",
+          "bienes": [null]
+        }
+        """;
+
+    mockMvc.perform(post("/api/donaciones")
+            .requestAttr("jwtClaims", claimsConRol("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(jsonElementoNulo))
+        .andExpect(status().isBadRequest());
+
+    BienPostDto bienMagnitudLarga = new BienPostDto(
+        "Leche", null, "M".repeat(60), 2, "Frescos y Lácteos", false, true, null);
+    postearDonacionCon(bienMagnitudLarga)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$['bienes[0].magnitud']").exists());
+
+    verify(donacionService, never()).createDonacion(any());
+  }
 }
