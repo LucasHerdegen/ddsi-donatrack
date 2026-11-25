@@ -160,5 +160,88 @@ class SimuladorFlotaTest {
         .extracting(CoordenadaMensaje::camionId)
         .containsOnly("6520a0000000000000000002");
   }
+
+  @Test
+  void consolidaMultiplesRutasDelMismoCamionEnUnaUnicaSimulacion() throws Exception {
+    PuntoDto dep = new PuntoDto(-34.6037, -58.3845);
+    RutaDiariaDto rutaA = new RutaDiariaDto(
+        "6520a0000000000000000001",
+        "AB 123 CD",
+        dep,
+        List.of(
+            new ParadaRutaDto(1, "Escobar", -34.35115, -58.78980),
+            new ParadaRutaDto(2, "Lujan", -34.57030, -59.10500)
+        )
+    );
+    RutaDiariaDto rutaB = new RutaDiariaDto(
+        "6520a0000000000000000001",
+        "AB 123 CD",
+        dep,
+        List.of(
+            new ParadaRutaDto(1, "Rinconcito", -34.57070, -58.53700),
+            new ParadaRutaDto(2, "Escobar duplicada", -34.35115, -58.78980)
+        )
+    );
+
+    List<RutaDiariaDto> consolidadas = SimuladorFlota.consolidarRutasPorCamion(
+        List.of(rutaA, rutaB));
+
+    assertThat(consolidadas).hasSize(1);
+    RutaDiariaDto consolidada = consolidadas.get(0);
+    assertThat(consolidada.camionId()).isEqualTo("6520a0000000000000000001");
+    assertThat(consolidada.paradas())
+        .extracting(p -> p.numero() + ":" + p.direccion())
+        .containsExactly("1:Escobar", "2:Lujan", "3:Rinconcito");
+
+    CoordenadaGeo gDep = new CoordenadaGeo(-34.6037, -58.3845);
+    CoordenadaGeo gP1 = new CoordenadaGeo(-34.5990, -58.3845);
+    Trayecto trayectoCorto = new Trayecto(
+        List.of(gDep, gP1, gDep),
+        List.of(gDep.distanciaMetrosA(gP1))
+    );
+
+    OsrmClient osrmClient = mock(OsrmClient.class);
+    when(osrmClient.obtenerTrayectoPorCalles(consolidada)).thenReturn(trayectoCorto);
+
+    List<CoordenadaMensaje> publicados = new CopyOnWriteArrayList<>();
+    CoordenadaPublisher publisher = new CoordenadaPublisher() {
+      @Override
+      public void publicar(CoordenadaMensaje mensaje) {
+        publicados.add(mensaje);
+      }
+
+      @Override
+      public void close() {
+      }
+    };
+
+    Configuracion config = Configuracion.desde(
+        Map.of(
+            "intervalo.min.segundos", "0.005",
+            "intervalo.max.segundos", "0.010",
+            "velocidad.kmh", "100",
+            "velocidad.multiplicador", "1000",
+            "parada.espera.segundos", "0"
+        )::get,
+        k -> null
+    );
+
+    SimuladorFlota simulador = new SimuladorFlota(
+        config,
+        osrmClient,
+        publisher,
+        ms -> {},
+        System::nanoTime,
+        () -> 0.005
+    );
+
+    int simulados = simulador.ejecutar(List.of(rutaA, rutaB));
+
+    assertThat(simulados).isEqualTo(1);
+    assertThat(publicados)
+        .isNotEmpty()
+        .extracting(CoordenadaMensaje::camionId)
+        .containsOnly("6520a0000000000000000001");
+  }
 }
 

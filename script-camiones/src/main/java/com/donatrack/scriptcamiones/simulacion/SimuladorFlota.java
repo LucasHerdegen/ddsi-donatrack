@@ -13,8 +13,13 @@ import com.donatrack.scriptcamiones.publicador.CoordenadaPublisher;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -80,10 +85,11 @@ public final class SimuladorFlota {
   public List<CamionSimulado> prepararCamiones(List<RutaDiariaDto> rutas)
       throws InterruptedException {
     Objects.requireNonNull(rutas, "rutas");
+    List<RutaDiariaDto> rutasConsolidadas = consolidarRutasPorCamion(rutas);
     List<CamionSimulado> camiones = new ArrayList<>();
     boolean primeraConsultaOsrm = true;
 
-    for (RutaDiariaDto ruta : rutas) {
+    for (RutaDiariaDto ruta : rutasConsolidadas) {
       if (detenido.get()) {
         break;
       }
@@ -117,6 +123,69 @@ public final class SimuladorFlota {
     }
 
     return List.copyOf(camiones);
+  }
+
+  static List<RutaDiariaDto> consolidarRutasPorCamion(List<RutaDiariaDto> rutas) {
+    Map<String, List<RutaDiariaDto>> agrupadas = new LinkedHashMap<>();
+    for (RutaDiariaDto ruta : rutas) {
+      if (ruta == null || ruta.camionId() == null || ruta.camionId().isBlank()) {
+        LOG.warn("Omitiendo ruta sin camionId valido");
+        continue;
+      }
+      String camionId = ruta.camionId().trim();
+      agrupadas.computeIfAbsent(camionId, ignored -> new ArrayList<>()).add(ruta);
+    }
+
+    List<RutaDiariaDto> resultado = new ArrayList<>(agrupadas.size());
+    for (Map.Entry<String, List<RutaDiariaDto>> entry : agrupadas.entrySet()) {
+      String camionId = entry.getKey();
+      List<RutaDiariaDto> rutasCamion = entry.getValue();
+      if (rutasCamion.size() == 1) {
+        resultado.add(rutasCamion.get(0));
+        continue;
+      }
+
+      RutaDiariaDto primera = rutasCamion.get(0);
+      String patente = primera.patente();
+      PuntoDto deposito = primera.deposito();
+      List<ParadaRutaDto> paradasConsolidadas = new ArrayList<>();
+      Set<String> coordenadasVistas = new HashSet<>();
+      int numeroParada = 1;
+
+      for (RutaDiariaDto ruta : rutasCamion) {
+        if ((patente == null || patente.isBlank()) && ruta.patente() != null) {
+          patente = ruta.patente();
+        }
+        if (deposito == null && ruta.deposito() != null) {
+          deposito = ruta.deposito();
+        }
+        List<ParadaRutaDto> paradasOrdenadas = ruta.paradas().stream()
+            .filter(Objects::nonNull)
+            .sorted(Comparator.comparingInt(ParadaRutaDto::numero))
+            .toList();
+        for (ParadaRutaDto parada : paradasOrdenadas) {
+          String claveCoord = String.format(
+              Locale.ROOT, "%.6f,%.6f", parada.latitud(), parada.longitud());
+          if (!coordenadasVistas.add(claveCoord)) {
+            continue;
+          }
+          paradasConsolidadas.add(new ParadaRutaDto(
+              numeroParada++,
+              parada.direccion(),
+              parada.latitud(),
+              parada.longitud()
+          ));
+        }
+      }
+
+      LOG.warn(
+          "Se recibieron {} rutas para el camion {} ({}); consolidando en una unica ruta con {} "
+              + "paradas",
+          rutasCamion.size(), patente, camionId, paradasConsolidadas.size());
+      resultado.add(new RutaDiariaDto(camionId, patente, deposito, paradasConsolidadas));
+    }
+
+    return List.copyOf(resultado);
   }
 
   private CamionSimulado crearCamionSimulado(RutaDiariaDto ruta, Trayecto trayecto) {

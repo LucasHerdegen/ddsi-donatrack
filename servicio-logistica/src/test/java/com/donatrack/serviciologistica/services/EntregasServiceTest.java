@@ -322,6 +322,77 @@ class EntregasServiceTest {
   }
 
   @Test
+  @DisplayName("Happy Path: obtenerRutasDiarias consolida multiples rutas del mismo camion sin duplicarlo")
+  void obtenerRutasDiarias_MultiplesRutasMismoCamion_ConsolidaParadasEnUnaSolaRuta() {
+    LocalDate hoy = LocalDate.of(2026, 11, 25);
+    ObjectId camion1Id = new ObjectId("6520a0000000000000000001");
+    ObjectId camion2Id = new ObjectId("6520a0000000000000000002");
+    Camion camion1 = new Camion(camion1Id, 20.0, 3.0, 5000.0, "AB 123 CD");
+    Camion camion2 = new Camion(camion2Id, 15.0, 2.8, 3500.0, "EF 456 GH");
+
+    Entrega entrega11 = new Entrega(
+        11L, 3L, List.of(), "Escobar", -34.35115, -58.78980, 30.0, 0.6, 17L);
+    Entrega entrega5 = new Entrega(
+        5L, 15L, List.of(), "Lujan", -34.57030, -59.10500, 240.0, 4.5, 18L);
+    Entrega entrega1 = new Entrega(
+        1L, 3L, List.of(), "Rinconcito", -34.57070, -58.53700, 20.0, 0.4, 20L);
+    Entrega entrega13 = new Entrega(
+        13L, 4L, List.of(), "Lujan 2", -34.57030, -59.10500, 120.0, 2.8, 18L);
+
+    OffsetDateTime inicio1 = OffsetDateTime.now().minusHours(2);
+    OffsetDateTime inicio2 = OffsetDateTime.now().minusMinutes(30);
+
+    EntregaDiaria rutaSeedCamion1 = new EntregaDiaria(
+        hoy,
+        camion1,
+        List.of(
+            new Parada(1, entrega11, inicio1.plusMinutes(45)),
+            new Parada(2, entrega5, inicio1.plusHours(2))),
+        inicio1,
+        inicio1.plusHours(4),
+        240,
+        95
+    );
+    EntregaDiaria rutaPlanificadaCamion1 = new EntregaDiaria(
+        hoy,
+        camion1,
+        List.of(
+            new Parada(1, entrega1, inicio2.plusMinutes(30)),
+            new Parada(2, entrega11, inicio2.plusMinutes(60))),
+        inicio2,
+        inicio2.plusHours(2),
+        120,
+        35
+    );
+    EntregaDiaria rutaCamion2 = new EntregaDiaria(
+        hoy,
+        camion2,
+        List.of(new Parada(1, entrega13, inicio1.plusHours(1))),
+        inicio1,
+        inicio1.plusHours(3),
+        180,
+        60
+    );
+
+    when(entregasRepository.getEntregasDiarias(hoy))
+        .thenReturn(List.of(rutaPlanificadaCamion1, rutaSeedCamion1, rutaCamion2));
+
+    List<RutaDiariaDto> resultado = entregasService.obtenerRutasDiarias(hoy);
+
+    assertThat(resultado).hasSize(2);
+    RutaDiariaDto rutaCamion1 = resultado.get(0);
+    assertThat(rutaCamion1.camionId()).isEqualTo("6520a0000000000000000001");
+    assertThat(rutaCamion1.patente()).isEqualTo("AB 123 CD");
+    assertThat(rutaCamion1.paradas())
+        .extracting(p -> p.numero() + ":" + p.direccion())
+        .containsExactly("1:Escobar", "2:Lujan", "3:Rinconcito");
+
+    RutaDiariaDto segundaRuta = resultado.get(1);
+    assertThat(segundaRuta.camionId()).isEqualTo("6520a0000000000000000002");
+    assertThat(segundaRuta.paradas()).hasSize(1);
+  }
+
+  @Test
   @DisplayName("Happy Path: obtenerRutasChofer mapea IDs, estados, bienes y flag de pendientes")
   void obtenerRutasChofer_ShouldMapDriverPanelRoutes() {
     ObjectId entregaDiariaId = new ObjectId("6520b0000000000000000002");

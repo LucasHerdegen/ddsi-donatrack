@@ -22,6 +22,11 @@ public final class RutasClient {
   private static final Duration TIMEOUT_REQUEST = Duration.ofSeconds(10);
   private static final int DEFAULT_MAX_INTENTOS = 3;
   private static final long DEFAULT_BACKOFF_INICIAL_MS = 1000L;
+  private static final TypeReference<List<RutaDiariaDto>> TIPO_LISTA_RUTAS =
+      new ListaRutasTypeReference();
+
+  private static final class ListaRutasTypeReference extends TypeReference<List<RutaDiariaDto>> {
+  }
 
   private final HttpClient httpClient;
   private final ObjectMapper objectMapper;
@@ -81,7 +86,7 @@ public final class RutasClient {
         if (status >= 200 && status < 300) {
           List<RutaDiariaDto> rutas = objectMapper.readValue(
               response.body(),
-              new TypeReference<List<RutaDiariaDto>>() {}
+              TIPO_LISTA_RUTAS
           );
           return rutas != null ? List.copyOf(rutas) : List.of();
         }

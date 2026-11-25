@@ -32,10 +32,14 @@ import com.donatrack.serviciologistica.services.ObjectStorageService;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.net.URI;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -483,10 +487,71 @@ public class EntregasServiceImplem implements EntregasService {
       return List.of();
     }
 
-    return entregasDiarias.stream()
-        .filter(ed -> ed != null && ed.getCamion() != null && ed.getCamion().getId() != null)
-        .map(ed -> toRutaDiariaDto(ed, deposito))
+    Map<String, List<EntregaDiaria>> rutasPorCamion = new LinkedHashMap<>();
+    for (EntregaDiaria ed : entregasDiarias) {
+      if (ed == null || ed.getCamion() == null || ed.getCamion().getId() == null) {
+        continue;
+      }
+      String camionId = ed.getCamion().getId().toHexString();
+      rutasPorCamion.computeIfAbsent(camionId, ignored -> new ArrayList<>()).add(ed);
+    }
+
+    List<RutaDiariaDto> resultado = new ArrayList<>(rutasPorCamion.size());
+    for (List<EntregaDiaria> rutasCamion : rutasPorCamion.values()) {
+      resultado.add(consolidarRutasDeCamion(rutasCamion, deposito));
+    }
+    return List.copyOf(resultado);
+  }
+
+  private RutaDiariaDto consolidarRutasDeCamion(
+      List<EntregaDiaria> rutasCamion,
+      PuntoDto deposito) {
+    if (rutasCamion.size() == 1) {
+      return toRutaDiariaDto(rutasCamion.get(0), deposito);
+    }
+
+    List<EntregaDiaria> ordenadas = rutasCamion.stream()
+        .sorted(Comparator
+            .comparing(EntregaDiaria::getFechaEntrega,
+                Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(EntregaDiaria::getTiempoInicio,
+                Comparator.nullsLast(Comparator.naturalOrder())))
         .toList();
+
+    EntregaDiaria referencia = ordenadas.get(0);
+    String camionId = referencia.getCamion().getId().toHexString();
+    String patente = referencia.getCamion().getPatente();
+
+    List<ParadaRutaDto> paradasConsolidadas = new ArrayList<>();
+    Set<Long> entregasIncluidas = new HashSet<>();
+    int numeroParada = 1;
+
+    for (EntregaDiaria diaria : ordenadas) {
+      List<Parada> paradasOrdenadas = diaria.getParadas().stream()
+          .filter(p -> p != null && p.getEntrega() != null)
+          .sorted(Comparator.comparingInt(Parada::getNumero))
+          .toList();
+
+      for (Parada parada : paradasOrdenadas) {
+        Entrega entrega = parada.getEntrega();
+        Long entregaId = entrega.getId();
+        if (entregaId != null && !entregasIncluidas.add(entregaId)) {
+          continue;
+        }
+        paradasConsolidadas.add(new ParadaRutaDto(
+            numeroParada++,
+            entrega.getDestino(),
+            entrega.getLatitud(),
+            entrega.getLongitud()
+        ));
+      }
+    }
+
+    log.warn(
+        "Se consolidaron {} rutas diarias para el camion {} ({}) en una unica ruta con {} paradas",
+        ordenadas.size(), patente, camionId, paradasConsolidadas.size());
+
+    return new RutaDiariaDto(camionId, patente, deposito, paradasConsolidadas);
   }
 
   private List<EntregaDiaria> resolverRutasDiariasFallback() {
