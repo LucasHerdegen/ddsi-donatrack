@@ -1,6 +1,5 @@
 package com.donatrack.frontend.services;
 
-import com.donatrack.frontend.dto.api.donaciones.BatchJobResultDto;
 import com.donatrack.frontend.dto.api.donaciones.ComandoTransicion;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import com.donatrack.frontend.dto.vistas.RankingNecesidadesDto;
@@ -28,7 +27,7 @@ public interface DonacionService {
 
   void asignarDonacion(AsignacionForm asignacionForm);
 
-  BatchJobResultDto ejecutarAsignacion();
+  void ejecutarAsignacion();
 
   void cambiarEstado(Long donacionId, ComandoTransicion tipoEstadoDonacion);
 }

@@ -2,7 +2,6 @@ package com.donatrack.frontend.services.implems;
 
 import com.donatrack.frontend.dto.api.RestPage;
 import com.donatrack.frontend.dto.api.donaciones.AsignacionRankingRequestDto;
-import com.donatrack.frontend.dto.api.donaciones.BatchJobResultDto;
 import com.donatrack.frontend.dto.api.donaciones.ComandoTransicion;
 import com.donatrack.frontend.dto.api.donaciones.ComandoTransicionDto;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
@@ -248,11 +247,11 @@ public class DonacionServiceImplem implements DonacionService {
   }
 
   @Override
-  public BatchJobResultDto ejecutarAsignacion() {
-    return this.restClient.post()
+  public void ejecutarAsignacion() {
+    this.restClient.post()
         .uri("/api/rankings/ejecucion")
         .retrieve()
-        .body(BatchJobResultDto.class);
+        .toBodilessEntity();
   }
 
   @Override

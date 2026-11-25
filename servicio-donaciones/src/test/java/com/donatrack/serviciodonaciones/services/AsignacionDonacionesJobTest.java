@@ -118,4 +118,28 @@ class AsignacionDonacionesJobTest {
     assertEquals(1, result.errores());
     assertTrue(result.detalle().contains("1 error"));
   }
+
+  @Test
+  void reservaEjecucion_ImpideConcurrenciaYLiberaAlFinalizar() {
+    assertFalse(asignacionJob.estaEjecutando());
+    assertTrue(asignacionJob.intentarReservarEjecucion());
+    assertTrue(asignacionJob.estaEjecutando());
+    assertFalse(asignacionJob.intentarReservarEjecucion());
+
+    BatchJobResult omitido = asignacionJob.ejecutar();
+    assertFalse(omitido.exitoso());
+    assertTrue(omitido.detalle().contains("ya hay una ejecución en curso"));
+    assertTrue(asignacionJob.estaEjecutando());
+
+    when(donacionRepo.findByTipoEstado(TipoEstadoDonacion.EN_DEPOSITO)).thenReturn(List.of());
+    when(entidadRepo.findAll()).thenReturn(List.of());
+
+    BatchJobResult completado = asignacionJob.ejecutarReservado();
+    assertTrue(completado.exitoso());
+    assertFalse(asignacionJob.estaEjecutando());
+
+    assertTrue(asignacionJob.intentarReservarEjecucion());
+    asignacionJob.liberarReserva();
+    assertFalse(asignacionJob.estaEjecutando());
+  }
 }

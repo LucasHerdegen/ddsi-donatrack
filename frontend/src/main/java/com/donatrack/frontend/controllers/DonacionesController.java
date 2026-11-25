@@ -5,7 +5,6 @@ import com.donatrack.frontend.config.JsonDeVista;
 import com.donatrack.frontend.config.SeguridadUtil;
 import com.donatrack.frontend.config.StringToLongConverter;
 import com.donatrack.frontend.config.ValidadorImagenUtil;
-import com.donatrack.frontend.dto.api.donaciones.BatchJobResultDto;
 import com.donatrack.frontend.dto.api.donaciones.ComandoTransicion;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import com.donatrack.frontend.dto.vistas.DonanteDto;
@@ -597,26 +596,28 @@ public class DonacionesController {
     }
 
     try {
-      BatchJobResultDto resultado = donacionService.ejecutarAsignacion();
-      String detalle = resultado != null ? resultado.mensajeEfectivo() : null;
-      String mensaje = detalle != null
-          ? detalle
-          : "El algoritmo de matchmaking se ejecutó correctamente.";
-      redirectAttributes.addFlashAttribute("mensajeExito", mensaje);
-      if (donacionId != null) {
-        redirectAttributes.addFlashAttribute("matchmakingRecienEjecutado", true);
-      }
+      donacionService.ejecutarAsignacion();
+      redirectAttributes.addFlashAttribute(
+          "mensajeExito",
+          "La solicitud de asignación de necesidades fue aceptada "
+              + "y se está procesando en segundo plano.");
+    } catch (HttpClientErrorException.Conflict ex) {
+      redirectAttributes.addFlashAttribute(
+          "mensajeError",
+          ExtractorMensajeError.extraer(
+              ex,
+              "Ya se encuentra una instancia de asignación de necesidades en ejecución."));
     } catch (RestClientResponseException ex) {
       redirectAttributes.addFlashAttribute(
           "mensajeError",
-          "Error al ejecutar la asignación: " + extraerMensajeError(ex));
+          "Error al solicitar la asignación: " + extraerMensajeError(ex));
     } catch (DemasiadasSolicitudesException e) {
       throw e;
     } catch (Exception e) {
-      log.warn("Error al ejecutar el algoritmo de asignación: {}", e.getMessage());
+      log.warn("Error al solicitar el algoritmo de asignación: {}", e.getMessage());
       redirectAttributes.addFlashAttribute(
           "mensajeError",
-          "No se pudo ejecutar la asignación automática en este momento. Probá nuevamente.");
+          "No se pudo solicitar la asignación automática en este momento. Probá nuevamente.");
     }
 
     if (donacionId != null) {

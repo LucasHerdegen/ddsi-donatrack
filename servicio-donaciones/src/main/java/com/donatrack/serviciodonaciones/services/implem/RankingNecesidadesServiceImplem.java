@@ -1,5 +1,7 @@
 package com.donatrack.serviciodonaciones.services.implem;
 
+import com.donatrack.serviciodonaciones.batch.AsignacionAsyncDispatcher;
+import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
 import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.RankingNecesidadItem;
 import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.RankingNecesidades;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionEntrante;
@@ -51,6 +53,8 @@ public class RankingNecesidadesServiceImplem implements RankingNecesidadesServic
   private final DonacionService donacionService;
   private final DonacionEntranteRepository donacionEntranteRepository;
   private final DonanteMapper donanteMapper;
+  private final AsignacionDonacionesJob asignacionJob;
+  private final AsignacionAsyncDispatcher asignacionAsyncDispatcher;
 
   @Override
   @Transactional(readOnly = true)
@@ -151,6 +155,20 @@ public class RankingNecesidadesServiceImplem implements RankingNecesidadesServic
         donacionService.changeDonacionState(donacionId, comandoTransicion);
     rankingRepository.deleteByDonacionId(donacionId);
     return resultado;
+  }
+
+  @Override
+  public boolean ejecutarAsignacionAsync() {
+    if (asignacionJob.estaEjecutando() || !asignacionJob.intentarReservarEjecucion()) {
+      return false;
+    }
+    try {
+      asignacionAsyncDispatcher.ejecutarReservadoAsync();
+      return true;
+    } catch (RuntimeException ex) {
+      asignacionJob.liberarReserva();
+      throw ex;
+    }
   }
 
   private Map<Long, EntidadBeneficiaria> cargarMapaEntidadesPorNecesidad() {

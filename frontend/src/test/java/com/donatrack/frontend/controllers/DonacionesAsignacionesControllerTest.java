@@ -2,9 +2,9 @@ package com.donatrack.frontend.controllers;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -16,7 +16,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.donatrack.frontend.dto.api.donaciones.BatchJobResultDto;
 import com.donatrack.frontend.dto.api.donaciones.DonacionSegmentadaDto;
 import com.donatrack.frontend.dto.api.donaciones.EntidadBeneficiariaDto;
 import com.donatrack.frontend.dto.vistas.NecesidadMaterialDto;
@@ -25,7 +24,7 @@ import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.dto.vistas.SubcategoriDto;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 import com.donatrack.frontend.services.DonacionService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -36,8 +35,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.HttpClientErrorException;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -45,9 +47,6 @@ class DonacionesAsignacionesControllerTest {
 
   @Autowired
   private MockMvc mockMvc;
-
-  @Autowired
-  private ObjectMapper objectMapper;
 
   @MockitoBean
   private DonacionService donacionService;
@@ -155,17 +154,9 @@ class DonacionesAsignacionesControllerTest {
   }
 
   @Test
-  @DisplayName("POST /asignaciones/ejecucion ejecuta batch y vuelve a /asignaciones/{id}")
-  void ejecutarMatchmaking_RedirigeConResultado() throws Exception {
-    when(donacionService.ejecutarAsignacion()).thenReturn(
-        new BatchJobResultDto(
-            "asignacion-donaciones",
-            LocalDateTime.now(),
-            LocalDateTime.now(),
-            3,
-            0,
-            true,
-            "Rankings recalculados correctamente"));
+  @DisplayName("Happy Path: POST /asignaciones/ejecucion solicita batch async y vuelve a /asignaciones/{id}")
+  void ejecutarMatchmaking_ConDonacionId_RedirigeConMensajeAceptacion() throws Exception {
+    doNothing().when(donacionService).ejecutarAsignacion();
 
     mockMvc.perform(post("/asignaciones/ejecucion")
             .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin())
@@ -173,31 +164,79 @@ class DonacionesAsignacionesControllerTest {
         .andExpect(status().is3xxRedirection())
         .andExpect(redirectedUrl("/asignaciones/2"))
         .andExpect(flash().attribute(
-            "mensajeExito", "Rankings recalculados correctamente"))
-        .andExpect(flash().attribute("matchmakingRecienEjecutado", true));
+            "mensajeExito",
+            "La solicitud de asignación de necesidades fue aceptada "
+                + "y se está procesando en segundo plano."));
+
+    verify(donacionService).ejecutarAsignacion();
   }
 
   @Test
-  @DisplayName("BatchJobResultDto deserializa inicio, fin y detalle del backend")
-  void batchJobResultDto_DeserializaCamposBackend() throws Exception {
-    String json = """
-        {
-          "nombreJob": "asignacion-donaciones",
-          "inicio": "2026-11-24T02:14:58",
-          "fin": "2026-11-24T02:14:59",
-          "elementosProcesados": 6,
-          "errores": 0,
-          "exitoso": true,
-          "detalle": "Matchmaking completado: 6 donaciones en depósito evaluadas."
-        }
-        """;
+  @DisplayName("Happy Path: POST /asignaciones/ejecucion sin donacionId vuelve a /disponibles con mensaje")
+  void ejecutarMatchmaking_SinDonacionId_RedirigeDisponiblesConMensaje() throws Exception {
+    doNothing().when(donacionService).ejecutarAsignacion();
 
-    BatchJobResultDto dto = objectMapper.readValue(json, BatchJobResultDto.class);
-    assertNotNull(dto.inicio());
-    assertNotNull(dto.fin());
-    assertEquals(
-        "Matchmaking completado: 6 donaciones en depósito evaluadas.",
-        dto.mensajeEfectivo());
+    mockMvc.perform(post("/asignaciones/ejecucion")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin()))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/disponibles"))
+        .andExpect(flash().attribute(
+            "mensajeExito",
+            "La solicitud de asignación de necesidades fue aceptada "
+                + "y se está procesando en segundo plano."));
+
+    verify(donacionService).ejecutarAsignacion();
+  }
+
+  @Test
+  @DisplayName("Failing Path: POST /asignaciones/ejecucion con rol DONANTE redirige a /forbidden")
+  void ejecutarMatchmaking_ConRolDonante_RedirigeForbidden() throws Exception {
+    mockMvc.perform(post("/asignaciones/ejecucion")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionDonante()))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/forbidden"));
+
+    verify(donacionService, never()).ejecutarAsignacion();
+  }
+
+  @Test
+  @DisplayName("Failing Path: POST /asignaciones/ejecucion ante 409 Conflict muestra aviso de instancia en curso")
+  void ejecutarMatchmaking_CuandoYaEstaEnEjecucion_MuestraMensajeConflict() throws Exception {
+    String json = "{\"mensaje\":\"Ya se encuentra una instancia de asignación de necesidades en ejecución.\","
+        + "\"estado\":\"EN_EJECUCION\"}";
+    HttpClientErrorException conflict = HttpClientErrorException.create(
+        HttpStatus.CONFLICT,
+        "Conflict",
+        HttpHeaders.EMPTY,
+        json.getBytes(StandardCharsets.UTF_8),
+        StandardCharsets.UTF_8);
+    doThrow(conflict).when(donacionService).ejecutarAsignacion();
+
+    mockMvc.perform(post("/asignaciones/ejecucion")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin()))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/disponibles"))
+        .andExpect(flash().attribute(
+            "mensajeError",
+            "Ya se encuentra una instancia de asignación de necesidades en ejecución."));
+
+    verify(donacionService).ejecutarAsignacion();
+  }
+
+  @Test
+  @DisplayName("Failing Path: POST /asignaciones/ejecucion ante error del servicio setea mensajeError")
+  void ejecutarMatchmaking_ConErrorDeServicio_RedirigeConMensajeError() throws Exception {
+    doThrow(new RuntimeException("Servicio no disponible"))
+        .when(donacionService)
+        .ejecutarAsignacion();
+
+    mockMvc.perform(post("/asignaciones/ejecucion")
+            .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin()))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/disponibles"))
+        .andExpect(flash().attributeExists("mensajeError"));
+
+    verify(donacionService).ejecutarAsignacion();
   }
 
   @Test

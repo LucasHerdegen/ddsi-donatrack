@@ -43,6 +43,18 @@ public class AsignacionDonacionesJob implements BatchJob {
     return "asignacion-donaciones";
   }
 
+  public boolean estaEjecutando() {
+    return ejecutando.get();
+  }
+
+  public boolean intentarReservarEjecucion() {
+    return ejecutando.compareAndSet(false, true);
+  }
+
+  public void liberarReserva() {
+    ejecutando.set(false);
+  }
+
   @Override
   @Transactional
   public BatchJobResult ejecutar() {
@@ -57,7 +69,15 @@ public class AsignacionDonacionesJob implements BatchJob {
           false,
           "Job omitido, ya hay una ejecución en curso");
     }
+    return ejecutarProtegido();
+  }
 
+  @Transactional
+  public BatchJobResult ejecutarReservado() {
+    return ejecutarProtegido();
+  }
+
+  private BatchJobResult ejecutarProtegido() {
     LocalDateTime inicio = LocalDateTime.now();
     int procesados = 0;
     int errores = 0;

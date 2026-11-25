@@ -2,6 +2,8 @@ package com.donatrack.serviciodonaciones.controllers;
 
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,8 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
-import com.donatrack.serviciodonaciones.batch.BatchJobResult;
 import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.AsignacionRankingRequestDto;
 import com.donatrack.serviciodonaciones.dtos.asignacionDonaciones.RankingNecesidadesDto;
 import com.donatrack.serviciodonaciones.dtos.donacionSegmentada.DonacionSegmentadaDto;
@@ -19,7 +19,6 @@ import com.donatrack.serviciodonaciones.services.RankingNecesidadesService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,9 +38,6 @@ class RankingNecesidadesControllerTest {
 
   @MockitoBean
   private RankingNecesidadesService rankingService;
-
-  @MockitoBean
-  private AsignacionDonacionesJob asignacionJob;
 
   @Autowired
   private ObjectMapper objectMapper;
@@ -157,24 +153,35 @@ class RankingNecesidadesControllerTest {
   }
 
   @Test
-  @DisplayName("Happy Path: POST /api/ranking/ejecucion con rol ADMIN ejecuta job (200 OK)")
-  void ejecutarAsignacion_ConRolAdmin_RetornaOk() throws Exception {
-    BatchJobResult resultado = new BatchJobResult(
-        "AsignacionDonacionesJob",
-        LocalDateTime.now(),
-        LocalDateTime.now(),
-        5,
-        0,
-        true,
-        "Exitoso"
-    );
-
-    when(asignacionJob.ejecutar()).thenReturn(resultado);
+  @DisplayName("Happy Path: POST /api/ranking/ejecucion con rol ADMIN dispara job async (202 Accepted)")
+  void ejecutarAsignacion_ConRolAdmin_RetornaAccepted() throws Exception {
+    when(rankingService.ejecutarAsignacionAsync()).thenReturn(true);
 
     mockMvc.perform(post("/api/ranking/ejecucion")
             .requestAttr("jwtClaims", createClaims("ADMIN"))
             .contentType(MediaType.APPLICATION_JSON))
-        .andExpect(status().isOk());
+        .andExpect(status().isAccepted())
+        .andExpect(jsonPath("$.estado").value("ACEPTADA"))
+        .andExpect(jsonPath("$.mensaje").value(
+            "Solicitud de asignación de necesidades aceptada para procesamiento asíncrono"));
+
+    verify(rankingService).ejecutarAsignacionAsync();
+  }
+
+  @Test
+  @DisplayName("Failing Path: POST /api/ranking/ejecucion cuando ya hay instancia corriendo retorna 409 Conflict")
+  void ejecutarAsignacion_CuandoYaEstaEjecutando_RetornaConflict() throws Exception {
+    when(rankingService.ejecutarAsignacionAsync()).thenReturn(false);
+
+    mockMvc.perform(post("/api/ranking/ejecucion")
+            .requestAttr("jwtClaims", createClaims("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.estado").value("EN_EJECUCION"))
+        .andExpect(jsonPath("$.mensaje").value(
+            "Ya se encuentra una instancia de asignación de necesidades en ejecución."));
+
+    verify(rankingService).ejecutarAsignacionAsync();
   }
 
   @Test
@@ -184,6 +191,18 @@ class RankingNecesidadesControllerTest {
             .requestAttr("jwtClaims", createClaims("ENTIDAD_BENEFICIARIA"))
             .contentType(MediaType.APPLICATION_JSON))
         .andExpect(status().isForbidden());
+
+    verify(rankingService, never()).ejecutarAsignacionAsync();
+  }
+
+  @Test
+  @DisplayName("Failing/Security Path: POST /api/rankings/ejecucion sin claims retorna 403 Forbidden")
+  void ejecutarAsignacion_SinClaims_RetornaForbidden() throws Exception {
+    mockMvc.perform(post("/api/rankings/ejecucion")
+            .contentType(MediaType.APPLICATION_JSON))
+        .andExpect(status().isForbidden());
+
+    verify(rankingService, never()).ejecutarAsignacionAsync();
   }
 
   @Test
@@ -198,21 +217,15 @@ class RankingNecesidadesControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].id").value(11L));
 
-    BatchJobResult resultado = new BatchJobResult(
-        "asignacion-donaciones",
-        LocalDateTime.now(),
-        LocalDateTime.now(),
-        1,
-        0,
-        true,
-        "OK");
-    when(asignacionJob.ejecutar()).thenReturn(resultado);
+    when(rankingService.ejecutarAsignacionAsync()).thenReturn(true);
 
     mockMvc.perform(post("/api/rankings/ejecucion")
             .requestAttr("jwtClaims", createClaims("ADMIN"))
             .contentType(MediaType.APPLICATION_JSON))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.exitoso").value(true));
+        .andExpect(status().isAccepted())
+        .andExpect(jsonPath("$.estado").value("ACEPTADA"));
+
+    verify(rankingService).ejecutarAsignacionAsync();
 
     mockMvc.perform(get("/api/rankings/2")
             .requestAttr("jwtClaims", createClaims("DONANTE"))

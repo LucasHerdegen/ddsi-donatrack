@@ -9,12 +9,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.donatrack.serviciodonaciones.batch.AsignacionAsyncDispatcher;
+import com.donatrack.serviciodonaciones.batch.AsignacionDonacionesJob;
 import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.RankingNecesidadItem;
 import com.donatrack.serviciodonaciones.domain.asignaciondonaciones.RankingNecesidades;
 import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
@@ -79,6 +82,12 @@ class RankingNecesidadesServiceTest {
 
   @Mock
   private DonanteMapper donanteMapper;
+
+  @Mock
+  private AsignacionDonacionesJob asignacionJob;
+
+  @Mock
+  private AsignacionAsyncDispatcher asignacionAsyncDispatcher;
 
   @InjectMocks
   private RankingNecesidadesServiceImplem rankingService;
@@ -328,5 +337,55 @@ class RankingNecesidadesServiceTest {
         RuntimeException.class,
         () -> rankingService.asignarDonacionANecesidad(1L, 2L));
     verify(donacionService, never()).changeDonacionState(any(), isNull());
+  }
+
+  @Test
+  @DisplayName("Happy Path: ejecutarAsignacionAsync reserva ejecución y dispara dispatcher async")
+  void ejecutarAsignacionAsync_CuandoNoEstaEjecutando_ReservaYDisparaDispatcher() {
+    when(asignacionJob.estaEjecutando()).thenReturn(false);
+    when(asignacionJob.intentarReservarEjecucion()).thenReturn(true);
+
+    boolean iniciada = rankingService.ejecutarAsignacionAsync();
+
+    assertTrue(iniciada);
+    verify(asignacionAsyncDispatcher).ejecutarReservadoAsync();
+    verify(asignacionJob, never()).liberarReserva();
+  }
+
+  @Test
+  @DisplayName("Failing Path: ejecutarAsignacionAsync retorna false si ya está ejecutando sin encolar")
+  void ejecutarAsignacionAsync_CuandoYaEstaEjecutando_RetornaFalseSinEncolar() {
+    when(asignacionJob.estaEjecutando()).thenReturn(true);
+
+    boolean iniciada = rankingService.ejecutarAsignacionAsync();
+
+    assertFalse(iniciada);
+    verify(asignacionJob, never()).intentarReservarEjecucion();
+    verify(asignacionAsyncDispatcher, never()).ejecutarReservadoAsync();
+  }
+
+  @Test
+  @DisplayName("Failing Path: ejecutarAsignacionAsync retorna false si falla reserva atómica")
+  void ejecutarAsignacionAsync_CuandoFallaReservaAtomica_RetornaFalseSinEncolar() {
+    when(asignacionJob.estaEjecutando()).thenReturn(false);
+    when(asignacionJob.intentarReservarEjecucion()).thenReturn(false);
+
+    boolean iniciada = rankingService.ejecutarAsignacionAsync();
+
+    assertFalse(iniciada);
+    verify(asignacionAsyncDispatcher, never()).ejecutarReservadoAsync();
+  }
+
+  @Test
+  @DisplayName("Failing Path: ejecutarAsignacionAsync libera reserva si falla el dispatcher")
+  void ejecutarAsignacionAsync_SiFallaDispatcher_LiberaReservaYPropaga() {
+    when(asignacionJob.estaEjecutando()).thenReturn(false);
+    when(asignacionJob.intentarReservarEjecucion()).thenReturn(true);
+    doThrow(new IllegalStateException("Cola llena"))
+        .when(asignacionAsyncDispatcher)
+        .ejecutarReservadoAsync();
+
+    assertThrows(IllegalStateException.class, () -> rankingService.ejecutarAsignacionAsync());
+    verify(asignacionJob).liberarReserva();
   }
 }

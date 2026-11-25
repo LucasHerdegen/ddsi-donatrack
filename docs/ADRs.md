@@ -18,40 +18,41 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 
 ## Índice
 
-| ID                                                                                                                  | Título | Estado | Fecha |
-|:--------------------------------------------------------------------------------------------------------------------| :--- | :--- | :--- |
-| [ADR-001](#adr-001-estrategia-híbrida-de-autenticación-y-autorización-defensa-en-profundidad)                       | Estrategia Híbrida de Autenticación y Autorización (Defensa en Profundidad) | Aceptado | 2026-11-21 |
-| [ADR-002](#adr-002-resiliencia-de-borde-en-api-gateway-circuit-breaker-timeouts-retries-y-fallbacks)                | Resiliencia de Borde en `api-gateway` (Circuit Breaker, Timeouts, Retries y Fallbacks) | Aceptado | 2026-11-21 |
-| [ADR-003](#adr-003-hardening-perimetral-cors-unificado-y-contrato-uniforme-de-errores-en-api-gateway)               | Hardening Perimetral, CORS Unificado y Contrato Uniforme de Errores en `api-gateway` | Aceptado | 2026-11-21 |
-| [ADR-004](#adr-004-exposición-de-puertos-internos-en-desarrollodemo-vs-aislamiento-de-red-en-producción)            | Exposición de Puertos Internos en Desarrollo/Demo vs. Aislamiento de Red en Producción | Aceptado | 2026-11-21 |
-| [ADR-005](#adr-005-publicación-social-de-insignias-real-en-mastodon-vía-n8n)                                        | Publicación social de insignias real en Mastodon vía n8n | Aceptado | 2026-11-21 |
-| [ADR-006](#adr-006-identidad-de-entidades-beneficiarias-matchmaking-dual-y-propagación-asincrónica-de-asignaciones) | Identidad de Entidades Beneficiarias (`id_usuario`), Matchmaking Dual y Propagación Asincrónica de Asignaciones | Aceptado | 2026-11-21 |
-| [ADR-007](#adr-007-alineación-de-contratos-e-integración-asincrónica-con-el-optimizador-de-rutas-externo)           | Alineación de Contratos e Integración Asincrónica con el Optimizador de Rutas Externo | Aceptado | 2026-11-22 |
-| [ADR-008](#adr-008-observabilidad-con-opentelemetry-y-stack-grafana-prometheus-loki-tempo) | Observabilidad con OpenTelemetry y stack Grafana (Prometheus, Loki, Tempo) | Aceptado | 2026-11-21 |
-| [ADR-009](#adr-009-monitoreo-proactivo-y-políticas-de-autorestart) | Monitoreo proactivo y políticas de autorestart | Aceptado | 2026-11-21 |
-| [ADR-010](#adr-010-optimización-validación-síncrona-e-idempotencia-de-la-migración-masiva-csv-de-donantes) | Optimización, Validación Síncrona e Idempotencia de la Migración Masiva CSV de Donantes | Aceptado | 2026-11-22 |
-| [ADR-011](#adr-011-contrato-enriquecido-y-compatible-de-asignación-de-donaciones-para-logística-y-notificaciones) | Contrato Enriquecido y Compatible de Asignación de Donaciones para Logística y Notificaciones | Aceptado | 2026-11-22 |
-| [ADR-012](#adr-012-disparador-a-demanda-de-planificación-de-rutas-asincrónico-y-exposición-en-gestión-de-logística) | Disparador a Demanda de Planificación de Rutas Asincrónico y Exposición en Gestión de Logística | Aceptado | 2026-11-22 |
-| [ADR-013](#adr-013-unificación-de-propiedades-y-credenciales-del-generador-de-rutas-externo) | Unificación de Propiedades y Credenciales del Generador de Rutas Externo | Aceptado | 2026-11-23 |
-| [ADR-014](#adr-014-patrón-transactional-outbox-para-despacho-resiliente-y-asíncrono-en-servicio-notificaciones) | Patrón Transactional Outbox para Despacho Resiliente y Asíncrono en `servicio-notificaciones` | Aceptado | 2026-11-23 |
-| [ADR-015](#adr-015-idempotencia-en-máquina-de-estados-y-resiliencia-en-listeners-de-eventos-de-logística) | Idempotencia en Máquina de Estados y Resiliencia en Listeners de Eventos de Logística | Aceptado | 2026-11-23 |
-| [ADR-016](#adr-016-patrón-transactional-inbox-para-ingesta-resiliente-y-desacoplada-de-rutas-en-servicio-logistica) | Patrón Transactional Inbox para Ingesta Resiliente y Desacoplada de Rutas en `servicio-logistica` | Aceptado | 2026-11-23 |
-| [ADR-017](#adr-017-preservación-de-sesión-administrativa-en-registro-asistido-y-selección-visual-en-directorio-de-donantes) | Preservación de Sesión Administrativa en Registro Asistido y Selección Visual en Directorio de Donantes | Aceptado | 2026-11-23 |
-| [ADR-018](#adr-018-distribución-de-fotos-de-comprobante-vía-url-relativa-en-logística-y-enriquecimiento-idempotente-del-evento-donacionentregada) | Distribución de Fotos de Comprobante vía URL Relativa en Logística y Enriquecimiento Idempotente del Evento `donacion.entregada` | Aceptado | 2026-11-23 |
-| [ADR-019](#adr-019-autorización-de-pertenencia-anti-idor-validación-geoespacial-estricta-y-unificación-horaria-art-en-logística-y-persistencia) | Autorización de Pertenencia (Anti-IDOR), Validación Geoespacial Estricta y Unificación Horaria ART en Logística y Persistencia | Aceptado | 2026-11-23 |
-| [ADR-020](#adr-020-operación-resiliente-y-contenerizada-del-simulador-de-flota-script-camiones-con-perfil-docker-simulador) | Operación Resiliente y Contenerizada del Simulador de Flota (`script-camiones`) con Perfil Docker `simulador` | Aceptado | 2026-11-23 |
-| [ADR-021](#adr-021-almacenamiento-de-imágenes-en-object-storage-y-entrega-por-cdn-supabase-storage-con-fallback-base64) | Almacenamiento de Imágenes en Object Storage y Entrega por CDN (Supabase Storage con Fallback Base64) | Aceptado | 2026-11-23 |
-| [ADR-022](#adr-022-transparencia-inmediata-en-landing-pública-integridad-de-telemetría-rest-y-endurecimiento-del-flujo-de-entrega) | Transparencia Inmediata en Landing Pública, Integridad de Telemetría REST y Endurecimiento del Flujo de Entrega | Aceptado | 2026-11-23 |
-| [ADR-023](#adr-023-cobertura-efectiva-por-entrega-confirmada-cupo-comprometido-en-tránsito-y-endurecimiento-rbac-en-graphql-y-entidades-flujo-7) | Cobertura Efectiva por Entrega Confirmada, Cupo Comprometido en Tránsito y Endurecimiento RBAC en GraphQL y Entidades (Flujo 7) | Aceptada | 2026-11-23 |
-| [ADR-024](#adr-024-aislamiento-de-despacho-masivo-en-outboxsendgrid-validación-estricta-csv-y-sincronización-de-perfiles-de-donantes) | Aislamiento de Despacho Masivo en Outbox/SendGrid, Validación Estricta CSV y Sincronización de Perfiles de Donantes | Aceptado | 2026-11-23 |
-| [ADR-025](#adr-025-propiedad-del-ranking-mensual-en-servicio-incentivos-control-anti-idor-reglas-de-entrega-efectiva-y-difusión-social-completa-flujo-8) | Propiedad del Ranking Mensual en `servicio-incentivos`, Control Anti-IDOR, Reglas de Entrega Efectiva y Difusión Social Completa (Flujo 8) | Aceptada | 2026-11-23 |
-| [ADR-026](#adr-026-acotamiento-de-acceso-público-sanitización-de-pii-en-donaciones-segmentadas-y-validación-doble-de-fotografías-flujo-3) | Acotamiento de Acceso Público, Sanitización de PII en Donaciones Segmentadas y Validación Doble de Fotografías (Flujo 3) | Aceptada | 2026-11-24 |
+| ID                                                                                                                                                                     | Título | Estado | Fecha |
+|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------| :--- | :--- | :--- |
+| [ADR-001](#adr-001-estrategia-híbrida-de-autenticación-y-autorización-defensa-en-profundidad)                                                                          | Estrategia Híbrida de Autenticación y Autorización (Defensa en Profundidad) | Aceptado | 2026-11-21 |
+| [ADR-002](#adr-002-resiliencia-de-borde-en-api-gateway-circuit-breaker-timeouts-retries-y-fallbacks)                                                                   | Resiliencia de Borde en `api-gateway` (Circuit Breaker, Timeouts, Retries y Fallbacks) | Aceptado | 2026-11-21 |
+| [ADR-003](#adr-003-hardening-perimetral-cors-unificado-y-contrato-uniforme-de-errores-en-api-gateway)                                                                  | Hardening Perimetral, CORS Unificado y Contrato Uniforme de Errores en `api-gateway` | Aceptado | 2026-11-21 |
+| [ADR-004](#adr-004-exposición-de-puertos-internos-en-desarrollodemo-vs-aislamiento-de-red-en-producción)                                                               | Exposición de Puertos Internos en Desarrollo/Demo vs. Aislamiento de Red en Producción | Aceptado | 2026-11-21 |
+| [ADR-005](#adr-005-publicación-social-de-insignias-real-en-mastodon-vía-n8n)                                                                                           | Publicación social de insignias real en Mastodon vía n8n | Aceptado | 2026-11-21 |
+| [ADR-006](#adr-006-identidad-de-entidades-beneficiarias-matchmaking-dual-y-propagación-asincrónica-de-asignaciones)                                                    | Identidad de Entidades Beneficiarias (`id_usuario`), Matchmaking Dual y Propagación Asincrónica de Asignaciones | Aceptado | 2026-11-21 |
+| [ADR-007](#adr-007-alineación-de-contratos-e-integración-asincrónica-con-el-optimizador-de-rutas-externo)                                                              | Alineación de Contratos e Integración Asincrónica con el Optimizador de Rutas Externo | Aceptado | 2026-11-22 |
+| [ADR-008](#adr-008-observabilidad-con-opentelemetry-y-stack-grafana-prometheus-loki-tempo)                                                                             | Observabilidad con OpenTelemetry y stack Grafana (Prometheus, Loki, Tempo) | Aceptado | 2026-11-21 |
+| [ADR-009](#adr-009-monitoreo-proactivo-y-políticas-de-autorestart)                                                                                                     | Monitoreo proactivo y políticas de autorestart | Aceptado | 2026-11-21 |
+| [ADR-010](#adr-010-optimización-validación-síncrona-e-idempotencia-de-la-migración-masiva-csv-de-donantes)                                                             | Optimización, Validación Síncrona e Idempotencia de la Migración Masiva CSV de Donantes | Aceptado | 2026-11-22 |
+| [ADR-011](#adr-011-contrato-enriquecido-y-compatible-de-asignación-de-donaciones-para-logística-y-notificaciones)                                                      | Contrato Enriquecido y Compatible de Asignación de Donaciones para Logística y Notificaciones | Aceptado | 2026-11-22 |
+| [ADR-012](#adr-012-disparador-a-demanda-de-planificación-de-rutas-asincrónico-y-exposición-en-gestión-de-logística)                                                    | Disparador a Demanda de Planificación de Rutas Asincrónico y Exposición en Gestión de Logística | Aceptado | 2026-11-22 |
+| [ADR-013](#adr-013-unificación-de-propiedades-y-credenciales-del-generador-de-rutas-externo)                                                                           | Unificación de Propiedades y Credenciales del Generador de Rutas Externo | Aceptado | 2026-11-23 |
+| [ADR-014](#adr-014-patrón-transactional-outbox-para-despacho-resiliente-y-asíncrono-en-servicio-notificaciones)                                                        | Patrón Transactional Outbox para Despacho Resiliente y Asíncrono en `servicio-notificaciones` | Aceptado | 2026-11-23 |
+| [ADR-015](#adr-015-idempotencia-en-máquina-de-estados-y-resiliencia-en-listeners-de-eventos-de-logística)                                                              | Idempotencia en Máquina de Estados y Resiliencia en Listeners de Eventos de Logística | Aceptado | 2026-11-23 |
+| [ADR-016](#adr-016-patrón-transactional-inbox-para-ingesta-resiliente-y-desacoplada-de-rutas-en-servicio-logistica)                                                    | Patrón Transactional Inbox para Ingesta Resiliente y Desacoplada de Rutas en `servicio-logistica` | Aceptado | 2026-11-23 |
+| [ADR-017](#adr-017-preservación-de-sesión-administrativa-en-registro-asistido-y-selección-visual-en-directorio-de-donantes)                                            | Preservación de Sesión Administrativa en Registro Asistido y Selección Visual en Directorio de Donantes | Aceptado | 2026-11-23 |
+| [ADR-018](#adr-018-distribución-de-fotos-de-comprobante-vía-url-relativa-en-logística-y-enriquecimiento-idempotente-del-evento-donacionentregada)                      | Distribución de Fotos de Comprobante vía URL Relativa en Logística y Enriquecimiento Idempotente del Evento `donacion.entregada` | Aceptado | 2026-11-23 |
+| [ADR-019](#adr-019-autorización-de-pertenencia-anti-idor-validación-geoespacial-estricta-y-unificación-horaria-art-en-logística-y-persistencia)                        | Autorización de Pertenencia (Anti-IDOR), Validación Geoespacial Estricta y Unificación Horaria ART en Logística y Persistencia | Aceptado | 2026-11-23 |
+| [ADR-020](#adr-020-operación-resiliente-y-contenerizada-del-simulador-de-flota-script-camiones-con-perfil-docker-simulador)                                            | Operación Resiliente y Contenerizada del Simulador de Flota (`script-camiones`) con Perfil Docker `simulador` | Aceptado | 2026-11-23 |
+| [ADR-021](#adr-021-almacenamiento-de-imágenes-en-object-storage-y-entrega-por-cdn-supabase-storage-con-fallback-base64)                                                | Almacenamiento de Imágenes en Object Storage y Entrega por CDN (Supabase Storage con Fallback Base64) | Aceptado | 2026-11-23 |
+| [ADR-022](#adr-022-transparencia-inmediata-en-landing-pública-integridad-de-telemetría-rest-y-endurecimiento-del-flujo-de-entrega)                                     | Transparencia Inmediata en Landing Pública, Integridad de Telemetría REST y Endurecimiento del Flujo de Entrega | Aceptado | 2026-11-23 |
+| [ADR-023](#adr-023-cobertura-efectiva-por-entrega-confirmada-cupo-comprometido-en-tránsito-y-endurecimiento-rbac-en-graphql-y-entidades-flujo-7)                       | Cobertura Efectiva por Entrega Confirmada, Cupo Comprometido en Tránsito y Endurecimiento RBAC en GraphQL y Entidades (Flujo 7) | Aceptada | 2026-11-23 |
+| [ADR-024](#adr-024-aislamiento-de-despacho-masivo-en-outboxsendgrid-validación-estricta-csv-y-sincronización-de-perfiles-de-donantes)                                  | Aislamiento de Despacho Masivo en Outbox/SendGrid, Validación Estricta CSV y Sincronización de Perfiles de Donantes | Aceptado | 2026-11-23 |
+| [ADR-025](#adr-025-propiedad-del-ranking-mensual-en-servicio-incentivos-control-anti-idor-reglas-de-entrega-efectiva-y-difusión-social-completa-flujo-8)               | Propiedad del Ranking Mensual en `servicio-incentivos`, Control Anti-IDOR, Reglas de Entrega Efectiva y Difusión Social Completa (Flujo 8) | Aceptada | 2026-11-23 |
+| [ADR-026](#adr-026-acotamiento-de-acceso-público-sanitización-de-pii-en-donaciones-segmentadas-y-validación-doble-de-fotografías-flujo-3)                              | Acotamiento de Acceso Público, Sanitización de PII en Donaciones Segmentadas y Validación Doble de Fotografías (Flujo 3) | Aceptada | 2026-11-24 |
 | [ADR-027](#adr-027-endurecimiento-integral-de-seguridad-defensa-en-profundidad-en-notificacionesgraphqlrefresh-tokens-y-manejo-de-sesión-en-frontend-flujo-de-error-1) | Endurecimiento Integral de Seguridad, Defensa en Profundidad en Notificaciones/GraphQL/Refresh Tokens y Manejo de Sesión en Frontend (Flujo de Error 1) | Aceptada | 2026-11-24 |
-| [ADR-028](#adr-028-suscripción-de-servicio-notificaciones-a-usuario-registrado-en-rabbitmq-para-persistencia-de-contacto-y-despacho-en-outbox) | Suscripción de `servicio-notificaciones` a `usuario.registrado` en RabbitMQ para Persistencia de Contacto y Despacho en Outbox | Aceptada | 2026-11-24 |
-| [ADR-029](#adr-029-notificación-broadcast-a-administradores-sincronización-donaciondevuelta-y-ciclo-de-replanificación-logística-flujo-de-error-3) | Notificación Broadcast a Administradores, Sincronización `donacion.devuelta` y Ciclo de Replanificación Logística (Flujo de Error 3) | Aceptada | 2026-11-24 |
-| [ADR-030](#adr-030-unificación-de-persistencia-relacional-en-donatrack_db-y-aislamiento-de-tabla-donante_incentivo) | Unificación de Persistencia Relacional en `donatrack_db` y Aislamiento de Tabla `donante_incentivo` | Aceptada | 2026-11-24 |
-| [ADR-031](#adr-031-degradación-explícita-en-frontend-preservación-de-ruta-original-en-fallbacks-y-convergencia-ágil-en-gatewayeureka-flujo-de-resiliencia) | Degradación Explícita en Frontend, Preservación de Ruta Original en Fallbacks y Convergencia Ágil en Gateway/Eureka (Flujo de Resiliencia) | Aceptada | 2026-11-24 |
-| [ADR-032](#adr-032-arquitectura-de-despliegue-multi-cloud-gratuita-docker-compose--caddy-y-servicios-gestionados-always-free) | Arquitectura de Despliegue Multi-Cloud Gratuita (Docker Compose + Caddy y Servicios Gestionados Always Free) | Aceptada | 2026-11-24 |
+| [ADR-028](#adr-028-suscripción-de-servicio-notificaciones-a-usuario-registrado-en-rabbitmq-para-persistencia-de-contacto-y-despacho-en-outbox)                         | Suscripción de `servicio-notificaciones` a `usuario.registrado` en RabbitMQ para Persistencia de Contacto y Despacho en Outbox | Aceptada | 2026-11-24 |
+| [ADR-029](#adr-029-notificación-broadcast-a-administradores-sincronización-donaciondevuelta-y-ciclo-de-replanificación-logística-flujo-de-error-3)                     | Notificación Broadcast a Administradores, Sincronización `donacion.devuelta` y Ciclo de Replanificación Logística (Flujo de Error 3) | Aceptada | 2026-11-24 |
+| [ADR-030](#adr-030-unificación-de-persistencia-relacional-en-donatrack_db-y-aislamiento-de-tabla-donante_incentivo)                                                    | Unificación de Persistencia Relacional en `donatrack_db` y Aislamiento de Tabla `donante_incentivo` | Aceptada | 2026-11-24 |
+| [ADR-031](#adr-031-degradación-explícita-en-frontend-preservación-de-ruta-original-en-fallbacks-y-convergencia-ágil-en-gatewayeureka-flujo-de-resiliencia)             | Degradación Explícita en Frontend, Preservación de Ruta Original en Fallbacks y Convergencia Ágil en Gateway/Eureka (Flujo de Resiliencia) | Aceptada | 2026-11-24 |
+| [ADR-032](#adr-032-arquitectura-de-despliegue-multi-cloud-gratuita-docker-compose--caddy-y-servicios-gestionados-always-free)                                          | Arquitectura de Despliegue Multi-Cloud Gratuita (Docker Compose + Caddy y Servicios Gestionados Always Free) | Aceptada | 2026-11-24 |
+| [ADR-033](#adr-032-ejecución-asincrónica-del-batch-de-asignación-de-donaciones-202-accepted)                                                                           | Ejecución Asincrónica del Batch de Asignación de Donaciones (202 Accepted) | Aceptado | 2026-11-25 |
 
 ---
 
@@ -1531,6 +1532,47 @@ Al analizar las restricciones reales del sistema y de los planes gratuitos vigen
 - `api-gateway/src/main/resources/application.properties`
 - `script-camiones/src/main/java/com/donatrack/scriptcamiones/config/Configuracion.java`
 - `script-camiones/src/main/java/com/donatrack/scriptcamiones/publicador/RabbitCoordenadaPublisher.java`
+
+
+---
+
+## ADR-033: Ejecución Asincrónica del Batch de Asignación de Donaciones (202 Accepted)
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-25
+- **Módulos afectados:** `servicio-donaciones`, `frontend`
+
+### Contexto
+El endpoint `POST /api/ranking/ejecucion` (y su alias `/api/rankings/ejecucion`) en `RankingNecesidadesController` invocaba de manera sincrónica y bloqueante `AsignacionDonacionesJob.ejecutar()`, devolviendo `200 OK` con `BatchJobResult` recién al concluir el cálculo completo de matchmaking sobre todas las donaciones `EN_DEPOSITO` y entidades beneficiarias. En escenarios con alto volumen de donaciones/necesidades, la ejecución sincrónica puede exceder el timeout del `RestClient` en `frontend` (`readTimeout=5s`) o disparar el `CircuitBreaker` en `api-gateway`, degradando la experiencia del administrador.
+
+### Decisión
+1. **Desacoplamiento asíncrono vía `@Async` y guarda atómica anti-spam en `servicio-donaciones`:**
+   - Exponer `estaEjecutando()`, `intentarReservarEjecucion()`, `liberarReserva()` y `ejecutarReservado()` en `AsignacionDonacionesJob` sobre su `AtomicBoolean ejecutando`, conservando `ejecutar()` sincrónico para el cron nocturno en `BatchScheduler`.
+   - Incorporar `AsignacionAsyncDispatcher` (`@Async`) y `ejecutarAsignacionAsync()` en `RankingNecesidadesService` / `RankingNecesidadesServiceImplem`: antes de encolar en `@Async`, el hilo HTTP verifica `estaEjecutando()` y realiza la reserva atómica `compareAndSet(false, true)`, evitando que múltiples peticiones concurrentes o repetidas ("spam") se acumulen en la cola del executor y re-ejecuten el batch tras finalizar la primera corrida.
+   - En `RankingNecesidadesController.ejecutarAsignacion()` (`@SoloAdmin`): si `ejecutarAsignacionAsync()` retorna `true`, responder **HTTP 202 Accepted** con `AsignacionAceptadaDto("Solicitud de asignación de necesidades aceptada para procesamiento asíncrono", "ACEPTADA")`; si retorna `false` (ya hay una ejecución en curso), responder **HTTP 409 Conflict** con `AsignacionAceptadaDto("Ya se encuentra una instancia de asignación de necesidades en ejecución.", "EN_EJECUCION")`.
+2. **Adaptación del contrato y feedback en `frontend`:**
+   - Actualizar `DonacionService.ejecutarAsignacion()` y `DonacionServiceImplem.ejecutarAsignacion()` a retorno `void` consumiendo la respuesta `202 Accepted` con `.toBodilessEntity()` (en paridad con `CamionesServiceImplem.planificarRutas()` definido en ADR-012) y eliminar el DTO sincrónico `BatchJobResultDto`.
+   - En `DonacionesController.ejecutarAsignacion()`, ante `202 Accepted` notificar mediante `mensajeExito` `"La solicitud de asignación de necesidades fue aceptada y se está procesando en segundo plano."` (sin exponer códigos HTTP ni marcar `matchmakingRecienEjecutado` prematuramente), y capturar `HttpClientErrorException.Conflict` (`409`) para mostrar en `mensajeError` que ya existe una ejecución en curso.
+
+### Alternativas Consideradas
+1. **Usar `CompletableFuture.runAsync(...)` sobre `ForkJoinPool.commonPool()` (como `EntregasServiceImplem`):** descartada porque `servicio-donaciones` ya habilita `@EnableAsync` y dispone del `ThreadPoolTaskScheduler` (`batch-job-*`) con apagado ordenado configurado.
+2. **Mantener ejecución sincrónica con timeouts extendidos:** descartada porque bloquea hilos HTTP y acopla la disponibilidad del navegador/gateway a la duración del algoritmo batch.
+3. **Responder `202` incondicional delegando la exclusión únicamente al hilo `@Async`:** descartada porque ante ráfagas de clics las solicitudes excedentes quedan encoladas en el pool y disparan re-ejecuciones sucesivas apenas termina la primera instancia.
+
+### Consecuencias
+- **Positivas:** Respuesta inmediata `202 Accepted` resistente a timeouts de Gateway/Frontend; paridad arquitectónica con ADR-012; garantía estricta de única instancia activa sin encolamiento por spam (`409 Conflict` *fail-fast*) y control RBAC estricto (`401`/`403`) intacto.
+- **Negativas / Trade-offs:** Al redirigir inmediatamente tras la aceptación, los rankings recién calculados pueden demorar unos instantes en reflejarse en la vista hasta que el job finalice en segundo plano.
+
+### Referencias
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/batch/AsignacionDonacionesJob.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/batch/AsignacionAsyncDispatcher.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/dtos/asignacionDonaciones/AsignacionAceptadaDto.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/RankingNecesidadesService.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/implem/RankingNecesidadesServiceImplem.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/controllers/RankingNecesidadesController.java`
+- `frontend/src/main/java/com/donatrack/frontend/services/DonacionService.java`
+- `frontend/src/main/java/com/donatrack/frontend/services/implems/DonacionServiceImplem.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/DonacionesController.java`
 
 
 
