@@ -13,13 +13,20 @@ Valida sistemáticamente los 12 flujos obligatorios definidos en `docs/[DDSI UTN
 
 > **Protocolo QA por flujo:** Para ejecutar la auditoría completa de cada flujo (happy path, failure/validación front+back, seguridad 401/403, cero errores crudos, consistencia visual/UI y logs/RabbitMQ en modo solo auditoría), aplicar el protocolo de [flow-qa-auditor](../flow-qa-auditor/SKILL.md).
 
-## Prerrequisitos
+## Prerrequisitos y Entorno (Local vs. Nube)
 
-1. Leer la matriz completa de flujos y credenciales en [final-delivery-flows.md](../../references/final-delivery-flows.md) y `seeds/README.md`.
-2. Verificar que todos los servicios estén saludables:
-   ```bash
-   node .agents/skills/docker-verify/scripts/check-stack-health.mjs
-   ```
+1. **Detectar entorno objetivo:**
+   - **Nube / Producción** *(cuando el usuario pide probar "en la nube", "cloud", "producción" o "desplegado")*:
+     - Navegar en el navegador siempre a **`https://donatrack-g04.duckdns.org`** (API Gateway en `https://donatrack-g04.duckdns.org/api/...`, gRPC-Web en `/com.donatrack.logistica.grpc.*`, Grafana Cloud en `https://radiantpetrel2491.grafana.net`).
+     - Consultar `docs/GUIA-ENTREGA-FINAL.md` para los comandos remotos sobre la VM de Azure (`20.80.21.245`, `docker-compose.cloud.yml` + `.env.cloud`, GitHub Actions o Azure *Run Command*) para `script-camiones` y el Bloque C de Resiliencia.
+     - Pre-vuelo cloud: confirmar `200 OK` en `https://donatrack-g04.duckdns.org/home` y `https://donatrack-g04.duckdns.org/api/categorias`.
+   - **Local** *(por defecto si no se menciona la nube)*:
+     - Frontend `http://localhost:8085`, API Gateway `http://localhost:8086`, n8n `http://localhost:5678`.
+     - Pre-vuelo local:
+       ```bash
+       node .agents/skills/docker-verify/scripts/check-stack-health.mjs
+       ```
+2. Leer la matriz completa de flujos y credenciales en [final-delivery-flows.md](../../references/final-delivery-flows.md) y `seeds/README.md`.
 3. Confirmar que los seeds (`seeds/seed-mysql.sql` y `seeds/seed-mongo.js`) estén cargados.
 
 ## Plan de Verificación por Bloques
@@ -46,11 +53,13 @@ Valida sistemáticamente los 12 flujos obligatorios definidos en `docs/[DDSI UTN
   - Registrar entrega fallida con motivo → `ENTREGA_FALLIDA`, notificaciones a Entidad, Donante y Admin, habilitada para retorno a depósito.
 
 ### Bloque C — Prueba de Resiliencia (Modo Degradado)
-1. Detener un servicio accesorio: `docker compose stop servicio-notificaciones` (o `servicio-incentivos`).
+1. Detener un servicio accesorio:
+   - Local: `docker compose stop servicio-notificaciones` (o `servicio-incentivos`).
+   - Nube: en la VM Azure (`docker compose -f docker-compose.cloud.yml --env-file .env.cloud stop servicio-notificaciones`) o vía GitHub Actions (`action: stop`, `service: servicio-notificaciones`).
 2. Ejecutar una operación core (registrar donación o confirmar entrega).
 3. Comprobar: **sin HTTP 500**, operación principal completada, degradación informada de forma coherente.
-4. Levantar nuevamente: `docker compose start servicio-notificaciones`.
-5. Confirmar en logs y en RabbitMQ Management (`15672`) que las colas pendientes se drenaron sin pérdida de eventos ni reinicio global.
+4. Levantar nuevamente el servicio (`start servicio-notificaciones`).
+5. Confirmar en logs y en RabbitMQ Management (`15672` en local) o **CloudAMQP / Grafana Cloud** (en nube) que las colas pendientes se drenaron sin pérdida de eventos ni reinicio global.
 
 ## Formato de Reporte
 Presentar una tabla con columnas `Flujo | Estado (PASS/FAIL/PARCIAL) | Evidencia | Bloqueantes / Fixes necesarios`.

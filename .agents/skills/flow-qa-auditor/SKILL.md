@@ -19,18 +19,27 @@ Protocolo estricto y reproducible para probar cualquier flujo, pantalla o funcio
 
 ---
 
-## Paso 0 — Pre-vuelo Obligatorio
+## Paso 0 — Selección de Entorno y Pre-vuelo Obligatorio
 
-1. Verificar que el stack esté saludable:
-   ```bash
-   node .agents/skills/docker-verify/scripts/check-stack-health.mjs
-   ```
-   Si algún servicio requerido para el flujo está caído, reportarlo como `BLOQUEADO` antes de continuar.
-2. Si el flujo corresponde a uno de los 12 flujos oficiales de Entrega Final, consultar [final-delivery-flows.md](../../references/final-delivery-flows.md) para actor, credenciales de `seeds` y criterios obligatorios.
+1. **Detectar el entorno objetivo (Local vs. Nube/Producción):**
+   - **Modo Nube** *(activar automáticamente cuando el usuario pida probar "en la nube", "en producción", "cloud", "desplegado" o mencione `donatrack-g04.duckdns.org`)*:
+     - **URL Web (navegador):** `https://donatrack-g04.duckdns.org`
+     - **URL API Gateway / GraphQL / gRPC-Web:** `https://donatrack-g04.duckdns.org/api/...` (mismo origen HTTPS detrás de Caddy; sin puertos `:8085`/`:8086`).
+     - **Pre-vuelo cloud:** verificar con `curl` que `https://donatrack-g04.duckdns.org/home` y `https://donatrack-g04.duckdns.org/api/categorias` respondan `200 OK` (con header `X-Rate-Limit-Remaining`). Si la clave SSH local está disponible (`~/.ssh/donatrack_azure_ed25519`), también comprobar `docker compose -f docker-compose.cloud.yml --env-file .env.cloud ps` en `azureuser@20.80.21.245`.
+     - **Navegación obligatoria:** al delegar al subagente `browser`, indicarle explícitamente navegar a **`https://donatrack-g04.duckdns.org/...`** (nunca a `localhost:8085`).
+   - **Modo Local** *(por defecto si el usuario no menciona la nube)*:
+     - **URL Web:** `http://localhost:8085` · **URL API Gateway:** `http://localhost:8086`
+     - **Pre-vuelo local:**
+       ```bash
+       node .agents/skills/docker-verify/scripts/check-stack-health.mjs
+       ```
+   Si algún servicio requerido para el flujo está caído (o la VM de Azure está apagada), reportarlo como `BLOQUEADO` antes de continuar.
+2. Si el flujo corresponde a uno de los 12 flujos oficiales de Entrega Final, consultar [final-delivery-flows.md](../../references/final-delivery-flows.md) (y `docs/GUIA-ENTREGA-FINAL.md` en modo nube) para actor, credenciales de `seeds` y criterios obligatorios.
 3. Identificar explícitamente:
+   - Entorno elegido (`Local` o `Nube — https://donatrack-g04.duckdns.org`).
    - Actor(es) y credenciales de prueba a usar.
-   - Rutas web (`http://localhost:8085/...`) y endpoints de API (`http://localhost:8086/api/...`) involucrados.
-   - Servicios/contenedores de backend y colas RabbitMQ tocados por el flujo.
+   - Rutas web y endpoints de API involucrados en el entorno seleccionado.
+   - Servicios/contenedores de backend y colas RabbitMQ/CloudAMQP tocados por el flujo.
 
 ---
 
@@ -49,7 +58,7 @@ Ejecutar al menos las pruebas negativas aplicables al flujo:
 - **Datos inválidos de dominio:** cantidades `<= 0`, fechas de vencimiento pasadas en bienes perecederos, formatos de email/teléfono/archivo inválidos, valores extremos.
 - **Validación doble (Front + Back):**
   - Confirmar que la UI bloquea con mensajes claros por campo y conserva una experiencia limpia.
-  - Confirmar que una llamada directa al API Gateway (`http://localhost:8086/api/...`) con el mismo payload inválido devuelve **HTTP 400** y no persiste registros basura.
+  - Confirmar que una llamada directa al API Gateway (`http://localhost:8086/api/...` en local o `https://donatrack-g04.duckdns.org/api/...` en nube) con el mismo payload inválido devuelve **HTTP 400** y no persiste registros basura.
 - **Casos borde de interacción:** cancelar a mitad del flujo, doble click en botones de envío si corresponde, y comportamiento con listas/estados vacíos.
 
 ### 1C. Seguridad y Control de Accesos (RBAC)
@@ -83,23 +92,24 @@ Verificar especialmente:
 
 ---
 
-## Paso 4 — Verificación "Bajo el Capó" (Logs + RabbitMQ)
+## Paso 4 — Verificación "Bajo el Capó" (Logs + RabbitMQ / CloudAMQP)
 
 Al terminar las pruebas en navegador, verificar que no hubo fallos silenciosos en backend:
 
-```bash
-node .agents/skills/flow-qa-auditor/scripts/check-flow-health.mjs --since 5m <servicios_involucrados>
-```
-
-Ejemplo:
-```bash
-node .agents/skills/flow-qa-auditor/scripts/check-flow-health.mjs --since 5m frontend api-gateway servicio-donaciones servicio-notificaciones
-```
+- **En Modo Local:**
+  ```bash
+  node .agents/skills/flow-qa-auditor/scripts/check-flow-health.mjs --since 5m <servicios_involucrados>
+  ```
+- **En Modo Nube (VM Azure `20.80.21.245`):**
+  Si hay acceso SSH disponible, consultar los logs de los contenedores en la VM durante los últimos 5 minutos (o usar Grafana Cloud `https://radiantpetrel2491.grafana.net` / GitHub Actions `action: logs`):
+  ```bash
+  ssh -i ~/.ssh/donatrack_azure_ed25519 azureuser@20.80.21.245 "cd ~/donatrack && docker compose -f docker-compose.cloud.yml --env-file .env.cloud logs --since 5m <servicios_involucrados>"
+  ```
 
 Revisar:
 - Ausencia de `ERROR`, `Exception`, `NullPointerException` o timeouts inesperados en los logs de los contenedores durante la ventana de la prueba.
-- Si el flujo publica eventos asincrónicos en RabbitMQ, confirmar que las colas drenaron sin quedar mensajes trabados o sin ack.
-- Registrar en el reporte si quedaron datos de prueba creados durante la corrida (higiene de datos).
+- Si el flujo publica eventos asincrónicos en RabbitMQ / CloudAMQP, confirmar que las colas drenaron sin quedar mensajes trabados o sin ack.
+- Registrar en el reporte si quedaron datos de prueba creados durante la corrida (especialmente importante en **Modo Nube** sobre TiDB Cloud y MongoDB Atlas; nunca recargar seeds en producción sin confirmación explícita).
 
 ---
 
