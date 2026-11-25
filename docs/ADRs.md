@@ -1712,3 +1712,35 @@ Durante las pruebas del Flujo Principal 3 en producción multi-cloud con múltip
 
 
 
+
+---
+
+## ADR-037: Proveedor de Email Conmutable (SendGrid / Twilio Email) en `servicio-notificaciones`
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-25
+- **Módulos afectados:** `servicio-notificaciones`, `docker-compose.yml`, `docker-compose.cloud.yml`, `deploy/cloud.env.example`
+
+### Contexto
+En producción multi-cloud, las bienvenidas de la migración CSV figuraban como `ENVIADO` en `outbox_notificacion` (SendGrid respondía `2xx`), pero no llegaban a las casillas `@frba.utn.edu.ar`. El remitente configurado (`SENDGRID_FROM_EMAIL`) pertenece a un dominio institucional que no autoriza a SendGrid (SPF/DKIM/DMARC), por lo que los proveedores de correo descartaban o enviaban a spam los mensajes. El equipo ya utiliza una cuenta Twilio (SMS/WhatsApp) que incluye la API nativa Twilio Email (`comms.twilio.com/v1/Emails`) con remitente `<AccountSid>@twilio.email`, dominio ya autenticado por Twilio.
+
+### Decisión
+1. Incorporar `EmailTwilioSender` (implementa `EmailSender`) que invoca `POST https://comms.twilio.com/v1/Emails` con `java.net.http.HttpClient` (timeout `10 s`) y Basic Auth `TWILIO_ACCOUNT_SID:TWILIO_AUTH_TOKEN`, reutilizando la semántica de errores de ADR-024: `IOException`/`429`/`5xx` → `EnvioTransitorioException` (backoff del Outbox) y `4xx`/email no ASCII → `EnvioPermanenteException` (`FALLIDO`). Credenciales dummy activan modo simulado.
+2. `EmailEstrategia` selecciona el sender según `notificaciones.email.proveedor` (`EMAIL_PROVIDER`, valores `sendgrid` | `twilio`, por defecto `sendgrid`), sin cambios en Outbox, RabbitMQ ni en el resto de los servicios.
+3. Remitente configurable con `TWILIO_EMAIL_FROM` (vacío → `<AccountSid>@twilio.email`) y `TWILIO_EMAIL_FROM_NAME`.
+
+### Alternativas Consideradas
+1. **Autenticar el dominio `frba.utn.edu.ar` en SendGrid:** descartada por requerir registros DNS institucionales fuera del control del equipo.
+2. **Reemplazar SendGrid definitivamente por Twilio:** descartada para conservar la integración existente (webhook de estados SendGrid) y permitir volver atrás solo con una variable de entorno.
+3. **Usar la SDK Java de Twilio:** la SDK no expone la API `comms.twilio.com`; se usa el cliente HTTP del JDK sin agregar dependencias.
+
+### Consecuencias
+- **Positivas:** Entregabilidad inmediata usando el dominio autenticado de Twilio, un solo proveedor para Email/SMS/WhatsApp, conmutación por variable de entorno y sin impacto en resiliencia (el despacho sigue siendo asincrónico vía Outbox).
+- **Negativas / Trade-offs:** En cuentas Twilio Trial el envío puede quedar limitado a destinatarios verificados y a la cuota gratuita; el remitente `@twilio.email` no es de marca propia. El webhook de estados de SendGrid no aplica a envíos por Twilio Email.
+
+### Referencias
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/service/senders/Email/EmailTwilioSender.java`
+- `servicio-notificaciones/src/main/java/com/donatrack/servicionotificaciones/service/notificadores/EmailEstrategia.java`
+- `servicio-notificaciones/src/main/resources/application.properties`
+- `servicio-notificaciones/src/test/java/com/donatrack/servicionotificaciones/service/senders/Email/EmailTwilioSenderTest.java`
+- `docker-compose.cloud.yml`, `docker-compose.yml`, `deploy/cloud.env.example`

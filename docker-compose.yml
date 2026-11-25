@@ -304,6 +304,9 @@ services:
       - SENDGRID_ALLOWED_RECIPIENTS=${SENDGRID_ALLOWED_RECIPIENTS:-}
       - SENDGRID_WEBHOOK_SECRET=${SENDGRID_WEBHOOK_SECRET:-dev-sendgrid-webhook-placeholder}
       - TWILIO_WEBHOOK_SECRET=${TWILIO_WEBHOOK_SECRET:-dev-twilio-webhook-placeholder}
+      - EMAIL_PROVIDER=${EMAIL_PROVIDER:-sendgrid}
+      - TWILIO_EMAIL_FROM=${TWILIO_EMAIL_FROM:-}
+      - TWILIO_EMAIL_FROM_NAME=${TWILIO_EMAIL_FROM_NAME:-DonaTrack}
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:8084/api/health || exit 1"]
       interval: 10s

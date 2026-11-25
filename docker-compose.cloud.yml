@@ -276,6 +276,9 @@ services:
       TWILIO_WHATSAPP_NUMBER: ${TWILIO_WHATSAPP_NUMBER:-+14155238886}
       TWILIO_CALLBACK: https://${DOMAIN}/api/notificaciones/estado/mensaje
       TWILIO_WEBHOOK_SECRET: ${TWILIO_WEBHOOK_SECRET:-dev-twilio-webhook-placeholder}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-sendgrid}
+      TWILIO_EMAIL_FROM: ${TWILIO_EMAIL_FROM:-}
+      TWILIO_EMAIL_FROM_NAME: ${TWILIO_EMAIL_FROM_NAME:-DonaTrack}
       SENDGRID_API_KEY: ${SENDGRID_API_KEY:-dummy-sendgrid-api-key}
       SENDGRID_FROM_EMAIL: ${SENDGRID_FROM_EMAIL:-notificaciones@donatrack.org}
       SENDGRID_SIMULATED: ${SENDGRID_SIMULATED:-false}
