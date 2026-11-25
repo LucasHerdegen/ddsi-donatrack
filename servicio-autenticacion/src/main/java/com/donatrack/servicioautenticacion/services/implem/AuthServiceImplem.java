@@ -151,11 +151,7 @@ public class AuthServiceImplem implements AuthService
   @Transactional
   public AuthDto socialLogin(SocialLoginDto dto)
   {
-    SocialUserInfo info = switch (dto.provider().toUpperCase(Locale.forLanguageTag("es"))) {
-      case "GOOGLE" -> resolverGoogle(dto.token());
-      case "GITHUB" -> resolverGithub(dto.token());
-      default -> throw new IllegalArgumentException("Proveedor OAuth2 no soportado: " + dto.provider());
-    };
+    SocialUserInfo info = resolverUsuarioSocial(dto);
 
     Usuario usuario = this.usuariosRepository.findByEmail(info.email()).orElseGet(() -> {
       Usuario nuevo = new Usuario();
@@ -171,7 +167,10 @@ public class AuthServiceImplem implements AuthService
       nuevo.setCuentaBloqueada(false);
       nuevo.setIntentosFallidos(0);
 
-      return this.usuariosRepository.save(nuevo);
+      Usuario guardado = this.usuariosRepository.save(nuevo);
+      this.applicationEventPublisher.publishEvent(new UsuarioRegistradoEvent(
+          guardado.getId(), guardado.getEmail(), guardado.getRol().name()));
+      return guardado;
     });
 
     Map<String, Object> claims = Map.of(
@@ -321,5 +320,14 @@ public class AuthServiceImplem implements AuthService
     return new SocialUserInfo(email, username);
   }
 
-  private record SocialUserInfo(String email, String username) {}
+  protected SocialUserInfo resolverUsuarioSocial(SocialLoginDto dto) {
+    return switch (dto.provider().toUpperCase(Locale.forLanguageTag("es"))) {
+      case "GOOGLE" -> resolverGoogle(dto.token());
+      case "GITHUB" -> resolverGithub(dto.token());
+      default -> throw new IllegalArgumentException(
+          "Proveedor OAuth2 no soportado: " + dto.provider());
+    };
+  }
+
+  public record SocialUserInfo(String email, String username) {}
 }

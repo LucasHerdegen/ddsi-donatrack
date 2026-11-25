@@ -13,6 +13,7 @@ import com.donatrack.servicioautenticacion.domain.Usuario;
 import com.donatrack.servicioautenticacion.dtos.AuthDto;
 import com.donatrack.servicioautenticacion.dtos.CambiarPasswordRequestDto;
 import com.donatrack.servicioautenticacion.dtos.RefreshTokenRequestDto;
+import com.donatrack.servicioautenticacion.dtos.SocialLoginDto;
 import com.donatrack.servicioautenticacion.dtos.UsuarioPostDto;
 import com.donatrack.servicioautenticacion.events.UsuarioRegistradoEvent;
 import com.donatrack.servicioautenticacion.repositories.UsuariosRepository;
@@ -322,5 +323,84 @@ class AuthServiceTest {
     verify(this.applicationEventPublisher).publishEvent(eventCaptor.capture());
     assertThat(eventCaptor.getValue().id()).isEqualTo(1L);
     assertThat(eventCaptor.getValue().email()).isEqualTo("test@example.com");
+  }
+
+  @Test
+  @DisplayName("Happy Path: socialLogin con usuario nuevo lo guarda como DONANTE y publica evento")
+  void socialLoginUsuarioNuevoGuardaYPublicaUsuarioRegistradoEvent() {
+    AuthServiceImplem serviceConStub = crearAuthServiceConSocialStub(
+        "social.nuevo@example.com", "social.nuevo");
+    SocialLoginDto dto = new SocialLoginDto("GOOGLE", "fake-google-token");
+
+    when(this.usuariosRepository.findByEmail("social.nuevo@example.com"))
+        .thenReturn(Optional.empty());
+    when(this.usuariosRepository.findByUsername("social.nuevo")).thenReturn(Optional.empty());
+    when(this.usuariosRepository.save(any(Usuario.class))).thenAnswer(inv -> {
+      Usuario saved = inv.getArgument(0);
+      saved.setId(77L);
+      return saved;
+    });
+    when(this.jwtService.generateToken(any(), any(Usuario.class))).thenReturn("social-jwt");
+    when(this.jwtService.generateRefreshToken(any(Usuario.class))).thenReturn("social-refresh");
+    when(this.jwtService.getJwtExpiration()).thenReturn(3600L);
+
+    AuthDto resultado = serviceConStub.socialLogin(dto);
+
+    assertThat(resultado.token()).isEqualTo("social-jwt");
+    assertThat(resultado.refreshToken()).isEqualTo("social-refresh");
+
+    ArgumentCaptor<UsuarioRegistradoEvent> eventCaptor =
+        ArgumentCaptor.forClass(UsuarioRegistradoEvent.class);
+    verify(this.applicationEventPublisher).publishEvent(eventCaptor.capture());
+    assertThat(eventCaptor.getValue().id()).isEqualTo(77L);
+    assertThat(eventCaptor.getValue().email()).isEqualTo("social.nuevo@example.com");
+    assertThat(eventCaptor.getValue().rol()).isEqualTo("DONANTE");
+  }
+
+  @Test
+  @DisplayName("Idempotencia: socialLogin con usuario existente no duplica ni republica evento")
+  void socialLoginUsuarioExistenteNoPublicaEvento() {
+    AuthServiceImplem serviceConStub = crearAuthServiceConSocialStub(
+        "test@example.com", "testuser");
+    SocialLoginDto dto = new SocialLoginDto("GITHUB", "fake-github-token");
+
+    when(this.usuariosRepository.findByEmail("test@example.com"))
+        .thenReturn(Optional.of(this.usuario));
+    when(this.jwtService.generateToken(any(), eq(this.usuario))).thenReturn("social-jwt");
+    when(this.jwtService.generateRefreshToken(this.usuario)).thenReturn("social-refresh");
+    when(this.jwtService.getJwtExpiration()).thenReturn(3600L);
+
+    AuthDto resultado = serviceConStub.socialLogin(dto);
+
+    assertThat(resultado.token()).isEqualTo("social-jwt");
+    verify(this.usuariosRepository, never()).save(any(Usuario.class));
+    verify(this.applicationEventPublisher, never()).publishEvent(any());
+  }
+
+  @Test
+  @DisplayName("Failing Path: socialLogin con proveedor no soportado lanza error y no publica")
+  void socialLoginProveedorNoSoportadoLanzaExcepcion() {
+    SocialLoginDto dto = new SocialLoginDto("TWITTER", "token");
+
+    assertThatThrownBy(() -> this.authService.socialLogin(dto))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("Proveedor OAuth2 no soportado");
+
+    verify(this.usuariosRepository, never()).save(any(Usuario.class));
+    verify(this.applicationEventPublisher, never()).publishEvent(any());
+  }
+
+  private AuthServiceImplem crearAuthServiceConSocialStub(String email, String username) {
+    return new AuthServiceImplem(
+        this.usuariosRepository,
+        this.passwordEncoder,
+        this.jwtService,
+        this.authenticationManager,
+        this.applicationEventPublisher) {
+      @Override
+      protected SocialUserInfo resolverUsuarioSocial(SocialLoginDto dto) {
+        return new SocialUserInfo(email, username);
+      }
+    };
   }
 }

@@ -16,7 +16,7 @@ public class RabbitMQEventPublisher {
 
   private final RabbitTemplate rabbitTemplate;
 
-  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
   public void onUsuarioRegistrado(UsuarioRegistradoEvent event) {
     log.debug("Publicando evento de usuario registrado en RabbitMQ: id={}", event.id());
     try {
