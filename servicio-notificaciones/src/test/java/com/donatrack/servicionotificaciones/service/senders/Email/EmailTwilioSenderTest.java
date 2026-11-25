@@ -66,6 +66,7 @@ class EmailTwilioSenderTest {
     assertThat(cuerpoRecibido.get())
         .contains(SID + "@twilio.email")
         .contains("destino@frba.utn.edu.ar")
+        .contains("\"html\":\"<p>Hola</p>\"")
         .contains("\"text\":\"Hola\"");
   }
 

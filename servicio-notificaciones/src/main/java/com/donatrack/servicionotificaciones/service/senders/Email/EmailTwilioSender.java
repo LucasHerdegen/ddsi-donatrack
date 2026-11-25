@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.HtmlUtils;
 
 /**
  * Envío de emails mediante la API nativa de Twilio Email ({@code comms.twilio.com/v1/Emails}),
@@ -87,10 +88,13 @@ public final class EmailTwilioSender implements EmailSender {
   }
 
   String construirCuerpo(String email, String mensaje) {
+    String texto = mensaje == null ? "" : mensaje;
+    String html = "<p>" + HtmlUtils.htmlEscape(texto).replace("\r\n", "\n").replace("\n", "<br/>")
+        + "</p>";
     Map<String, Object> cuerpo = Map.of(
         "from", Map.of("address", this.remitente, "name", this.nombreRemitente),
         "to", List.of(Map.of("address", email.trim())),
-        "content", Map.of("subject", ASUNTO, "text", mensaje == null ? "" : mensaje));
+        "content", Map.of("subject", ASUNTO, "html", html, "text", texto));
     try {
       return MAPPER.writeValueAsString(cuerpo);
     } catch (JsonProcessingException ex) {
