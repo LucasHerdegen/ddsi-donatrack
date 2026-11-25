@@ -182,20 +182,20 @@ Ya lo tienen desplegado. Reutilizar `SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `SUP
 
 ## 6. Fixes, Redeploy y Operación desde Cualquier Computadora (CI/CD)
 
-### Opción A — 1 clic desde GitHub Actions (sin SSH ni nada instalado en la PC)
-El workflow `.github/workflows/deploy-cloud.yml` permite redeployar fixes, encender `script-camiones` o bajar/subir un servicio (Flujo de Resiliencia) **desde cualquier navegador**.
+### Opción A — Auto-deploy en cada `git push` + control manual desde GitHub Actions
+El workflow `.github/workflows/deploy-cloud.yml` funciona de **dos maneras** desde cualquier computadora:
 
-1. **Configurar 3 secretos una sola vez** en GitHub → **Settings → Secrets and variables → Actions → New repository secret**:
-   - `AZURE_VM_HOST`: IP pública estática de la VM (ej. `20.80.21.245`)
-   - `AZURE_VM_USER`: `azureuser`
-   - `AZURE_VM_SSH_KEY`: contenido completo de tu clave privada SSH (`donatrack_azure_ed25519`)
-2. **Para desplegar un fix desde cualquier PC:**
-   - Hacé `git push` a la rama (`entrega_6` o la que elijas).
-   - Entrá en GitHub → pestaña **Actions → Deploy Multi-Cloud (Azure VM) → Run workflow**.
-   - Elegí:
-     - `action`: `deploy` (o `stop`/`start`/`restart`/`status`/`logs` para la defensa)
-     - `service`: `all` o el módulo puntual que modificaste (ej. `frontend` tarda ~30–45 s)
-   - El workflow sincroniza el código preservando `.env.cloud` y ejecuta `deploy/scripts/redeploy.sh`.
+1. **Auto-deploy inteligente en cada `git push` a `entrega_6` (o `main`):**
+   - Detecta automáticamente qué módulos cambiaron (`frontend`, `api-gateway`, `servicio-*`) y reconstruye **solo esos contenedores** (~35–45 s), preservando `.env.cloud`.
+   - Si modificás `pom.xml`, `Dockerfile`, `docker-compose.cloud.yml` o `deploy/Caddyfile`, despliega el stack completo.
+   - Si la VM de Azure está apagada (por ej. después del auto-shutdown de las 02:00 AM), emite un aviso y finaliza sin poner cruz roja al commit.
+2. **Control manual (`Run workflow`) desde GitHub → Actions → `Deploy Multi-Cloud (Azure VM)`:**
+   - Permite elegir `action` (`deploy`, `stop`, `start`, `restart`, `status`, `logs`) y `service` (`all` o cualquier servicio, incluido `script-camiones` para la demo y `servicio-notificaciones` para el Flujo de Resiliencia).
+
+**Secretos requeridos una sola vez** en GitHub → **Settings → Secrets and variables → Actions → New repository secret**:
+- `AZURE_VM_HOST`: IP pública estática de la VM (`20.80.21.245`)
+- `AZURE_VM_USER`: `azureuser`
+- `AZURE_VM_SSH_KEY`: contenido completo de tu clave privada SSH (`donatrack_azure_ed25519`)
 
 ### Opción B — Directo en la VM (por SSH o desde Azure Portal → *Ejecutar comando*)
 Si querés correr `git pull` directo desde la VM en un repositorio privado de GitHub, agregá la clave pública de despliegue de la VM (`~/.ssh/github_deploy_ed25519.pub`) en GitHub → **Settings → Deploy keys** (solo lectura). Luego podés ejecutar:

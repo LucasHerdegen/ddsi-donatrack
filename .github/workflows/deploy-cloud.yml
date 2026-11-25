@@ -1,6 +1,15 @@
 name: Deploy Multi-Cloud (Azure VM)
 
 on:
+  push:
+    branches:
+      - entrega_6
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'seeds/**'
+      - '.agents/**'
   workflow_dispatch:
     inputs:
       action:
@@ -54,23 +63,95 @@ jobs:
             exit 1
           fi
 
-      - name: Clonar repositorio (solo para deploy)
-        if: ${{ inputs.action == 'deploy' }}
+      - name: Clonar repositorio
+        if: ${{ github.event_name == 'push' || inputs.action == 'deploy' }}
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
-      - name: Configurar clave SSH efimera
+      - name: Resolver accion y servicios objetivo
+        id: plan
         env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_ACTION: ${{ inputs.action || 'deploy' }}
+          INPUT_SERVICE: ${{ inputs.service || 'all' }}
+          BEFORE_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "action=$INPUT_ACTION" >> "$GITHUB_OUTPUT"
+            echo "services=$INPUT_SERVICE" >> "$GITHUB_OUTPUT"
+            echo "sync_code=$([ "$INPUT_ACTION" = "deploy" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Auto-deploy en push: detectar solo los modulos modificados para redeploy rapido (~40s)
+          CHANGED=""
+          if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            CHANGED=$(git diff --name-only "$BEFORE_SHA" "$CURRENT_SHA")
+          else
+            CHANGED=$(git diff-tree --no-commit-id --name-only -r "$CURRENT_SHA")
+          fi
+          echo "Archivos modificados:"
+          echo "$CHANGED"
+
+          # Si cambia el root pom, Dockerfile, compose o deploy/, desplegar todo el stack
+          if echo "$CHANGED" | grep -qE '^(pom\.xml|Dockerfile|docker-compose\.cloud\.yml|deploy/Caddyfile|deploy/otel-)'; then
+            echo "action=deploy" >> "$GITHUB_OUTPUT"
+            echo "services=all" >> "$GITHUB_OUTPUT"
+            echo "sync_code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          SERVICES=""
+          for mod in frontend api-gateway service-registry servicio-autenticacion servicio-donaciones servicio-incentivos servicio-logistica servicio-notificaciones; do
+            if echo "$CHANGED" | grep -qE "^${mod}/"; then
+              SERVICES="${SERVICES} ${mod}"
+            fi
+          done
+          SERVICES=$(echo "$SERVICES" | xargs)
+
+          if [ -z "$SERVICES" ]; then
+            echo "Sin cambios en servicios de aplicacion; solo se sincronizan scripts y se verifica estado."
+            echo "action=status" >> "$GITHUB_OUTPUT"
+            echo "services=all" >> "$GITHUB_OUTPUT"
+            echo "sync_code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Servicios a redeployar: $SERVICES"
+            echo "action=deploy" >> "$GITHUB_OUTPUT"
+            echo "services=$SERVICES" >> "$GITHUB_OUTPUT"
+            echo "sync_code=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configurar clave SSH efimera y comprobar si la VM esta encendida
+        id: vm
+        env:
+          EVENT_NAME: ${{ github.event_name }}
           VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          VM_USER: ${{ secrets.AZURE_VM_USER }}
           VM_KEY: ${{ secrets.AZURE_VM_SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           printf '%s\n' "$VM_KEY" > ~/.ssh/azure_deploy_key
           chmod 600 ~/.ssh/azure_deploy_key
-          ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh-keyscan -T 10 -H "$VM_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          if ssh -i ~/.ssh/azure_deploy_key -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new \
+            "${VM_USER}@${VM_HOST}" "echo VM_UP" >/dev/null 2>&1; then
+            echo "reachable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "reachable=false" >> "$GITHUB_OUTPUT"
+            if [ "$EVENT_NAME" = "push" ]; then
+              echo "::warning::La VM de Azure ($VM_HOST) esta apagada o inalcanzable. Se omite el auto-deploy; prendela desde portal.azure.com y ejecuta 'Run workflow' cuando quieras."
+            else
+              echo "::error::No se pudo conectar por SSH a ${VM_USER}@${VM_HOST}. Verifica que la VM este encendida en portal.azure.com."
+              exit 1
+            fi
+          fi
 
       - name: Sincronizar codigo a la VM (preservando .env.cloud)
-        if: ${{ inputs.action == 'deploy' }}
+        if: ${{ steps.vm.outputs.reachable == 'true' && steps.plan.outputs.sync_code == 'true' }}
         env:
           VM_HOST: ${{ secrets.AZURE_VM_HOST }}
           VM_USER: ${{ secrets.AZURE_VM_USER }}
@@ -85,52 +166,57 @@ jobs:
               "mkdir -p ~/donatrack && tar -xzf - -C ~/donatrack && chmod +x ~/donatrack/deploy/scripts/*.sh"
 
       - name: Ejecutar accion en la VM de Azure
+        if: ${{ steps.vm.outputs.reachable == 'true' }}
         env:
           VM_HOST: ${{ secrets.AZURE_VM_HOST }}
           VM_USER: ${{ secrets.AZURE_VM_USER }}
-          ACTION: ${{ inputs.action }}
-          SERVICE: ${{ inputs.service }}
+          ACTION: ${{ steps.plan.outputs.action }}
+          SERVICES: ${{ steps.plan.outputs.services }}
         run: |
           ssh -i ~/.ssh/azure_deploy_key -o BatchMode=yes -o ServerAliveInterval=30 \
             "${VM_USER}@${VM_HOST}" \
-            "ACTION='${ACTION}' SERVICE='${SERVICE}' bash -s" <<'EOF'
+            "ACTION='${ACTION}' SERVICES='${SERVICES}' bash -s" <<'EOF'
           set -euo pipefail
           cd ~/donatrack
           COMPOSE="docker compose -f docker-compose.cloud.yml --env-file .env.cloud"
           PROFILE=""
-          if [ "$SERVICE" = "script-camiones" ]; then
+          if [ "$SERVICES" = "script-camiones" ]; then
             PROFILE="--profile simulador"
           fi
 
           case "$ACTION" in
             deploy)
-              if [ "$SERVICE" = "all" ]; then
+              if [ "$SERVICES" = "all" ]; then
                 bash deploy/scripts/redeploy.sh --no-pull
               else
-                bash deploy/scripts/redeploy.sh --no-pull "$SERVICE"
+                # shellcheck disable=SC2086
+                bash deploy/scripts/redeploy.sh --no-pull $SERVICES
               fi
               ;;
             restart)
-              if [ "$SERVICE" = "all" ]; then
+              if [ "$SERVICES" = "all" ]; then
                 $COMPOSE restart
               else
-                $COMPOSE $PROFILE restart "$SERVICE"
+                # shellcheck disable=SC2086
+                $COMPOSE $PROFILE restart $SERVICES
               fi
               $COMPOSE $PROFILE ps
               ;;
             stop)
-              if [ "$SERVICE" = "all" ]; then
+              if [ "$SERVICES" = "all" ]; then
                 $COMPOSE stop
               else
-                $COMPOSE $PROFILE stop "$SERVICE"
+                # shellcheck disable=SC2086
+                $COMPOSE $PROFILE stop $SERVICES
               fi
               $COMPOSE $PROFILE ps
               ;;
             start)
-              if [ "$SERVICE" = "all" ]; then
+              if [ "$SERVICES" = "all" ]; then
                 $COMPOSE start
               else
-                $COMPOSE $PROFILE start "$SERVICE"
+                # shellcheck disable=SC2086
+                $COMPOSE $PROFILE start $SERVICES
               fi
               $COMPOSE $PROFILE ps
               ;;
@@ -139,10 +225,11 @@ jobs:
               free -h
               ;;
             logs)
-              if [ "$SERVICE" = "all" ]; then
+              if [ "$SERVICES" = "all" ]; then
                 $COMPOSE logs --tail=60
               else
-                $COMPOSE $PROFILE logs --tail=120 "$SERVICE"
+                # shellcheck disable=SC2086
+                $COMPOSE $PROFILE logs --tail=120 $SERVICES
               fi
               ;;
             *)
