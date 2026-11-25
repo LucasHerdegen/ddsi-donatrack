@@ -28,6 +28,31 @@ class ConfiguracionTest {
     assertThat(config.paradaEsperaSegundos()).isEqualTo(120.0);
     assertThat(config.loop()).isFalse();
     assertThat(config.osrmFallback()).isFalse();
+    assertThat(config.rabbitUri()).isEmpty();
+    assertThat(config.descripcionConexionRabbit()).isEqualTo("localhost:5672");
+  }
+
+  @Test
+  void soportaRabbitUriAmqpsRedactaCredenciales() {
+    Map<String, String> env = Map.of(
+        "RABBIT_URI", "amqps://usuario-demo:clave-super-secreta@lemur.cloudamqp.com/vhost1"
+    );
+
+    Configuracion config = Configuracion.desde(k -> null, env::get);
+
+    assertThat(config.rabbitUri())
+        .isEqualTo("amqps://usuario-demo:clave-super-secreta@lemur.cloudamqp.com/vhost1");
+    assertThat(config.descripcionConexionRabbit())
+        .isEqualTo("amqps://***@lemur.cloudamqp.com/vhost1")
+        .doesNotContain("clave-super-secreta");
+  }
+
+  @Test
+  void rechazaRabbitUriConEsquemaInvalido() {
+    assertThatThrownBy(() -> Configuracion.desde(
+        Map.of("rabbit.uri", "https://no-es-amqp.example.com")::get,
+        k -> null
+    )).isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test

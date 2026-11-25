@@ -74,6 +74,11 @@ class GrpcMapaCamionesViewTest {
         .contains("grpc-camiones-client.js")
         .contains("setLatLng")
         .contains("DonaTrackGrpcCamiones.seguirCamiones");
+
+    String layoutBase = leerRecurso("templates/layout/base.html");
+    assertThat(layoutBase)
+        .contains("gatewayPublicUrl")
+        .contains("window.DONATRACK_GATEWAY_URL");
   }
 
   @Test

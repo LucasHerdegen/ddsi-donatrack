@@ -1,5 +1,7 @@
 package com.donatrack.scriptcamiones.config;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
@@ -20,7 +22,8 @@ public record Configuracion(
     double velocidadMultiplicador,
     double paradaEsperaSegundos,
     boolean loop,
-    boolean osrmFallback
+    boolean osrmFallback,
+    String rabbitUri
 ) {
 
   public static final String DEFAULT_LOGISTICA_URL = "http://localhost:8083";
@@ -29,6 +32,7 @@ public record Configuracion(
   public static final int DEFAULT_RABBIT_PORT = 5672;
   public static final String DEFAULT_RABBIT_USER = "guest";
   public static final String DEFAULT_RABBIT_PASS = "guest";
+  public static final String DEFAULT_RABBIT_URI = "";
   public static final String DEFAULT_EXCHANGE = "coordenadas.exchange";
   public static final String DEFAULT_ROUTING_KEY = "coordenadas.key";
   public static final String DEFAULT_QUEUE = "coordenadas.queue";
@@ -72,7 +76,47 @@ public record Configuracion(
         velocidadMultiplicador,
         paradaEsperaSegundos,
         DEFAULT_LOOP,
-        DEFAULT_OSRM_FALLBACK
+        DEFAULT_OSRM_FALLBACK,
+        DEFAULT_RABBIT_URI
+    );
+  }
+
+  public Configuracion(
+      String logisticaUrl,
+      String osrmUrl,
+      String rabbitHost,
+      int rabbitPort,
+      String rabbitUser,
+      String rabbitPass,
+      String rabbitExchange,
+      String rabbitRoutingKey,
+      String rabbitQueue,
+      double intervaloMinSegundos,
+      double intervaloMaxSegundos,
+      double velocidadKmh,
+      double velocidadMultiplicador,
+      double paradaEsperaSegundos,
+      boolean loop,
+      boolean osrmFallback
+  ) {
+    this(
+        logisticaUrl,
+        osrmUrl,
+        rabbitHost,
+        rabbitPort,
+        rabbitUser,
+        rabbitPass,
+        rabbitExchange,
+        rabbitRoutingKey,
+        rabbitQueue,
+        intervaloMinSegundos,
+        intervaloMaxSegundos,
+        velocidadKmh,
+        velocidadMultiplicador,
+        paradaEsperaSegundos,
+        loop,
+        osrmFallback,
+        DEFAULT_RABBIT_URI
     );
   }
 
@@ -85,6 +129,7 @@ public record Configuracion(
     rabbitExchange = requerirNoVacio(rabbitExchange, "rabbitExchange");
     rabbitRoutingKey = requerirNoVacio(rabbitRoutingKey, "rabbitRoutingKey");
     rabbitQueue = requerirNoVacio(rabbitQueue, "rabbitQueue");
+    rabbitUri = normalizarRabbitUri(rabbitUri);
 
     if (rabbitPort <= 0 || rabbitPort > 65535) {
       throw new IllegalArgumentException("rabbit.port fuera de rango: " + rabbitPort);
@@ -104,6 +149,26 @@ public record Configuracion(
     if (!Double.isFinite(paradaEsperaSegundos) || paradaEsperaSegundos < 0.0) {
       throw new IllegalArgumentException("parada.espera.segundos debe ser >= 0");
     }
+  }
+
+  public String descripcionConexionRabbit() {
+    if (rabbitUri.isEmpty()) {
+      return rabbitHost + ":" + rabbitPort;
+    }
+    URI uri = URI.create(rabbitUri);
+    StringBuilder sb = new StringBuilder();
+    sb.append(uri.getScheme()).append("://");
+    if (uri.getRawUserInfo() != null) {
+      sb.append("***@");
+    }
+    sb.append(uri.getHost());
+    if (uri.getPort() > 0) {
+      sb.append(':').append(uri.getPort());
+    }
+    if (uri.getRawPath() != null && !uri.getRawPath().isEmpty()) {
+      sb.append(uri.getRawPath());
+    }
+    return sb.toString();
   }
 
   public static Configuracion desdeEntorno() {
@@ -146,8 +211,34 @@ public record Configuracion(
         leerBooleano(propiedades, variablesEntorno,
             "loop", "LOOP", DEFAULT_LOOP),
         leerBooleano(propiedades, variablesEntorno,
-            "osrm.fallback", "OSRM_FALLBACK", DEFAULT_OSRM_FALLBACK)
+            "osrm.fallback", "OSRM_FALLBACK", DEFAULT_OSRM_FALLBACK),
+        leerTexto(propiedades, variablesEntorno,
+            "rabbit.uri", "RABBIT_URI", DEFAULT_RABBIT_URI)
     );
+  }
+
+  private static String normalizarRabbitUri(String valor) {
+    if (valor == null) {
+      return DEFAULT_RABBIT_URI;
+    }
+    String limpia = valor.trim();
+    if (limpia.isEmpty()) {
+      return DEFAULT_RABBIT_URI;
+    }
+    try {
+      URI uri = new URI(limpia);
+      String esquema = uri.getScheme();
+      if (esquema == null
+          || (!"amqp".equalsIgnoreCase(esquema) && !"amqps".equalsIgnoreCase(esquema))
+          || uri.getHost() == null
+          || uri.getHost().isBlank()) {
+        throw new IllegalArgumentException(
+            "rabbit.uri debe usar esquema amqp:// o amqps:// con host valido");
+      }
+      return limpia;
+    } catch (URISyntaxException ex) {
+      throw new IllegalArgumentException("rabbit.uri invalida", ex);
+    }
   }
 
   private static String leerTexto(

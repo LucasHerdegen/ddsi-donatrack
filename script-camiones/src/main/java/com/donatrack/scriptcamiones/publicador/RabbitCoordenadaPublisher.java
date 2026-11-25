@@ -12,9 +12,13 @@ import com.rabbitmq.client.Connection;
 import com.rabbitmq.client.ConnectionFactory;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
 import java.util.Objects;
 import java.util.concurrent.TimeoutException;
+import javax.net.ssl.SSLContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,13 +61,7 @@ public final class RabbitCoordenadaPublisher implements CoordenadaPublisher {
 
   public static RabbitCoordenadaPublisher conectar(Configuracion config)
       throws ClienteRemotoException {
-    ConnectionFactory factory = new ConnectionFactory();
-    factory.setHost(config.rabbitHost());
-    factory.setPort(config.rabbitPort());
-    factory.setUsername(config.rabbitUser());
-    factory.setPassword(config.rabbitPass());
-    factory.setAutomaticRecoveryEnabled(true);
-    factory.setNetworkRecoveryInterval(2000L);
+    ConnectionFactory factory = crearConnectionFactory(config);
 
     return conectar(
         factory,
@@ -134,6 +132,31 @@ public final class RabbitCoordenadaPublisher implements CoordenadaPublisher {
     throw ultimoError != null
         ? ultimoError
         : new ClienteRemotoException("No se pudo conectar a RabbitMQ");
+  }
+
+  static ConnectionFactory crearConnectionFactory(Configuracion config)
+      throws ClienteRemotoException {
+    Objects.requireNonNull(config, "config");
+    ConnectionFactory factory = new ConnectionFactory();
+    if (!config.rabbitUri().isEmpty()) {
+      try {
+        factory.setUri(config.rabbitUri());
+        if (factory.isSSL()) {
+          factory.useSslProtocol(SSLContext.getDefault());
+          factory.enableHostnameVerification();
+        }
+      } catch (URISyntaxException | NoSuchAlgorithmException | KeyManagementException ex) {
+        throw new ClienteRemotoException("Error configurando RABBIT_URI en RabbitMQ", ex);
+      }
+    } else {
+      factory.setHost(config.rabbitHost());
+      factory.setPort(config.rabbitPort());
+      factory.setUsername(config.rabbitUser());
+      factory.setPassword(config.rabbitPass());
+    }
+    factory.setAutomaticRecoveryEnabled(true);
+    factory.setNetworkRecoveryInterval(2000L);
+    return factory;
   }
 
   @Override

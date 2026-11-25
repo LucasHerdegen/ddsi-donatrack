@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.donatrack.scriptcamiones.config.Configuracion;
 import com.donatrack.scriptcamiones.dto.CoordenadaMensaje;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,6 +18,7 @@ import com.rabbitmq.client.Connection;
 import com.rabbitmq.client.ConnectionFactory;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -112,6 +114,24 @@ class RabbitCoordenadaPublisherTest {
         any(),
         any()
     );
+  }
+
+  @Test
+  void configuraConnectionFactoryDesdeRabbitUriAmqpsConTls() throws Exception {
+    String uri = "amqps://demo_user:demo_pass@broker.cloudamqp.com:5671/demo_vhost";
+    Configuracion config = Configuracion.desde(
+        k -> null,
+        Map.of("RABBIT_URI", uri)::get
+    );
+
+    ConnectionFactory factory = RabbitCoordenadaPublisher.crearConnectionFactory(config);
+
+    assertThat(factory.getHost()).isEqualTo("broker.cloudamqp.com");
+    assertThat(factory.getPort()).isEqualTo(5671);
+    assertThat(factory.getUsername()).isEqualTo("demo_user");
+    assertThat(factory.getVirtualHost()).isEqualTo("demo_vhost");
+    assertThat(factory.isSSL()).isTrue();
+    assertThat(factory.isAutomaticRecoveryEnabled()).isTrue();
   }
 }
 

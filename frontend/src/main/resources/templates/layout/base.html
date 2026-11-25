@@ -33,6 +33,12 @@
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     </th:block>
 
+    <!-- URL pública del API Gateway para gRPC-Web detrás de reverse proxy HTTPS -->
+    <script th:if="${gatewayPublicUrl != null and !#strings.isEmpty(gatewayPublicUrl)}"
+            th:inline="javascript">
+        window.DONATRACK_GATEWAY_URL = /*[[${gatewayPublicUrl}]]*/ '';
+    </script>
+
     <!-- defer: termina de ejecutarse antes del DOMContentLoaded que espera
          mapa.js, sin bloquear el primer dibujado. -->
     <script src="/js/carga.js" defer></script>

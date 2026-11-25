@@ -51,6 +51,7 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-029](#adr-029-notificación-broadcast-a-administradores-sincronización-donaciondevuelta-y-ciclo-de-replanificación-logística-flujo-de-error-3) | Notificación Broadcast a Administradores, Sincronización `donacion.devuelta` y Ciclo de Replanificación Logística (Flujo de Error 3) | Aceptada | 2026-11-24 |
 | [ADR-030](#adr-030-unificación-de-persistencia-relacional-en-donatrack_db-y-aislamiento-de-tabla-donante_incentivo) | Unificación de Persistencia Relacional en `donatrack_db` y Aislamiento de Tabla `donante_incentivo` | Aceptada | 2026-11-24 |
 | [ADR-031](#adr-031-degradación-explícita-en-frontend-preservación-de-ruta-original-en-fallbacks-y-convergencia-ágil-en-gatewayeureka-flujo-de-resiliencia) | Degradación Explícita en Frontend, Preservación de Ruta Original en Fallbacks y Convergencia Ágil en Gateway/Eureka (Flujo de Resiliencia) | Aceptada | 2026-11-24 |
+| [ADR-032](#adr-032-arquitectura-de-despliegue-multi-cloud-gratuita-docker-compose--caddy-y-servicios-gestionados-always-free) | Arquitectura de Despliegue Multi-Cloud Gratuita (Docker Compose + Caddy y Servicios Gestionados Always Free) | Aceptada | 2026-11-24 |
 
 ---
 
@@ -1470,6 +1471,65 @@ Durante la auditoría end-to-end del **Flujo de Resiliencia** (inyección de ca�
 - `frontend/src/main/resources/templates/donantes/perfil.html`
 - `frontend/src/main/resources/templates/incentivos/mis-incentivos.html`
 - `frontend/src/main/resources/templates/ranking/ranking.html`
+
+---
+
+## ADR-032: Arquitectura de Despliegue Multi-Cloud Gratuita (Docker Compose + Caddy y Servicios Gestionados Always Free)
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-11-24
+- **Módulos afectados:** `docker-compose.cloud.yml`, `deploy/`, `frontend`, `api-gateway`, `servicio-autenticacion`, `servicio-donaciones`, `servicio-incentivos`, `servicio-logistica`, `servicio-notificaciones`, `script-camiones`
+
+### Contexto
+Se requiere desplegar la arquitectura completa de DonaTrack en la nube a costo cero (`USD 0`) y **sin tarjeta de crédito**, manteniendo intactos todos los requerimientos funcionales y no funcionales de la Entrega Final (gRPC-Web + H2C en tiempo real, Eureka Service Discovery, Rate Limiting en Redis, mensajería RabbitMQ/AMQP, difusión social en n8n, observabilidad OTLP, autorestart y aislamiento de red productivo definido en ADR-004).
+
+Al analizar las restricciones reales del sistema y de los planes gratuitos vigentes se detectó:
+1. Los 8 servicios Java 21 con agente OpenTelemetry consumen ~3.2–4.5 GB de RAM en conjunto; sumar las bases de datos, el broker y el stack local de observabilidad lleva el consumo a ~6–8 GB.
+2. `servicio-logistica` expone simultáneamente REST (`:8083`) y gRPC cleartext H2C (`:9090`) sobre la red privada de Eureka, lo que es incompatible con PaaS gratuitos por contenedor (Render/Koyeb/Railway/Cloud Run), que exponen un único puerto HTTPS, carecen de red privada en el tier gratuito o duermen contenedores con *cold starts* que disparan los Circuit Breakers y timeouts de `api-gateway` y `frontend`.
+3. Un clúster gestionado de Kubernetes (AKS) agota rápidamente el crédito académico de USD 100 por costos fijos de LoadBalancer público y múltiples nodos, y un k3s mono-nodo añade ~500–800 MB de overhead y complejidad operativa sin aportar alta disponibilidad real.
+4. `frontend`, `api-gateway`, los microservicios JPA/Mongo/AMQP y `script-camiones` requerían parametrización adicional para operar detrás de un reverse proxy HTTPS (`X-Forwarded-Proto`, `DONATRACK_GATEWAY_URL`, cookies seguras, credenciales OAuth2 externas, pools HikariCP acotados y conexión `amqps://` con TLS).
+
+### Decisión
+1. **Topología Multi-Cloud Híbrida (VM Linux única + Servicios Gestionados Always Free sin tarjeta):**
+   - **Cómputo (`docker-compose.cloud.yml` sobre VM Ubuntu 24.04 en Azure for Students):** aloja exclusivamente `caddy` (reverse proxy con TLS automático Let's Encrypt en puertos `80`/`443`), los 8 microservicios Java con memoria acotada (`-Xms`/`-Xmx` y `mem_limit`), `n8n` interno (`127.0.0.1:5678`, accesible solo por túnel SSH), un `otel-collector` liviano (`deploy/otel-collector-cloud.yaml`), `autoheal` y `script-camiones` bajo perfil `simulador`. Todos los puertos internos (`8080`–`8086`, `8761`, `9090`) quedan cerrados al exterior (`expose:` en red `donatrack-internal`, cumpliendo ADR-004).
+   - **Persistencia, Mensajería, Storage y Observabilidad externos Always Free (sin tarjeta):**
+     - MySQL 8 (`donatrack_db`): **TiDB Cloud Starter** (5 GiB, TLS `VERIFY_IDENTITY`, HikariCP acotado a 4 conexiones por servicio).
+     - MongoDB (`ServicioLogisticaDB`): **MongoDB Atlas M0** (512 MB, `mongodb+srv://`).
+     - Redis (Rate Limiting): **Redis Cloud Free** (30 MB, sin tope mensual de comandos) o Upstash vía `SPRING_DATA_REDIS_URL`.
+     - Broker AMQP 0-9-1: **CloudAMQP Loyal Lemming (LavinMQ Free)** (40 conexiones, 2M msgs/mes, `amqps://` vía `SPRING_RABBITMQ_ADDRESSES`).
+     - Object Storage + CDN: **Supabase Storage** (ADR-021, ya desplegado).
+     - Observabilidad (métricas, trazas y logs): **Grafana Cloud Free** (OTLP nativo vía `basicauth/grafana_cloud` + `otlphttp/grafana_cloud` en `otel-collector`).
+2. **Adaptaciones retrocompatibles en el código de aplicación:**
+   - Habilitar `server.forward-headers-strategy=framework` en `frontend` y `api-gateway`, cookies de sesión `HttpOnly`/`SameSite=Lax` con `SESSION_COOKIE_SECURE=true` en cloud, y parametrización de credenciales OAuth2 (Google/GitHub) en `frontend` y `servicio-autenticacion`.
+   - Exponer `api.public-gateway-url` (`PUBLIC_GATEWAY_URL`) desde `NavegacionNavbarAdvice` e inyectar `window.DONATRACK_GATEWAY_URL` en `layout/base.html` para que `grpc-camiones-client.js` conecte por HTTPS al mismo origen (`https://${DOMAIN}`) sin abrir el puerto `8086`, con `flush_interval -1` en `deploy/Caddyfile` para streaming gRPC-Web sin buffering.
+   - Incorporar soporte opcional de `RABBIT_URI` (`amqp://`/`amqps://`) con redacción segura de credenciales en logs dentro de `script-camiones` (`Configuracion` y `RabbitCoordenadaPublisher`), y parametrizar propiedades JDBC/Mongo/AMQP/Redis en los microservicios preservando todos los defaults locales.
+3. **Automatización operativa:** incorporar `deploy/scripts/setup-vm-ubuntu.sh` (Docker, swap 4 GB, UFW `22/80/443`), `deploy/scripts/seed-cloud.sh` (carga TLS de `seed-mysql.sql` en TiDB Cloud y `seed-mongo.js` en Atlas), `deploy/cloud.env.example` y la guía completa `deploy/DEPLOY-CLOUD.md`.
+
+### Alternativas Consideradas
+1. **Kubernetes gestionado (AKS) o k3s mono-nodo:** descartada como sobreingeniería para el alcance y presupuesto cero; AKS consume el crédito estudiantil en pocas semanas por LoadBalancer y nodos múltiples, mientras que k3s en una sola VM suma consumo de RAM y complejidad de Ingress gRPC-Web sin ofrecer HA real.
+2. **Desplegar cada microservicio en un PaaS gratuito (Render, Koyeb, Railway, Cloud Run):** descartada por incompatibilidad con doble puerto HTTP + gRPC H2C en `servicio-logistica`, ausencia de red privada para Eureka, límites de RAM (512 MB) y *cold starts* incompatibles con los timeouts y consumidores AMQP continuos.
+3. **Alojar toda la persistencia y observabilidad localmente dentro de la misma VM de Azure:** descartada como opción principal porque duplica el consumo de RAM (~7–8 GB) exigiendo una VM más costosa y desaprovechando los tiers *Always Free* multi-cloud.
+
+### Consecuencias
+- **Positivas:** Costo operativo USD 0 sin tarjeta de crédito; arquitectura multi-cloud real que mantiene intactos Eureka, gRPC-Web→H2C, RabbitMQ, n8n, autoheal y OTLP; HTTPS automático con Let's Encrypt y cero puertos internos expuestos; entorno local (`docker-compose.yml`) 100% intacto sin regresiones.
+- **Negativas / Trade-offs:** La disponibilidad del cómputo depende de una única VM (mitigado por `autoheal`, `restart: unless-stopped` y estado desacoplado en servicios managed externos); al usar CloudAMQP Free no se dispone del endpoint Prometheus `:15692/metrics/per-object` que sí existe en RabbitMQ local; la primera ejecución de TiDB Cloud mantiene `JPA_DDL_AUTO=update` para crear `outbox_notificacion`.
+
+### Referencias
+- `docker-compose.cloud.yml`
+- `deploy/Caddyfile`
+- `deploy/otel-cloud.env`
+- `deploy/otel-collector-cloud.yaml`
+- `deploy/cloud.env.example`
+- `deploy/scripts/setup-vm-ubuntu.sh`
+- `deploy/scripts/seed-cloud.sh`
+- `deploy/DEPLOY-CLOUD.md`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/NavegacionNavbarAdvice.java`
+- `frontend/src/main/resources/templates/layout/base.html`
+- `frontend/src/main/resources/application.properties`
+- `api-gateway/src/main/resources/application.properties`
+- `script-camiones/src/main/java/com/donatrack/scriptcamiones/config/Configuracion.java`
+- `script-camiones/src/main/java/com/donatrack/scriptcamiones/publicador/RabbitCoordenadaPublisher.java`
+
 
 
 

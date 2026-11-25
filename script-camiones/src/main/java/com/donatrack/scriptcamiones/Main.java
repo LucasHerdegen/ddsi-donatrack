@@ -38,9 +38,9 @@ public final class Main {
     }
 
     LOG.info(
-        "Iniciando script-camiones | logistica={} | osrm={} | rabbit={}:{} | vel={} km/h x{} "
+        "Iniciando script-camiones | logistica={} | osrm={} | rabbit={} | vel={} km/h x{} "
             + "| loop={} | osrmFallback={}",
-        config.logisticaUrl(), config.osrmUrl(), config.rabbitHost(), config.rabbitPort(),
+        config.logisticaUrl(), config.osrmUrl(), config.descripcionConexionRabbit(),
         config.velocidadKmh(), config.velocidadMultiplicador(), config.loop(),
         config.osrmFallback());
 
