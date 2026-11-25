@@ -3,6 +3,7 @@ package com.donatrack.serviciologistica.services.implem;
 import com.donatrack.serviciologistica.domain.entregas.Entrega;
 import com.donatrack.serviciologistica.domain.entregas.EntregaDiaria;
 import com.donatrack.serviciologistica.domain.entregas.Parada;
+import com.donatrack.serviciologistica.domain.entregas.estados.TipoEstado;
 import com.donatrack.serviciologistica.domain.transportes.Camion;
 import com.donatrack.serviciologistica.dtos.rutas.ParadaDto;
 import com.donatrack.serviciologistica.dtos.rutas.RutaDto;
@@ -14,7 +15,9 @@ import com.donatrack.serviciologistica.services.EstadoRutasService;
 import com.donatrack.serviciologistica.services.RutasService;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
@@ -39,7 +42,7 @@ public class RutasServiceImpl implements RutasService {
   }
 
   @Override
-  public void gestionarRutasErroneas(RequestWebhookError request) {
+  public synchronized void gestionarRutasErroneas(RequestWebhookError request) {
     estadoRutasService.actualizarEstado(request.getRequestId(), "FAILED");
     if (request.getError() != null) {
       log.warn("El motor de ruteo reporto fallo para requestId {}: {} - {}",
@@ -48,7 +51,7 @@ public class RutasServiceImpl implements RutasService {
   }
 
   @Override
-  public void gestionarRutasExitosas(RequestWebhookSuccess request) {
+  public synchronized void gestionarRutasExitosas(RequestWebhookSuccess request) {
     estadoRutasService.actualizarEstado(request.getRequestId(), "COMPLETED");
 
     if (request.getData() == null || request.getData().routes() == null) {
@@ -56,6 +59,8 @@ public class RutasServiceImpl implements RutasService {
       return;
     }
 
+    Set<Long> entregasYaAsignadas = new HashSet<>(
+        EntregaDiaria.extraerEntregaIdsActivos(this.entregasRepository.getEntregasDiarias()));
     List<RutaDto> rutas = request.getData().routes();
 
     for (RutaDto ruta : rutas) {
@@ -66,20 +71,35 @@ public class RutasServiceImpl implements RutasService {
       }
 
       List<Parada> paradas = new ArrayList<>();
+      List<Long> entregasPlanificadasEnRuta = new ArrayList<>();
       if (ruta.stops() != null) {
         for (ParadaDto paradaDto : ruta.stops()) {
           Entrega entrega = resolverEntrega(paradaDto.deliveryCode());
-          if (entrega != null) {
-            paradas.add(new Parada(
-                paradaDto.stopNumber(),
-                entrega,
-                paradaDto.estimatedArrivalTime()));
-            this.publicadorService.publicarDonacionPlanificada(entrega.getId());
-          } else {
+          if (entrega == null) {
             log.warn("Entrega no encontrada para deliveryCode: {}, parada {}",
                 paradaDto.deliveryCode(), paradaDto.stopNumber());
+            continue;
           }
+          if (!esEntregaPlanificable(entrega, entregasYaAsignadas, camion.getPatente())) {
+            continue;
+          }
+          if (entrega.getId() != null) {
+            entregasYaAsignadas.add(entrega.getId());
+            entregasPlanificadasEnRuta.add(entrega.getId());
+          }
+          paradas.add(new Parada(
+              paradaDto.stopNumber(),
+              entrega,
+              paradaDto.estimatedArrivalTime()));
         }
+      }
+
+      if (paradas.isEmpty()) {
+        log.info(
+            "Ruta para camion {} sin paradas nuevas o validas para requestId {}, omitiendo",
+            camion.getPatente(),
+            request.getRequestId());
+        continue;
       }
 
       double distancia = ruta.totalDistanceKm() != null ? ruta.totalDistanceKm() : 0.0;
@@ -93,7 +113,32 @@ public class RutasServiceImpl implements RutasService {
           distancia);
 
       this.entregasRepository.guardarEntregaDiaria(entregaDiaria);
+      for (Long entregaId : entregasPlanificadasEnRuta) {
+        this.publicadorService.publicarDonacionPlanificada(entregaId);
+      }
     }
+  }
+
+  private boolean esEntregaPlanificable(
+      Entrega entrega, Set<Long> entregasYaAsignadas, String patenteCamion) {
+    Long entregaId = entrega.getId();
+    if (entregaId != null && entregasYaAsignadas.contains(entregaId)) {
+      log.warn(
+          "Entrega {} ya pertenece a una ruta activa; se omite asignacion duplicada en camion {}",
+          entregaId,
+          patenteCamion);
+      return false;
+    }
+    TipoEstado estado = entrega.getTipoEstado();
+    if (estado != null && estado != TipoEstado.PENDIENTE) {
+      log.warn(
+          "Entrega {} se encuentra en estado {} y no es planificable; se omite en camion {}",
+          entregaId,
+          estado,
+          patenteCamion);
+      return false;
+    }
+    return true;
   }
 
   private Camion resolverCamion(String truckId) {

@@ -141,6 +141,7 @@ public class EntregasServiceImplem implements EntregasService {
       existente.setCodigo(codigo);
       existente.setMotivoFalla(null);
       existente.setFechaEntregada(null);
+      marcarParadasAnterioresComoReplanificadas(existente.getId());
       this.entregasRepository.guardarEntrega(existente);
       return;
     }
@@ -199,7 +200,13 @@ public class EntregasServiceImplem implements EntregasService {
           "No se encontró la ruta diaria con ID " + entregaDiariaId);
     }
 
-    List<Entrega> entregas = entregaDiaria.getEntregas();
+    List<Parada> paradas = entregaDiaria.getParadas();
+    List<Entrega> entregas = !paradas.isEmpty()
+        ? paradas.stream()
+            .filter(p -> p != null && !p.isReplanificada() && p.getEntrega() != null)
+            .map(Parada::getEntrega)
+            .toList()
+        : entregaDiaria.getEntregas();
     List<Entrega> pendientes = entregas.stream()
         .filter(e -> e != null
             && (e.getTipoEstado() == null || e.getTipoEstado() == TipoEstado.PENDIENTE))
@@ -581,14 +588,36 @@ public class EntregasServiceImplem implements EntregasService {
         .toList();
   }
 
-  private boolean tieneEntregasActivas(EntregaDiaria ed) {
-    if (ed == null) {
-      return false;
+  private void marcarParadasAnterioresComoReplanificadas(Long entregaId) {
+    if (entregaId == null) {
+      return;
     }
-    return ed.getEntregas().stream()
-        .filter(Objects::nonNull)
-        .anyMatch(e -> e.getTipoEstado() == TipoEstado.EN_TRASLADO
-            || e.getTipoEstado() == TipoEstado.PENDIENTE);
+    List<EntregaDiaria> diarias = this.entregasRepository.getEntregasDiarias();
+    if (diarias == null || diarias.isEmpty()) {
+      return;
+    }
+    for (EntregaDiaria diaria : diarias) {
+      if (diaria == null) {
+        continue;
+      }
+      boolean modificada = false;
+      for (Parada parada : diaria.getParadas()) {
+        if (parada != null
+            && !parada.isReplanificada()
+            && parada.getEntrega() != null
+            && Objects.equals(entregaId, parada.getEntrega().getId())) {
+          parada.setReplanificada(true);
+          modificada = true;
+        }
+      }
+      if (modificada) {
+        this.entregasRepository.guardarEntregaDiaria(diaria);
+      }
+    }
+  }
+
+  private boolean tieneEntregasActivas(EntregaDiaria ed) {
+    return ed != null && ed.tieneEntregasActivas();
   }
 
   @Override
@@ -612,7 +641,7 @@ public class EntregasServiceImplem implements EntregasService {
 
   private RutaDiariaDto toRutaDiariaDto(EntregaDiaria entregaDiaria, PuntoDto deposito) {
     List<ParadaRutaDto> paradas = entregaDiaria.getParadas().stream()
-        .filter(p -> p != null && p.getEntrega() != null)
+        .filter(p -> p != null && !p.isReplanificada() && p.getEntrega() != null)
         .sorted(Comparator.comparingInt(Parada::getNumero))
         .map(p -> new ParadaRutaDto(
             p.getNumero(),
@@ -658,9 +687,14 @@ public class EntregasServiceImplem implements EntregasService {
 
   private ParadaChoferDto toParadaChoferDto(Parada parada) {
     Entrega entrega = parada.getEntrega();
-    String estado = entrega.getTipoEstado() != null
-        ? entrega.getTipoEstado().name()
-        : TipoEstado.PENDIENTE.name();
+    String estado;
+    if (parada.isReplanificada()) {
+      estado = TipoEstado.DEVUELTA_DEPOSITO.name();
+    } else {
+      estado = entrega.getTipoEstado() != null
+          ? entrega.getTipoEstado().name()
+          : TipoEstado.PENDIENTE.name();
+    }
     List<String> bienes = entrega.getBienes().stream()
         .map(this::formatearBien)
         .toList();

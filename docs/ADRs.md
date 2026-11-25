@@ -1617,6 +1617,51 @@ Durante la auditoría end-to-end del **Flujo Principal 1 (Migración masiva CSV 
 - `servicio-notificaciones/src/main/resources/application.properties`
 
 
+---
+
+## ADR-035: Deduplicación de Entregas en Planificación de Rutas y Control de Solicitudes en Vuelo (`servicio-logistica`)
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-11-25
+- **Módulos afectados:** `servicio-logistica`
+
+### Contexto
+En `servicio-logistica`, el flujo de planificación asincrónica (`AsignacionRutasJob` → `RoutingApiClient` → webhook `/api/webhook/rutas` → `RutaInboxWorker` → `RutasServiceImpl`) presentaba duplicidad de entregas asignadas a múltiples camiones:
+1. **`Entrega` en `PENDIENTE` ya incluida en una `EntregaDiaria` activa:** `RutasServiceImpl.gestionarRutasExitosas` persistía una nueva `EntregaDiaria` sin cambiar el estado de la `Entrega` en MongoDB (que recién pasa a `EN_TRASLADO` cuando el chofer inicia el recorrido en `empezarTraslado`). En consecuencia, entregas ya planificadas (incluida la entrega `#4` de `seeds/seed-mongo.js`) volvían a ser seleccionadas por `AsignacionRutasJob` y reasignadas a otro camión.
+2. **Ventana asincrónica sin bloqueo por entrega en vuelo:** `AsignacionRutasJob.ejecutando` liberaba su lock apenas el proveedor devolvía `202 Accepted` (`PENDING`), antes de recibir el webhook. Disparo manual repetido o coincidencia con `BatchScheduler` generaba múltiples `requestId` distintos con las mismas entregas, eludiendo la idempotencia por `requestId` de `RutaInboxServiceImpl`.
+3. **Ausencia de deduplicación al persistir rutas y trazabilidad de replanificación:** `RutasServiceImpl` guardaba cada `RutaDto` sin validar si las paradas ya pertenecían a una `EntregaDiaria` activa ni omitir rutas vacías; a su vez, `crearEntregaConDonacion` reactivaba entregas `DEVUELTA_DEPOSITO`/`NO_RECIBIDA` a `PENDIENTE` dejando la referencia activa en la `EntregaDiaria` histórica previa.
+
+### Decisión
+1. **Exclusión de entregas en rutas activas (`EntregaDiaria` / `Parada`):**
+   - Incorporar `replanificada` en `Parada` y helpers compartidos en `EntregaDiaria` (`esParadaActiva`, `tieneEntregasActivas`, `extraerEntregaIdsActivos`) para identificar las entregas que ya integran una `EntregaDiaria` no finalizada (`PENDIENTE` o `EN_TRASLADO` con `!replanificada`).
+   - En `EntregasServiceImplem.crearEntregaConDonacion`, al reactivar una entrega desde `NO_RECIBIDA` o `DEVUELTA_DEPOSITO`, marcar sus paradas previas como `replanificada = true` (preservando la trazabilidad histórica en `EntregaDiaria`, evitando que la ruta anterior la bloquee o pueda reiniciarla en `empezarTraslado`, y exponiéndola como `DEVUELTA_DEPOSITO` en el panel histórico).
+2. **Seguimiento de entregas en vuelo durante la planificación asincrónica (`EstadoRutasService`):**
+   - Ampliar `EstadoRutasService` y `EstadoRutasServiceImplem` para registrar los `entregaId` asociados a cada `requestId` no terminal (`PENDING`) con TTL de seguridad de 15 minutos, liberándolos al pasar a `COMPLETED` o `FAILED`.
+   - `AsignacionRutasJob` filtra tanto las entregas presentes en `EntregaDiaria.extraerEntregaIdsActivos(...)` como las retenidas en `estadoRutasService.obtenerEntregasEnPlanificacionPendiente()`, conservando la disponibilidad completa de todos los camiones para asignar rutas con entregas nuevas.
+3. **Deduplicación defensiva en `RutasServiceImpl`:**
+   - Sincronizar `gestionarRutasExitosas` / `gestionarRutasErroneas`, filtrar paradas cuya `Entrega` ya figure en una ruta activa (o en otra ruta del mismo webhook) o no esté en estado `PENDIENTE`, omitir `EntregaDiaria` sin paradas válidas y publicar `donacion.planificada` únicamente para las entregas efectivamente persistidas.
+
+### Alternativas Consideradas
+1. **Introducir un estado intermedio `PLANIFICADA` en `TipoEstado`:** descartada para no alterar el contrato de estados con `chofer/rutas.html`, `empezarTraslado`, tests existentes ni `seeds/seed-mongo.js`.
+2. **Bloquear también los camiones que ya poseen una ruta hoy:** descartada por decisión de producto para permitir que un camión reciba nuevas rutas correspondientes a entregas nuevas no duplicadas.
+
+### Consecuencias
+- **Positivas:** Se elimina la duplicación de entregas entre camiones tanto por re-ejecuciones sucesivas como por solicitudes concurrentes en vuelo, manteniendo compatibilidad total con `seeds/seed-mongo.js`, el flujo de replanificación tras falla y la asignación de nuevas rutas a cualquier camión disponible.
+- **Negativas / Trade-offs:** El registro en vuelo en `EstadoRutasServiceImplem` reside en memoria de la instancia de `servicio-logistica` (cubierto en forma durable ante reinicios o múltiples réplicas por la deduplicación persistente en `RutasServiceImpl` contra MongoDB).
+
+### Referencias
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/domain/entregas/Parada.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/domain/entregas/EntregaDiaria.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/EstadoRutasService.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/EstadoRutasServiceImplem.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/batch/AsignacionRutasJob.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/RutasServiceImpl.java`
+- `servicio-logistica/src/main/java/com/donatrack/serviciologistica/services/implem/EntregasServiceImplem.java`
+- `servicio-logistica/src/test/java/com/donatrack/serviciologistica/batch/AsignacionRutasJobTest.java`
+- `servicio-logistica/src/test/java/com/donatrack/serviciologistica/services/RutasServiceImplTest.java`
+- `servicio-logistica/src/test/java/com/donatrack/serviciologistica/services/EstadoRutasServiceTest.java`
+- `servicio-logistica/src/test/java/com/donatrack/serviciologistica/services/EntregasServiceTest.java`
+
 
 
 

@@ -1,9 +1,20 @@
 package com.donatrack.serviciologistica.services;
 
+import java.util.List;
+import java.util.Set;
+
 public interface EstadoRutasService {
-  public void registrarSolicitud(String requestId, String estado);
+  void registrarSolicitud(String requestId, String estado);
 
-  public String obtenerEstado(String requestId);
+  default void registrarSolicitud(String requestId, String estado, List<Long> entregaIds) {
+    registrarSolicitud(requestId, estado);
+  }
 
-  public void actualizarEstado(String requestId, String nuevoEstado);
+  String obtenerEstado(String requestId);
+
+  void actualizarEstado(String requestId, String nuevoEstado);
+
+  default Set<Long> obtenerEntregasEnPlanificacionPendiente() {
+    return Set.of();
+  }
 }

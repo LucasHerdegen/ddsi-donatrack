@@ -784,4 +784,48 @@ class EntregasServiceTest {
         .isInstanceOf(EntregaNullException.class)
         .hasMessageContaining("URL de foto inválida");
   }
+
+  @Test
+  @DisplayName("Replanificación: crearEntregaConDonacion marca parada previa como replanificada")
+  void crearEntregaConDonacion_CuandoReactiva_MarcaParadaPreviaReplanificada() {
+    Entrega entrega = new Entrega(
+        10L, 6L, List.of(), "Viejo", -34.57, -58.53, 35.0, 1.5, 20L);
+    entrega.pasarSiguienteEstado(TipoEstado.EN_TRASLADO);
+    entrega.pasarSiguienteEstado(TipoEstado.NO_RECIBIDA);
+    entrega.pasarSiguienteEstado(TipoEstado.DEVUELTA_DEPOSITO);
+
+    Camion camion = new Camion(
+        new ObjectId("6520a0000000000000000001"), 20.0, 3.0, 5000.0, "AB 123 CD");
+    Parada paradaVieja = new Parada(1, entrega, OffsetDateTime.now().minusDays(1));
+    EntregaDiaria rutaVieja = new EntregaDiaria(
+        LocalDate.now().minusDays(1),
+        camion,
+        List.of(paradaVieja),
+        OffsetDateTime.now().minusDays(1),
+        OffsetDateTime.now().minusDays(1).plusHours(2),
+        120,
+        30.0);
+
+    when(entregasRepository.getEntrega(10L)).thenReturn(entrega);
+    when(entregasRepository.getEntregasDiarias()).thenReturn(List.of(rutaVieja));
+
+    DonacionAsignadaRequest req = new DonacionAsignadaRequest(
+        10L,
+        6L,
+        List.of(new BienDto("Frazadas", "unidades", 25)),
+        "Plumerillo 3995",
+        -34.66,
+        -58.44,
+        35.0,
+        1.5,
+        21L,
+        23L);
+
+    entregasService.crearEntregaConDonacion(req);
+
+    assertThat(paradaVieja.isReplanificada()).isTrue();
+    assertThat(entrega.getTipoEstado()).isEqualTo(TipoEstado.PENDIENTE);
+    verify(entregasRepository).guardarEntregaDiaria(rutaVieja);
+    verify(entregasRepository).guardarEntrega(entrega);
+  }
 }

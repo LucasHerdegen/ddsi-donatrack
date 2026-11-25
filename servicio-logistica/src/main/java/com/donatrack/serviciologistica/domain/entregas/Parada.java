@@ -20,10 +20,12 @@ public class Parada {
   private Entrega entrega;
 
   private OffsetDateTime tiempoArribo;
+  private boolean replanificada;
 
   public Parada(int numero, Entrega entrega, OffsetDateTime tiempoArribo) {
     this.numero = numero;
     this.entrega = entrega;
     this.tiempoArribo = tiempoArribo;
+    this.replanificada = false;
   }
 }

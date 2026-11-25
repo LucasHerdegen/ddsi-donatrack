@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.donatrack.serviciologistica.domain.entregas.Entrega;
 import com.donatrack.serviciologistica.domain.entregas.EntregaDiaria;
+import com.donatrack.serviciologistica.domain.entregas.Parada;
 import com.donatrack.serviciologistica.domain.transportes.Camion;
 import com.donatrack.serviciologistica.dtos.rutas.ParadaDto;
 import com.donatrack.serviciologistica.dtos.rutas.RutaDto;
@@ -20,6 +22,7 @@ import com.donatrack.serviciologistica.repositories.CamionRepository;
 import com.donatrack.serviciologistica.repositories.EntregasRepository;
 import com.donatrack.serviciologistica.services.implem.PublicadorService;
 import com.donatrack.serviciologistica.services.implem.RutasServiceImpl;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.bson.types.ObjectId;
@@ -177,5 +180,108 @@ class RutasServiceImplTest {
 
     verify(estadoRutasService).actualizarEstado("req-test-3", "COMPLETED");
     verify(entregasRepository, never()).guardarEntregaDiaria(any());
+  }
+
+  @Test
+  @DisplayName("Deduplicación: Omite entrega ya asignada a ruta activa y no guarda ruta vacía")
+  void gestionarRutasExitosasOmiteEntregaYaAsignadaAOtraRutaActiva() {
+    String patenteCamion1 = "AB 123 CD";
+    String patenteCamion2 = "EF 456 GH";
+    Camion camion1 = new Camion(
+        new ObjectId("6520a0000000000000000001"), 20.0, 3.0, 5000.0, patenteCamion1);
+    Camion camion2 = new Camion(
+        new ObjectId("6520a0000000000000000002"), 15.0, 2.8, 3500.0, patenteCamion2);
+
+    Entrega entrega4 = new Entrega(
+        4L, 14L, List.of(), "Escobar", -34.35, -58.78, 40.0, 0.8, 17L);
+    entrega4.setCodigo("ENT-004-ESCOBAR");
+
+    EntregaDiaria rutaPrevia = new EntregaDiaria(
+        LocalDate.now(),
+        camion2,
+        List.of(new Parada(1, entrega4, OffsetDateTime.now().plusHours(1))),
+        OffsetDateTime.now(),
+        OffsetDateTime.now().plusHours(2),
+        120,
+        30.0);
+
+    when(entregasRepository.getEntregasDiarias()).thenReturn(List.of(rutaPrevia));
+    when(camionRepository.getCamionPorPatente(patenteCamion1)).thenReturn(camion1);
+    when(entregasRepository.getEntregaPorCodigo("ENT-004-ESCOBAR")).thenReturn(entrega4);
+
+    ParadaDto parada = new ParadaDto(1, "ENT-004-ESCOBAR", OffsetDateTime.now().plusHours(1));
+    RutaDto rutaDuplicada = new RutaDto(
+        patenteCamion1,
+        "ROUTE-DUP",
+        OffsetDateTime.now(),
+        OffsetDateTime.now().plusHours(2),
+        20.0,
+        90,
+        List.of(parada));
+
+    RequestWebhookSuccess request = new RequestWebhookSuccess();
+    ReflectionTestUtils.setField(request, "requestId", "req-dup-1");
+    ReflectionTestUtils.setField(request, "data", new RequestData(List.of(rutaDuplicada), List.of()));
+
+    rutasService.gestionarRutasExitosas(request);
+
+    verify(entregasRepository, never()).guardarEntregaDiaria(any());
+    verify(publicadorService, never()).publicarDonacionPlanificada(any());
+  }
+
+  @Test
+  @DisplayName("Deduplicación: Mantiene entregas nuevas para camiones con rutas y evita repetir paradas")
+  void gestionarRutasExitosasConservaEntregasNuevasYOmiteDuplicadasEnMismoWebhook() {
+    Camion camion1 = new Camion(
+        new ObjectId("6520a0000000000000000001"), 20.0, 3.0, 5000.0, "AB 123 CD");
+    Camion camion2 = new Camion(
+        new ObjectId("6520a0000000000000000002"), 15.0, 2.8, 3500.0, "EF 456 GH");
+
+    Entrega entrega4 = new Entrega(
+        4L, 14L, List.of(), "Escobar", -34.35, -58.78, 40.0, 0.8, 17L);
+    Entrega entrega21 = new Entrega(
+        21L, 15L, List.of(), "Luján", -34.57, -59.10, 25.0, 0.5, 18L);
+
+    when(entregasRepository.getEntregasDiarias()).thenReturn(List.of());
+    when(camionRepository.getCamionPorPatente("AB 123 CD")).thenReturn(camion1);
+    when(camionRepository.getCamionPorPatente("EF 456 GH")).thenReturn(camion2);
+    when(entregasRepository.getEntrega(4L)).thenReturn(entrega4);
+    when(entregasRepository.getEntrega(21L)).thenReturn(entrega21);
+
+    RutaDto ruta1 = new RutaDto(
+        "AB 123 CD",
+        "R-1",
+        OffsetDateTime.now(),
+        OffsetDateTime.now().plusHours(2),
+        15.0,
+        60,
+        List.of(new ParadaDto(1, "4", OffsetDateTime.now().plusHours(1))));
+    RutaDto ruta2 = new RutaDto(
+        "EF 456 GH",
+        "R-2",
+        OffsetDateTime.now(),
+        OffsetDateTime.now().plusHours(3),
+        30.0,
+        120,
+        List.of(
+            new ParadaDto(1, "4", OffsetDateTime.now().plusHours(1)),
+            new ParadaDto(2, "21", OffsetDateTime.now().plusHours(2))));
+
+    RequestWebhookSuccess request = new RequestWebhookSuccess();
+    ReflectionTestUtils.setField(request, "requestId", "req-mix-1");
+    ReflectionTestUtils.setField(request, "data", new RequestData(List.of(ruta1, ruta2), List.of()));
+
+    rutasService.gestionarRutasExitosas(request);
+
+    ArgumentCaptor<EntregaDiaria> captor = ArgumentCaptor.forClass(EntregaDiaria.class);
+    verify(entregasRepository, times(2)).guardarEntregaDiaria(captor.capture());
+
+    List<EntregaDiaria> guardadas = captor.getAllValues();
+    assertThat(guardadas.get(0).getParadas()).extracting(p -> p.getEntrega().getId())
+        .containsExactly(4L);
+    assertThat(guardadas.get(1).getParadas()).extracting(p -> p.getEntrega().getId())
+        .containsExactly(21L);
+    verify(publicadorService).publicarDonacionPlanificada(4L);
+    verify(publicadorService).publicarDonacionPlanificada(21L);
   }
 }
