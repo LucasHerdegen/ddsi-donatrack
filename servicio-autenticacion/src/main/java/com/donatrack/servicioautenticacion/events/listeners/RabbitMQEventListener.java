@@ -21,7 +21,7 @@ public class RabbitMQEventListener {
 
   @RabbitListener(
       queues = RabbitMQConfig.QUEUE_CREAR_USUARIO,
-      concurrency = "${donatrack.rabbitmq.crear-usuario.concurrency:4-8}")
+      concurrency = "${donatrack.rabbitmq.crear-usuario.concurrency:6-10}")
   public void onCrearUsuario(CrearUsuarioCommand command) {
     log.debug("Comando crear usuario recibido para email={}", command.email());
 

@@ -165,7 +165,9 @@ public class DonanteController {
     try {
       donanteService.importarDonantesPorCsv(file);
       redirectAttributes.addFlashAttribute(
-          "mensajeExito", "El archivo CSV se envió a procesar correctamente.");
+          "mensajeExito",
+          "El archivo CSV se envió a procesar correctamente. "
+              + "Los donantes se irán incorporando progresivamente en segundo plano.");
     } catch (IllegalArgumentException e) {
       redirectAttributes.addFlashAttribute("mensajeError", e.getMessage());
     } catch (Exception e) {

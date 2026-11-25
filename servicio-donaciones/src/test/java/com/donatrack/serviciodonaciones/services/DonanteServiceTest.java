@@ -216,6 +216,43 @@ class DonanteServiceTest
         .anyMatch(d -> "Santa Fe Industrial Fundacion".equals(d.getRazonSocial())));
   }
 
+  @Test
+  void importarDonantesCsv_ShouldInsertarEnSublotesMultiFila_WhenSupera250Filas()
+      throws InterruptedException {
+    StringBuilder csv = new StringBuilder(CSV_HEADER);
+    for (int i = 1; i <= 300; i++) {
+      long doc = 51000000L + i;
+      csv.append("HUMANA,DNI,")
+          .append(doc)
+          .append(",Persona Lote")
+          .append(i)
+          .append(",lote.sub.")
+          .append(i)
+          .append("@test.com,+54 11 5555-")
+          .append(String.format("%04d", i))
+          .append('\n');
+    }
+
+    donanteService.importarDonantesCsv(csv.toString().getBytes(StandardCharsets.UTF_8));
+
+    assertTrue(esperarPendiente("lote.sub.300@test.com", TIMEOUT_IMPORTACION));
+
+    DonantePendiente primero =
+        donantePendienteRepository.findByEmail("lote.sub.1@test.com").orElseThrow();
+    DonantePendiente ultimo =
+        donantePendienteRepository.findByEmail("lote.sub.300@test.com").orElseThrow();
+
+    assertEquals("Persona", primero.getNombre());
+    assertEquals("Lote1", primero.getApellido());
+    assertEquals(51000001L, primero.getDocumento());
+    assertTrue(Boolean.TRUE.equals(primero.getOrigenMasivo()));
+
+    assertEquals("Persona", ultimo.getNombre());
+    assertEquals("Lote300", ultimo.getApellido());
+    assertEquals(51000300L, ultimo.getDocumento());
+    assertTrue(Boolean.TRUE.equals(ultimo.getOrigenMasivo()));
+  }
+
   private boolean esperarPendiente(String email, Duration timeout) throws InterruptedException
   {
     long limite = System.nanoTime() + timeout.toNanos();

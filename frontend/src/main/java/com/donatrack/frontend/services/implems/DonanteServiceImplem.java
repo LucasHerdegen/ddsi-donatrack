@@ -4,6 +4,7 @@ import com.donatrack.frontend.dto.api.donaciones.DonanteQuery;
 import com.donatrack.frontend.dto.api.donaciones.PaginaDeDonantes;
 import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.MetricasDonanteDto;
+import com.donatrack.frontend.exceptions.SesionExpiradaException;
 import com.donatrack.frontend.services.DonanteService;
 import com.donatrack.frontend.services.GraphQLDonacionesService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -32,6 +33,8 @@ public class DonanteServiceImplem implements DonanteService {
 
   private static final Logger log = LoggerFactory.getLogger(DonanteServiceImplem.class);
   private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+  private static final int MAX_INTENTOS_PERFIL = 2;
+  private static final long ESPERA_REINTENTO_PERFIL_MS = 150L;
 
   private final RestClient restClient;
   private final GraphQLDonacionesService graphQLDonacionesService;
@@ -125,14 +128,49 @@ public class DonanteServiceImplem implements DonanteService {
 
   @Override
   public Optional<DonanteDto> obtenerMiPerfil() {
+    for (int intento = 1; intento <= MAX_INTENTOS_PERFIL; intento++) {
+      try {
+        return Optional.ofNullable(this.restClient.get()
+            .uri("/api/donantes/me")
+            .retrieve()
+            .body(DonanteDto.class));
+      } catch (SesionExpiradaException ex) {
+        throw ex;
+      } catch (RestClientResponseException ex) {
+        int status = ex.getStatusCode().value();
+        if (status < 500 || intento >= MAX_INTENTOS_PERFIL) {
+          log.debug(
+              "No se pudo obtener el perfil del donante autenticado (HTTP {}): {}",
+              status,
+              ex.getMessage());
+          return Optional.empty();
+        }
+        log.debug(
+            "Fallo transitorio HTTP {} al consultar /api/donantes/me; reintentando ({}/{})",
+            status,
+            intento,
+            MAX_INTENTOS_PERFIL);
+      } catch (RestClientException ex) {
+        if (intento >= MAX_INTENTOS_PERFIL) {
+          log.debug("No se pudo obtener el perfil del donante autenticado: {}", ex.getMessage());
+          return Optional.empty();
+        }
+        log.debug(
+            "Error transitorio al consultar /api/donantes/me; reintentando ({}/{}): {}",
+            intento,
+            MAX_INTENTOS_PERFIL,
+            ex.getMessage());
+      }
+      esperarAntesDeReintento(ESPERA_REINTENTO_PERFIL_MS);
+    }
+    return Optional.empty();
+  }
+
+  private void esperarAntesDeReintento(long milisegundos) {
     try {
-      return Optional.ofNullable(this.restClient.get()
-          .uri("/api/donantes/me")
-          .retrieve()
-          .body(DonanteDto.class));
-    } catch (RestClientException e) {
-      log.debug("No se pudo obtener el perfil del donante autenticado: {}", e.getMessage());
-      return Optional.empty();
+      Thread.sleep(milisegundos);
+    } catch (InterruptedException ex) {
+      Thread.currentThread().interrupt();
     }
   }
 

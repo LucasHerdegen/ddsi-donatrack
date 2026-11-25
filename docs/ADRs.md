@@ -1574,6 +1574,49 @@ El endpoint `POST /api/ranking/ejecucion` (y su alias `/api/rankings/ejecucion`)
 - `frontend/src/main/java/com/donatrack/frontend/services/implems/DonacionServiceImplem.java`
 - `frontend/src/main/java/com/donatrack/frontend/controllers/DonacionesController.java`
 
+---
+
+## ADR-034: Aislamiento de Pool de Conexiones, Inserción Multi-Fila para CSV Masivo y Reintento Acotado en Perfil
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-11-25
+- **Módulos afectados:** `docker-compose.cloud.yml`, `api-gateway`, `frontend`, `servicio-donaciones`, `servicio-autenticacion`, `servicio-notificaciones`
+
+### Contexto
+Durante la auditoría end-to-end del **Flujo Principal 1 (Migración masiva CSV >10.000 filas y primer acceso)** en el despliegue multi-cloud (`TiDB Cloud` + `CloudAMQP`), se observaron dos oportunidades de mejora bajo carga concurrente (hallazgos `H-01` y `H-02`):
+1. **`H-01` (Resiliencia en consultas de lectura bajo carga):** con el pool HikariCP acotado a 4 conexiones por servicio y consumidores RabbitMQ (`concurrency=4-8`) activos durante el procesamiento de 20.000 filas, las peticiones HTTP/GraphQL hacia `servicio-donaciones` compitieron por conexiones JDBC, provocando un fallback transitorio `503` en `/graphql` y un fallo en la lectura inicial de `/api/donantes/me` en `/mi-impacto` (mostrando temporalmente el email en lugar del nombre hasta recargar). Asimismo, `api-gateway` mantenía timeouts de `10s` frente al `readTimeout` de `15s` en `RestClientConfig`.
+2. **`H-02` (Velocidad de staging y drenaje en carga masiva):** `DonantePendiente` utiliza `GenerationType.IDENTITY`, por lo que Hibernate desactiva el batching JDBC de `saveAll(...)` y ejecuta `INSERT` individuales secuenciales contra TiDB Cloud (~10 min para 19.985 filas). Además, `prefetch=50` y `concurrency=4-8` en `servicio-autenticacion` limitaban el ritmo de drenaje posterior en `auth.topic`, sin informar explícitamente al administrador en `/donantes` que la incorporación continúa progresivamente en segundo plano.
+
+### Decisión
+1. **Aislamiento de pool HikariCP y alineación de timeouts (`H-01`):**
+   - Ampliar en `docker-compose.cloud.yml` los valores por defecto de HikariCP en `x-mysql-env` a `MYSQL_MAX_POOL_SIZE=12` y `MYSQL_MIN_IDLE=2`, manteniendo la concurrencia del listener `usuario.registrado` en `servicio-donaciones` acotada a `4-6` para reservar al menos 6 conexiones libres para peticiones HTTP/GraphQL interactivas.
+   - Alinear en `api-gateway/src/main/resources/application.properties` tanto `gateway.resilience.timeout-seconds` (`15`) como `spring.cloud.gateway.httpclient.response-timeout` (`15s`) con el `readTimeout` (`15s`) de `RestClientConfig`.
+   - Incorporar en `DonanteServiceImplem.obtenerMiPerfil()` (`frontend`) un reintento acotado (máximo 2 intentos, pausa de `150 ms`) exclusivamente ante fallos `5xx` o de transporte/timeout, sin reintentar errores `4xx` ni `SesionExpiradaException`.
+   - Explicitar en el mensaje flash de `DonanteController.importarDonantes(...)` que los donantes se incorporan progresivamente en segundo plano.
+2. **Inserción multi-fila en sublotes y ajuste de concurrencia AMQP (`H-02`):**
+   - En `servicio-donaciones` (`DonanteServiceImplem`), separar las inserciones nuevas de `DonantePendiente` (`id == null`) para persistirlas vía `JdbcTemplate` con `INSERT ... VALUES (...), ...` parametrizado en sublotes de hasta `250` filas (`TAMANO_SUBLOTE_INSERT`), reduciendo decenas de miles de round-trips a TiDB Cloud sin depender de `rewriteBatchedStatements` en el JDBC URL.
+   - Elevar `spring.rabbitmq.listener.simple.prefetch` a `100` en `servicio-donaciones`, `servicio-autenticacion` y `servicio-notificaciones`, y ajustar la concurrencia de `usuario.crear` en `servicio-autenticacion` a `6-10` (acotada por el pool HikariCP de 12).
+
+### Alternativas Consideradas
+1. **Cambiar la estrategia de PK de `DonantePendiente` a `SEQUENCE` / `TABLE` en Hibernate:** descartada porque requiere alterar la definición SQL de `seeds/seed-mysql.sql` y tablas existentes en TiDB Cloud.
+2. **Depender únicamente de `rewriteBatchedStatements=true` en la cadena JDBC:** descartada porque la configuración de conexión en producción reside en variables de entorno externas (`.env.cloud`), mientras que el `INSERT` multi-fila parametrizado garantiza un único round-trip por sublote independientemente de los flags del driver.
+3. **Reintentos múltiples con backoff largo en el frontend:** descartada para no bloquear hilos del servlet ni propagar latencia percibida al usuario ante una caída real del servicio.
+
+### Consecuencias
+- **Positivas:** Se preserva capacidad JDBC para `/graphql` y `/api/donantes/me` aun durante importaciones masivas; el primer ingreso a `/mi-impacto` tolera picos transitorios `5xx` sin degradar el saludo; la fase de staging de `donante_pendiente` reduce drásticamente el número de round-trips SQL y el consumidor de `usuario.crear` aprovecha mejor la concurrencia sin saturar HikariCP.
+- **Negativas / Trade-offs:** La creación de usuarios y donantes sigue siendo eventualmente consistente tras el retorno `202 Accepted`; el tamaño de sublote de `250` filas (`2.750` parámetros por sentencia) debe mantenerse muy por debajo del límite de placeholders (`65.535`) de MySQL/TiDB.
+
+### Referencias
+- `docker-compose.cloud.yml`
+- `api-gateway/src/main/resources/application.properties`
+- `frontend/src/main/java/com/donatrack/frontend/services/implems/DonanteServiceImplem.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/DonanteController.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/implem/DonanteServiceImplem.java`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/events/listeners/RabbitMQEventListener.java`
+- `servicio-autenticacion/src/main/java/com/donatrack/servicioautenticacion/events/listeners/RabbitMQEventListener.java`
+- `servicio-notificaciones/src/main/resources/application.properties`
+
+
 
 
 

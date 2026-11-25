@@ -20,6 +20,7 @@ import com.donatrack.serviciodonaciones.repositories.DonantePendienteRepository;
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
 import com.donatrack.serviciodonaciones.services.DonanteService;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,10 +30,12 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -44,6 +47,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class DonanteServiceImplem implements DonanteService {
 
   private static final int TAMANO_LOTE_CSV = 500;
+  private static final int TAMANO_SUBLOTE_INSERT = 250;
   private static final int UMBRAL_IMPORTACION_MASIVA = 100;
 
   private final DonanteRepository donanteRepository;
@@ -51,18 +55,22 @@ public class DonanteServiceImplem implements DonanteService {
   private final DonantePendienteRepository donantePendienteRepository;
   private final ApplicationEventPublisher applicationEventPublisher;
   private final TransactionTemplate transactionTemplate;
+  private final JdbcTemplate jdbcTemplate;
 
+  @Autowired
   public DonanteServiceImplem(
       DonanteRepository donanteRepository,
       DonanteMapper donanteMapper,
       DonantePendienteRepository donantePendienteRepository,
       ApplicationEventPublisher applicationEventPublisher,
-      PlatformTransactionManager transactionManager) {
+      PlatformTransactionManager transactionManager,
+      JdbcTemplate jdbcTemplate) {
     this.donanteRepository = donanteRepository;
     this.donanteMapper = donanteMapper;
     this.donantePendienteRepository = donantePendienteRepository;
     this.applicationEventPublisher = applicationEventPublisher;
     this.transactionTemplate = new TransactionTemplate(transactionManager);
+    this.jdbcTemplate = jdbcTemplate;
   }
 
   @Override
@@ -230,7 +238,8 @@ public class DonanteServiceImplem implements DonanteService {
           pendientesExistentes.put(normalizarEmail(p.getEmail()), p);
         }
 
-        List<DonantePendiente> pendientesAGuardar = new ArrayList<>(nuevos.size());
+        List<DonantePendiente> pendientesAActualizar = new ArrayList<>();
+        List<DonantePendiente> pendientesNuevos = new ArrayList<>(nuevos.size());
         List<CrearUsuarioEvent> eventos = new ArrayList<>(nuevos.size());
 
         for (FilaImportada fila : nuevos) {
@@ -250,7 +259,11 @@ public class DonanteServiceImplem implements DonanteService {
           pendiente.setPasswordGenerada(generatedPassword);
           pendiente.setOrigenMasivo(esLoteMasivo);
 
-          pendientesAGuardar.add(pendiente);
+          if (pendiente.getId() != null) {
+            pendientesAActualizar.add(pendiente);
+          } else {
+            pendientesNuevos.add(pendiente);
+          }
           eventos.add(new CrearUsuarioEvent(
               fila.email(),
               fila.email(),
@@ -258,7 +271,12 @@ public class DonanteServiceImplem implements DonanteService {
               generatedPassword));
         }
 
-        this.donantePendienteRepository.saveAll(pendientesAGuardar);
+        if (!pendientesAActualizar.isEmpty()) {
+          this.donantePendienteRepository.saveAll(pendientesAActualizar);
+        }
+        if (!pendientesNuevos.isEmpty()) {
+          insertarPendientesEnLotes(pendientesNuevos);
+        }
         for (CrearUsuarioEvent evento : eventos) {
           this.applicationEventPublisher.publishEvent(evento);
         }
@@ -268,6 +286,43 @@ public class DonanteServiceImplem implements DonanteService {
     });
 
     return resultado != null ? resultado : new ResultadoLote(0, 0);
+  }
+
+  private void insertarPendientesEnLotes(List<DonantePendiente> pendientes) {
+    if (this.jdbcTemplate == null) {
+      this.donantePendienteRepository.saveAll(pendientes);
+      return;
+    }
+    for (int inicio = 0; inicio < pendientes.size(); inicio += TAMANO_SUBLOTE_INSERT) {
+      int fin = Math.min(inicio + TAMANO_SUBLOTE_INSERT, pendientes.size());
+      insertarSublotePendientes(pendientes.subList(inicio, fin));
+    }
+  }
+
+  private void insertarSublotePendientes(List<DonantePendiente> sublote) {
+    String placeholders = String.join(
+        ", ",
+        Collections.nCopies(sublote.size(), "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+    String sql = "INSERT INTO donante_pendiente "
+        + "(nombre, apellido, documento, genero, razon_social, rubro, "
+        + "tipo_donante, email, telefono, password_generada, origen_masivo) "
+        + "VALUES " + placeholders;
+    Object[] params = new Object[sublote.size() * 11];
+    int idx = 0;
+    for (DonantePendiente p : sublote) {
+      params[idx++] = p.getNombre();
+      params[idx++] = p.getApellido();
+      params[idx++] = p.getDocumento();
+      params[idx++] = p.getGenero();
+      params[idx++] = p.getRazonSocial();
+      params[idx++] = p.getRubro();
+      params[idx++] = p.getTipoDonante() != null ? p.getTipoDonante().name() : null;
+      params[idx++] = p.getEmail();
+      params[idx++] = p.getTelefono();
+      params[idx++] = p.getPasswordGenerada();
+      params[idx++] = Boolean.TRUE.equals(p.getOrigenMasivo());
+    }
+    this.jdbcTemplate.update(sql, params);
   }
 
   private void aplicarDatosCsv(Donante destino, Donante origen) {

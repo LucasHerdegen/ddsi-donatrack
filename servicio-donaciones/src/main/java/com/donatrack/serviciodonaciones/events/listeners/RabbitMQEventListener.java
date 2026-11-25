@@ -24,7 +24,7 @@ public class RabbitMQEventListener
 
   @RabbitListener(
       queues = RabbitMQConfig.QUEUE_USUARIO_REGISTRADO,
-      concurrency = "${donatrack.rabbitmq.usuario-registrado.concurrency:4-8}")
+      concurrency = "${donatrack.rabbitmq.usuario-registrado.concurrency:4-6}")
   public void onUsuarioRegistrado(UsuarioRegistradoEvent event) {
     log.debug("Evento usuario registrado recibido: id={}, rol={}", event.id(), event.rol());
     if ("DONANTE".equalsIgnoreCase(event.rol())) {
