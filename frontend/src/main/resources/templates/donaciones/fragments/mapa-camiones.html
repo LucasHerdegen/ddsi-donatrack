@@ -2,11 +2,11 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<div th:fragment="mapa(donacionesJson)" class="relative w-full h-full min-h-[420px]">
+<div th:fragment="mapa(donacionesJson)" class="relative z-0 isolate w-full h-full min-h-[420px]">
     <div id="estado-telemetria"
          role="status"
          aria-live="polite"
-         class="hidden absolute top-3 right-3 z-[500] inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm bg-white/95 backdrop-blur-sm text-slate-700 border-slate-200">
+         class="hidden absolute top-3 right-3 z-10 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm bg-white/95 backdrop-blur-sm text-slate-700 border-slate-200">
         <span id="estado-telemetria-punto" class="w-2 h-2 rounded-full bg-slate-400" aria-hidden="true"></span>
         <span id="estado-telemetria-texto">Conectando en vivo...</span>
     </div>
