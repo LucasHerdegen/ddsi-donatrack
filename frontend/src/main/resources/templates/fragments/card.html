@@ -4,7 +4,7 @@
 <article th:fragment="vertical"
          th:class="'flex flex-col rounded-2xl border shadow-sm p-5 sm:p-6 w-full max-w-sm mx-auto h-full ' + (${extraClass} ?: 'bg-white border-slate-200')">
 
-    <div class="flex flex-col items-center text-center flex-grow">
+    <div class="flex flex-col items-center text-center">
 
         <!-- Icono (Aparece solo si se pasa) -->
         <div th:if="${icon != null}" class="mb-5">
