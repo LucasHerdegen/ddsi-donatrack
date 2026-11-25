@@ -37,6 +37,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -46,6 +47,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.multipart.MultipartFile;
@@ -259,6 +262,7 @@ public class DonacionesController {
             .collect(Collectors.toSet())
         : Set.of();
 
+    long totalBytesFotos = 0L;
     if (donacionForm.getBienes() != null) {
       for (int i = 0; i < donacionForm.getBienes().size(); i++) {
         BienForm bien = donacionForm.getBienes().get(i);
@@ -276,7 +280,7 @@ public class DonacionesController {
                 "Un bien perecedero debe tener fecha de vencimiento.");
           }
 
-          procesarFotoBien(bien, i, bindingResult);
+          totalBytesFotos += procesarFotoBien(bien, i, bindingResult);
 
           if (bien.getSubcategoria() == null || bien.getSubcategoria().isBlank()) {
             bindingResult.rejectValue(
@@ -312,13 +316,17 @@ public class DonacionesController {
       }
     }
 
+    if (totalBytesFotos > ValidadorImagenUtil.MAX_TOTAL_FOTOS_BYTES) {
+      model.addAttribute(
+          "error",
+          "El peso total de las fotografías adjuntas supera el límite permitido de 25 MB "
+              + "por donación. Reducí el tamaño o la cantidad de imágenes.");
+      prepararModeloFormulario(model, donacionForm, todasSubcategorias);
+      return "donaciones/donacion";
+    }
+
     if (bindingResult.hasErrors()) {
-      if (donacionForm.getBienes() == null || donacionForm.getBienes().isEmpty()) {
-        donacionForm.setBienes(new ArrayList<>(List.of(new BienForm())));
-      }
-      model.addAttribute("titulo", "Nueva Donación");
-      model.addAttribute("todasSubcategorias", todasSubcategorias);
-      cargarDonanteSiExiste(model, donacionForm.getDonanteId());
+      prepararModeloFormulario(model, donacionForm, todasSubcategorias);
       return "donaciones/donacion";
     }
 
@@ -337,30 +345,67 @@ public class DonacionesController {
           ? "Una de las subcategorías seleccionadas no es válida en el sistema."
           : ExtractorMensajeError.extraer(
               e, "No se pudo registrar la donación. Revisá los datos ingresados.");
-      model.addAttribute("titulo", "Nueva Donación");
       model.addAttribute("error", mensaje);
-      model.addAttribute("todasSubcategorias", todasSubcategorias);
-      cargarDonanteSiExiste(model, donacionForm.getDonanteId());
+      prepararModeloFormulario(model, donacionForm, todasSubcategorias);
+      return "donaciones/donacion";
+    } catch (HttpClientErrorException e) {
+      if (e.getStatusCode().value() == HttpStatus.PAYLOAD_TOO_LARGE.value()) {
+        log.warn("Carga de donación excede límite de tamaño en backend: {}", e.getMessage());
+        model.addAttribute(
+            "error",
+            "El tamaño total de las fotografías supera el límite permitido por el servidor. "
+                + "Probá adjuntar imágenes más livianas o en menor cantidad.");
+      } else {
+        model.addAttribute(
+            "error",
+            ExtractorMensajeError.extraer(
+                e, "No se pudo registrar la donación. Revisá los datos ingresados."));
+      }
+      prepararModeloFormulario(model, donacionForm, todasSubcategorias);
+      return "donaciones/donacion";
+    } catch (HttpServerErrorException.ServiceUnavailable
+        | HttpServerErrorException.GatewayTimeout
+        | BackendNoDisponibleException
+        | ResourceAccessException e) {
+      log.warn("Servicio de donaciones demorado o no disponible al registrar: {}", e.getMessage());
+      model.addAttribute(
+          "error",
+          "El servicio de donaciones está demorando demasiado o temporalmente no disponible. "
+              + "Intentá nuevamente en unos instantes o reducí el peso de las fotografías.");
+      prepararModeloFormulario(model, donacionForm, todasSubcategorias);
       return "donaciones/donacion";
     } catch (DemasiadasSolicitudesException e) {
       throw e;
     } catch (Exception e) {
       log.warn("Error inesperado al registrar donación: {}", e.getMessage());
-      model.addAttribute("titulo", "Nueva Donación");
       model.addAttribute("error", "Ocurrió un error inesperado al registrar la donación.");
-      model.addAttribute("todasSubcategorias", todasSubcategorias);
-      cargarDonanteSiExiste(model, donacionForm.getDonanteId());
+      prepararModeloFormulario(model, donacionForm, todasSubcategorias);
       return "donaciones/donacion";
     }
   }
 
-  private void procesarFotoBien(BienForm bien, int index, BindingResult bindingResult) {
+  private void prepararModeloFormulario(
+      Model model,
+      DonacionForm donacionForm,
+      List<SubcategoriaDto> todasSubcategorias) {
+    if (donacionForm.getBienes() == null || donacionForm.getBienes().isEmpty()) {
+      donacionForm.setBienes(new ArrayList<>(List.of(new BienForm())));
+    }
+    model.addAttribute("titulo", "Nueva Donación");
+    model.addAttribute("todasSubcategorias", todasSubcategorias);
+    cargarDonanteSiExiste(model, donacionForm.getDonanteId());
+  }
+
+  private long procesarFotoBien(BienForm bien, int index, BindingResult bindingResult) {
     MultipartFile fotoArchivo = bien.getFotoArchivo();
     if (fotoArchivo == null || fotoArchivo.isEmpty()) {
       if (bien.getFoto() != null && bien.getFoto().isBlank()) {
         bien.setFoto(null);
       }
-      return;
+      if (bien.getFoto() != null && bien.getFoto().startsWith("data:")) {
+        return (bien.getFoto().length() * 3L) / 4L;
+      }
+      return 0L;
     }
 
     String mimeFinal = ValidadorImagenUtil.normalizarMimePermitido(fotoArchivo.getContentType());
@@ -369,7 +414,7 @@ public class DonacionesController {
           "bienes[" + index + "].fotoArchivo",
           "error.fotoArchivo",
           "La fotografía debe ser una imagen válida (JPG, PNG, WEBP o GIF).");
-      return;
+      return 0L;
     }
 
     if (fotoArchivo.getSize() > ValidadorImagenUtil.MAX_FOTO_BYTES) {
@@ -377,7 +422,7 @@ public class DonacionesController {
           "bienes[" + index + "].fotoArchivo",
           "error.fotoArchivo",
           "La fotografía no puede superar los 5 MB.");
-      return;
+      return 0L;
     }
 
     try {
@@ -388,16 +433,18 @@ public class DonacionesController {
             "bienes[" + index + "].fotoArchivo",
             "error.fotoArchivo",
             "La fotografía debe ser una imagen válida (JPG, PNG, WEBP o GIF).");
-        return;
+        return 0L;
       }
       String base64 = Base64.getEncoder().encodeToString(bytes);
       bien.setFoto("data:" + tipoDetectado + ";base64," + base64);
+      return bytes.length;
     } catch (IOException ex) {
       log.warn("Error leyendo fotografía adjunta en bien {}: {}", index, ex.getMessage());
       bindingResult.rejectValue(
           "bienes[" + index + "].fotoArchivo",
           "error.fotoArchivo",
           "No se pudo procesar la fotografía seleccionada.");
+      return 0L;
     }
   }
 

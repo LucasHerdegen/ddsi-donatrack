@@ -6,6 +6,7 @@ import java.util.Set;
 public final class ValidadorImagenUtil {
 
   public static final long MAX_FOTO_BYTES = 5L * 1024 * 1024;
+  public static final long MAX_TOTAL_FOTOS_BYTES = 25L * 1024 * 1024;
   public static final Set<String> TIPOS_IMAGEN_PERMITIDOS = Set.of(
       "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif");
 

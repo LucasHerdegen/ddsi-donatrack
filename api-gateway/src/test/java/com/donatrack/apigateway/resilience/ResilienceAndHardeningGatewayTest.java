@@ -38,6 +38,9 @@ class ResilienceAndHardeningGatewayTest {
   @Autowired
   private RouteLocator routeLocator;
 
+  @Autowired
+  private PropiedadesResilienciaGateway propiedadesResiliencia;
+
   @Test
   @DisplayName("Happy Path: Fallback retorna HTTP 503 JSON uniforme con headers seguros")
   void fallbackServicioRetorna503JsonUniformeConSecurityHeaders() {
@@ -98,6 +101,8 @@ class ResilienceAndHardeningGatewayTest {
     List<Route> routes = this.routeLocator.getRoutes().collectList().block();
     assertThat(routes).isNotNull();
 
+    assertThat(this.propiedadesResiliencia.getUploadTimeoutSeconds()).isEqualTo(45L);
+
     for (Route route : routes) {
       String filtros = route.getFilters().toString();
       if ("servicio-logistica-grpc".equals(route.getId())) {
@@ -110,6 +115,11 @@ class ResilienceAndHardeningGatewayTest {
         assertThat(filtros)
             .as("Ruta %s debe tener filtro CircuitBreaker", route.getId())
             .contains("CircuitBreaker");
+      }
+      if ("servicio-donaciones-uploads".equals(route.getId())
+          || "servicio-logistica-uploads".equals(route.getId())) {
+        assertThat(route.getMetadata().get("response-timeout")).isEqualTo("45000");
+        assertThat(filtros).contains("-uploads");
       }
     }
   }

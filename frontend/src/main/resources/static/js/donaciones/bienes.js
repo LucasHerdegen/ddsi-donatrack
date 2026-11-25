@@ -122,6 +122,10 @@ function filtrarOpciones(container, filtroTexto) {
 }
 
 const MAX_FOTO_BYTES = 5 * 1024 * 1024;
+const MAX_TOTAL_FOTOS_BYTES = 25 * 1024 * 1024;
+const UMBRAL_COMPRESION_BYTES = 700 * 1024;
+const MAX_DIMENSION_FOTO_PX = 1600;
+const CALIDAD_COMPRESION_JPEG = 0.82;
 const TIPOS_IMAGEN_PERMITIDOS = new Set([
     'image/jpeg',
     'image/jpg',
@@ -129,6 +133,7 @@ const TIPOS_IMAGEN_PERMITIDOS = new Set([
     'image/webp',
     'image/gif'
 ]);
+const optimizacionesFotosPendientes = new Set();
 let ignorarProximoFocusDropdown = false;
 
 let dropdownAriaCounter = 0;
@@ -258,6 +263,7 @@ function agregarBien() {
     }
     const previewImg = newItem.querySelector('.foto-preview-img');
     if (previewImg) {
+        delete previewImg.dataset.objectUrl;
         previewImg.removeAttribute('src');
     }
     const vencimientoHint = newItem.querySelector('.vencimiento-hint');
@@ -302,6 +308,99 @@ function agregarBien() {
     }
 }
 
+function revocarPreviewObjectUrl(previewImg) {
+    if (!previewImg) return;
+    const prevUrl = previewImg.dataset.objectUrl;
+    if (prevUrl) {
+        URL.revokeObjectURL(prevUrl);
+        delete previewImg.dataset.objectUrl;
+    }
+}
+
+function mostrarPreviewFoto(previewImg, previewWrapper, file) {
+    if (!previewImg || !file) return;
+    revocarPreviewObjectUrl(previewImg);
+    const objectUrl = URL.createObjectURL(file);
+    previewImg.dataset.objectUrl = objectUrl;
+    previewImg.src = objectUrl;
+    if (previewWrapper) {
+        previewWrapper.classList.remove('hidden');
+    }
+}
+
+function optimizarImagenCliente(file) {
+    const mime = (file && file.type ? file.type : '').toLowerCase();
+    if (!file || mime === 'image/gif' || file.size <= UMBRAL_COMPRESION_BYTES) {
+        return Promise.resolve(file);
+    }
+    if (typeof DataTransfer === 'undefined') {
+        return Promise.resolve(file);
+    }
+
+    return new Promise((resolve) => {
+        const tempUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+            URL.revokeObjectURL(tempUrl);
+            try {
+                let width = img.naturalWidth || img.width;
+                let height = img.naturalHeight || img.height;
+                if (!width || !height) {
+                    resolve(file);
+                    return;
+                }
+                const maxSide = Math.max(width, height);
+                if (maxSide > MAX_DIMENSION_FOTO_PX) {
+                    const scale = MAX_DIMENSION_FOTO_PX / maxSide;
+                    width = Math.max(1, Math.round(width * scale));
+                    height = Math.max(1, Math.round(height * scale));
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    resolve(file);
+                    return;
+                }
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, width, height);
+                ctx.drawImage(img, 0, 0, width, height);
+                canvas.toBlob((blob) => {
+                    if (!blob || blob.size >= file.size) {
+                        resolve(file);
+                        return;
+                    }
+                    const baseName = (file.name || 'foto').replace(/\.[^.]+$/, '');
+                    const optimized = new File([blob], baseName + '.jpg', {
+                        type: 'image/jpeg',
+                        lastModified: Date.now()
+                    });
+                    resolve(optimized);
+                }, 'image/jpeg', CALIDAD_COMPRESION_JPEG);
+            } catch (err) {
+                resolve(file);
+            }
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(tempUrl);
+            resolve(file);
+        };
+        img.src = tempUrl;
+    });
+}
+
+function calcularPesoTotalFotos(form) {
+    let total = 0;
+    form.querySelectorAll('.foto-file-input').forEach(fileInput => {
+        const file = fileInput.files && fileInput.files[0];
+        if (file) {
+            total += file.size;
+        }
+    });
+    return total;
+}
+
 function quitarFotoBien(button) {
     const fotoContainer = button.closest('.foto-bien-container');
     if (!fotoContainer) return;
@@ -320,6 +419,7 @@ function quitarFotoBien(button) {
         dataInput.value = '';
     }
     if (previewImg) {
+        revocarPreviewObjectUrl(previewImg);
         previewImg.removeAttribute('src');
     }
     if (previewWrapper) {
@@ -329,6 +429,7 @@ function quitarFotoBien(button) {
     if (errorP) {
         errorP.remove();
     }
+    mostrarMensajeListaBienes('');
 }
 
 function mostrarErrorFoto(fotoContainer, mensaje) {
@@ -409,7 +510,11 @@ function eliminarBien(button) {
     }
 
     mostrarMensajeListaBienes('');
-    button.closest('.bien-item').remove();
+    const bienItem = button.closest('.bien-item');
+    if (bienItem) {
+        revocarPreviewObjectUrl(bienItem.querySelector('.foto-preview-img'));
+        bienItem.remove();
+    }
     reindexarBienes();
 }
 
@@ -698,13 +803,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Vista previa y validación de fotografía por bien
+    // Vista previa, optimización automática y validación de fotografía por bien
     document.addEventListener('change', (e) => {
         if (!e.target.classList.contains('foto-file-input')) return;
-        const fotoContainer = e.target.closest('.foto-bien-container');
+        const fileInput = e.target;
+        const fotoContainer = fileInput.closest('.foto-bien-container');
         if (!fotoContainer) return;
 
-        const file = e.target.files && e.target.files[0];
+        const file = fileInput.files && fileInput.files[0];
         const previewWrapper = fotoContainer.querySelector('.foto-preview-wrapper');
         const previewImg = fotoContainer.querySelector('.foto-preview-img');
         const dataInput = fotoContainer.querySelector('.foto-data-input');
@@ -716,26 +822,42 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const errorFoto = validarArchivoFoto(file);
         if (errorFoto) {
-            e.target.value = '';
+            fileInput.value = '';
             mostrarErrorFoto(fotoContainer, errorFoto);
             if (!dataInput || !dataInput.value) {
                 if (previewWrapper) previewWrapper.classList.add('hidden');
-                if (previewImg) previewImg.removeAttribute('src');
+                if (previewImg) {
+                    revocarPreviewObjectUrl(previewImg);
+                    previewImg.removeAttribute('src');
+                }
             }
             return;
         }
 
         limpiarErrorFoto(fotoContainer);
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-            if (previewImg && ev.target && ev.target.result) {
-                previewImg.src = ev.target.result;
+        mostrarMensajeListaBienes('');
+        mostrarPreviewFoto(previewImg, previewWrapper, file);
+
+        const tareaOptimizacion = optimizarImagenCliente(file).then((optimizada) => {
+            if (!fileInput.isConnected || !optimizada || optimizada === file) {
+                return;
             }
-            if (previewWrapper) {
-                previewWrapper.classList.remove('hidden');
+            const actual = fileInput.files && fileInput.files[0];
+            if (actual !== file) {
+                return;
             }
-        };
-        reader.readAsDataURL(file);
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(optimizada);
+                fileInput.files = dt.files;
+                mostrarPreviewFoto(previewImg, previewWrapper, optimizada);
+            } catch (err) {
+                // Conservar archivo original si el navegador impide asignar fileInput.files
+            }
+        }).finally(() => {
+            optimizacionesFotosPendientes.delete(tareaOptimizacion);
+        });
+        optimizacionesFotosPendientes.add(tareaOptimizacion);
     });
 
     // El atributo min bloquea el envío antes de que se dispare el evento submit.
@@ -843,7 +965,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
 
-            // Validar archivos de fotografía seleccionados
+            // Validar archivos de fotografía seleccionados y peso acumulado del lote
             form.querySelectorAll('.foto-file-input').forEach(fileInput => {
                 const file = fileInput.files && fileInput.files[0];
                 if (!file) return;
@@ -855,6 +977,25 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (!firstErrorInput) firstErrorInput = fileInput;
                 }
             });
+
+            if (form.id === 'donacionForm' && !hasError && optimizacionesFotosPendientes.size > 0) {
+                e.preventDefault();
+                Promise.all(Array.from(optimizacionesFotosPendientes)).then(() => {
+                    if (typeof form.requestSubmit === 'function') {
+                        form.requestSubmit();
+                    } else {
+                        form.submit();
+                    }
+                });
+                return;
+            }
+
+            if (form.id === 'donacionForm' && calcularPesoTotalFotos(form) > MAX_TOTAL_FOTOS_BYTES) {
+                hasError = true;
+                mostrarMensajeListaBienes(
+                    'El peso total de las fotografías adjuntas supera el máximo permitido de 25 MB. '
+                        + 'Reducí el tamaño o la cantidad de imágenes antes de enviar.');
+            }
 
             const dropdownContainers = form.querySelectorAll('.custom-dropdown-container');
             dropdownContainers.forEach(container => {

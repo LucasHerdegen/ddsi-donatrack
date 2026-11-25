@@ -16,6 +16,7 @@ import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatus;
@@ -34,15 +35,26 @@ public class RestClientConfig {
 
   private static final Duration ESPERA_PARA_CONECTAR = Duration.ofSeconds(5);
   private static final Duration ESPERA_PARA_RESPONDER = Duration.ofSeconds(15);
+  private static final Duration ESPERA_PARA_RESPONDER_UPLOAD = Duration.ofSeconds(45);
   private static final String HEADER_FORWARDED = "X-Forwarded-For";
   private static final String HEADER_RETRY_AFTER = "Retry-After";
   private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
   @Bean
+  @Primary
   public RestClient restClient(@Value("${api.base-url}") String baseUrl) {
+    return construirRestClient(baseUrl, ESPERA_PARA_RESPONDER);
+  }
+
+  @Bean(name = "uploadRestClient")
+  public RestClient uploadRestClient(@Value("${api.base-url}") String baseUrl) {
+    return construirRestClient(baseUrl, ESPERA_PARA_RESPONDER_UPLOAD);
+  }
+
+  private RestClient construirRestClient(String baseUrl, Duration esperaRespuesta) {
     return RestClient.builder()
         .baseUrl(baseUrl)
-        .requestFactory(conTimeouts())
+        .requestFactory(conTimeouts(esperaRespuesta))
         .requestInterceptor(interceptorJwtDeSesion())
         .defaultStatusHandler(
             status -> status.value() == HttpStatus.TOO_MANY_REQUESTS.value(),
@@ -160,14 +172,14 @@ public class RestClientConfig {
     return null;
   }
 
-  private ClientHttpRequestFactory conTimeouts() {
+  private ClientHttpRequestFactory conTimeouts(Duration esperaRespuesta) {
     HttpClient httpClient = HttpClient.newBuilder()
         .version(HttpClient.Version.HTTP_1_1)
         .connectTimeout(ESPERA_PARA_CONECTAR)
         .build();
 
     JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
-    factory.setReadTimeout(ESPERA_PARA_RESPONDER);
+    factory.setReadTimeout(esperaRespuesta);
 
     return factory;
   }

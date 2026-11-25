@@ -22,6 +22,7 @@ import com.donatrack.frontend.dto.vistas.DonanteDto;
 import com.donatrack.frontend.dto.vistas.SesionUsuario;
 import com.donatrack.frontend.dto.vistas.SubcategoriaDto;
 import com.donatrack.frontend.dto.vistas.TipoDonante;
+import com.donatrack.frontend.exceptions.BackendNoDisponibleException;
 import com.donatrack.frontend.forms.DonacionForm;
 import com.donatrack.frontend.services.DonacionService;
 import com.donatrack.frontend.services.DonacionesService;
@@ -36,9 +37,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -307,5 +314,73 @@ class DonacionesRecepcionControllerTest {
         .andExpect(content().string(containsString("bienes[0].descripcion")));
 
     verify(donacionService, never()).crearDonacion(any());
+  }
+
+  @Test
+  @DisplayName("Failing Path (H-03): POST /donaciones rechaza lote cuyo peso total supera 25 MB")
+  void crearDonacion_TotalFotosExcede25Mb_RechazaConMensajeClaro() throws Exception {
+    when(donacionesService.obtenerTodasSubcategorias()).thenReturn(subcategoriasDePrueba());
+    when(donanteService.obtenerDonantePorId(3L)).thenReturn(donanteLaura());
+
+    byte[] pngPesado = new byte[4_700_000];
+    pngPesado[0] = (byte) 137;
+    pngPesado[1] = 80;
+    pngPesado[2] = 78;
+    pngPesado[3] = 71;
+
+    MockMultipartHttpServletRequestBuilder requestBuilder = multipart("/donaciones");
+    requestBuilder
+        .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin())
+        .param("donanteId", "3")
+        .param("descripcion", "Lote con exceso de peso acumulado");
+
+    for (int i = 0; i < 6; i++) {
+      requestBuilder.file(new MockMultipartFile(
+          "bienes[" + i + "].fotoArchivo",
+          "foto-" + i + ".png",
+          "image/png",
+          pngPesado));
+      requestBuilder.param("bienes[" + i + "].descripcion", "Bien " + i)
+          .param("bienes[" + i + "].subcategoria", "Sillas y Bancos")
+          .param("bienes[" + i + "].magnitud", "Unidades")
+          .param("bienes[" + i + "].cantidad", "1");
+    }
+
+    mockMvc.perform(requestBuilder)
+        .andExpect(status().isOk())
+        .andExpect(view().name("donaciones/donacion"))
+        .andExpect(model().attributeExists("error"))
+        .andExpect(content().string(containsString("25 MB")));
+
+    verify(donacionService, never()).crearDonacion(any());
+  }
+
+  @Test
+  @DisplayName("Failing Path (H-02/H-03): POST /donaciones traduce 413, 503 y timeout a mensaje claro")
+  void crearDonacion_Errores413YDisponibilidad_MuestraMensajeAmigable() throws Exception {
+    when(donacionesService.obtenerTodasSubcategorias()).thenReturn(subcategoriasDePrueba());
+    when(donanteService.obtenerDonantePorId(3L)).thenReturn(donanteLaura());
+
+    when(donacionService.crearDonacion(any(DonacionForm.class)))
+        .thenThrow(HttpClientErrorException.create(
+            HttpStatus.PAYLOAD_TOO_LARGE, "Payload Too Large", HttpHeaders.EMPTY, new byte[0], null))
+        .thenThrow(HttpServerErrorException.create(
+            HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", HttpHeaders.EMPTY, new byte[0], null))
+        .thenThrow(new ResourceAccessException("Read timed out"))
+        .thenThrow(new BackendNoDisponibleException("Servicio no disponible"));
+
+    for (String esperado : List.of("supera el límite", "demorando demasiado", "demorando demasiado", "demorando demasiado")) {
+      mockMvc.perform(multipart("/donaciones")
+              .sessionAttr(AuthController.ATRIBUTO_SESION, sesionAdmin())
+              .param("donanteId", "3")
+              .param("descripcion", "Lote con error de red")
+              .param("bienes[0].descripcion", "Sillas")
+              .param("bienes[0].subcategoria", "Sillas y Bancos")
+              .param("bienes[0].magnitud", "Unidades")
+              .param("bienes[0].cantidad", "2"))
+          .andExpect(status().isOk())
+          .andExpect(view().name("donaciones/donacion"))
+          .andExpect(content().string(containsString(esperado)));
+    }
   }
 }

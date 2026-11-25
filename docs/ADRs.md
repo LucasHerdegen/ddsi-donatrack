@@ -53,6 +53,7 @@ Cada vez que se tome, modifique o reemplace una decisión con impacto arquitect�
 | [ADR-031](#adr-031-degradación-explícita-en-frontend-preservación-de-ruta-original-en-fallbacks-y-convergencia-ágil-en-gatewayeureka-flujo-de-resiliencia)             | Degradación Explícita en Frontend, Preservación de Ruta Original en Fallbacks y Convergencia Ágil en Gateway/Eureka (Flujo de Resiliencia) | Aceptada | 2026-11-24 |
 | [ADR-032](#adr-032-arquitectura-de-despliegue-multi-cloud-gratuita-docker-compose--caddy-y-servicios-gestionados-always-free)                                          | Arquitectura de Despliegue Multi-Cloud Gratuita (Docker Compose + Caddy y Servicios Gestionados Always Free) | Aceptada | 2026-11-24 |
 | [ADR-033](#adr-032-ejecución-asincrónica-del-batch-de-asignación-de-donaciones-202-accepted)                                                                           | Ejecución Asincrónica del Batch de Asignación de Donaciones (202 Accepted) | Aceptado | 2026-11-25 |
+| [ADR-036](#adr-036-optimización-multi-imagen-subida-paralela-y-aislamiento-de-timeouts-en-recepción-de-donaciones)                                                      | Optimización Multi-Imagen, Subida Paralela y Aislamiento de Timeouts en Recepción de Donaciones | Aceptado | 2026-11-25 |
 
 ---
 
@@ -1661,6 +1662,52 @@ En `servicio-logistica`, el flujo de planificación asincrónica (`AsignacionRut
 - `servicio-logistica/src/test/java/com/donatrack/serviciologistica/services/RutasServiceImplTest.java`
 - `servicio-logistica/src/test/java/com/donatrack/serviciologistica/services/EstadoRutasServiceTest.java`
 - `servicio-logistica/src/test/java/com/donatrack/serviciologistica/services/EntregasServiceTest.java`
+
+---
+
+## ADR-036: Optimización Multi-Imagen, Subida Paralela y Aislamiento de Timeouts en Recepción de Donaciones
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-11-25
+- **Módulos afectados:** `frontend`, `api-gateway`, `servicio-donaciones`
+
+### Contexto
+Durante las pruebas del Flujo Principal 3 en producción multi-cloud con múltiples bienes e imágenes adjuntas simultáneamente (4–5 fotografías en un único lote), se detectaron tres cuellos de botella acoplados:
+1. **Latencia elevada e inflación de payload (+33% Base64):** `frontend` recibía todos los `MultipartFile` sin compresión previa en navegador, mantenía previsualizaciones pesadas con `FileReader.readAsDataURL`, convertía cada archivo a Base64 dentro de un único JSON y lo reenviaba por `RestClient` hacia `api-gateway` -> `servicio-donaciones`.
+2. **Subida secuencial síncrona a Supabase y corte estricto a los `15 s`:** `servicio-donaciones` (`DonacionServiceImplem.createDonacion`) subía las fotografías secuencialmente (`forEach`) con hasta `13 s` de timeout por imagen en `ObjectStorageServiceImplem`, mientras `RestClientConfig` (`frontend`) y `api-gateway` (`gateway.resilience.timeout-seconds=15` y `response-timeout=15s`) abortaban a los `15 s`, disparando fallbacks `503 Service Unavailable` en `cb-donaciones` y degradando el resto de las vistas del módulo.
+3. **Ausencia de límite acumulado en lote y de manejo amigable para `413`:** `bienes.js` y `DonacionesController` solo validaban `5 MB` por archivo individual sin controlar el peso acumulado del formulario, y `frontend` carecía de `@ExceptionHandler(MaxUploadSizeExceededException.class)`, exponiendo respuestas crudas `413 Request Entity Too Large` en el navegador al exceder el tope de Spring/Caddy.
+
+### Decisión
+1. **Optimización y validación en cliente (`frontend` `bienes.js`):**
+   - Reemplazar `FileReader.readAsDataURL` por `URL.createObjectURL` (con revocación explícita) para previsualizaciones instantáneas de bajo consumo de memoria.
+   - Redimensionar y comprimir automáticamente en `<canvas>` las imágenes JPG/PNG/WEBP mayores a `700 KB` (máximo `1600 px` de lado mayor, JPEG calidad `0.82`) antes del envío, conservando GIFs intactos y haciendo fallback silencioso al archivo original si no reduce tamaño.
+   - Validar el peso acumulado de fotografías por donación (`MAX_TOTAL_FOTOS_BYTES = 25 MB`) tanto en `bienes.js` como en `DonacionesController`.
+2. **Subida paralela en `servicio-donaciones`:**
+   - En `DonacionServiceImplem.almacenarFotosEnParalelo`, cuando hay `>= 2` bienes con foto, ejecutar las subidas hacia Supabase en paralelo mediante `CompletableFuture` sobre `Executors.newVirtualThreadPerTaskExecutor()` (Java 21), propagando excepciones de validación sin envolverlas en `CompletionException`.
+3. **Aislamiento de timeouts de upload y manejo explícito de errores (`api-gateway` + `frontend`):**
+   - Incorporar en `api-gateway` `gateway.resilience.upload-timeout-seconds=45` aplicado exclusivamente a Circuit Breakers dedicados (`cb-donaciones-uploads`, `cb-logistica-uploads`) y `metadata.response-timeout=45000` en las rutas `POST` de uploads, preservando `15 s` para las consultas REST generales.
+   - Proveer un bean dedicado `uploadRestClient` (`readTimeout=45s`) en `RestClientConfig` usado por `DonacionServiceImplem.crearDonacion`.
+   - Agregar `UploadSizeExceptionHandler` (`@ControllerAdvice` para `MaxUploadSizeExceededException` con validación anti-open-redirect del `Referer`) y captura explícita de `413`, `503`, `504` y `ResourceAccessException` en `DonacionesController`.
+
+### Alternativas Consideradas
+1. **Subida directa navegador -> Supabase mediante URLs prefirmadas:** descartada para no exponer lógica ni credenciales/tokens de Storage en la capa pública y mantener la validación de firma binaria (`ValidadorImagenUtil`) y el contrato existente `POST /api/donaciones`.
+2. **Elevar el timeout global de todo `api-gateway` a 45 s:** descartada para no debilitar la detección rápida de fallos (`ADR-002`, `ADR-031`) en endpoints interactivos de lectura.
+
+### Consecuencias
+- **Positivas:** Reducción drástica del tamaño transferido desde navegador, subida concurrente a Supabase en el tiempo de la imagen más lenta en lugar de la suma secuencial, aislamiento de fallos de upload respecto a `cb-donaciones`, y mensajes claros en UI ante excesos de tamaño o indisponibilidad.
+- **Negativas / Trade-offs:** La compresión en cliente depende del soporte estándar de `<canvas>` y `DataTransfer` del navegador (mitigado por validación server-side de `25 MB` y `uploadRestClient` de `45 s` si el navegador no comprime).
+
+### Referencias
+- `frontend/src/main/resources/static/js/donaciones/bienes.js`
+- `frontend/src/main/java/com/donatrack/frontend/config/ValidadorImagenUtil.java`
+- `frontend/src/main/java/com/donatrack/frontend/config/RestClientConfig.java`
+- `frontend/src/main/java/com/donatrack/frontend/services/implems/DonacionServiceImplem.java`
+- `frontend/src/main/java/com/donatrack/frontend/controllers/DonacionesController.java`
+- `frontend/src/main/java/com/donatrack/frontend/handlers/UploadSizeExceptionHandler.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/resilience/PropiedadesResilienciaGateway.java`
+- `api-gateway/src/main/java/com/donatrack/apigateway/resilience/ResilienceGatewayConfiguration.java`
+- `api-gateway/src/main/resources/application.properties`
+- `servicio-donaciones/src/main/java/com/donatrack/serviciodonaciones/services/implem/DonacionServiceImplem.java`
 
 
 

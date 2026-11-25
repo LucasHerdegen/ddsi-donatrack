@@ -22,6 +22,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
@@ -41,18 +42,27 @@ public class DonacionServiceImplem implements DonacionService {
       new ParameterizedTypeReference<>() {};
 
   private final RestClient restClient;
+  private final RestClient uploadRestClient;
   private final GraphQLDonacionesService graphQLDonacionesService;
 
   public DonacionServiceImplem(RestClient restClient) {
-    this(restClient, null);
+    this(restClient, null, restClient);
+  }
+
+  public DonacionServiceImplem(
+      RestClient restClient,
+      GraphQLDonacionesService graphQLDonacionesService) {
+    this(restClient, graphQLDonacionesService, restClient);
   }
 
   @Autowired
   public DonacionServiceImplem(
       RestClient restClient,
-      GraphQLDonacionesService graphQLDonacionesService) {
+      GraphQLDonacionesService graphQLDonacionesService,
+      @Qualifier("uploadRestClient") RestClient uploadRestClient) {
     this.restClient = restClient;
     this.graphQLDonacionesService = graphQLDonacionesService;
+    this.uploadRestClient = uploadRestClient != null ? uploadRestClient : restClient;
   }
 
   @Override
@@ -81,7 +91,7 @@ public class DonacionServiceImplem implements DonacionService {
         donacionForm.getDescripcion(),
         bienes);
 
-    JsonNode response = this.restClient.post()
+    JsonNode response = this.uploadRestClient.post()
         .uri("/api/donaciones")
         .contentType(MediaType.APPLICATION_JSON)
         .body(donacionDto)

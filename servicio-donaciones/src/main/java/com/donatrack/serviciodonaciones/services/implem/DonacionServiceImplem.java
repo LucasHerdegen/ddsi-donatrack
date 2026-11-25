@@ -32,6 +32,10 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -133,14 +137,7 @@ public class DonacionServiceImplem implements DonacionService
             })
         .collect(Collectors.toList());
 
-    if (this.objectStorageService != null) {
-      bienes.forEach(bien -> {
-        if (bien.getFoto() != null && !bien.getFoto().isBlank()) {
-          bien.actualizarFoto(
-              this.objectStorageService.almacenarImagen(bien.getFoto(), "donaciones"));
-        }
-      });
-    }
+    almacenarFotosEnParalelo(bienes);
 
     var donacionesSegmentadas = this.segmentadorDonaciones.crearDonacionesSegmentadas(
         bienes, donante, dto.getDescripcion()
@@ -161,6 +158,41 @@ public class DonacionServiceImplem implements DonacionService
     });
 
     return this.donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(nuevaDonacion);
+  }
+
+  private void almacenarFotosEnParalelo(List<Bien> bienes)
+  {
+    if (this.objectStorageService == null || bienes == null || bienes.isEmpty()) {
+      return;
+    }
+    List<Bien> bienesConFoto = bienes.stream()
+        .filter(bien -> bien.getFoto() != null && !bien.getFoto().isBlank())
+        .toList();
+    if (bienesConFoto.isEmpty()) {
+      return;
+    }
+    if (bienesConFoto.size() == 1) {
+      Bien unico = bienesConFoto.get(0);
+      unico.actualizarFoto(
+          this.objectStorageService.almacenarImagen(unico.getFoto(), "donaciones"));
+      return;
+    }
+
+    try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+      List<CompletableFuture<Void>> tareas = bienesConFoto.stream()
+          .map(bien -> CompletableFuture.runAsync(() -> {
+            String url = this.objectStorageService.almacenarImagen(bien.getFoto(), "donaciones");
+            bien.actualizarFoto(url);
+          }, executor))
+          .toList();
+      CompletableFuture.allOf(tareas.toArray(CompletableFuture[]::new)).join();
+    } catch (CompletionException ex) {
+      Throwable causa = ex.getCause();
+      if (causa instanceof RuntimeException runtimeException) {
+        throw runtimeException;
+      }
+      throw ex;
+    }
   }
 
   @Override

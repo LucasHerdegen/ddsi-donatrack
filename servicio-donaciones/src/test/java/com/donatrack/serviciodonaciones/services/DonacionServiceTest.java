@@ -40,6 +40,7 @@ import com.donatrack.serviciodonaciones.repositories.DonacionEntranteRepository;
 import com.donatrack.serviciodonaciones.repositories.DonacionSegmentadaRepository;
 import com.donatrack.serviciodonaciones.repositories.DonanteRepository;
 import com.donatrack.serviciodonaciones.repositories.SubcategoriaRepository;
+import com.donatrack.serviciodonaciones.services.ObjectStorageService;
 import com.donatrack.serviciodonaciones.services.implem.DonacionServiceImplem;
 import com.donatrack.serviciodonaciones.services.strategies.TransicionStrategy;
 import java.time.LocalDate;
@@ -370,5 +371,97 @@ class DonacionServiceTest
     assertThat(result.getContent()).hasSize(1);
     assertThat(result.getContent().get(0)).isEqualTo(dtoMock);
     verify(donacionEntranteRepository, times(1)).findSegmentadasConFiltros(any(), any());
+  }
+
+  @Test
+  void createDonacion_MultiplesFotos_SubeTodasYActualizaUrls()
+  {
+    ObjectStorageService storageMock = mock(ObjectStorageService.class);
+    DonacionServiceImplem serviceConStorage = new DonacionServiceImplem(
+        donacionEntranteRepository, donacionSegmentadaRepository, donanteRepository,
+        subcategoriaRepository, factoryDonacion, bienMapper, donacionEntranteMapper,
+        List.of(), donacionSegmentadaMapper, donanteMapper, eventPublisher, storageMock);
+
+    Long donanteId = 4L;
+    Donante persona = Donante.builder().nombre("Martín").documento(34125890L).id(donanteId)
+        .tipoDonante(TipoDonante.PERSONA).build();
+    Subcategoria subcategoria =
+        new Subcategoria(30L, "Sillas y Bancos", mock(Categoria.class), "unidades");
+
+    BienPostDto b1Dto = new BienPostDto(
+        "Silla 1", "data:image/jpeg;base64,AAA", "Unidades", 2,
+        "Sillas y Bancos", false, false, null);
+    BienPostDto b2Dto = new BienPostDto(
+        "Silla 2", "data:image/jpeg;base64,BBB", "Unidades", 3,
+        "Sillas y Bancos", false, false, null);
+
+    Bien bien1 = new Bien(null, "Silla 1", "data:image/jpeg;base64,AAA", "Unidades",
+        2, subcategoria, false, false, null);
+    Bien bien2 = new Bien(null, "Silla 2", "data:image/jpeg;base64,BBB", "Unidades",
+        3, subcategoria, false, false, null);
+
+    when(donanteRepository.findById(donanteId)).thenReturn(Optional.of(persona));
+    when(subcategoriaRepository.findByNombre("Sillas y Bancos")).thenReturn(subcategoria);
+    when(bienMapper.bienPostDtoToBien(b1Dto, subcategoria)).thenReturn(bien1);
+    when(bienMapper.bienPostDtoToBien(b2Dto, subcategoria)).thenReturn(bien2);
+    when(storageMock.almacenarImagen("data:image/jpeg;base64,AAA", "donaciones"))
+        .thenReturn("https://cdn.example.com/1.jpg");
+    when(storageMock.almacenarImagen("data:image/jpeg;base64,BBB", "donaciones"))
+        .thenReturn("https://cdn.example.com/2.jpg");
+    when(factoryDonacion.crearDonacionesSegmentadas(anyList(), eq(persona), any()))
+        .thenReturn(List.of());
+    when(donacionEntranteRepository.save(any())).thenReturn(mock(DonacionEntrante.class));
+    when(donacionEntranteMapper.donacionEntranteToDonacionEntranteDto(any()))
+        .thenReturn(mock(DonacionEntranteDto.class));
+
+    serviceConStorage.createDonacion(
+        new DonacionEntrantePostDto(donanteId, "Lote fotos", List.of(b1Dto, b2Dto)));
+
+    assertThat(bien1.getFoto()).isEqualTo("https://cdn.example.com/1.jpg");
+    assertThat(bien2.getFoto()).isEqualTo("https://cdn.example.com/2.jpg");
+    verify(storageMock).almacenarImagen("data:image/jpeg;base64,AAA", "donaciones");
+    verify(storageMock).almacenarImagen("data:image/jpeg;base64,BBB", "donaciones");
+  }
+
+  @Test
+  void createDonacion_FotoInvalidaEnParalelo_PropagaIllegalArgumentException()
+  {
+    ObjectStorageService storageMock = mock(ObjectStorageService.class);
+    DonacionServiceImplem serviceConStorage = new DonacionServiceImplem(
+        donacionEntranteRepository, donacionSegmentadaRepository, donanteRepository,
+        subcategoriaRepository, factoryDonacion, bienMapper, donacionEntranteMapper,
+        List.of(), donacionSegmentadaMapper, donanteMapper, eventPublisher, storageMock);
+
+    Long donanteId = 4L;
+    Donante persona = Donante.builder().nombre("Martín").documento(34125890L).id(donanteId)
+        .tipoDonante(TipoDonante.PERSONA).build();
+    Subcategoria subcategoria =
+        new Subcategoria(30L, "Sillas y Bancos", mock(Categoria.class), "unidades");
+
+    BienPostDto b1Dto = new BienPostDto(
+        "Silla 1", "data:image/jpeg;base64,AAA", "Unidades", 2,
+        "Sillas y Bancos", false, false, null);
+    BienPostDto b2Dto = new BienPostDto(
+        "Silla 2", "data:image/jpeg;base64,BAD", "Unidades", 3,
+        "Sillas y Bancos", false, false, null);
+
+    Bien bien1 = new Bien(null, "Silla 1", "data:image/jpeg;base64,AAA", "Unidades",
+        2, subcategoria, false, false, null);
+    Bien bien2 = new Bien(null, "Silla 2", "data:image/jpeg;base64,BAD", "Unidades",
+        3, subcategoria, false, false, null);
+
+    when(donanteRepository.findById(donanteId)).thenReturn(Optional.of(persona));
+    when(subcategoriaRepository.findByNombre("Sillas y Bancos")).thenReturn(subcategoria);
+    when(bienMapper.bienPostDtoToBien(b1Dto, subcategoria)).thenReturn(bien1);
+    when(bienMapper.bienPostDtoToBien(b2Dto, subcategoria)).thenReturn(bien2);
+    when(storageMock.almacenarImagen("data:image/jpeg;base64,AAA", "donaciones"))
+        .thenReturn("https://cdn.example.com/1.jpg");
+    when(storageMock.almacenarImagen("data:image/jpeg;base64,BAD", "donaciones"))
+        .thenThrow(new IllegalArgumentException("Foto inválida"));
+
+    var dto = new DonacionEntrantePostDto(donanteId, "Lote fotos", List.of(b1Dto, b2Dto));
+    assertThatThrownBy(() -> serviceConStorage.createDonacion(dto))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("Foto inválida");
   }
 }

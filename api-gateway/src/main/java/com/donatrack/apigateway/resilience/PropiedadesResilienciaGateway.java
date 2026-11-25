@@ -17,6 +17,7 @@ public class PropiedadesResilienciaGateway {
   private long waitDurationInOpenStateSeconds = 10L;
   private int permittedNumberOfCallsInHalfOpenState = 3;
   private long timeoutSeconds = 10L;
+  private long uploadTimeoutSeconds = 45L;
 
   public int getSlidingWindowSize() {
     return this.slidingWindowSize;
@@ -65,5 +66,13 @@ public class PropiedadesResilienciaGateway {
 
   public void setTimeoutSeconds(long timeoutSeconds) {
     this.timeoutSeconds = timeoutSeconds;
+  }
+
+  public long getUploadTimeoutSeconds() {
+    return this.uploadTimeoutSeconds;
+  }
+
+  public void setUploadTimeoutSeconds(long uploadTimeoutSeconds) {
+    this.uploadTimeoutSeconds = uploadTimeoutSeconds;
   }
 }
