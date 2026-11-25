@@ -1,0 +1,157 @@
+name: Deploy Multi-Cloud (Azure VM)
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Accion a ejecutar en la VM de Azure"
+        required: true
+        default: "deploy"
+        type: choice
+        options:
+          - deploy
+          - restart
+          - stop
+          - start
+          - status
+          - logs
+      service:
+        description: "Servicio objetivo ('all' aplica a todo el stack)"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - frontend
+          - api-gateway
+          - service-registry
+          - servicio-autenticacion
+          - servicio-donaciones
+          - servicio-incentivos
+          - servicio-logistica
+          - servicio-notificaciones
+          - caddy
+          - n8n
+          - otel-collector
+          - script-camiones
+
+concurrency:
+  group: donatrack-cloud-deploy
+  cancel-in-progress: false
+
+jobs:
+  cloud-ops:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar secretos de despliegue
+        env:
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          VM_USER: ${{ secrets.AZURE_VM_USER }}
+          VM_KEY: ${{ secrets.AZURE_VM_SSH_KEY }}
+        run: |
+          if [ -z "$VM_HOST" ] || [ -z "$VM_USER" ] || [ -z "$VM_KEY" ]; then
+            echo "::error::Faltan secretos en GitHub Actions (AZURE_VM_HOST, AZURE_VM_USER, AZURE_VM_SSH_KEY). Ver deploy/DEPLOY-CLOUD.md."
+            exit 1
+          fi
+
+      - name: Clonar repositorio (solo para deploy)
+        if: ${{ inputs.action == 'deploy' }}
+        uses: actions/checkout@v4
+
+      - name: Configurar clave SSH efimera
+        env:
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          VM_KEY: ${{ secrets.AZURE_VM_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VM_KEY" > ~/.ssh/azure_deploy_key
+          chmod 600 ~/.ssh/azure_deploy_key
+          ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Sincronizar codigo a la VM (preservando .env.cloud)
+        if: ${{ inputs.action == 'deploy' }}
+        env:
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          VM_USER: ${{ secrets.AZURE_VM_USER }}
+        run: |
+          tar -czf - \
+            --exclude='.git' \
+            --exclude='*/target' \
+            --exclude='target' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            . | ssh -i ~/.ssh/azure_deploy_key -o BatchMode=yes "${VM_USER}@${VM_HOST}" \
+              "mkdir -p ~/donatrack && tar -xzf - -C ~/donatrack && chmod +x ~/donatrack/deploy/scripts/*.sh"
+
+      - name: Ejecutar accion en la VM de Azure
+        env:
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          VM_USER: ${{ secrets.AZURE_VM_USER }}
+          ACTION: ${{ inputs.action }}
+          SERVICE: ${{ inputs.service }}
+        run: |
+          ssh -i ~/.ssh/azure_deploy_key -o BatchMode=yes -o ServerAliveInterval=30 \
+            "${VM_USER}@${VM_HOST}" \
+            "ACTION='${ACTION}' SERVICE='${SERVICE}' bash -s" <<'EOF'
+          set -euo pipefail
+          cd ~/donatrack
+          COMPOSE="docker compose -f docker-compose.cloud.yml --env-file .env.cloud"
+          PROFILE=""
+          if [ "$SERVICE" = "script-camiones" ]; then
+            PROFILE="--profile simulador"
+          fi
+
+          case "$ACTION" in
+            deploy)
+              if [ "$SERVICE" = "all" ]; then
+                bash deploy/scripts/redeploy.sh --no-pull
+              else
+                bash deploy/scripts/redeploy.sh --no-pull "$SERVICE"
+              fi
+              ;;
+            restart)
+              if [ "$SERVICE" = "all" ]; then
+                $COMPOSE restart
+              else
+                $COMPOSE $PROFILE restart "$SERVICE"
+              fi
+              $COMPOSE $PROFILE ps
+              ;;
+            stop)
+              if [ "$SERVICE" = "all" ]; then
+                $COMPOSE stop
+              else
+                $COMPOSE $PROFILE stop "$SERVICE"
+              fi
+              $COMPOSE $PROFILE ps
+              ;;
+            start)
+              if [ "$SERVICE" = "all" ]; then
+                $COMPOSE start
+              else
+                $COMPOSE $PROFILE start "$SERVICE"
+              fi
+              $COMPOSE $PROFILE ps
+              ;;
+            status)
+              $COMPOSE --profile simulador ps
+              free -h
+              ;;
+            logs)
+              if [ "$SERVICE" = "all" ]; then
+                $COMPOSE logs --tail=60
+              else
+                $COMPOSE $PROFILE logs --tail=120 "$SERVICE"
+              fi
+              ;;
+            *)
+              echo "Accion desconocida: $ACTION" >&2
+              exit 1
+              ;;
+          esac
+          EOF
+
+      - name: Limpiar clave SSH efimera
+        if: always()
+        run: rm -f ~/.ssh/azure_deploy_key

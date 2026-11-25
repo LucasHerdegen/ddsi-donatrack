@@ -177,3 +177,39 @@ Ya lo tienen desplegado. Reutilizar `SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `SUP
 2. **Login + Rate Limit en Redis Cloud:** ingresar como `admin` / `admin123` (o `laura.gomez` / `password123`) y verificar headers `X-Rate-Limit-Remaining` en `https://<TU_DOMINIO>/api/categorias`.
 3. **Telemetría gRPC-Web en vivo:** iniciar sesión como `laura.gomez`, entrar a `/mis-donaciones` y verificar en DevTools Network que `POST https://<TU_DOMINIO>/com.donatrack.logistica.grpc.CamionTrackingService/SeguirCamiones` responde `200` con streaming activo.
 4. **Observabilidad:** abrir **Grafana Cloud → Explore** y verificar métricas, trazas y logs de los 8 servicios con `deployment.environment="prod"`.
+
+---
+
+## 6. Fixes, Redeploy y Operación desde Cualquier Computadora (CI/CD)
+
+### Opción A — 1 clic desde GitHub Actions (sin SSH ni nada instalado en la PC)
+El workflow `.github/workflows/deploy-cloud.yml` permite redeployar fixes, encender `script-camiones` o bajar/subir un servicio (Flujo de Resiliencia) **desde cualquier navegador**.
+
+1. **Configurar 3 secretos una sola vez** en GitHub → **Settings → Secrets and variables → Actions → New repository secret**:
+   - `AZURE_VM_HOST`: IP pública estática de la VM (ej. `20.80.21.245`)
+   - `AZURE_VM_USER`: `azureuser`
+   - `AZURE_VM_SSH_KEY`: contenido completo de tu clave privada SSH (`donatrack_azure_ed25519`)
+2. **Para desplegar un fix desde cualquier PC:**
+   - Hacé `git push` a la rama (`entrega_6` o la que elijas).
+   - Entrá en GitHub → pestaña **Actions → Deploy Multi-Cloud (Azure VM) → Run workflow**.
+   - Elegí:
+     - `action`: `deploy` (o `stop`/`start`/`restart`/`status`/`logs` para la defensa)
+     - `service`: `all` o el módulo puntual que modificaste (ej. `frontend` tarda ~30–45 s)
+   - El workflow sincroniza el código preservando `.env.cloud` y ejecuta `deploy/scripts/redeploy.sh`.
+
+### Opción B — Directo en la VM (por SSH o desde Azure Portal → *Ejecutar comando*)
+Si querés correr `git pull` directo desde la VM en un repositorio privado de GitHub, agregá la clave pública de despliegue de la VM (`~/.ssh/github_deploy_ed25519.pub`) en GitHub → **Settings → Deploy keys** (solo lectura). Luego podés ejecutar:
+
+```bash
+# Actualizar y reconstruir un solo microservicio (~30–45 s):
+bash ~/donatrack/deploy/scripts/redeploy.sh frontend
+
+# Actualizar y reconstruir todo el stack:
+bash ~/donatrack/deploy/scripts/redeploy.sh
+
+# Encender el simulador de camiones GPS en vivo:
+bash ~/donatrack/deploy/scripts/redeploy.sh script-camiones
+```
+
+> **Tip para la defensa desde otra PC:** Si la VM se apagó automáticamente a las 02:00 AM ART, podés prenderla desde cualquier navegador entrando a [portal.azure.com](https://portal.azure.com/) → **Máquinas virtuales → `donatrack-vm` → Iniciar**. Todos los contenedores se levantan solos en ~90 s.
+

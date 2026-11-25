@@ -1503,7 +1503,7 @@ Al analizar las restricciones reales del sistema y de los planes gratuitos vigen
    - Habilitar `server.forward-headers-strategy=framework` en `frontend` y `api-gateway`, cookies de sesión `HttpOnly`/`SameSite=Lax` con `SESSION_COOKIE_SECURE=true` en cloud, y parametrización de credenciales OAuth2 (Google/GitHub) en `frontend` y `servicio-autenticacion`.
    - Exponer `api.public-gateway-url` (`PUBLIC_GATEWAY_URL`) desde `NavegacionNavbarAdvice` e inyectar `window.DONATRACK_GATEWAY_URL` en `layout/base.html` para que `grpc-camiones-client.js` conecte por HTTPS al mismo origen (`https://${DOMAIN}`) sin abrir el puerto `8086`, con `flush_interval -1` en `deploy/Caddyfile` para streaming gRPC-Web sin buffering.
    - Incorporar soporte opcional de `RABBIT_URI` (`amqp://`/`amqps://`) con redacción segura de credenciales en logs dentro de `script-camiones` (`Configuracion` y `RabbitCoordenadaPublisher`), y parametrizar propiedades JDBC/Mongo/AMQP/Redis en los microservicios preservando todos los defaults locales.
-3. **Automatización operativa:** incorporar `deploy/scripts/setup-vm-ubuntu.sh` (Docker, swap 4 GB, UFW `22/80/443`), `deploy/scripts/seed-cloud.sh` (carga TLS de `seed-mysql.sql` en TiDB Cloud y `seed-mongo.js` en Atlas), `deploy/cloud.env.example` y la guía completa `deploy/DEPLOY-CLOUD.md`.
+3. **Automatización operativa y CD:** incorporar `deploy/scripts/setup-vm-ubuntu.sh` (Docker, swap 4 GB, UFW `22/80/443`), `deploy/scripts/seed-cloud.sh` (carga TLS con CA bundle de `seed-mysql.sql` en TiDB Cloud y `seed-mongo.js` en Atlas), `deploy/scripts/redeploy.sh` (redeploy selectivo o completo con `--no-pull` o `git pull`), el workflow `.github/workflows/deploy-cloud.yml` (CD bajo demanda `workflow_dispatch` con acciones `deploy`/`stop`/`start`/`restart`/`status`/`logs` sobre todo el stack o un servicio puntual), `deploy/cloud.env.example` y la guía completa `deploy/DEPLOY-CLOUD.md`.
 
 ### Alternativas Consideradas
 1. **Kubernetes gestionado (AKS) o k3s mono-nodo:** descartada como sobreingeniería para el alcance y presupuesto cero; AKS consume el crédito estudiantil en pocas semanas por LoadBalancer y nodos múltiples, mientras que k3s en una sola VM suma consumo de RAM y complejidad de Ingress gRPC-Web sin ofrecer HA real.
@@ -1522,7 +1522,9 @@ Al analizar las restricciones reales del sistema y de los planes gratuitos vigen
 - `deploy/cloud.env.example`
 - `deploy/scripts/setup-vm-ubuntu.sh`
 - `deploy/scripts/seed-cloud.sh`
+- `deploy/scripts/redeploy.sh`
 - `deploy/DEPLOY-CLOUD.md`
+- `.github/workflows/deploy-cloud.yml`
 - `frontend/src/main/java/com/donatrack/frontend/controllers/NavegacionNavbarAdvice.java`
 - `frontend/src/main/resources/templates/layout/base.html`
 - `frontend/src/main/resources/application.properties`
