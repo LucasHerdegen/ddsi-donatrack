@@ -3,7 +3,7 @@ left to right direction
 
 package "contacto"
 {
-    class Contacto
+    class GestorContactos
     {
         - medios : List<MedioDeContacto>
         + agregarMedioDeContacto(medio: MedioDeContacto): void
@@ -33,7 +33,7 @@ package "donantes"
         + notificar(): void
     }
 
-    class PersonaDonante implements Donante
+    class Persona implements Donante
     {
         - nombre: string
         - apellido: string
@@ -41,15 +41,15 @@ package "donantes"
         - documento: int
         - genero: String
         - direccion: string
-        - contacto: Contacto
+        - contacto: GestorContactos
     }
 
-    class DonanteJuridico implements Donante
+    class Juridico implements Donante
     {
         - razonSocial: string
         - tipo: TipoOrganizacion
         - rubro: string
-        - contacto: Contacto
+        - contacto: GestorContactos
     }
 
     enum TipoOrganizacion
@@ -65,16 +65,71 @@ package "donaciones"
 {
     class FactoryDonacion
     {
-        + crearDonacionesSegmentadas(bienes: List<Bien>, donante: Donante, descripcion: string): List<Donacion>
+        + crearDonacionesSegmentadas(donacionEntrante: DonacionEntrante): List<DonacionSegmentada>
     }
 
-    class Donacion
+    class DonacionEntrante
     {
         - fechaIngreso: Date
         - donante: Donante
         - descripcion: string
         - bienes: List<Bien>
+    }
+
+    abstract class EstadoDonacion
+    {
+        # nombre: string
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
+        + getNombre(): string
+    }
+
+    class EnDeposito extends EstadoDonacion
+    {
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
+    }
+
+    class AsignacionRealizada extends EstadoDonacion
+    {
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
+    }
+
+    class ListaParaEntregar extends EstadoDonacion
+    {
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
+    }
+
+    class EnTraslado extends EstadoDonacion
+    {
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
+    }
+
+    class Entregada extends EstadoDonacion
+    {
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
+    }
+
+    class EntregaFallida extends EstadoDonacion
+    {
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
+    }
+
+    class Vencida extends EstadoDonacion
+    {
+        + pasarSiguienteEstado(donacion: DonacionSegmentada): void
+    }
+
+    class DonacionSegmentada
+    {
+        - fechaIngreso: Date
+        - donante: Donante
+        - descripcion: string
+        - estado : EstadoDonacion
+        - bienes: List<Bien>
         - subCategoria: SubCategoria
+        - entidadBeneficiaria : EntidadBeneficiaria
+        - justificacion : String
+        - historialEstados: List<RegistroEstado>
+        + pasarSiguienteEstado() : void
     }
 
     class Bien
@@ -83,40 +138,55 @@ package "donaciones"
         - foto?: string
         - magnitud: string
         - cantidad: int
-        - caducidad: Caducidad
         - subCategoria: SubCategoria
-    }
-
-    interface Caducidad
-    {
-        + obtenerInformacion(): string
-        + esVigente(): bool
-    }
-
-    class Perecedero implements Caducidad
-    {
-        - fechaVencimiento: Date
-        + obtenerInformacion(): string
-        + esVigente(): bool
-    }
-
-    class NoPerecedero implements Caducidad
-    {
+        - perecedero: bool
         - esNuevo: bool
-        + obtenerInformacion(): string
+        - fechaVencimiento: Date
+
+        + esNuevo(): bool
         + esVigente(): bool
     }
 
     class Categoria
     {
-        - subCategorias : List<SubCategoria>
-        + pertenece(SubCategoria categoria) : bool
-        + agregar(SubCategoria subCategoria) : void
+        - nombre: String
     }
 
     class SubCategoria
     {
         - nombre : String
+        - categoria: Categoria
+    }
+
+    class RegistroEstado
+    {
+        - nombre: string
+        - fecha: Date
+    }
+}
+
+package "asignacionDonaciones"
+{
+    interface AlgoritmoAsignacion
+    {
+        + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+    }
+
+    class AsignadorDonaciones
+    {
+        - algoritmos: List<AlgoritmoAsignacion>
+
+        + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+    }
+
+    class CompatibilidadSemantica implements AlgoritmoAsignacion
+    {
+        + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+    }
+
+    class PrioridadSubatendidos implements AlgoritmoAsignacion
+    {
+        + asignar(donacion: DonacionSegmentada, entidadesBeneficiarias: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
     }
 }
 
@@ -126,8 +196,8 @@ package "entidadesBeneficiarias"
     {
         - razonSocial: string
         - direccion: string
-        - telefono: string
-        - contacto: Contacto
+        - necesidades : List<NecesidadMaterial>
+        - contacto: GestorContactos
     }
 }
 
@@ -137,48 +207,49 @@ package "necesidades"
     {
         - descripcion : String
         - subCategoria : SubCategoria
-        - tipoNecesidad : Necesidad
-        - cantidad : int
+        - cantidadRecibida : int
         - cantidadRecibida: int
-
-        + esSatisfecha(donacion: Donacion) : bool
-    }
-
-    interface Necesidad
-    {
-        + esSatisfecha(necesidad: NecesidadMaterial, donacion: Donacion) : bool
-    }
-
-    class Extraordinaria implements Necesidad
-    {
+        - esRecurrente: bool
+        - fecha: Date
         - esUrgente: bool
-        + esSatisfecha(necesidad: NecesidadMaterial, donacion: Donacion) : bool
-    }
 
-    class Recurrente implements Necesidad
-    {
-        - fecha : Date
-        + esSatisfecha(necesidad: NecesidadMaterial, donacion: Donacion) : bool
+        + asignarDonacion(DonacionSegmentada donacion) : void
+        + esSatisfecha(donacion: DonacionSegmentada) : bool
     }
 }
 
-Contacto "*"*-- MedioDeContacto
+GestorContactos "*"*-- MedioDeContacto
 MedioDeContacto --> TipoContacto
 
-PersonaDonante --> Contacto
-DonanteJuridico --> Contacto
-EntidadBeneficiaria --> Contacto
-DonanteJuridico --> TipoOrganizacion
+Persona --> GestorContactos
+Juridico --> GestorContactos
+EntidadBeneficiaria --> GestorContactos
+DonacionSegmentada --> EntidadBeneficiaria
+Juridico --> TipoOrganizacion
 
-DonacionFactory ..> Donacion
+FactoryDonacion ..> DonacionSegmentada
 Bien o-- SubCategoria
-Categoria o-- SubCategoria
-Donacion --> Donante
-Donacion "*"*-- Bien
-Donacion --> SubCategoria
-Bien --> Caducidad
+SubCategoria o-- Categoria
+DonacionSegmentada --> Donante
+DonacionSegmentada "*"*-- Bien
+DonacionSegmentada --> EstadoDonacion
+DonacionSegmentada --> SubCategoria
+FactoryDonacion ..> DonacionEntrante
+DonacionSegmentada -->"*" RegistroEstado
 
 NecesidadMaterial o-- SubCategoria
-NecesidadMaterial --> Necesidad
+NecesidadMaterial <-- EntidadBeneficiaria
+
+
+class DonacionEntrantee
+{
+    - fecha
+    - crearDonacionesSegmentadas
+}
+
+class DonacionSegmentaa
+{
+
+}
 
 @enduml

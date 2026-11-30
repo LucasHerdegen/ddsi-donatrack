@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/base :: html(conLeaflet=true)}">
+<div th:fragment="contenido" class="space-y-6">
+
+    <section class="bg-white p-5 sm:p-8 rounded-2xl shadow-sm border border-slate-200">
+        <h1 class="text-3xl font-bold text-slate-900 mb-2">Donaciones entregadas</h1>
+        <p class="text-slate-600 leading-relaxed">
+            Cada marcador es una entidad beneficiaria que recibió donaciones. Tocá o hacé clic para ver
+            qué recibió y cuándo.
+        </p>
+    </section>
+
+    <div th:if="${datosDeEjemplo}">
+        <div th:replace="~{fragments/alerta :: advertencia('Estás viendo donaciones de ejemplo: el servicio de donaciones no está disponible en este momento.')}"></div>
+    </div>
+
+    <section class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+        <div th:replace="~{donaciones/fragments/mapa :: mapa('h-[24rem] sm:h-[32rem]')}"></div>
+        <div th:replace="~{donaciones/fragments/mapa :: vacio}"></div>
+    </section>
+
+    <section th:if="${!#lists.isEmpty(marcadores)}" class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="text-xl font-bold mb-4 text-slate-800">Entidades que recibieron donaciones</h2>
+
+        <ul class="space-y-3">
+            <li th:each="marcador : ${marcadores}"
+                class="flex items-start p-3 hover:bg-slate-50 rounded-xl transition-colors border border-transparent hover:border-slate-100">
+                <div class="w-2 h-2 rounded-full bg-accent mr-3 mt-2 flex-shrink-0" aria-hidden="true"></div>
+                <div>
+                    <span class="text-slate-800 font-semibold" th:text="${marcador.entidad}">Entidad</span>
+                    <span class="text-sm text-slate-600"
+                          th:with="cant=${#lists.size(marcador.donaciones)}"
+                          th:text="' · ' + ${cant} + (${cant == 1} ? ' donación' : ' donaciones')"> · 1 donación</span>
+                    <ul class="mt-1 text-sm text-slate-600 list-disc list-inside">
+                        <li th:each="donacion : ${marcador.donaciones}" th:text="${donacion.descripcion}">Qué se donó</li>
+                    </ul>
+                </div>
+            </li>
+        </ul>
+    </section>
+
+    <div th:replace="~{donaciones/fragments/mapa :: scripts}"></div>
+
+</div>
+</html>

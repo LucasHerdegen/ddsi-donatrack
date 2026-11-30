@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Alertas unificadas (WCAG 2.1 AA: role, aria-live, contraste >= 4.5:1 y cierre accesible >= 44px) -->
+<div th:fragment="exito(mensaje)"
+     th:if="${mensaje != null and !#strings.isEmpty(mensaje)}"
+     data-alerta
+     role="status"
+     aria-live="polite"
+     class="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 shadow-sm">
+    <div class="flex items-start gap-2.5 min-w-0">
+        <svg class="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+        </svg>
+        <span th:text="${mensaje}" class="leading-relaxed">Operación completada.</span>
+    </div>
+    <button type="button"
+            onclick="this.closest('[data-alerta]').remove()"
+            aria-label="Cerrar mensaje"
+            class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-lg text-emerald-700 hover:bg-emerald-100 hover:text-emerald-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+    </button>
+</div>
+
+<div th:fragment="error(mensaje)"
+     th:if="${mensaje != null and !#strings.isEmpty(mensaje)}"
+     data-alerta
+     role="alert"
+     aria-live="assertive"
+     class="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 shadow-sm">
+    <div class="flex items-start gap-2.5 min-w-0">
+        <svg class="w-5 h-5 text-rose-700 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+        </svg>
+        <span th:text="${mensaje}" class="leading-relaxed">Ocurrió un error al procesar la solicitud.</span>
+    </div>
+    <button type="button"
+            onclick="this.closest('[data-alerta]').remove()"
+            aria-label="Cerrar mensaje"
+            class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-lg text-rose-700 hover:bg-rose-100 hover:text-rose-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+    </button>
+</div>
+
+<div th:fragment="advertencia(mensaje)"
+     th:if="${mensaje != null and !#strings.isEmpty(mensaje)}"
+     data-alerta
+     role="status"
+     aria-live="polite"
+     class="flex items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-sm">
+    <div class="flex items-start gap-2.5 min-w-0">
+        <svg class="w-5 h-5 text-amber-700 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+        <span th:text="${mensaje}" class="leading-relaxed">El servicio no está disponible temporalmente.</span>
+    </div>
+    <button type="button"
+            onclick="this.closest('[data-alerta]').remove()"
+            aria-label="Cerrar mensaje"
+            class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-lg text-amber-800 hover:bg-amber-100 hover:text-amber-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+    </button>
+</div>
+
+</body>
+</html>

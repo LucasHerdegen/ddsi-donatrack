@@ -1,0 +1,205 @@
+# GraphQL Schema para Servicio de Donaciones
+# Queries de lectura para donaciones, donantes, necesidades materiales y rankings
+
+type Query {
+
+  # Donaciones segmentadas con filtros dinámicos
+  donacionesSegmentadas(
+    estado: TipoEstadoDonacion,
+    donanteId: ID,
+    anio: Int,
+    mes: Int,
+    categoriaId: ID,
+    subcategoriaIds: [ID],
+    page: Int,
+    size: Int
+  ): DonacionSegmentadaPage!
+
+  # Donación entrante por ID (contiene las segmentadas)
+  donacionEntrante(id: ID!): DonacionEntrante
+
+  # Donantes con filtros dinámicos
+  donantes(
+    busqueda: String,
+    nombre: String,
+    apellido: String,
+    tipoDonante: TipoDonante,
+    page: Int,
+    size: Int
+  ): DonantePage!
+
+  # Donante por ID
+  donante(id: ID!): Donante
+
+  # Necesidades materiales por entidad beneficiaria
+  necesidadesPorEntidad(
+    entidadId: ID!,
+    esUrgente: Boolean,
+    esRecurrente: Boolean,
+    page: Int,
+    size: Int
+  ): [NecesidadMaterial!]!
+
+  # Rankings de necesidades por donación
+  rankingsPorDonacion(donacionId: ID!): [RankingNecesidades!]
+}
+
+# ─── Tipos principales ───
+
+type DonacionEntrante {
+  id: ID!
+  fechaIngreso: String!
+  descripcion: String
+  donante: Donante
+  donacionesSegmentadas: [DonacionSegmentada]
+}
+
+type DonacionSegmentada {
+  id: ID!
+  fechaIngreso: String!
+  descripcion: String
+  estado: String!
+  cantidadItems: Int!
+  donante: Donante
+  subcategoria: Subcategoria
+  entidadBeneficiaria: EntidadBeneficiaria
+  bienes: [Bien]
+  historialEstados: [RegistroEstado]
+  fotos: [String]
+  justificacion: String
+}
+
+type Donante {
+  id: ID!
+  nombre: String
+  apellido: String
+  fechaNacimiento: String
+  documento: String
+  genero: String
+  tipoDonante: TipoDonante
+  razonSocial: String
+  rubro: String
+  ubicacion: Ubicacion
+}
+
+type NecesidadMaterial {
+  id: ID!
+  nombre: String
+  descripcion: String
+  motivo: String
+  subCategoria: Subcategoria
+  cantidadSolicitada: Int!
+  cantidadRecibida: Int!
+  cantidadRestante: Int
+  cantidadEnCamino: Int
+  porcentajeCobertura: Int
+  esRecurrente: Boolean!
+  esUrgente: Boolean!
+  fechaCreacion: String
+  periodicidad: String
+  fechaInicioPeriodo: String
+  fechaFinPeriodo: String
+  fechaProximoPeriodo: String
+  fechaLimite: String
+  periodosRenovados: Int
+  estaSatisfecha: Boolean
+  estaCerrada: Boolean
+  entidadBeneficiariaId: ID
+  entidadBeneficiariaNombre: String
+  posicion: Int
+  puntaje: Float
+  detallePuntaje: String
+  enConsenso: Boolean
+}
+
+type RankingNecesidades {
+  id: ID!
+  tipoAlgoritmo: String
+  nombreAlgoritmo: String
+  descripcionAlgoritmo: String
+  fechaCalculo: String
+  donacion: DonacionSegmentada
+  necesidades: [NecesidadMaterial]
+}
+
+# ─── Tipos de página (paginación) ───
+
+type DonacionSegmentadaPage {
+  content: [DonacionSegmentada!]!
+  totalElements: Int!
+  totalPages: Int!
+  number: Int!
+  size: Int!
+}
+
+type DonantePage {
+  content: [Donante!]!
+  totalElements: Int!
+  totalPages: Int!
+  number: Int!
+  size: Int!
+}
+
+# ─── Tipos auxiliares ───
+
+type Subcategoria {
+  id: ID!
+  nombre: String
+  unidadMedida: String
+  categoria: Categoria
+}
+
+type Categoria {
+  id: ID!
+  nombre: String
+}
+
+type EntidadBeneficiaria {
+  id: ID!
+  razonSocial: String
+  ubicacion: Ubicacion
+  necesidades: [NecesidadMaterial]
+}
+
+type Bien {
+  descripcion: String
+  foto: String
+  magnitud: String
+  cantidad: Int!
+  subcategoria: Subcategoria
+  perecedero: Boolean!
+  esNuevo: Boolean!
+  fechaVencimiento: String
+}
+
+type RegistroEstado {
+  nombre: String
+  fecha: String
+}
+
+type Ubicacion {
+  latitud: Float!
+  longitud: Float!
+  barrio: String
+}
+
+# ─── Enums ───
+
+enum TipoEstadoDonacion {
+  EN_DEPOSITO
+  ASIGNACION_REALIZADA
+  LISTA_PARA_ENTREGAR
+  EN_TRASLADO
+  ENTREGADA
+  VENCIDA
+  ENTREGA_FALLIDA
+}
+
+enum TipoDonante {
+  PERSONA
+  GUBERNAMENTAL
+  ONG
+  EMPRESA
+  INSTITUCION
+}
+

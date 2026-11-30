@@ -1,76 +1,336 @@
 @startuml
 left to right direction
 
+skinparam linetype ortho
 skinparam defaulttextalignment center
-skinparam rectangleBorderStyle dashed
+skinparam shadowing false
+skinparam nodesep 55
+skinparam ranksep 95
+
+' ============================================================
+' OBSERVABILIDAD Y MONITOREO (AGRUPADO - ADR-008 / ADR-009)
+' ============================================================
+node "Servidor de Observabilidad y Monitoreo" {
+    component "Autoheal\n(Autorestart Docker)" as AUTOHEAL
+    component "OpenTelemetry Collector\n(OTLP + Scrape /metrics)" as OTEL
+    component "Prometheus / Loki / Tempo\n(Métricas, Logs y Trazas)" as OBS_STORE
+    component "Grafana\n(Dashboards y Alertas)" as GRAFANA
+}
+
+' ============================================================
+' CLIENTE, MAPAS Y CDN MULTIMEDIA EN NAVEGADOR
+' ============================================================
+node "OpenStreetMap / Nominatim\n(Externo)" {
+    component "API Mapas y Geocoding" as OSM
+}
+
+node "CDN Multimedia\n(Cloudflare / Supabase — Externo)" {
+    component "Red de Distribución\nde Contenidos (CDN)" as CDN
+}
 
 node "Computadora Personal" {
     component "Navegador Web" as NW
 }
-rectangle "FrontEnd y Orquestación"{
-    node "Servidor FrontEnd" {
-        component "App FrontEnd" as AFE
-    }
+
+' ============================================================
+' FRONTEND, OAUTH2, API GATEWAY, CACHÉ Y SERVICE DISCOVERY
+' ============================================================
+node "Servidor FrontEnd" {
+    component "App FrontEnd\n(Spring MVC + Thymeleaf)" as AFE
 }
 
-rectangle "Autenticación" {
-    node "Servidor Autenticación" {
-        component "Servicio Autenticación" as SA
-    }
+node "Proveedores OAuth2\n(Google / GitHub)" {
+    component "API OAuth2 / OIDC" as OAUTH
 }
 
-rectangle "Dominio" {
-    node "Servidor de Gestión de\nDonantes, Donaciones y\nEntidades Beneficiarias" {
-        component "Servicio de Gestión de\nDonantes, Donaciones y\nEntidades Beneficiarias" as SD
-    }
-
-    node "Servidor de Logística y\n Gestión de camiones y entregas" {
-        component "Servicio de Logística y\nGestión de camiones y\nentregas" as SL
-    }
-
-    node "Servidor de Incentivo a\nDonantes y Misiones" {
-        component "Servicio de Incentivo a\nDonantes y Misiones" as SI
-    }
-
-    node "Servidor de Notificaciones"{
-        component "Servicio de Notificaciones" as SN
-    }
+node "Servidor de Service Discovery" {
+    component "Service Registry\n(Netflix Eureka)" as SR
 }
 
-rectangle "Persistencia" {
-    node "Servidor de Base de datos"  {
-        component "Monitor de Base de Datos (MySQL8)" as DB
-    }
+node "Servidor API Gateway" {
+    component "API Gateway\n(Spring Cloud Gateway)" as GW
 }
 
-interface HTTPS
-interface "HTTPS - API REST" as APISD
-interface "HTTPS - API REST" as APISL
-interface "HTTPS - API REST" as APISI
-interface "HTTPS - API REST" as APISN
+node "Servidor de Caché" {
+    component "Almacén en Memoria\n(Redis 7)" as REDIS
+}
 
+' ============================================================
+' MICROSERVICIOS (4 MYSQL CONTIGUOS + LOGÍSTICA MONGODB ABAJO)
+' ============================================================
+node "Servidor de Notificaciones" {
+    component "Servicio de Notificaciones" as SN
+}
 
-HTTPS -- AFE
-NW --( HTTPS
+node "Servidor de Autenticación" {
+    component "Servicio de Autenticación" as SA
+}
 
-AFE ..> SA
+node "Servidor de Gestión de\nDonantes, Donaciones y\nEntidades Beneficiarias" {
+    component "Servicio de Gestión de\nDonantes, Donaciones y\nEntidades Beneficiarias" as SD
+}
 
-APISD -- SD
-AFE --( APISD
+node "Servidor de Incentivos a\nDonantes y Misiones" {
+    component "Servicio de Incentivos a\nDonantes y Misiones" as SI
+}
 
-APISL -- SL
-AFE --( APISL
+node "Servidor de Logística y\nGestión de Camiones y Entregas" {
+    component "Servicio de Logística y\nGestión de Camiones y Entregas" as SL
+}
 
-APISI -- SI
-AFE --( APISI
+' ============================================================
+' PERSISTENCIA, MENSAJERÍA, AUTOMATIZACIÓN Y SIMULACIÓN
+' ============================================================
+node "Servidor de Base de Datos\nRelacional" {
+    component "Motor de Base de Datos\n(MySQL 8)" as DB_MYSQL
+}
 
-APISN -- SN
-AFE --( APISN
+node "Servidor de Mensajería" {
+    component "Message Broker\n(RabbitMQ)" as MQ
+}
 
+node "Servidor de Automatización" {
+    component "Motor de Workflows\n(n8n)" as N8N
+}
 
-SD -- DB : TCP/IP
-SL -- DB : TCP/IP
-SI -- DB : TCP/IP
-SN -- DB : TCP/IP
+node "Servidor de Base de Datos\nDocumental" {
+    component "Motor de Base de Datos\n(MongoDB)" as DB_MONGO
+}
+
+node "Entorno CLI / Simulador" {
+    component "Script Simulador de Camiones\n(script-camiones)" as SC
+}
+
+' ============================================================
+' SERVICIOS EXTERNOS DE BACKEND
+' ============================================================
+node "Twilio\n(Externo)" {
+    component "API SMS / WhatsApp" as TWILIO
+}
+
+node "SendGrid\n(Externo)" {
+    component "API Email" as SENDGRID
+}
+
+node "Browserless\n(Externo)" {
+    component "API Renderizado HTML" as BROWSERLESS
+}
+
+node "Mastodon\n(Externo)" {
+    component "API Red Social" as MASTODON
+}
+
+node "OSRM\n(Externo)" {
+    component "API Ruteo Vial" as OSRM
+}
+
+node "API Planificador de Rutas\n(Externo)" {
+    component "Route Generator API" as ROUTE_API
+}
+
+node "Object Storage\n(Supabase Storage — Externo)" {
+    component "Almacenamiento de Objetos\n(Bucket Público 'assets')" as OBJ_STORAGE
+}
+
+' ============================================================
+' INTERFACES
+' ============================================================
+interface "HTTPS" as API_OSM
+interface "HTTPS\n(Imágenes Cacheadas)" as API_CDN
+interface "HTTPS" as HTTPS_FE
+interface "HTTPS - gRPC-Web" as GRPC_WEB
+
+interface "HTTPS - OAuth2 / OIDC" as API_OAUTH_FE
+interface "HTTPS - API REST" as API_OAUTH_SA
+
+interface "HTTP - API REST\n/ GraphQL" as API_GW
+
+interface "HTTP - API REST" as API_SN
+interface "HTTP - API REST" as API_SA
+interface "HTTP - API REST" as API_SD
+interface "HTTP - GraphQL" as GQL_SD
+interface "HTTP - API REST" as API_SI
+interface "HTTP - API REST" as API_SL
+interface "gRPC (HTTP/2)" as GRPC_SL
+
+interface "HTTPS - API REST" as API_TWILIO
+interface "HTTPS - Webhook" as WH_TWILIO
+interface "HTTPS - API REST" as API_SENDGRID
+interface "HTTPS - Webhook" as WH_SENDGRID
+
+interface "HTTP - Webhook\n(Ranking)" as WH_N8N_FE
+interface "HTTP - Webhook\n(Insignias)" as WH_N8N_SI
+interface "HTTP - API REST" as API_SI_N8N
+interface "HTTPS - API REST" as API_BROWSERLESS
+interface "HTTPS - API REST" as API_MASTODON
+
+interface "HTTP - API REST" as API_SL_SC
+interface "HTTPS - API REST" as API_OSRM
+interface "HTTPS - API REST" as API_ROUTE
+interface "HTTPS - Webhook (HMAC)" as WH_ROUTE
+
+interface "HTTPS\n(Origin Pull)" as API_CDN_ORIGIN
+interface "HTTPS - API REST\n(Fotos Bienes)" as API_OBJ_SD
+interface "HTTPS - API REST\n(Fotos Entregas)" as API_OBJ_SL
+
+' ============================================================
+' CONEXIONES: CLIENTE -> MAPAS / CDN / FRONTEND / GATEWAY
+' ============================================================
+OSM -- API_OSM
+API_OSM )-- NW
+
+CDN -- API_CDN
+API_CDN )-- NW
+
+NW --( HTTPS_FE
+HTTPS_FE -- AFE
+
+NW --( GRPC_WEB
+GRPC_WEB -- GW
+
+' ============================================================
+' CONEXIONES: FRONTEND -> OAUTH2 / GATEWAY / N8N
+' ============================================================
+AFE --( API_OAUTH_FE
+API_OAUTH_FE -- OAUTH
+
+AFE --( API_GW
+API_GW -- GW
+
+AFE --( WH_N8N_FE
+WH_N8N_FE -- N8N
+
+' ============================================================
+' CONEXIONES: OAUTH2 -> AUTENTICACIÓN
+' ============================================================
+OAUTH -- API_OAUTH_SA
+API_OAUTH_SA )-- SA
+
+' ============================================================
+' CONEXIONES: API GATEWAY -> MICROSERVICIOS Y REDIS
+' ============================================================
+GW --( API_SN
+API_SN -- SN
+
+GW --( API_SA
+API_SA -- SA
+
+GW --( API_SD
+API_SD -- SD
+
+GW --( GQL_SD
+GQL_SD -- SD
+
+GW --( API_SI
+API_SI -- SI
+
+GW --( API_SL
+API_SL -- SL
+
+GW --( GRPC_SL
+GRPC_SL -- SL
+
+GW -down- REDIS : TCP/IP
+
+' ============================================================
+' CONEXIONES: SERVICE DISCOVERY (EUREKA)
+' ============================================================
+SR -down- GW : HTTP
+SR -- SN : HTTP
+SR -- SA : HTTP
+SR -- SD : HTTP
+SR -- SI : HTTP
+SR -- SL : HTTP
+
+' ============================================================
+' CONEXIONES: PERSISTENCIA
+' ============================================================
+SN -- DB_MYSQL : TCP/IP
+SA -- DB_MYSQL : TCP/IP
+SD -- DB_MYSQL : TCP/IP
+SI -- DB_MYSQL : TCP/IP
+
+SL -- DB_MONGO : TCP/IP
+
+' ============================================================
+' CONEXIONES: MENSAJERÍA ASINCRÓNICA (RABBITMQ - LÍNEA RECTA)
+' ============================================================
+SN -- MQ : AMQP
+SA -- MQ : AMQP
+SD -- MQ : AMQP
+SI -- MQ : AMQP
+SL -- MQ : AMQP
+MQ -- SC : AMQP
+
+' ============================================================
+' CONEXIONES: NOTIFICACIONES EXTERNAS (TWILIO / SENDGRID)
+' ============================================================
+SN --( API_TWILIO
+API_TWILIO -- TWILIO
+
+SN -- WH_TWILIO
+WH_TWILIO )-- TWILIO
+
+SN --( API_SENDGRID
+API_SENDGRID -- SENDGRID
+
+SN -- WH_SENDGRID
+WH_SENDGRID )-- SENDGRID
+
+' ============================================================
+' CONEXIONES: WORKFLOWS (N8N) Y DIFUSIÓN SOCIAL
+' ============================================================
+SI --( WH_N8N_SI
+WH_N8N_SI -- N8N
+
+SI -- API_SI_N8N
+API_SI_N8N )-- N8N
+
+N8N --( API_BROWSERLESS
+API_BROWSERLESS -- BROWSERLESS
+
+N8N --( API_MASTODON
+API_MASTODON -- MASTODON
+
+' ============================================================
+' CONEXIONES: LOGÍSTICA EXTERNA Y SIMULADOR
+' ============================================================
+SL -- API_SL_SC
+API_SL_SC )-- SC
+
+SC --( API_OSRM
+API_OSRM -- OSRM
+
+SL --( API_ROUTE
+API_ROUTE -- ROUTE_API
+
+SL -- WH_ROUTE
+WH_ROUTE )-- ROUTE_API
+
+' ============================================================
+' CONEXIONES: OBJECT STORAGE Y CDN MULTIMEDIA (ADR-021)
+' ============================================================
+SD --( API_OBJ_SD
+API_OBJ_SD -- OBJ_STORAGE
+
+SL --( API_OBJ_SL
+API_OBJ_SL -- OBJ_STORAGE
+
+CDN --( API_CDN_ORIGIN
+API_CDN_ORIGIN -- OBJ_STORAGE
+
+' ============================================================
+' OBSERVABILIDAD Y MONITOREO (ADR-008 / ADR-009)
+' ============================================================
+AUTOHEAL -[hidden]- OTEL
+OTEL -- OBS_STORE : OTLP
+OBS_STORE -- GRAFANA : HTTP
+
+note bottom of OTEL
+  Telemetría transversal (ADR-008 / ADR-009):
+  • Agente OpenTelemetry en los 8 servicios Java → OTLP (HTTP/Protobuf)
+  • Scrape de métricas Prometheus en RabbitMQ (:15692) y n8n (:5678)
+  • Autoheal supervisa healthchecks Docker (autoheal=true)
+end note
 
 @enduml

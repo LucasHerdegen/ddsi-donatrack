@@ -1,44 +1,65 @@
 package com.donatrack.serviciodonaciones.domain.importadorcsv;
 
-import com.donatrack.serviciodonaciones.domain.contacto.MedioDeContacto;
-import com.donatrack.serviciodonaciones.domain.contacto.TipoContacto;
 import com.donatrack.serviciodonaciones.domain.donantes.Donante;
-import com.donatrack.serviciodonaciones.domain.donantes.DonanteJuridico;
-import com.donatrack.serviciodonaciones.domain.donantes.PersonaDonante;
+import com.donatrack.serviciodonaciones.domain.donantes.TipoDonante;
+import java.util.Locale;
 
 public class FactoryDonante {
   public static Donante crearDonante(DonanteInput inputDonante) {
-    MedioDeContacto telefono = new MedioDeContacto(
-        inputDonante.getTelefono(),
-        TipoContacto.TELEFONO
-    );
-    MedioDeContacto email = new MedioDeContacto(
-        inputDonante.getEmail(),
-        TipoContacto.EMAIL
-    );
-
-    switch (inputDonante.getTipoPersona()) {
+    String tipo = inputDonante.getTipoPersona() != null
+        ? inputDonante.getTipoPersona().trim().toUpperCase(Locale.ROOT)
+        : "";
+    switch (tipo) {
       case "HUMANA":
-        PersonaDonante donanteHumano = new PersonaDonante(
-            inputDonante.getNombre(),
-            Integer.parseInt(inputDonante.getDocumento())
-        );
-        donanteHumano.getContacto().agregarMedioDeContacto(telefono);
-        donanteHumano.getContacto().agregarMedioDeContacto(email);
-        return donanteHumano;
+        String nombreCompleto = inputDonante.getNombre() != null
+            ? inputDonante.getNombre().trim()
+            : "";
+        String[] partesNombre = nombreCompleto.split(" ", 2);
+        String nombre = partesNombre[0];
+        String apellido = partesNombre.length > 1 ? partesNombre[1].trim() : "";
+        Long documentoHumana = parsearDocumentoObligatorio(inputDonante.getDocumento());
+        return Donante.builder()
+            .nombre(nombre)
+            .apellido(apellido)
+            .documento(documentoHumana)
+            .tipoDonante(TipoDonante.PERSONA)
+            .build();
 
       case "JURIDICA":
-        DonanteJuridico donanteJuridico = new DonanteJuridico(inputDonante.getNombre());
-        donanteJuridico.getContacto().agregarMedioDeContacto(telefono);
-        donanteJuridico.getContacto().agregarMedioDeContacto(email);
-        return donanteJuridico;
+        Long documentoJuridico = parsearDocumentoOpcional(inputDonante.getDocumento());
+        return Donante.builder()
+            .razonSocial(inputDonante.getNombre() != null ? inputDonante.getNombre().trim() : "")
+            .documento(documentoJuridico)
+            .tipoDonante(TipoDonante.EMPRESA)
+            .build();
 
       default:
         throw new RuntimeException(
             String.format(
                 "No existe el tipo de donante %s",
-                inputDonante.getTipoPersona()
-            ));
+                inputDonante.getTipoPersona()));
+    }
+  }
+
+  private static Long parsearDocumentoObligatorio(String documento) {
+    if (documento == null || documento.isBlank()) {
+      throw new IllegalArgumentException("El documento es obligatorio para persona humana");
+    }
+    try {
+      return Long.parseLong(documento.replace("-", "").trim());
+    } catch (NumberFormatException ex) {
+      throw new IllegalArgumentException("Documento inválido: " + documento, ex);
+    }
+  }
+
+  private static Long parsearDocumentoOpcional(String documento) {
+    if (documento == null || documento.isBlank()) {
+      return null;
+    }
+    try {
+      return Long.parseLong(documento.replace("-", "").trim());
+    } catch (NumberFormatException ex) {
+      return null;
     }
   }
 }

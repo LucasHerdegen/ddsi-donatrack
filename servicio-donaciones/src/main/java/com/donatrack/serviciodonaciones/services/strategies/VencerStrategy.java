@@ -1,0 +1,24 @@
+package com.donatrack.serviciodonaciones.services.strategies;
+
+import com.donatrack.serviciodonaciones.domain.donaciones.DonacionSegmentada;
+import com.donatrack.serviciodonaciones.domain.states.EstadosDonacion;
+import com.donatrack.serviciodonaciones.domain.states.TipoEstadoDonacion;
+import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicion;
+import com.donatrack.serviciodonaciones.dtos.transiciones.ComandoTransicionDto;
+import org.springframework.stereotype.Component;
+
+@Component
+public class VencerStrategy implements TransicionStrategy
+{
+  @Override
+  public void ejecutar(DonacionSegmentada donacion, ComandoTransicionDto comandoTransicion)
+  {
+    EstadosDonacion.getEstado(donacion.getTipoEstado()).pasarEstado(donacion, TipoEstadoDonacion.VENCIDA);
+  }
+
+  @Override
+  public ComandoTransicion getComando()
+  {
+    return ComandoTransicion.VENCER;
+  }
+}

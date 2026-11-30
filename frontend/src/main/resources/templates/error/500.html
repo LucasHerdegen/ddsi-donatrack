@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/base :: html(titulo='Error del servidor')}">
+<div th:fragment="contenido">
+
+    <div class="flex flex-col items-center justify-center py-12 sm:py-20 px-4 text-center min-h-[60vh]">
+
+        <div class="mb-8 sm:mb-10">
+            <div class="relative w-32 h-32 mx-auto bg-slate-50 rounded-full flex items-center justify-center border-8 border-white shadow-xl shadow-slate-200/50">
+                <svg class="w-16 h-16 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <div class="absolute -bottom-2 -right-2 bg-rose-600 text-white text-sm font-bold px-4 py-1.5 rounded-full shadow-lg transform rotate-12">
+                    500
+                </div>
+            </div>
+        </div>
+
+        <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 mb-4 tracking-tight">¡Ups! Algo salió mal</h1>
+
+        <p class="text-base sm:text-lg text-slate-600 max-w-md mx-auto mb-10 leading-relaxed">
+            Ocurrió un error inesperado en el servidor. Ya estamos al tanto y trabajando para solucionarlo. Por favor, intentá nuevamente en unos momentos.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-4 justify-center w-full max-w-md mx-auto">
+
+            <div th:replace="~{fragments/button :: primary(
+                text='Ir al Inicio',
+                url='/',
+                extraClass='w-full sm:w-auto px-8'
+            )}"></div>
+
+            <button type="button"
+                    onclick="window.location.reload()"
+                    class="w-full sm:w-auto min-h-[48px] px-8 py-3 rounded-xl font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                Reintentar
+            </button>
+
+        </div>
+
+        <div class="mt-6">
+            <button type="button"
+                    onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href = '/'; }"
+                    class="inline-flex items-center min-h-[48px] px-3 rounded-xl text-sm text-slate-600 hover:text-slate-900 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                &larr; Volver a la página anterior
+            </button>
+        </div>
+
+    </div>
+
+</div>
+</html>

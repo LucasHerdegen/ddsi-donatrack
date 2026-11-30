@@ -1,0 +1,273 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "donatrack-salud",
+      "folder": "DonaTrack",
+      "interval": "30s",
+      "rules": [
+        {
+          "uid": "servicio-sin-reportar",
+          "title": "ServicioSinReportar",
+          "condition": "C",
+          "for": "30s",
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "labels": {
+            "severity": "critical",
+            "sistema": "donatrack"
+          },
+          "annotations": {
+            "summary": "{{ $labels.service_name }} dejó de reportar métricas",
+            "description": "El servicio mandaba métricas en los últimos 30 min y hace más de 1 min que no manda ninguna: está caído, colgado o reiniciándose.",
+            "runbook": "1) docker ps: ver si el contenedor está unhealthy o reiniciándose (autoheal lo reinicia solo). 2) Ver sus logs en Grafana > Explore > Loki. 3) Si no vuelve, docker compose up -d <servicio>."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "group by (service_name) (last_over_time(jvm_thread_count[30m])) unless group by (service_name) (last_over_time(jvm_thread_count[1m]))",
+                "instant": true,
+                "range": false
+              }
+            },
+            {
+              "refId": "C",
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "errores-5xx-altos",
+          "title": "Errores5xxAltos",
+          "condition": "C",
+          "for": "5m",
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "labels": {
+            "severity": "warning",
+            "sistema": "donatrack"
+          },
+          "annotations": {
+            "summary": "{{ $labels.service_name }}: más del 5 % de respuestas 5xx",
+            "description": "Más del 5 % de las respuestas del servicio son errores de servidor durante 5 minutos.",
+            "runbook": "1) En el dashboard, ver desde cuándo. 2) En Tempo, buscar trazas del servicio con status=error para ubicar la dependencia que falla. 3) Ver los logs de esas trazas por trace_id."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "sum by (service_name) (rate(http_server_request_duration_seconds_count{http_response_status_code=~\"5..\"}[5m])) / sum by (service_name) (rate(http_server_request_duration_seconds_count[5m]))",
+                "instant": true,
+                "range": false
+              }
+            },
+            {
+              "refId": "C",
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.05
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "latencia-p95-alta",
+          "title": "LatenciaP95Alta",
+          "condition": "C",
+          "for": "5m",
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "labels": {
+            "severity": "warning",
+            "sistema": "donatrack"
+          },
+          "annotations": {
+            "summary": "{{ $labels.service_name }}: latencia p95 mayor a 1 s",
+            "description": "El 5 % más lento de las requests tarda más de 1 segundo durante 5 minutos.",
+            "runbook": "1) En Tempo, ordenar las trazas del servicio por duración y abrir la cascada. 2) Revisar si el tramo lento es la base, RabbitMQ u otro servicio."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "histogram_quantile(0.95, sum by (service_name, le) (rate(http_server_request_duration_seconds_bucket[5m])))",
+                "instant": true,
+                "range": false
+              }
+            },
+            {
+              "refId": "C",
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        1
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "heap-jvm-alto",
+          "title": "HeapJvmAlto",
+          "condition": "C",
+          "for": "5m",
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "labels": {
+            "severity": "warning",
+            "sistema": "donatrack"
+          },
+          "annotations": {
+            "summary": "{{ $labels.service_name }}: heap de la JVM por encima del 90 %",
+            "description": "La memoria heap usada supera el 90 % del máximo durante 5 minutos: riesgo de OutOfMemoryError.",
+            "runbook": "1) Ver en el dashboard si crece sin bajar (posible fuga). 2) Si el contenedor muere, restart: unless-stopped lo levanta; revisar los logs previos al reinicio."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "sum by (service_name) (jvm_memory_used_bytes{jvm_memory_type=\"heap\"}) / sum by (service_name) (jvm_memory_limit_bytes{jvm_memory_type=\"heap\"})",
+                "instant": true,
+                "range": false
+              }
+            },
+            {
+              "refId": "C",
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.9
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "cola-rabbit-acumulada",
+          "title": "ColaRabbitAcumulada",
+          "condition": "C",
+          "for": "5m",
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "labels": {
+            "severity": "warning",
+            "sistema": "donatrack"
+          },
+          "annotations": {
+            "summary": "Cola {{ $labels.queue }} con más de 100 mensajes sin consumir",
+            "description": "La cola acumula mensajes durante 5 minutos: su consumidor está caído, lento o rechazando mensajes.",
+            "runbook": "1) RabbitMQ Management (:15672): ver consumidores de la cola. 2) Ver si el servicio consumidor está arriba en el dashboard. 3) Revisar sus logs por errores de deserialización o reintentos."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 1800,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "sum by (queue) (rabbitmq_queue_messages_ready)",
+                "instant": true,
+                "range": false
+              }
+            },
+            {
+              "refId": "C",
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        100
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

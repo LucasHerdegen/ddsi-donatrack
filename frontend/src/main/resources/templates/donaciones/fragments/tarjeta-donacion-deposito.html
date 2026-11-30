@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!-- 
+    Fragmento: tarjeta(donacion)
+    Muestra la información de una donación en depósito.
+-->
+<div th:fragment="tarjeta(donacion)" th:remove="tag">
+
+    <div th:replace="~{fragments/card :: vertical(
+        title=${donacion.descripcion},
+        description=null,
+        extraClass='bg-white border-slate-200',
+        icon=~{:: .icono-donacion-card},
+        body=~{:: .body-donacion-card},
+        buttons=~{:: .botones-donacion-card}
+    )}">
+
+        <!-- Icono de Caja / Donación -->
+        <svg class="icono-donacion-card h-8 w-8 text-slate-600" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+
+        <!-- Body con badges, foto opcional y campos tabulados -->
+        <th:block class="body-donacion-card">
+            <div class="space-y-3 mt-1">
+                <!-- Badges consistentes de ID, Estado y Condición -->
+                <div class="flex flex-wrap items-center justify-center gap-2 pb-2">
+                    <span th:if="${donacion.id != null}"
+                          th:text="'#' + ${donacion.id}"
+                          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                    </span>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200">
+                        En depósito
+                    </span>
+                    <span th:if="${donacion.condicionBienes != null}"
+                          th:text="${donacion.condicionBienes}"
+                          th:classappend="${donacion.condicionBienes == 'Nuevo' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : (donacion.condicionBienes == 'Usado' ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-indigo-50 text-indigo-800 border-indigo-200')}"
+                          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border">
+                    </span>
+                </div>
+
+                <!-- Fotografía adjunta del bien / donación (si existe) -->
+                <div th:if="${donacion.primeraFoto != null}" class="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                    <img th:src="${donacion.primeraFoto}"
+                         th:alt="'Fotografía de ' + ${donacion.descripcion}"
+                         onerror="this.closest('div').classList.add('hidden')"
+                         class="w-full h-36 object-cover">
+                </div>
+
+                <div class="flex justify-between gap-2 border-b border-slate-200/50 pb-2">
+                    <span class="font-semibold text-slate-900 shrink-0">Subcategoría:</span>
+                    <span class="text-slate-800 font-medium text-right" th:text="${donacion.subcategoria != null ? donacion.subcategoria.nombre() : '-'}"></span>
+                </div>
+                <div class="flex justify-between gap-2 border-b border-slate-200/50 pb-2">
+                    <span class="font-semibold text-slate-900 shrink-0">Cantidad de ítems:</span>
+                    <span class="text-slate-800 text-right" th:text="${donacion.cantidadItems}"></span>
+                </div>
+                <div class="flex justify-between gap-2 border-b border-slate-200/50 pb-2">
+                    <span class="font-semibold text-slate-900 shrink-0">Fecha de ingreso:</span>
+                    <span class="text-slate-800 text-right" th:text="${donacion.fechaIngreso != null ? #temporals.format(donacion.fechaIngreso, 'dd/MM/yyyy') : '-'}"></span>
+                </div>
+                <div class="flex justify-between gap-2 pb-1">
+                    <span class="font-semibold text-slate-900 shrink-0">Vencimiento próximo:</span>
+                    <span class="text-slate-800 text-right" th:text="${donacion.fechaVencimientoProxima != null ? #temporals.format(donacion.fechaVencimientoProxima, 'dd/MM/yyyy') : '-'}"></span>
+                </div>
+
+                <!-- Detalle compacto de bienes incluidos -->
+                <div th:if="${donacion.bienes != null and !donacion.bienes.isEmpty()}" class="pt-2 border-t border-slate-200/70">
+                    <p class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Bienes del lote</p>
+                    <ul class="space-y-1 max-h-28 overflow-y-auto pr-1 text-xs">
+                        <li th:each="bien : ${donacion.bienes}" class="flex items-center justify-between gap-2 bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100">
+                            <span class="text-slate-700 font-medium truncate"
+                                  th:title="${bien.descripcion != null ? bien.descripcion : 'Sin descripción'}"
+                                  th:text="${bien.descripcion != null ? bien.descripcion : 'Sin descripción'}"></span>
+                            <span class="text-slate-600 whitespace-nowrap shrink-0" th:text="${bien.cantidadFormateada()}"></span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </th:block>
+
+        <!-- Botones de Acción -->
+        <th:block class="botones-donacion-card">
+            <div th:replace="~{fragments/button :: primary(
+                text='Realizar Asignación',
+                extraClass='w-full',
+                url=@{/asignaciones/{id}(id=${donacion.id})}
+            )}"></div>
+
+            <div th:replace="~{fragments/button :: dangerOutline(
+                text='Marcar como vencida',
+                type='button',
+                modalId='modal-marcar-vencida',
+                modalAction='/donaciones/' + ${donacion.id} + '/vencer',
+                modalMensaje=${donacion.fechaVencimientoProxima != null
+                    ? '¿Confirmás que querés marcar como vencida la donación «' + donacion.descripcion + '» con fecha de vencimiento ' + #temporals.format(donacion.fechaVencimientoProxima, 'dd/MM/yyyy') + '?'
+                    : '¿Confirmás que querés marcar como vencida la donación «' + donacion.descripcion + '»? Dejará de estar disponible para asignación.'},
+                ariaLabel='Marcar como vencida la donación ' + ${donacion.descripcion},
+                extraClass='w-full'
+            )}"></div>
+        </th:block>
+
+    </div>
+
+</div>
+
+</html>

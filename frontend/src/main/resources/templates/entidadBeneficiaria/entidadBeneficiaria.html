@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/base :: html}">
+<div th:fragment="contenido" class="space-y-6">
+
+    <div th:replace="~{fragments/alerta :: exito(${mensajeExito})}"></div>
+    <div th:replace="~{fragments/alerta :: error(${mensajeError})}"></div>
+    <div th:replace="~{fragments/alerta :: advertencia(${errorServicio})}"></div>
+
+    <div th:if="${vista == 'donaciones'}" id="vista-donaciones">
+        <div th:replace="~{entidadBeneficiaria/fragments/tarjeta-donacion :: tarjeta-donacion}"></div>
+        <script th:src="@{/js/entidadesBeneficiarias/tarjeta-donacion.js}" defer></script>
+    </div>
+
+    <div th:if="${vista == 'imagenes'}">
+        <div th:replace="~{entidadBeneficiaria/fragments/formulario-imagenes :: formulario-imagenes}"></div>
+        <script th:src="@{/js/entidadesBeneficiarias/formulario-imagenes.js}" defer></script>
+    </div>
+
+    <div th:if="${vista == 'lista'}" id="vista-necesidades">
+        <div th:replace="~{entidadBeneficiaria/fragments/necesidades :: listaNecesidades}"></div>
+        <script th:src="@{/js/entidadesBeneficiarias/necesidades.js}" defer></script>
+    </div>
+
+    <div th:if="${vista == 'formulario'}">
+        <div th:replace="~{entidadBeneficiaria/fragments/formulario-necesidades :: formulario-necesidad}"></div>
+        <script th:src="@{/js/donaciones/bienes.js}" defer></script>
+        <script th:src="@{/js/entidadesBeneficiarias/necesidades.js}" defer></script>
+    </div>
+
+    <div th:if="${vista == 'formulario-reclamo'}">
+        <div th:replace="~{entidadBeneficiaria/fragments/formulario-reclamos :: formulario-reclamos}"></div>
+    </div>
+
+    <div th:if="${vista == 'tarjeta-notificaciones'}">
+        <div th:replace="~{entidadBeneficiaria/fragments/tarjeta-notificacion :: tarjeta-notificaciones}"></div>
+    </div>
+
+    <div th:if="${vista == 'mapa-donaciones'}">
+        <div th:replace="~{entidadBeneficiaria/fragments/mapa-donaciones :: mapa-donaciones}"></div>
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        <script th:src="@{/js/camiones/grpc-camiones-client.js}"></script>
+        <script th:src="@{/js/entidadesBeneficiarias/mapa-donaciones.js}"></script>
+    </div>
+
+</div>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!-- 
+  Componente Modal Eliminar (Refactorizado para usar modal-confirmacion)
+  
+  Uso de ejemplo:
+  <div th:replace="~{components/modal-eliminar :: modal(
+        modalId='modalEliminarUsuario',
+        tituloElemento='al usuario Juan Pérez', 
+        rutaEliminar='/usuarios/delete/1'
+    )}"></div>
+    
+  Para mostrar el modal desde algún botón puedes usar el data-abre-modal nativo:
+  <button type="button" data-abre-modal="modalEliminarUsuario">Eliminar</button>
+-->
+
+<div th:fragment="modal(modalId, tituloElemento, rutaEliminar)" th:remove="tag">
+    <div th:replace="~{fragments/modal-confirmacion :: modal(
+        modalId=${modalId},
+        titulo='Confirmar Eliminación',
+        mensaje=null,
+        textoConfirmar='Eliminar',
+        accion=${rutaEliminar},
+        tipo='peligro',
+        icono=null,
+        httpMethod='delete',
+        mensajeHtml=~{:: #msgEliminar}
+    )}">
+        <th:block id="msgEliminar">
+            ¿Querés eliminar <strong class="text-slate-900 font-semibold" th:text="${tituloElemento}">este elemento</strong>? Esta acción no se puede deshacer y los datos se perderán permanentemente.
+        </th:block>
+    </div>
+</div>
+
+</html>

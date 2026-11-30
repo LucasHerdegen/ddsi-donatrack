@@ -1,0 +1,117 @@
+<div th:fragment="mapa-donaciones"
+     class="w-full space-y-6">
+
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Mapa de donaciones en traslado</h1>
+        <p class="text-sm text-slate-600 mt-1">
+            Seguí en vivo los camiones que se dirigen hacia la sede de tu entidad.
+        </p>
+    </div>
+
+    <!-- Cabecera informativa de la sede de la entidad -->
+    <div th:if="${entidad != null}" class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="text-xl" aria-hidden="true">📍</span>
+                <h2 class="text-lg font-bold text-slate-900" th:text="${entidad.razonSocial}">Sede Beneficiaria</h2>
+            </div>
+            <p class="text-sm text-slate-600 mt-1" th:if="${entidad.ubicacion != null and entidad.ubicacion.barrio != null}">
+                Barrio: <strong class="text-slate-800" th:text="${entidad.ubicacion.barrio}">Barrio</strong>
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <div id="estado-telemetria-entidad"
+                 role="status"
+                 aria-live="polite"
+                 class="hidden inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold bg-slate-50 text-slate-700 border-slate-200">
+                <span id="estado-telemetria-entidad-punto" class="w-2 h-2 rounded-full bg-slate-400" aria-hidden="true"></span>
+                <span id="estado-telemetria-entidad-texto">Conectando en vivo...</span>
+            </div>
+            <div class="text-xs bg-indigo-50 text-indigo-800 px-3 py-1.5 rounded-lg border border-indigo-100 font-semibold tracking-wide uppercase">
+                Sede de Recepción
+            </div>
+        </div>
+    </div>
+
+    <div id="mapa-donaciones"
+         aria-label="Mapa con ubicación de la sede y camiones en traslado"
+         class="relative z-0 isolate w-full h-[360px] sm:h-[520px] rounded-xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100">
+    </div>
+
+    <div>
+        <div class="mb-4">
+            <h2 class="text-lg font-semibold text-slate-900">
+                Donaciones en traslado
+            </h2>
+            <p class="text-sm text-slate-600 mt-1">
+                Información de las donaciones mostradas en el mapa.
+            </p>
+        </div>
+
+        <div th:if="${donacionesMapa != null and !donacionesMapa.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <article th:each="donacion : ${donacionesMapa}"
+                     class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-primary hover:shadow-md transition-all duration-200">
+
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-slate-900">
+                        Donación #<span th:text="${donacion.id}">1</span>
+                    </h3>
+                </div>
+
+                <div class="space-y-2 text-sm">
+
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-600">Patente</span>
+                        <span class="font-semibold text-slate-800"
+                              th:text="${donacion.patente}">
+                            AA123BB
+                        </span>
+                    </div>
+
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-600">Última actualización</span>
+                        <span class="font-medium text-slate-800"
+                              th:attr="data-donacion-ts=${donacion.id}"
+                              th:text="${donacion.ultimaActualizacion != null ? #temporals.format(donacion.ultimaActualizacion, 'dd/MM/yyyy HH:mm:ss') : 'Sin información'}">
+                            07/10/2026 12:00:00
+                        </span>
+                    </div>
+
+                    <div class="flex justify-between gap-2 text-xs text-slate-600 pt-1">
+                        <span>Coordenadas GPS</span>
+                        <span>
+                            <span th:attr="data-donacion-lat=${donacion.id}"
+                                  th:text="${donacion.latitud != null ? #numbers.formatDecimal(donacion.latitud, 1, 5, 'POINT') : '-'}">-34.60370</span>,
+                            <span th:attr="data-donacion-lng=${donacion.id}"
+                                  th:text="${donacion.longitud != null ? #numbers.formatDecimal(donacion.longitud, 1, 5, 'POINT') : '-'}">-58.38160</span>
+                        </span>
+                    </div>
+
+                </div>
+
+                <div class="mt-5">
+                    <a th:href="@{/entidad/donaciones/{id}/confirmar-recepcion(id=${donacion.id})}"
+                       class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                        Confirmar recepción
+                    </a>
+                </div>
+
+            </article>
+
+        </div>
+    </div>
+
+    <p th:if="${donacionesMapa == null or donacionesMapa.isEmpty()}"
+       class="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-600">
+        No hay donaciones en traslado para mostrar.
+    </p>
+
+    <script th:inline="javascript">
+
+        const donaciones = /*[[${donacionesMapa}]]*/ [];
+        const entidad = /*[[${entidad}]]*/ null;
+
+    </script>
+
+</div>

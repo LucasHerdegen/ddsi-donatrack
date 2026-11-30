@@ -1,16 +1,26 @@
 package com.donatrack.serviciodonaciones.domain.donaciones;
 
-import java.util.ArrayList;
-import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import jakarta.persistence.*;
 
-public class Categoria {
-  private final List<Subcategoria> subcategorias = new ArrayList<>();
+@AllArgsConstructor
+@NoArgsConstructor(force = true)
+@Entity
+@Table(name = "categoria")
+@Getter
+public class Categoria
+{
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-  public boolean pertenece(Subcategoria unaSubcategoria) {
-    return this.subcategorias.contains(unaSubcategoria);
-  }
+  @Column(name = "nombre", columnDefinition = "VARCHAR(50)")
+  private String nombre;
 
-  public void agregarSubcategoria(Subcategoria unaSubcategoria) {
-    this.subcategorias.add(unaSubcategoria);
+  public Categoria(String nombre)
+  {
+    this.nombre = nombre;
   }
 }

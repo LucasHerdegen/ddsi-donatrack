@@ -1,0 +1,90 @@
+@startuml
+left to right direction
+
+' mision_completada eliminada: ahora se sabe que una mision fue completada por
+' un donante viendo si tiene la insignia asociada a esa mision, y cuando la
+' completo viendo el campo fecha de donante_x_insignia.
+
+entity donante
+{
+    * id : BIGINT <<PK>>
+    * id_categoria : BIGINT <<FK>>
+    * nombre : VARCHAR(50)
+    * comienzo_racha : DATE
+    * insignias_visibles : BIT
+}
+
+entity donacion
+{
+    * id : BIGINT <<PK>>
+    * id_donante : BIGINT <<FK>>
+    id_entidad_beneficiaria : BIGINT
+    * categoria : VARCHAR(50)
+    * entregada : BIT
+    * fecha : DATE
+    * cantidad_items : INTEGER
+}
+
+entity categoria_donante
+{
+    * id_categoria: BIGINT <<PK>>
+    * nombre : VARCHAR(50)
+}
+
+entity donante_x_insignia
+{
+    * id_donante : BIGINT <<FK>>
+    * id_insignia : BIGINT <<FK>>
+    * fecha : DATE
+}
+
+entity mision
+{
+    * id : BIGINT <<PK>>
+    * id_insignia : BIGINT <<FK>>
+    * id_categoria_donante : BIGINT <<FK>>
+    * nombre : VARCHAR(50)
+    * descripcion : VARCHAR(255)
+    * cantidad_total : INTEGER
+    * tipo_mision : CHECK
+    * sig_mision : BIGINT <<FK>>
+}
+
+entity insignia
+{
+    * id : BIGINT <<PK>>
+    * nombre : VARCHAR(50)
+    * descripcion : TEXT
+    * foto : TEXT
+}
+
+entity ranking
+{
+    * id : BIGINT <<PK>>
+    * fecha : DATE
+}
+
+entity ranking_item
+{
+    * id : BIGINT <<PK>>
+    * id_ranking : BIGINT <<FK>>
+    * posicion : INTEGER
+    * donante_id : BIGINT <<FK>>
+    * nombre : VARCHAR(50)
+    * misiones_completadas : INTEGER
+    * es_top3 : BIT
+}
+
+donante ||--|{ donacion
+donante }o--|| categoria_donante
+donante ||--o{ donante_x_insignia
+insignia ||--o{ donante_x_insignia
+
+categoria_donante ||--|{ mision
+
+mision ||--|| insignia
+
+ranking ||--|{ ranking_item
+donante ||--o{ ranking_item
+
+@enduml

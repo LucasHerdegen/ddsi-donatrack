@@ -1,0 +1,113 @@
+<div th:fragment="pagination(currentPage, totalPages, urlTemplate)"
+     th:if="${totalPages != null and totalPages > 1}"
+     th:with="curPage=${currentPage != null ? (currentPage lt 1 ? 1 : (currentPage gt totalPages ? totalPages : currentPage)) : 1},
+              startPage=${totalPages le 7 ? 1 : (curPage le 4 ? 1 : (curPage ge totalPages - 3 ? totalPages - 4 : curPage - 1))},
+              endPage=${totalPages le 7 ? totalPages : (curPage le 4 ? 5 : (curPage ge totalPages - 3 ? totalPages : curPage + 1))},
+              pageHolder=${'_' + '_' + 'PAGE' + '_' + '_'},
+              normalizedUrl=${urlTemplate != null ? (#strings.contains(urlTemplate, pageHolder) ? urlTemplate : (#strings.contains(urlTemplate, 'page=PAGE') ? #strings.replace(urlTemplate, 'page=PAGE', 'page=' + pageHolder) : #strings.replace(urlTemplate, 'PAGE', pageHolder))) : ''}"
+     class="flex items-center justify-between border-t border-slate-200 bg-white px-4 py-3 sm:px-6 rounded-2xl shadow-sm">
+    <nav class="flex flex-1 items-center justify-between sm:hidden gap-2" aria-label="Paginación móvil">
+        <a th:if="${curPage > 1}"
+           th:href="${#strings.replace(normalizedUrl, pageHolder, curPage - 1)}"
+           class="inline-flex items-center justify-center min-h-[48px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            Anterior
+        </a>
+        <span th:unless="${curPage > 1}"
+              aria-disabled="true"
+              class="inline-flex items-center justify-center min-h-[48px] rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-500 cursor-not-allowed">
+            Anterior
+        </span>
+
+        <p class="text-xs text-slate-600 text-center">
+            Página <span class="font-semibold text-slate-800" th:text="${curPage}">1</span> de <span class="font-semibold text-slate-800" th:text="${totalPages}">10</span>
+        </p>
+
+        <a th:if="${curPage < totalPages}"
+           th:href="${#strings.replace(normalizedUrl, pageHolder, curPage + 1)}"
+           class="inline-flex items-center justify-center min-h-[48px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            Siguiente
+        </a>
+        <span th:unless="${curPage < totalPages}"
+              aria-disabled="true"
+              class="inline-flex items-center justify-center min-h-[48px] rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-500 cursor-not-allowed">
+            Siguiente
+        </span>
+    </nav>
+    <div class="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between gap-4">
+        <div>
+            <p class="text-sm text-slate-700">
+                Mostrando página <span class="font-semibold" th:text="${curPage}">1</span> de <span class="font-semibold" th:text="${totalPages}">10</span>
+            </p>
+        </div>
+        <div>
+            <nav class="isolate inline-flex -space-x-px rounded-xl shadow-sm" aria-label="Paginación">
+                <!-- Botón Anterior -->
+                <a th:if="${curPage > 1}"
+                   th:href="${#strings.replace(normalizedUrl, pageHolder, curPage - 1)}"
+                   aria-label="Página anterior"
+                   class="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-l-xl px-2.5 text-slate-600 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <span class="sr-only">Anterior</span>
+                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd" /></svg>
+                </a>
+                <span th:unless="${curPage > 1}"
+                      aria-disabled="true"
+                      class="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-l-xl px-2.5 text-slate-400 bg-slate-50 ring-1 ring-inset ring-slate-300 cursor-not-allowed">
+                    <span class="sr-only">Anterior (deshabilitado)</span>
+                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd" /></svg>
+                </span>
+
+                <!-- Primera Página -->
+                <a th:if="${startPage > 1}"
+                   th:href="${#strings.replace(normalizedUrl, pageHolder, 1)}"
+                   th:text="1"
+                   class="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-3.5 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                </a>
+
+                <!-- Elipsis Inicial -->
+                <span th:if="${startPage > 2}"
+                      aria-hidden="true"
+                      class="relative inline-flex items-center justify-center min-h-[44px] px-3.5 text-sm font-semibold text-slate-700 ring-1 ring-inset ring-slate-300">
+                    ...
+                </span>
+
+                <!-- Números de Página Intermedios -->
+                <th:block th:each="i : ${#numbers.sequence(startPage, endPage)}">
+                    <a th:href="${#strings.replace(normalizedUrl, pageHolder, i)}"
+                       th:text="${i}"
+                       th:attr="aria-current=${i == curPage ? 'page' : null}"
+                       th:class="${i == curPage ? 'relative z-10 inline-flex items-center justify-center min-h-[44px] min-w-[44px] bg-primary px-3.5 text-sm font-semibold text-white focus:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary' : 'relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-3.5 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'}">
+                    </a>
+                </th:block>
+
+                <!-- Elipsis Final -->
+                <span th:if="${endPage < totalPages - 1}"
+                      aria-hidden="true"
+                      class="relative inline-flex items-center justify-center min-h-[44px] px-3.5 text-sm font-semibold text-slate-700 ring-1 ring-inset ring-slate-300">
+                    ...
+                </span>
+
+                <!-- Última Página -->
+                <a th:if="${endPage < totalPages}"
+                   th:href="${#strings.replace(normalizedUrl, pageHolder, totalPages)}"
+                   th:text="${totalPages}"
+                   class="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-3.5 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                </a>
+
+                <!-- Botón Siguiente -->
+                <a th:if="${curPage < totalPages}"
+                   th:href="${#strings.replace(normalizedUrl, pageHolder, curPage + 1)}"
+                   aria-label="Página siguiente"
+                   class="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-r-xl px-2.5 text-slate-600 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <span class="sr-only">Siguiente</span>
+                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 011.06-.02z" clip-rule="evenodd" /></svg>
+                </a>
+                <span th:unless="${curPage < totalPages}"
+                      aria-disabled="true"
+                      class="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-r-xl px-2.5 text-slate-400 bg-slate-50 ring-1 ring-inset ring-slate-300 cursor-not-allowed">
+                    <span class="sr-only">Siguiente (deshabilitado)</span>
+                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 011.06-.02z" clip-rule="evenodd" /></svg>
+                </span>
+            </nav>
+        </div>
+    </div>
+</div>

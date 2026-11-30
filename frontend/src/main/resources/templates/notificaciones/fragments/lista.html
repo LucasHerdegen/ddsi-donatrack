@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="lista(notificaciones)">
+    <!-- Lista scrolleable de notificaciones tipo acordeón -->
+    <ul th:if="${notificaciones != null and !notificaciones.isEmpty()}"
+        class="max-h-[520px] overflow-y-auto divide-y divide-slate-200/80 pr-1">
+        <li th:each="noti, iterStat : ${notificaciones}"
+            th:class="${noti.leida ? 'bg-slate-100/90 border-l-4 border-l-slate-400 group transition-colors' : 'bg-white border-l-4 border-l-primary group transition-colors'}">
+            <!-- Encabezado / Trigger nativo del Acordeón -->
+            <button type="button"
+                    th:id="'noti-header-' + ${iterStat.index}"
+                    th:onclick="'toggleNotificacion(' + ${iterStat.index} + ')'"
+                    aria-expanded="false"
+                    th:aria-controls="'noti-content-' + ${iterStat.index}"
+                    th:class="${noti.leida ? 'noti-header w-full min-h-[48px] text-left p-4 sm:p-5 transition-colors hover:bg-slate-200/60 flex items-center justify-between gap-3 sm:gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset' : 'noti-header w-full min-h-[48px] text-left p-4 sm:p-5 transition-colors hover:bg-indigo-50/40 flex items-center justify-between gap-3 sm:gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset'}">
+
+                <div class="flex items-center space-x-3 sm:space-x-4 min-w-0">
+                    <!-- Icono representativo de notificación -->
+                    <div th:class="${noti.leida ? 'flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 bg-slate-200' : 'flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-primary bg-primary/10 shadow-sm'}"
+                         aria-hidden="true">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                        </svg>
+                    </div>
+
+                    <!-- Título y etiqueta de estado -->
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h2 th:class="${noti.leida ? 'text-sm sm:text-base font-medium text-slate-700 truncate transition-colors' : 'text-sm sm:text-base font-bold text-slate-900 truncate group-hover:text-primary transition-colors'}"
+                                th:text="${noti.titulo}">Título de la notificación</h2>
+                            <span th:if="${!noti.leida}"
+                                  class="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 text-primary">
+                                Nueva
+                            </span>
+                            <span th:if="${noti.leida}"
+                                  class="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-200 text-slate-700">
+                                Leída
+                            </span>
+                        </div>
+                        <span th:if="${noti.tiempo != null and !noti.tiempo.isEmpty()}"
+                              class="sm:hidden text-xs text-slate-600 font-medium block mt-0.5"
+                              th:text="${noti.tiempo}"></span>
+                    </div>
+                </div>
+
+                <!-- Fecha y Chevron desplegable -->
+                <div class="flex items-center space-x-3 flex-shrink-0">
+                    <span th:if="${noti.tiempo != null and !noti.tiempo.isEmpty()}"
+                          th:class="${noti.leida ? 'hidden sm:inline-block text-xs font-normal text-slate-600 whitespace-nowrap' : 'hidden sm:inline-block text-xs font-semibold text-slate-600 whitespace-nowrap'}"
+                          th:text="${noti.tiempo}"></span>
+                    <div class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-600 group-hover:text-slate-800 group-hover:bg-slate-200/60 transition-colors" aria-hidden="true">
+                        <svg th:id="'noti-chevron-' + ${iterStat.index}"
+                             class="noti-chevron w-4 h-4 transition-transform duration-200"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </div>
+                </div>
+            </button>
+
+            <!-- Contenido desplegable in-situ -->
+            <div th:id="'noti-content-' + ${iterStat.index}"
+                 th:class="${noti.leida ? 'noti-content hidden px-5 pb-5 pt-2 text-sm text-slate-700 bg-slate-100 border-t border-slate-200/70' : 'noti-content hidden px-5 pb-5 pt-2 text-sm text-slate-700 bg-indigo-50/30 border-t border-indigo-100/80'}">
+                <div class="sm:pl-14 pl-0 space-y-3">
+                    <p th:class="${noti.leida ? 'leading-relaxed break-words whitespace-pre-line text-slate-700 text-sm' : 'leading-relaxed break-words whitespace-pre-line text-slate-800 text-sm font-medium'}"
+                       th:text="${noti.contenidoSinUrlExterna()}">Contenido completo de la notificación</p>
+
+                    <div th:if="${noti.urlExterna() != null}" class="pt-1">
+                        <a th:href="${noti.urlExterna()}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-lg border border-primary/30 bg-white text-xs sm:text-sm font-semibold text-primary hover:bg-primary/5 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors">
+                            <span th:text="${#strings.contains(noti.urlExterna(), 'mastodon') ? 'Ver publicación en Mastodon' : 'Ver publicación'}">Ver publicación en Mastodon</span>
+                            <svg class="w-4 h-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                            </svg>
+                        </a>
+                    </div>
+
+                    <!-- Botón para marcar como leída dentro del panel desplegable -->
+                    <div th:if="${!noti.leida and noti.id != null}" class="pt-2 flex justify-end">
+                        <form method="POST" th:action="@{/notificaciones/{id}/leer(id=${noti.id})}">
+                            <input type="hidden" name="limite" th:value="${limite != null ? limite : 10}" />
+                            <button type="submit" data-boton-carga
+                                    class="inline-flex items-center justify-center gap-1.5 min-h-[48px] sm:min-h-[44px] bg-primary text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60">
+                                <span data-spinner class="hidden">
+                                    <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+                                </span>
+                                <svg data-icono class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>Marcar como leída</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </li>
+    </ul>
+
+    <!-- Estado vacío amigable -->
+    <div th:if="${notificaciones == null or notificaciones.isEmpty()}" class="p-12 text-center text-slate-600">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-500" aria-hidden="true">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+            </svg>
+        </div>
+        <h2 class="text-base font-semibold text-slate-800 mb-1">No hay notificaciones para mostrar</h2>
+        <p class="text-sm text-slate-600 max-w-sm mx-auto">Cuando tengas nuevos avisos sobre tus donaciones, misiones completadas o reconocimientos, los vas a ver acá.</p>
+    </div>
+
+    <!-- Script de acordeón: abre la seleccionada y cierra las demás -->
+    <script>
+        function toggleNotificacion(index) {
+            var content = document.getElementById('noti-content-' + index);
+            var chevron = document.getElementById('noti-chevron-' + index);
+            var header = document.getElementById('noti-header-' + index);
+            var isAlreadyOpen = content && !content.classList.contains('hidden');
+
+            // Cerrar todos los paneles abiertos
+            document.querySelectorAll('.noti-content').forEach(function(el) {
+                el.classList.add('hidden');
+            });
+            document.querySelectorAll('.noti-chevron').forEach(function(el) {
+                el.classList.remove('rotate-180');
+            });
+            document.querySelectorAll('.noti-header').forEach(function(el) {
+                el.setAttribute('aria-expanded', 'false');
+            });
+
+            // Si estaba cerrado, abrir únicamente el seleccionado
+            if (!isAlreadyOpen && content) {
+                content.classList.remove('hidden');
+                if (chevron) {
+                    chevron.classList.add('rotate-180');
+                }
+                if (header) {
+                    header.setAttribute('aria-expanded', 'true');
+                }
+            }
+        }
+    </script>
+</div>
+</body>
+</html>

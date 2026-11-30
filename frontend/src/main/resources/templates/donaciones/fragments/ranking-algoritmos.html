@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/base :: html(titulo='Ranking de Algoritmos')}">
+<div th:fragment="contenido">
+
+    <div class="max-w-7xl mx-auto space-y-6">
+
+        <!-- Mensajes de feedback -->
+        <div th:replace="~{fragments/alerta :: exito(${mensajeExito})}"></div>
+        <div th:replace="~{fragments/alerta :: error(${mensajeError})}"></div>
+
+        <!-- Encabezado y resumen de la donación -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+                <div>
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <a th:href="@{/disponibles}"
+                           aria-label="Volver a donaciones en depósito"
+                           title="Volver"
+                           class="inline-flex items-center justify-center min-h-[48px] min-w-[48px] -ml-2 rounded-xl text-slate-600 hover:text-primary hover:bg-slate-100 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                            </svg>
+                        </a>
+                        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                            Matchmaking de Destino — Donación <span class="text-primary" th:text="'#' + ${donacionSegmentadaId}">#ID</span>
+                        </h1>
+                    </div>
+                    <p class="text-slate-600 text-sm mt-2">
+                        Compará los rankings calculados por ambos algoritmos y confirmá la asignación definitiva hacia la necesidad seleccionada.
+                    </p>
+                </div>
+
+                <form th:if="${(permiteMatchmaking == null or permiteMatchmaking) and ((rankings != null and !rankings.isEmpty()) or rankingConsenso != null or (rankingsAlgoritmos != null and !rankingsAlgoritmos.isEmpty()))}"
+                      th:action="@{/asignaciones/ejecucion}" method="post" class="shrink-0">
+                    <input type="hidden" name="donacionId" th:value="${donacionSegmentadaId}" />
+                    <button type="submit" data-boton-carga
+                            class="w-full md:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-2.5 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary-hover transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                        <span data-spinner class="hidden">
+                            <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+                        </span>
+                        <span>Recalcular matchmaking</span>
+                    </button>
+                </form>
+            </div>
+
+            <div th:if="${donacion != null}"
+                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 rounded-xl p-4 border border-slate-200/80 text-sm">
+                <div>
+                    <p class="text-xs text-slate-600">Descripción</p>
+                    <p class="font-semibold text-slate-800 mt-0.5" th:text="${donacion.descripcion}">Descripción</p>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-600">Subcategoría</p>
+                    <p class="font-semibold text-slate-800 mt-0.5"
+                       th:text="${donacion.subcategoria != null ? donacion.subcategoria.nombre() : '-'}">Subcategoría</p>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-600"
+                       th:text="${donacion.esEnDeposito() ? 'Cantidad en depósito' : 'Cantidad'}">Cantidad en depósito</p>
+                    <p class="font-semibold text-slate-800 mt-0.5">
+                        <span th:text="${donacion.cantidadItems}">0</span>
+                        <span class="text-xs font-normal text-slate-600"
+                              th:text="${donacion.subcategoria != null ? donacion.subcategoria.unidadMedidaPara(donacion.cantidadItems) : (donacion.cantidadItems == 1 ? 'unidad' : 'unidades')}">unidades</span>
+                    </p>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-600">Estado actual</p>
+                    <span class="inline-flex mt-0.5 px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                          th:classappend="${donacion.estadoBadgeClases()}"
+                          th:text="${donacion.estadoLegible()}">En depósito</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Coincidencias Top 10 (Consenso entre ambos algoritmos) -->
+        <section th:if="${rankingConsenso != null}" class="space-y-3">
+            <div class="rounded-2xl border-2 border-emerald-300 bg-emerald-50/40 p-2 sm:p-3">
+                <div th:replace="~{donaciones/fragments/tarjeta-algoritmo-ranking :: tarjeta(ranking=${rankingConsenso}, nro=null)}"></div>
+            </div>
+        </section>
+
+        <!-- Ambos Algoritmos de Matchmaking -->
+        <section th:if="${rankingsAlgoritmos != null and !rankingsAlgoritmos.isEmpty()}"
+                 class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div th:each="ranking, iterStat : ${rankingsAlgoritmos}">
+                <div th:replace="~{donaciones/fragments/tarjeta-algoritmo-ranking :: tarjeta(ranking=${ranking}, nro=${iterStat.count})}"></div>
+            </div>
+        </section>
+
+        <!-- Fallback si algún caller pasa únicamente ${rankings} -->
+        <section th:if="${rankingConsenso == null and (rankingsAlgoritmos == null or rankingsAlgoritmos.isEmpty()) and rankings != null and !rankings.isEmpty()}"
+                 class="flex flex-col gap-4">
+            <div th:each="ranking, iterStat : ${rankings}">
+                <div th:replace="~{donaciones/fragments/tarjeta-algoritmo-ranking :: tarjeta(ranking=${ranking}, nro=${iterStat.count})}"></div>
+            </div>
+        </section>
+
+        <!-- Aviso si la donación ya no permite matchmaking -->
+        <div th:if="${permiteMatchmaking != null and !permiteMatchmaking}"
+             class="text-center py-8 px-6 bg-amber-50 rounded-2xl border border-amber-200 space-y-4">
+            <div>
+                <h2 class="text-base font-semibold text-amber-900">Esta donación ya no está disponible para matchmaking</h2>
+                <p class="mt-1 text-sm text-amber-900">
+                    Estado actual:
+                    <span class="font-semibold" th:text="${donacion != null ? donacion.estadoLegible() : 'No disponible'}">Entregada</span>.
+                    Solo las donaciones en depósito pueden recalcular compatibilidad o asignarse a una necesidad.
+                </p>
+            </div>
+            <div>
+                <a th:href="@{/disponibles}"
+                   class="inline-flex items-center justify-center min-h-[48px] px-5 py-2.5 rounded-xl text-sm font-semibold bg-white text-amber-900 border border-amber-300 hover:bg-amber-100 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">
+                    Volver a donaciones en depósito
+                </a>
+            </div>
+        </div>
+
+        <!-- Estado Vacío -->
+        <div th:if="${(permiteMatchmaking == null or permiteMatchmaking) and (rankings == null or rankings.isEmpty()) and rankingConsenso == null and (rankingsAlgoritmos == null or rankingsAlgoritmos.isEmpty())}"
+             class="text-center py-12 px-6 bg-white rounded-2xl border border-slate-200 space-y-4">
+            <svg class="mx-auto h-12 w-12 text-slate-400" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <div th:if="${matchmakingRecienEjecutado == true}">
+                <h2 class="text-base font-semibold text-slate-900">No se encontraron necesidades activas compatibles</h2>
+                <p class="mt-1 text-sm text-slate-600">
+                    El proceso de matchmaking se ejecutó correctamente, pero actualmente no existen necesidades abiertas con demanda disponible para
+                    <span class="font-semibold text-slate-800"
+                          th:text="${donacion != null and donacion.subcategoria != null ? donacion.subcategoria.nombre() : 'esta subcategoría'}">esta subcategoría</span>.
+                </p>
+            </div>
+            <div th:unless="${matchmakingRecienEjecutado == true}">
+                <h2 class="text-base font-semibold text-slate-900">Sin rankings disponibles para esta donación</h2>
+                <p class="mt-1 text-sm text-slate-600">
+                    Todavía no hay rankings calculados o no existen necesidades activas compatibles para
+                    <span class="font-semibold text-slate-800"
+                          th:text="${donacion != null and donacion.subcategoria != null ? donacion.subcategoria.nombre() : 'esta subcategoría'}">esta subcategoría</span>.
+                    Ejecutá el matchmaking para evaluarla ahora.
+                </p>
+            </div>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <form th:action="@{/asignaciones/ejecucion}" method="post">
+                    <input type="hidden" name="donacionId" th:value="${donacionSegmentadaId}" />
+                    <button type="submit" data-boton-carga
+                            class="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-2.5 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary-hover transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                        <span data-spinner class="hidden">
+                            <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+                        </span>
+                        <span th:text="${matchmakingRecienEjecutado == true ? 'Recalcular matchmaking' : 'Ejecutar matchmaking ahora'}">Ejecutar matchmaking ahora</span>
+                    </button>
+                </form>
+                <a th:if="${matchmakingRecienEjecutado == true}"
+                   th:href="@{/disponibles}"
+                   class="inline-flex items-center justify-center min-h-[48px] px-5 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    Volver a donaciones en depósito
+                </a>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal de confirmación de asignación -->
+    <div id="modal-confirmar-asignacion"
+         class="hidden fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="modal-confirmar-asignacion-titulo"
+         aria-describedby="modal-confirmar-asignacion-mensaje">
+        <div class="fixed inset-0" data-cierra-modal="modal-confirmar-asignacion"></div>
+        <div class="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4">
+            <div class="space-y-1.5">
+                <h2 id="modal-confirmar-asignacion-titulo" class="text-lg font-bold text-slate-900">
+                    Confirmar asignación
+                </h2>
+                <p id="modal-confirmar-asignacion-mensaje" class="text-sm text-slate-600 leading-relaxed">
+                    ¿Confirmás asignar esta donación a la necesidad seleccionada?
+                </p>
+            </div>
+            <form th:action="@{/asignaciones}" method="post" class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+                <input type="hidden" id="modal-asignar-donacion-id" name="donacionId" value="" />
+                <input type="hidden" id="modal-asignar-necesidad-id" name="necesidadMaterialId" value="" />
+                <button type="button"
+                        data-cierra-modal="modal-confirmar-asignacion"
+                        class="inline-flex items-center justify-center min-h-[48px] px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    Cancelar
+                </button>
+                <button type="submit" data-boton-carga
+                        class="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-primary-hover transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                    <span data-spinner class="hidden">
+                        <svg th:replace="~{fragments/skeleton :: spinner}"></svg>
+                    </span>
+                    <span>Sí, confirmar asignación</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("click", function (event) {
+            const trigger = event.target.closest('[data-abre-modal="modal-confirmar-asignacion"]');
+            if (!trigger) {
+                return;
+            }
+            const donacionId = trigger.dataset.donacionId || "";
+            const necesidadId = trigger.dataset.necesidadId || "";
+            const entidadNombre = trigger.dataset.entidadNombre || "la entidad seleccionada";
+            const necesidadNombre = trigger.dataset.necesidadNombre || "esta necesidad";
+
+            const donacionInput = document.getElementById("modal-asignar-donacion-id");
+            const necesidadInput = document.getElementById("modal-asignar-necesidad-id");
+            const mensajeEl = document.getElementById("modal-confirmar-asignacion-mensaje");
+
+            if (donacionInput) {
+                donacionInput.value = donacionId;
+            }
+            if (necesidadInput) {
+                necesidadInput.value = necesidadId;
+            }
+            if (mensajeEl) {
+                mensajeEl.textContent =
+                    "¿Confirmás asignar la donación #" + donacionId + " a " + entidadNombre +
+                    " para cubrir la necesidad \"" + necesidadNombre + "\"?";
+            }
+        }, true);
+    </script>
+
+</div>
+</html>

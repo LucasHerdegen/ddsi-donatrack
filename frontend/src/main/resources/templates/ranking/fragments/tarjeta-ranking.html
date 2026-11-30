@@ -1,0 +1,37 @@
+<article th:fragment="tarjeta(donante)"
+         class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 sm:p-5 bg-white border border-slate-200 rounded-xl shadow-sm hover:shadow-md transition-shadow">
+    <!-- Izquierda: Posición y Nombre -->
+    <div class="flex items-center gap-4 min-w-0">
+        <!-- Posición -->
+        <div class="flex items-center justify-center w-12 h-12 shrink-0 font-bold text-xl rounded-full"
+             th:attr="aria-label='Puesto ' + ${donante.posicion}"
+             th:classappend="${donante.posicion == 1 ? 'bg-amber-100 text-amber-800 ring-1 ring-amber-400 shadow-sm' :
+                             (donante.posicion == 2 ? 'bg-slate-200 text-slate-700 ring-1 ring-slate-400 shadow-sm' :
+                             (donante.posicion == 3 ? 'bg-orange-100 text-orange-800 ring-1 ring-orange-400 shadow-sm' :
+                             'bg-slate-100 text-slate-800'))}">
+            <span th:text="${donante.posicion}">1</span>
+        </div>
+        <!-- Nombre -->
+        <div class="min-w-0">
+            <h2 class="text-lg font-semibold text-slate-900 truncate" th:text="${donante.nombre}">Nombre Apellido</h2>
+        </div>
+    </div>
+
+    <!-- Derecha: Misiones y Botón -->
+    <div class="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 shrink-0">
+        <!-- Misiones Completadas -->
+        <div class="text-left sm:text-right">
+            <p class="text-xs sm:text-sm text-slate-600 font-medium">Misiones completadas</p>
+            <p class="text-lg sm:text-xl font-bold text-primary">
+                <span th:text="${donante.cantidadMisionesCompletadas}">10</span>
+                <span class="text-xs font-medium text-slate-600 sm:hidden"
+                      th:text="${donante.cantidadMisionesCompletadas == 1 ? 'misión' : 'misiones'}">misiones</span>
+            </p>
+        </div>
+        <!-- Botón Ver Perfil -->
+        <a th:href="@{/donantes/{id}(id=${donante.donanteId()}, origen='rankings', anio=${anio}, mes=${mes})}"
+           class="inline-flex items-center justify-center min-h-[48px] px-5 py-2.5 text-sm font-semibold text-white bg-primary rounded-xl hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shadow-sm whitespace-nowrap">
+            Ver perfil
+        </a>
+    </div>
+</article>

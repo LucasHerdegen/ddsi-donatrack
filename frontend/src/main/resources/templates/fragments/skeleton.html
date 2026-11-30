@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  Indicadores de carga, para lo que llega DESPUÉS del HTML: las imágenes
+  remotas, los mapas de Leaflet y las llamadas que dispara la persona.
+  Las listas y los textos no los usan: son renderizados por el servidor,
+  ya vienen dentro del HTML y no hay ninguna espera que tapar.
+
+  Los dos son decorativos y van con aria-hidden, para que el lector de
+  pantalla no lea barras grises. Quien los usa marca su contenedor con
+  aria-busy mientras espera, y /js/carga.js los saca cuando el contenido
+  real llegó.
+-->
+
+<!--
+  Relleno: ocupa todo el contenedor padre, que tiene que ser 'relative'.
+  Sirve igual para un mapa (único hijo del div) o para una imagen, donde
+  convive con el <img> y lo tapa hasta que termine de cargar.
+
+  El parámetro 'clases' existe por los mapas: Leaflet le pone z-index 200
+  y más a sus paneles, así que ahí hay que pasarle un z-index que los gane
+  para que el skeleton quede por encima. Para una imagen va vacío.
+-->
+<div th:fragment="relleno(clases)"
+     data-skeleton
+     aria-hidden="true"
+     th:class="'absolute inset-0 bg-slate-200 skeleton-pulse ' + ${clases}"></div>
+
+<!--
+  Spinner para botones: hereda el color del texto con currentColor, así
+  sirve tanto en el botón primario (texto blanco) como en el de buscar
+  dirección (texto primary) sin pasarle clases de color.
+
+  Va envuelto en un <span data-spinner class="hidden"> del lado de quien
+  lo usa, porque th:replace reemplaza la etiqueta entera y perdería un
+  'hidden' puesto acá.
+-->
+<svg th:fragment="spinner"
+     aria-hidden="true"
+     class="w-5 h-5 animate-spin flex-shrink-0"
+     fill="none" viewBox="0 0 24 24">
+    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+    <path class="opacity-75" fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+</svg>
+
+</body>
+</html>

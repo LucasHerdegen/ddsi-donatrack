@@ -1,0 +1,16 @@
+package com.donatrack.apigateway;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest(properties = {
+    "eureka.client.enabled=false",
+    "management.health.redis.enabled=false"
+})
+class ApiGatewayApplicationTests {
+
+  @Test
+  void contextLoads() {
+  }
+
+}

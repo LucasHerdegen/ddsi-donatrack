@@ -1,0 +1,171 @@
+@startuml diagrama-servicios-hus-2
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+
+' ═══════════════════════════════════════════════════
+'  PALETA DE COLORES
+' ═══════════════════════════════════════════════════
+skinparam interface {
+  BackgroundColor #B3D9FF
+  BorderColor #336699
+  FontColor #1A3A5C
+}
+skinparam class {
+  BackgroundColor #C8E6C9
+  BorderColor #388E3C
+  FontColor #1B5E20
+}
+skinparam package {
+  BackgroundColor #F5F5F5
+  BorderColor #9E9E9E
+  FontColor #424242
+}
+
+title Diagrama de Clases - Capa Service\n(HUs 2.1, 2.2, 2.3 y 2.4)
+
+' ═══════════════════════════════════════════════════
+'  HU 2.1 - MOTOR BATCH
+' ═══════════════════════════════════════════════════
+package "batch" {
+
+  interface BatchJob {
+    + getNombre(): String
+    + ejecutar(): BatchJobResult
+  }
+
+  class BatchScheduler {
+    - asignacionJob: AsignacionDonacionesJob
+    - logger: BatchJobLogger
+    + ejecutarAsignacionDonaciones(): void
+    - ejecutarJob(job: BatchJob): void
+  }
+
+  class AsignacionDonacionesJob {
+    - asignador: AsignadorDonaciones
+    - donacionRepo: DonacionRepository
+    - entidadRepo: EntidadBeneficiariaRepository
+    - sugerenciaRepo: SugerenciaRepository
+    - ejecutando: AtomicBoolean
+    + getNombre(): String
+    + ejecutar(): BatchJobResult
+  }
+
+  class BatchJobResult <<record>> {
+    + nombreJob: String
+    + inicio: LocalDateTime
+    + fin: LocalDateTime
+    + elementosProcesados: int
+    + errores: int
+    + exitoso: boolean
+    + detalle: String
+    + duracion(): Duration
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  HU 2.2 - ALGORITMOS DE SUGERENCIA
+' ═══════════════════════════════════════════════════
+package "asignaciondonaciones" {
+
+  class AsignadorDonaciones {
+    - algoritmos: List<AlgoritmoAsignacion>
+    + asignar(donacion: DonacionSegmentada, entidades: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+  }
+
+  interface AlgoritmoAsignacion {
+    + asignar(donacion: DonacionSegmentada, entidades: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+  }
+
+  class CompatibilidadSemantica {
+    + asignar(donacion: DonacionSegmentada, entidades: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+  }
+
+  class PrioridadSubatendidos {
+    + asignar(donacion: DonacionSegmentada, entidades: List<EntidadBeneficiaria>): List<EntidadBeneficiaria>
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  HU 2.3 Y 2.4 - INTERFACES DE SERVICIO
+' ═══════════════════════════════════════════════════
+package "services" {
+
+  interface SugerenciaAsignacionService {
+    + getSugerencia(id: Long): SugerenciaAsignacionDto
+  }
+
+  interface DonacionService {
+    + changeDonacionState(id: Long, comando: ComandoTransicionDto): DonacionSegmentadaDto
+    + getDonacion(id: Long): DonacionEntranteDto
+    + createDonacion(dto: DonacionEntrantePostDto): DonacionEntranteDto
+    + getDonacionesSegmentadas(): List<DonacionSegmentadaDto>
+    + deleteDonacionEntrante(id: Long): DonacionEntranteDto
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  HU 2.3 Y 2.4 - IMPLEMENTACIONES DE SERVICIO
+' ═══════════════════════════════════════════════════
+package "services.implem" {
+
+  class SugerenciaAsignacionServiceImplem {
+    - donacionSegmentadaMapper: DonacionSegmentadaMapper
+    - entidadBeneficiariaMapper: EntidadBeneficiariaMapper
+    - sugerenciaAsignacionMapper: SugerenciaAsignacionMapper
+    - sugerenciaRepository: SugerenciaRepositoryImplem
+    + getSugerencia(id: Long): SugerenciaAsignacionDto
+  }
+
+  class DonacionServiceImplem {
+    - donacionRepository: DonacionRepository
+    - donanteRepository: DonanteRepository
+    - subcategoriaRepository: SubcategoriaRepository
+    - factoryDonacion: FactoryDonacion
+    - transicionStrategyMap: Map<ComandoTransicion, TransicionStrategy>
+    + changeDonacionState(id: Long, comando: ComandoTransicionDto): DonacionSegmentadaDto
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  HU 2.4 - STRATEGIES (Transiciones de estado)
+' ═══════════════════════════════════════════════════
+package "services.strategies" {
+
+  interface TransicionStrategy {
+    + ejecutar(donacion: DonacionSegmentada, comando: ComandoTransicionDto): void
+    + getComando(): ComandoTransicion
+  }
+
+  class AsignarStrategy {
+    - entidadBeneficiariaRepository: EntidadBeneficiariaRepository
+    + ejecutar(donacion: DonacionSegmentada, comando: ComandoTransicionDto): void
+    + getComando(): ComandoTransicion
+  }
+}
+
+' ═══════════════════════════════════════════════════
+'  RELACIONES Y DEPENDENCIAS
+' ═══════════════════════════════════════════════════
+
+' Motor Batch
+AsignacionDonacionesJob .up.|> BatchJob
+BatchScheduler --> AsignacionDonacionesJob : usa
+AsignacionDonacionesJob --> AsignadorDonaciones : delega sugerencias
+AsignacionDonacionesJob .right.> BatchJobResult : crea
+
+' Algoritmos
+AsignadorDonaciones o-- AlgoritmoAsignacion : usa
+CompatibilidadSemantica .up.|> AlgoritmoAsignacion
+PrioridadSubatendidos .up.|> AlgoritmoAsignacion
+
+' Servicios
+SugerenciaAsignacionServiceImplem .up.|> SugerenciaAsignacionService
+DonacionServiceImplem .up.|> DonacionService
+
+' Confirmación / Transiciones (Strategy Pattern)
+DonacionServiceImplem --> TransicionStrategy : transicionStrategyMap
+AsignarStrategy .up.|> TransicionStrategy
+
+@enduml

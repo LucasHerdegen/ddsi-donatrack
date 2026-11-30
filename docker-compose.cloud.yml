@@ -1,0 +1,439 @@
+# ==============================================================================
+# DonaTrack - Despliegue Multi-Cloud 100% Gratuito (Produccion / Demo Cloud)
+#
+# Topologia:
+#   - VM Linux unica (Azure for Students, sin tarjeta): Caddy HTTPS + 8 apps Java
+#     + n8n (interno) + otel-collector liviano + autoheal (+ perfil simulador).
+#   - Servicios gestionados Always Free externos:
+#       * MySQL 8       -> TiDB Cloud Starter
+#       * MongoDB       -> MongoDB Atlas M0
+#       * Redis         -> Redis Cloud Free (o Upstash)
+#       * Broker AMQP   -> CloudAMQP Loyal Lemming (LavinMQ)
+#       * Storage / CDN -> Supabase Storage (ya desplegado)
+#       * Observabilidad-> Grafana Cloud Free (OTLP nativo)
+#
+# Uso:
+#   docker compose -f docker-compose.cloud.yml --env-file .env.cloud up -d --build
+#
+# Simulador opcional de camiones:
+#   docker compose -f docker-compose.cloud.yml --env-file .env.cloud --profile simulador up -d script-camiones
+# ==============================================================================
+
+x-mysql-env: &mysql-env
+  SPRING_DATASOURCE_URL: ${MYSQL_JDBC_URL:?Definir MYSQL_JDBC_URL en .env.cloud}
+  SPRING_DATASOURCE_USERNAME: ${MYSQL_USERNAME:?Definir MYSQL_USERNAME en .env.cloud}
+  SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?Definir MYSQL_PASSWORD en .env.cloud}
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: ${MYSQL_MAX_POOL_SIZE:-12}
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: ${MYSQL_MIN_IDLE:-2}
+  SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: "30000"
+  SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT: "180000"
+  SPRING_DATASOURCE_HIKARI_MAX_LIFETIME: "300000"
+  SPRING_DATASOURCE_HIKARI_KEEPALIVE_TIME: "120000"
+  SPRING_JPA_HIBERNATE_DDL_AUTO: ${JPA_DDL_AUTO:-update}
+
+x-amqp-env: &amqp-env
+  SPRING_RABBITMQ_ADDRESSES: ${AMQP_URI:?Definir AMQP_URI en .env.cloud}
+
+x-common-java: &common-java
+  labels:
+    autoheal: "true"
+  env_file:
+    - path: deploy/otel-cloud.env
+  networks:
+    - donatrack-internal
+  restart: unless-stopped
+
+services:
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: donatrack-caddy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Definir DOMAIN en .env.cloud}
+      ACME_EMAIL: ${ACME_EMAIL:?Definir ACME_EMAIL en .env.cloud}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    depends_on:
+      frontend:
+        condition: service_healthy
+      api-gateway:
+        condition: service_healthy
+    mem_limit: 128m
+    networks:
+      - donatrack-internal
+    restart: unless-stopped
+
+  service-registry:
+    <<: *common-java
+    build:
+      context: .
+      args:
+        MODULE_NAME: service-registry
+    container_name: donatrack-service-registry
+    expose:
+      - "8761"
+    environment:
+      OTEL_SERVICE_NAME: service-registry
+      TZ: America/Argentina/Buenos_Aires
+      JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms64m -Xmx192m -XX:+UseG1GC"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8761/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    mem_limit: 384m
+
+  api-gateway:
+    <<: *common-java
+    build:
+      context: .
+      args:
+        MODULE_NAME: api-gateway
+    container_name: donatrack-api-gateway
+    expose:
+      - "8086"
+    environment:
+      OTEL_SERVICE_NAME: api-gateway
+      TZ: America/Argentina/Buenos_Aires
+      JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms96m -Xmx288m -XX:+UseG1GC"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://service-registry:8761/eureka/
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SPRING_DATA_REDIS_URL: ${REDIS_URL:?Definir REDIS_URL en .env.cloud}
+      SPRING_DATA_REDIS_TIMEOUT: 5s
+      JWT_SECRET: ${JWT_SECRET:?Definir JWT_SECRET en .env.cloud}
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8086/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    depends_on:
+      service-registry:
+        condition: service_healthy
+    mem_limit: 512m
+
+  servicio-autenticacion:
+    <<: *common-java
+    build:
+      context: .
+      args:
+        MODULE_NAME: servicio-autenticacion
+    container_name: donatrack-autenticacion
+    expose:
+      - "8080"
+    environment:
+      <<: [*mysql-env, *amqp-env]
+      OTEL_SERVICE_NAME: servicio-autenticacion
+      TZ: America/Argentina/Buenos_Aires
+      JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms96m -Xmx256m -XX:+UseG1GC"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://service-registry:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET}
+      APP_FRONTEND_BASE_URL: https://${DOMAIN}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-dommie}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-dommie}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-dommie}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-dommie}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    depends_on:
+      service-registry:
+        condition: service_healthy
+    mem_limit: 480m
+
+  servicio-donaciones:
+    <<: *common-java
+    build:
+      context: .
+      args:
+        MODULE_NAME: servicio-donaciones
+    container_name: donatrack-donaciones
+    expose:
+      - "8081"
+    environment:
+      <<: [*mysql-env, *amqp-env]
+      OTEL_SERVICE_NAME: servicio-donaciones
+      TZ: America/Argentina/Buenos_Aires
+      JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms128m -Xmx384m -XX:+UseG1GC"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://service-registry:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET}
+      ASIGNACION_CRON: ${ASIGNACION_CRON:-0 0 2 * * *}
+      RENOVACION_NECESIDADES_CRON: ${RENOVACION_NECESIDADES_CRON:-0 5 0 * * *}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
+      SUPABASE_BUCKET: ${SUPABASE_BUCKET:-assets}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8081/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    depends_on:
+      service-registry:
+        condition: service_healthy
+    mem_limit: 640m
+
+  servicio-incentivos:
+    <<: *common-java
+    build:
+      context: .
+      args:
+        MODULE_NAME: servicio-incentivos
+    container_name: donatrack-incentivos
+    expose:
+      - "8082"
+    environment:
+      <<: [*mysql-env, *amqp-env]
+      OTEL_SERVICE_NAME: servicio-incentivos
+      TZ: America/Argentina/Buenos_Aires
+      JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms96m -Xmx256m -XX:+UseG1GC"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://service-registry:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET}
+      N8N_URL: http://n8n:5678
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8082/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    depends_on:
+      service-registry:
+        condition: service_healthy
+      n8n:
+        condition: service_started
+    mem_limit: 480m
+
+  servicio-logistica:
+    <<: *common-java
+    build:
+      context: .
+      args:
+        MODULE_NAME: servicio-logistica
+    container_name: donatrack-logistica
+    expose:
+      - "8083"
+      - "9090"
+    environment:
+      <<: *amqp-env
+      OTEL_SERVICE_NAME: servicio-logistica
+      TZ: America/Argentina/Buenos_Aires
+      JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms96m -Xmx320m -XX:+UseG1GC"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://service-registry:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET}
+      SPRING_DATA_MONGODB_URI: ${MONGODB_URI:?Definir MONGODB_URI en .env.cloud}
+      SPRING_DATA_MONGODB_DATABASE: ${MONGODB_DATABASE:-ServicioLogisticaDB}
+      ROUTE_GENERATOR_API_KEY: ${ROUTE_GENERATOR_API_KEY:-dummy_key}
+      ROUTE_GENERATOR_CLIENT_SECRET: ${ROUTE_GENERATOR_CLIENT_SECRET:-dummy_secret}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
+      SUPABASE_BUCKET: ${SUPABASE_BUCKET:-assets}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8083/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    depends_on:
+      service-registry:
+        condition: service_healthy
+    mem_limit: 576m
+
+  servicio-notificaciones:
+    <<: *common-java
+    build:
+      context: .
+      args:
+        MODULE_NAME: servicio-notificaciones
+    container_name: donatrack-notificaciones
+    expose:
+      - "8084"
+    environment:
+      <<: [*mysql-env, *amqp-env]
+      OTEL_SERVICE_NAME: servicio-notificaciones
+      TZ: America/Argentina/Buenos_Aires
+      JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms96m -Xmx256m -XX:+UseG1GC"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://service-registry:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-dummy-twilio-account-sid}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-dummy-twilio-auth-token}
+      TWILIO_PHONE_NUMBER: ${TWILIO_PHONE_NUMBER:-+123456789}
+      TWILIO_WHATSAPP_NUMBER: ${TWILIO_WHATSAPP_NUMBER:-+14155238886}
+      TWILIO_CALLBACK: https://${DOMAIN}/api/notificaciones/estado/mensaje
+      TWILIO_WEBHOOK_SECRET: ${TWILIO_WEBHOOK_SECRET:-dev-twilio-webhook-placeholder}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-sendgrid}
+      TWILIO_EMAIL_FROM: ${TWILIO_EMAIL_FROM:-}
+      TWILIO_EMAIL_FROM_NAME: ${TWILIO_EMAIL_FROM_NAME:-DonaTrack}
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-dummy-sendgrid-api-key}
+      SENDGRID_FROM_EMAIL: ${SENDGRID_FROM_EMAIL:-notificaciones@donatrack.org}
+      SENDGRID_SIMULATED: ${SENDGRID_SIMULATED:-false}
+      SENDGRID_SIMULATE_BULK: ${SENDGRID_SIMULATE_BULK:-true}
+      SENDGRID_ALLOWED_RECIPIENTS: ${SENDGRID_ALLOWED_RECIPIENTS:-}
+      SENDGRID_WEBHOOK_SECRET: ${SENDGRID_WEBHOOK_SECRET:-dev-sendgrid-webhook-placeholder}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8084/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    depends_on:
+      service-registry:
+        condition: service_healthy
+    mem_limit: 480m
+
+  frontend:
+    <<: *common-java
+    build:
+      context: .
+      args:
+        MODULE_NAME: frontend
+    container_name: donatrack-frontend
+    expose:
+      - "8085"
+    environment:
+      OTEL_SERVICE_NAME: frontend
+      TZ: America/Argentina/Buenos_Aires
+      JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms96m -Xmx256m -XX:+UseG1GC"
+      API_BASE_URL: http://api-gateway:8086
+      PUBLIC_GATEWAY_URL: https://${DOMAIN}
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SESSION_COOKIE_SECURE: "true"
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-TU_GOOGLE_CLIENT_ID.apps.googleusercontent.com}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-TU_GOOGLE_CLIENT_SECRET}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-TU_GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-TU_GITHUB_CLIENT_SECRET}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8085/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      servicio-autenticacion:
+        condition: service_healthy
+      servicio-donaciones:
+        condition: service_healthy
+      servicio-incentivos:
+        condition: service_healthy
+      servicio-logistica:
+        condition: service_healthy
+      servicio-notificaciones:
+        condition: service_healthy
+    mem_limit: 480m
+
+  n8n:
+    image: n8nio/n8n
+    container_name: donatrack-n8n
+    labels:
+      autoheal: "true"
+    # Acceso administrativo solo por tunel SSH (nunca expuesto a internet)
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      NODE_OPTIONS: "--max-old-space-size=640"
+      N8N_METRICS: "true"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      BROWSERLESS_TOKEN: ${BROWSERLESS_TOKEN:-}
+      MASTODON_ACCESS_TOKEN: ${MASTODON_ACCESS_TOKEN:-}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        n8n import:workflow --input=/opt/donatrack/workflows/PublicacionInsigniaDonaTrack.json
+        && n8n publish:workflow --id=iGgo2suX9plBPznh
+        || echo 'No se pudo publicar el workflow; revisa sus credenciales en n8n.'
+        ; exec n8n start
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./servicio-incentivos/src/main/java/com/donatrack/servicioincentivos/workflows/PublicacionInsigniaDonaTrack.json:/opt/donatrack/workflows/PublicacionInsigniaDonaTrack.json:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5678/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 120s
+    mem_limit: 896m
+    networks:
+      - donatrack-internal
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.164.0
+    container_name: donatrack-otel-collector
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    environment:
+      GRAFANA_CLOUD_OTLP_ENDPOINT: ${GRAFANA_CLOUD_OTLP_ENDPOINT:-https://otlp-gateway-prod-us-east-0.grafana.net/otlp}
+      GRAFANA_CLOUD_INSTANCE_ID: ${GRAFANA_CLOUD_INSTANCE_ID:-}
+      GRAFANA_CLOUD_API_KEY: ${GRAFANA_CLOUD_API_KEY:-}
+    volumes:
+      - ./deploy/otel-collector-cloud.yaml:/etc/otelcol-contrib/config.yaml:ro
+    mem_limit: 192m
+    networks:
+      - donatrack-internal
+    restart: unless-stopped
+
+  autoheal:
+    image: ${AUTOHEAL_IMAGE:-willfarrell/autoheal:1.2.0}
+    container_name: donatrack-autoheal
+    environment:
+      AUTOHEAL_CONTAINER_LABEL: autoheal
+      AUTOHEAL_INTERVAL: 15
+      AUTOHEAL_DEFAULT_STOP_TIMEOUT: 15
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    mem_limit: 64m
+    networks:
+      - donatrack-internal
+    restart: unless-stopped
+
+  script-camiones:
+    profiles: ["simulador"]
+    build:
+      context: .
+      dockerfile: script-camiones/Dockerfile
+    container_name: donatrack-script-camiones
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      LOGISTICA_URL: http://servicio-logistica:8083
+      OSRM_URL: ${OSRM_URL:-https://router.project-osrm.org}
+      RABBIT_URI: ${AMQP_URI:?Definir AMQP_URI en .env.cloud}
+      INTERVALO_MIN_SEGUNDOS: ${SIM_INTERVALO_MIN:-2.0}
+      INTERVALO_MAX_SEGUNDOS: ${SIM_INTERVALO_MAX:-4.0}
+      VELOCIDAD_KMH: ${SIM_VELOCIDAD_KMH:-40.0}
+      VELOCIDAD_MULTIPLICADOR: ${SIM_VELOCIDAD_MULTIPLICADOR:-15.0}
+      PARADA_ESPERA_SEGUNDOS: ${SIM_PARADA_ESPERA:-60.0}
+      LOOP: ${SIM_LOOP:-true}
+      OSRM_FALLBACK: ${SIM_OSRM_FALLBACK:-true}
+    depends_on:
+      servicio-logistica:
+        condition: service_healthy
+    mem_limit: 256m
+    networks:
+      - donatrack-internal
+    restart: unless-stopped
+
+networks:
+  donatrack-internal:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:
+  n8n_data:

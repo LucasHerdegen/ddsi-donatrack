@@ -1,0 +1,77 @@
+@startuml
+
+left to right direction
+
+
+entity Coordenada
+{
+    id : ObjectId
+    camion : ObjectId
+    latitud : Double
+    longitud : Double
+    timeStamp : LocalDateTime
+}
+
+entity Camion
+{
+    id : ObjectId
+    patente : String
+    capacidadCargaEnKg : Double
+    alturaEnMetros : Double
+    capacidadVolumenEnMCubicos : Double
+}
+
+
+entity Entrega
+{
+    id : Long
+    fechaEntregada: Date
+    destino: String
+    latitud : Double
+    longitud : Double
+    pesoEnKg : Double
+    volumenEnMCubicos : Double
+    fotos : Array[String]
+    entidadBeneficiaria: Interger
+    donante: Interger
+    estado : String
+    bien : Array[Bien]
+}
+
+entity "Bien <<Embedded>>"
+{
+    descripcion: String
+    foto: String
+    magnitud: String
+    cantidad: Interger
+}
+
+entity "Parada <<Embedded>>"
+{
+    numero : Interger
+    entrega : ObjectId
+    tiempoEstimadoEnSeg : Interger
+}
+
+entity EntregaDiaria
+{
+    id : ObjectId
+    fechaEntrega : Date
+    camion : ObjectId
+    tiempoInicio : Date
+    tiempoFinal : Date
+    distancia : Interger
+    duracionEstimadaEnSeg : Interger
+    paradas : Array[Parada]
+}
+
+EntregaDiaria --> Camion
+EntregaDiaria --> "Parada <<Embedded>>"
+
+"Parada <<Embedded>>" --> Entrega
+Entrega --> "Bien <<Embedded>>"
+
+Coordenada --> Camion
+
+
+@enduml

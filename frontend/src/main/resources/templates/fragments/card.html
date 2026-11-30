@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<article th:fragment="vertical"
+         th:class="'flex flex-col rounded-2xl border shadow-sm p-5 sm:p-6 w-full max-w-sm mx-auto h-full ' + (${extraClass} ?: 'bg-white border-slate-200')">
+
+    <div class="flex flex-col items-center text-center">
+
+        <!-- Icono (Aparece solo si se pasa) -->
+        <div th:if="${icon != null}" class="mb-5">
+            <div class="w-14 h-14 bg-slate-50 border border-slate-200 text-primary rounded-2xl flex items-center justify-center shadow-sm">
+                <th:block th:replace="${icon}"></th:block>
+            </div>
+        </div>
+
+        <!-- Título -->
+        <h2 th:if="${title != null}" th:text="${title}" class="text-xl sm:text-2xl font-bold text-slate-900 mb-2 tracking-tight"></h2>
+
+        <!-- Descripción -->
+        <p th:if="${description != null}" th:text="${description}" class="text-slate-600 leading-relaxed text-sm flex-grow mb-6"></p>
+
+    </div>
+
+    <!-- Contenido Adicional (body) -->
+    <div th:if="${body != null}" class="w-full text-sm text-slate-700 space-y-2 mb-6">
+        <th:block th:replace="${body}"></th:block>
+    </div>
+
+    <!-- Botones dinámicos -->
+    <div th:if="${buttons != null}" class="mt-auto w-full flex flex-col space-y-3">
+        <th:block th:replace="${buttons}"></th:block>
+    </div>
+
+</article>
+
+</html>

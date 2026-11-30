@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="mapa(donacionesJson)" class="relative z-0 isolate w-full h-full min-h-[420px]">
+    <div id="estado-telemetria"
+         role="status"
+         aria-live="polite"
+         class="hidden absolute top-3 right-3 z-10 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm bg-white/95 backdrop-blur-sm text-slate-700 border-slate-200">
+        <span id="estado-telemetria-punto" class="w-2 h-2 rounded-full bg-slate-400" aria-hidden="true"></span>
+        <span id="estado-telemetria-texto">Conectando en vivo...</span>
+    </div>
+
+    <div id="mapa-camiones" class="absolute inset-0 z-0" aria-label="Mapa de entregas y ubicación de camiones en vivo"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script th:src="@{/js/camiones/grpc-camiones-client.js}"></script>
+
+    <script th:inline="javascript">
+        // Estructuras en memoria efimera accesibles por la lista de tarjetas y el mapa (sin persistencia local)
+        window.marcadoresPorDonacion = window.marcadoresPorDonacion || {};
+        window.mapaDonaciones = window.mapaDonaciones || null;
+
+        window.centrarEnMapa = function(id) {
+            if (window.marcadoresPorDonacion && window.marcadoresPorDonacion[id] && window.mapaDonaciones) {
+                var marker = window.marcadoresPorDonacion[id];
+                var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (reduceMotion) {
+                    window.mapaDonaciones.setView(marker.getLatLng(), 14);
+                } else {
+                    window.mapaDonaciones.flyTo(marker.getLatLng(), 14, { duration: 1.2 });
+                }
+                marker.openPopup();
+            }
+        };
+
+        window.seleccionarDonacion = function(id, centrar) {
+            if (centrar === undefined) centrar = true;
+
+            var detalle = document.getElementById('detalle-donacion-' + id);
+            var chevron = document.getElementById('chevron-donacion-' + id);
+            var card = document.getElementById('tarjeta-donacion-' + id);
+            var btn = document.getElementById('btn-donacion-' + id);
+            var labelToggle = document.getElementById('label-toggle-' + id);
+
+            var estabaAbierto = detalle && !detalle.classList.contains('hidden');
+
+            document.querySelectorAll('.detalle-donacion-panel').forEach(function(el) {
+                el.classList.add('hidden');
+            });
+            document.querySelectorAll('.chevron-donacion-icon').forEach(function(el) {
+                el.classList.remove('rotate-180');
+            });
+            document.querySelectorAll('.tarjeta-donacion-item').forEach(function(el) {
+                el.classList.remove('border-primary', 'ring-2', 'ring-primary/20', 'bg-indigo-50/20');
+            });
+            document.querySelectorAll('[id^="btn-donacion-"]').forEach(function(el) {
+                el.setAttribute('aria-expanded', 'false');
+            });
+            document.querySelectorAll('.label-toggle-text').forEach(function(el) {
+                el.textContent = 'Ver detalles';
+            });
+
+            if (!estabaAbierto && detalle) {
+                detalle.classList.remove('hidden');
+                if (chevron) chevron.classList.add('rotate-180');
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+                if (card) {
+                    card.classList.add('border-primary', 'ring-2', 'ring-primary/20', 'bg-indigo-50/20');
+                    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+                }
+                if (labelToggle) labelToggle.textContent = 'Ocultar detalles';
+            }
+
+            if (window.mapaDonaciones) {
+                window.mapaDonaciones.invalidateSize({ pan: false });
+            }
+
+            if (centrar) {
+                window.centrarEnMapa(id);
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var contenedor = document.getElementById('mapa-camiones');
+            if (!contenedor) return;
+
+            var estadoBadge = document.getElementById('estado-telemetria');
+            var estadoPunto = document.getElementById('estado-telemetria-punto');
+            var estadoTexto = document.getElementById('estado-telemetria-texto');
+
+            function actualizarEstadoTelemetria(estado) {
+                if (!estadoBadge || !estadoPunto || !estadoTexto) return;
+                estadoBadge.classList.remove('hidden', 'border-emerald-200', 'bg-emerald-50/95', 'text-emerald-900',
+                    'border-amber-200', 'bg-amber-50/95', 'text-amber-900',
+                    'border-rose-200', 'bg-rose-50/95', 'text-rose-900',
+                    'border-slate-200', 'bg-white/95', 'text-slate-700');
+                estadoPunto.className = 'w-2 h-2 rounded-full';
+
+                if (estado === 'connected') {
+                    estadoBadge.classList.add('border-emerald-200', 'bg-emerald-50/95', 'text-emerald-900');
+                    estadoPunto.classList.add('bg-emerald-500');
+                    estadoTexto.textContent = 'Seguimiento en vivo';
+                } else if (estado === 'reconnecting') {
+                    estadoBadge.classList.add('border-amber-200', 'bg-amber-50/95', 'text-amber-900');
+                    estadoPunto.classList.add('bg-amber-500');
+                    estadoTexto.textContent = 'Reconectando en vivo...';
+                } else if (estado === 'closed') {
+                    estadoBadge.classList.add('border-rose-200', 'bg-rose-50/95', 'text-rose-900');
+                    estadoPunto.classList.add('bg-rose-500');
+                    estadoTexto.textContent = 'Sin conexión en vivo';
+                } else {
+                    estadoBadge.classList.add('border-slate-200', 'bg-white/95', 'text-slate-700');
+                    estadoPunto.classList.add('bg-indigo-500');
+                    estadoTexto.textContent = 'Conectando en vivo...';
+                }
+            }
+
+            if (typeof L === 'undefined') {
+                contenedor.className = 'flex items-center justify-center p-6 text-center text-sm text-slate-600 bg-slate-50 h-full';
+                contenedor.textContent = 'No pudimos cargar el mapa en este momento.';
+                return;
+            }
+
+            function escaparHtml(valor) {
+                var div = document.createElement('div');
+                div.textContent = valor == null ? '' : String(valor);
+                return div.innerHTML;
+            }
+
+            var map = L.map('mapa-camiones').setView([-34.6037, -58.3816], 11);
+            window.mapaDonaciones = map;
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            if (typeof ResizeObserver !== 'undefined') {
+                var mapResizeObserver = new ResizeObserver(function () {
+                    map.invalidateSize({ pan: false });
+                });
+                mapResizeObserver.observe(contenedor);
+            }
+
+            function formatearTimestampVista(ts) {
+                if (!ts) return '';
+                try {
+                    var fecha = new Date(ts);
+                    if (!isNaN(fecha.getTime())) {
+                        return fecha.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    }
+                } catch (err) {
+                    // ignorar formato
+                }
+                return ts;
+            }
+
+            function construirPopupDonacion(donacion, patenteOverride, timestampActual) {
+                var titulo = "Donación #" + escaparHtml(donacion.id);
+                var subtitulo = escaparHtml(donacion.descripcion || "Sin descripción");
+                var detalleUbicacion = "";
+                var patente = patenteOverride || (donacion.camion && donacion.camion.patente ? donacion.camion.patente : '');
+
+                if (donacion.camion || patente) {
+                    var horaTexto = timestampActual ? " <span style='color:#475569;font-weight:400;'>(" + escaparHtml(formatearTimestampVista(timestampActual)) + ")</span>" : "";
+                    detalleUbicacion = "<span style='color: #1d4ed8; font-weight: 600;'>🚚 Camión en tránsito: " + escaparHtml(patente) + "</span>" + horaTexto;
+                } else if (donacion.entidadBeneficiaria && donacion.entidadBeneficiaria.ubicacion) {
+                    detalleUbicacion = "<span style='color: #047857; font-weight: 600;'>📍 Destino: " + escaparHtml(donacion.entidadBeneficiaria.razonSocial || '') + "</span>";
+                }
+
+                var estadoColor = '#4338ca';
+                var estadoBg = '#eef2ff';
+                if (donacion.estado && donacion.estado.nombre === 'Entregada') {
+                    estadoColor = '#166534';
+                    estadoBg = '#dcfce7';
+                } else if (donacion.estado && donacion.estado.nombre === 'En traslado') {
+                    estadoColor = '#1e40af';
+                    estadoBg = '#dbeafe';
+                } else if (donacion.estado && donacion.estado.nombre === 'En depósito') {
+                    estadoColor = '#92400e';
+                    estadoBg = '#fef3c7';
+                }
+
+                var estadoNombre = escaparHtml((donacion.estado && donacion.estado.nombre) ? donacion.estado.nombre : 'Desconocido');
+
+                return "<div style='font-family: Inter, system-ui, sans-serif; min-width: 180px; padding: 2px;'>" +
+                        "<div style='display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px;'>" +
+                            "<strong style='color: #0f172a; font-size: 13px;'>" + titulo + "</strong>" +
+                            "<span style='font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 9999px; background: " + estadoBg + "; color: " + estadoColor + ";'>" + estadoNombre + "</span>" +
+                        "</div>" +
+                        "<div style='color: #475569; font-size: 12px; margin-bottom: 6px; line-height: 1.3;'>" + subtitulo + "</div>" +
+                        "<div style='font-size: 11px; margin-top: 4px; border-top: 1px solid #f1f5f9; padding-top: 4px;'>" + detalleUbicacion + "</div>" +
+                    "</div>";
+            }
+
+            var iconoCamion = L.divIcon({
+                className: '',
+                html: "<div style='font-size:22px;line-height:22px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4));'>🚚</div>",
+                iconSize: [24, 24],
+                iconAnchor: [12, 12],
+                popupAnchor: [0, -12]
+            });
+
+            var marcadoresDestino = {};
+            var marcadoresCamion = {};
+            var lineasRuta = {};
+
+            function obtenerDestino(donacion) {
+                var ub = donacion.entidadBeneficiaria && donacion.entidadBeneficiaria.ubicacion;
+                if (ub && typeof ub.latitud === 'number' && typeof ub.longitud === 'number'
+                        && ub.latitud !== 0 && ub.longitud !== 0) {
+                    return [ub.latitud, ub.longitud];
+                }
+                return null;
+            }
+
+            function construirPopupDestino(donacion) {
+                var nombre = escaparHtml((donacion.entidadBeneficiaria && donacion.entidadBeneficiaria.razonSocial) || '');
+                return "<div style='font-family: Inter, system-ui, sans-serif; min-width: 160px;'>" +
+                        "<strong style='color:#0f172a;font-size:13px;'>Donación #" + escaparHtml(donacion.id) + "</strong>" +
+                        "<div style='font-size:11px;margin-top:4px;'><span style='color:#047857;font-weight:600;'>📍 Destino: " + nombre + "</span></div>" +
+                    "</div>";
+            }
+
+            function registrarClick(marker, donacion) {
+                marker.on('click', function() {
+                    window.seleccionarDonacion(donacion.id, false);
+                });
+            }
+
+            function dibujarDestino(donacion) {
+                var destino = obtenerDestino(donacion);
+                if (!destino || marcadoresDestino[donacion.id]) return destino;
+                var marker = L.marker(destino).addTo(map);
+                marker.bindPopup(donacion.camion ? construirPopupDestino(donacion) : construirPopupDonacion(donacion, null, null));
+                registrarClick(marker, donacion);
+                marcadoresDestino[donacion.id] = marker;
+                if (!window.marcadoresPorDonacion[donacion.id]) {
+                    window.marcadoresPorDonacion[donacion.id] = marker;
+                }
+                return destino;
+            }
+
+            function actualizarLineaRuta(donacion, lat, lng) {
+                var destino = obtenerDestino(donacion);
+                if (!destino) return;
+                var linea = lineasRuta[donacion.id];
+                if (linea) {
+                    linea.setLatLngs([[lat, lng], destino]);
+                } else {
+                    lineasRuta[donacion.id] = L.polyline([[lat, lng], destino], {
+                        color: '#2563eb', weight: 2, opacity: 0.6, dashArray: '6 6'
+                    }).addTo(map);
+                }
+            }
+
+            function vincularMarcadorDonacion(donacion, lat, lng, patenteActual, timestampActual) {
+                var existente = marcadoresCamion[donacion.id];
+                var popupHtml = construirPopupDonacion(donacion, patenteActual, timestampActual);
+                actualizarLineaRuta(donacion, lat, lng);
+                if (existente) {
+                    existente.setLatLng([lat, lng]);
+                    existente.setPopupContent(popupHtml);
+                    return existente;
+                }
+                var nuevoMarker = L.marker([lat, lng], { icon: iconoCamion, zIndexOffset: 1000 }).addTo(map);
+                nuevoMarker.bindPopup(popupHtml);
+                registrarClick(nuevoMarker, donacion);
+                marcadoresCamion[donacion.id] = nuevoMarker;
+                window.marcadoresPorDonacion[donacion.id] = nuevoMarker;
+                return nuevoMarker;
+            }
+
+            /*<![CDATA[*/
+            var jsonStr = /*[[${donacionesJson}]]*/ '[]';
+            /*]]>*/
+
+            var donacionesConCamion = [];
+            var donacionesPorCamionId = {};
+            var donacionesPorPatente = {};
+
+            try {
+                var donaciones = JSON.parse(jsonStr);
+                var bounds = [];
+
+                donaciones.forEach(function(donacion) {
+                    var lat = null;
+                    var lng = null;
+
+                    var destino = dibujarDestino(donacion);
+                    if (destino) {
+                        bounds.push(destino);
+                    }
+
+                    if (donacion.camion) {
+                        donacionesConCamion.push(donacion);
+                        if (donacion.camion.camionId) {
+                            var cid = String(donacion.camion.camionId).trim();
+                            donacionesPorCamionId[cid] = donacionesPorCamionId[cid] || [];
+                            donacionesPorCamionId[cid].push(donacion);
+                        }
+                        if (donacion.camion.patente && window.DonaTrackGrpcCamiones) {
+                            var pNorm = window.DonaTrackGrpcCamiones.normalizarPatente(donacion.camion.patente);
+                            if (pNorm) {
+                                donacionesPorPatente[pNorm] = donacionesPorPatente[pNorm] || [];
+                                donacionesPorPatente[pNorm].push(donacion);
+                            }
+                        }
+                        if (typeof donacion.camion.latitud === 'number' && typeof donacion.camion.longitud === 'number') {
+                            lat = donacion.camion.latitud;
+                            lng = donacion.camion.longitud;
+                        }
+                    }
+
+                    if (lat !== null && lng !== null) {
+                        vincularMarcadorDonacion(donacion, lat, lng, null, null);
+                        bounds.push([lat, lng]);
+                    }
+                });
+
+                if (bounds.length > 0) {
+                    map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
+                }
+
+            } catch(e) {
+                console.error("Error parseando JSON de donaciones para el mapa:", e);
+            }
+
+            // Suscripcion en tiempo real exclusivamente via gRPC-Web Server Streaming cuando hay entregas activas
+            if (donacionesConCamion.length > 0 && window.DonaTrackGrpcCamiones) {
+                var idsConocidos = Object.keys(donacionesPorCamionId);
+                var filtroCamionId = (idsConocidos.length === 1 && Object.keys(donacionesPorPatente).length <= 1)
+                    ? idsConocidos[0]
+                    : '';
+
+                window.DonaTrackGrpcCamiones.seguirCamiones({
+                    camionId: filtroCamionId,
+                    onStatusChange: actualizarEstadoTelemetria,
+                    onUpdate: function(coord) {
+                        var coincidencias = [];
+                        if (coord.camionId && donacionesPorCamionId[coord.camionId]) {
+                            coincidencias = coincidencias.concat(donacionesPorCamionId[coord.camionId]);
+                        }
+                        var pNorm = window.DonaTrackGrpcCamiones.normalizarPatente(coord.patente);
+                        if (pNorm && donacionesPorPatente[pNorm]) {
+                            donacionesPorPatente[pNorm].forEach(function(d) {
+                                if (coincidencias.indexOf(d) === -1) {
+                                    coincidencias.push(d);
+                                }
+                            });
+                        }
+                        coincidencias.forEach(function(donacion) {
+                            vincularMarcadorDonacion(
+                                donacion,
+                                coord.latitud,
+                                coord.longitud,
+                                coord.patente,
+                                coord.timestamp
+                            );
+                        });
+                    }
+                });
+            }
+        });
+    </script>
+</div>
+
+</body>
+</html>

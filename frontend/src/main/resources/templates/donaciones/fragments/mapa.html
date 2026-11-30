@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="mapa(alto)" th:if="${!#lists.isEmpty(marcadores)}">
+    <!-- El skeleton vive adentro del contenedor y lo saca mapa.js cuando
+         los tiles terminaron de cargar. Necesita un z-index alto porque
+         Leaflet apila sus paneles hasta z-index 800. -->
+    <div id="mapa-donaciones"
+         th:attr="data-marcadores=${marcadoresJson}"
+         aria-busy="true"
+         th:class="${alto} + ' w-full relative rounded-xl border border-slate-200 overflow-hidden z-0'">
+        <div th:replace="~{fragments/skeleton :: relleno('z-[900]')}"></div>
+    </div>
+</div>
+
+<div th:fragment="vacio" th:if="${#lists.isEmpty(marcadores)}"
+     class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-10 text-center">
+    <p class="text-slate-600">
+        Todavía no hay donaciones entregadas para mostrar en el mapa.
+        Cuando se registren entregas, van a aparecer acá.
+    </p>
+</div>
+
+<div th:fragment="scripts">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/js/donaciones/mapa.js"></script>
+</div>
+
+</body>
+</html>

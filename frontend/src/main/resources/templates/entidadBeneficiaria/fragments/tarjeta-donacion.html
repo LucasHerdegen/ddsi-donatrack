@@ -1,0 +1,142 @@
+<div th:fragment="tarjeta-donacion">
+
+    <div class="w-full max-w-4xl mx-auto">
+
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-8 flex flex-col relative overflow-hidden space-y-6">
+
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                        Donaciones asignadas
+                    </h1>
+                    <p class="text-sm text-slate-600 mt-1">
+                        Lista de donaciones asignadas a tu entidad y estado de cada entrega.
+                    </p>
+                </div>
+            </div>
+
+            <div class="z-10 w-full relative space-y-4">
+
+                <div class="relative">
+                    <label for="estado-donacion" class="sr-only">
+                        Buscar donación
+                    </label>
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500" aria-hidden="true">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </div>
+                    <input type="search"
+                           id="estado-donacion"
+                           placeholder="Buscar por descripción, estado o número de donación..."
+                           class="w-full min-h-[48px] rounded-xl border border-slate-300 pl-11 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-800 placeholder:text-slate-500 bg-white">
+                </div>
+
+                <!-- Estado vacío del servidor -->
+                <div th:if="${donaciones == null or donaciones.isEmpty()}"
+                     class="rounded-xl border border-slate-200 bg-slate-50 p-10 text-center space-y-2">
+                    <h2 class="text-base font-semibold text-slate-800">Todavía no tenés donaciones asignadas</h2>
+                    <p class="text-sm text-slate-600">
+                        Cuando se asigne una donación a alguna de tus necesidades, la vas a poder seguir desde acá.
+                    </p>
+                </div>
+
+                <!-- Mensaje cuando el filtro de búsqueda no encuentra coincidencias -->
+                <div id="sin-resultados-donaciones"
+                     role="status"
+                     aria-live="polite"
+                     class="hidden rounded-xl border border-slate-200 bg-slate-50 p-8 text-center space-y-3">
+                    <p class="text-sm font-medium text-slate-700">No hay donaciones que coincidan con tu búsqueda.</p>
+                    <button type="button"
+                            id="limpiar-busqueda-donaciones"
+                            class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                        Limpiar búsqueda
+                    </button>
+                </div>
+
+                <div th:if="${donaciones != null and !donaciones.isEmpty()}" class="space-y-4">
+
+                    <article th:each="donacion : ${donaciones}"
+                             th:data-descripcion="${donacion.descripcion}"
+                             th:data-estado="${donacion.estadoLegible()}"
+                             th:data-numero-donacion="${donacion.id}"
+                             class="donacion-card w-full bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-primary/60 hover:shadow-md transition-all duration-200">
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+
+                            <h2 class="text-lg font-semibold text-slate-900">
+                                Donación #<span th:text="${donacion.id}">1</span>
+                            </h2>
+
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold"
+                                  th:classappend="${donacion.estadoBadgeClases()}"
+                                  th:text="${donacion.estadoLegible()}">
+                                En traslado
+                            </span>
+
+                        </div>
+
+                        <div class="space-y-2 mb-5">
+
+                            <p class="text-sm text-slate-700">
+                                <span class="font-medium text-slate-800">Descripción:</span>
+                                <span th:text="${donacion.descripcion}">Alimentos no perecederos</span>
+                            </p>
+
+                            <p class="text-sm text-slate-700">
+                                <span class="font-medium text-slate-800">Fecha de ingreso:</span>
+                                <span th:text="${donacion.fechaIngresoFormateada()}">01/10/2026</span>
+                            </p>
+
+                            <p class="text-sm text-slate-700">
+                                <span class="font-medium text-slate-800">Cantidad de ítems:</span>
+                                <span th:text="${donacion.cantidadItems}">3</span>
+                            </p>
+
+                        </div>
+
+                        <div th:if="${donacion.estado == 'ENTREGA_FALLIDA' and donacion.justificacion != null and !#strings.isEmpty(donacion.justificacion)}"
+                             class="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-900">
+                            <span class="font-semibold">Motivo registrado:</span>
+                            <span th:text="${donacion.justificacion}">Motivo</span>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
+
+                            <a th:if="${donacion.estado == 'EN_TRASLADO'}"
+                               th:href="@{/entidad/donaciones/{id}/confirmar-recepcion(id=${donacion.id})}"
+                               class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary-hover transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                                Confirmar recepción
+                            </a>
+
+                            <a th:if="${donacion.estado == 'EN_TRASLADO'}"
+                               th:href="@{/entidad/mapaDonaciones}"
+                               class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                                Ver mapa en vivo
+                            </a>
+
+                            <p th:if="${donacion.estado == 'ENTREGA_FALLIDA'}"
+                               class="text-xs text-rose-800 font-medium">
+                                La entrega no pudo concretarse. Regresará al depósito para coordinar su replanificación.
+                            </p>
+
+                            <p th:if="${donacion.estado == 'ENTREGADA'}"
+                               class="text-xs text-emerald-800 font-medium">
+                                Recepción confirmada correctamente.
+                            </p>
+
+                            <p th:if="${donacion.estado != 'EN_TRASLADO' and donacion.estado != 'ENTREGA_FALLIDA' and donacion.estado != 'ENTREGADA'}"
+                               class="text-xs text-slate-600 italic">
+                                Las opciones de recepción y seguimiento en vivo se habilitan cuando la donación está en traslado.
+                            </p>
+
+                        </div>
+
+                    </article>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>

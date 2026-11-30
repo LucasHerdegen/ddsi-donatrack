@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/base :: html(conLeaflet=true)}">
+<div th:fragment="contenido">
+
+    <div th:replace="~{fragments/alerta :: exito(${mensaje})}"></div>
+
+    <section class="flex flex-col items-center text-center space-y-6">
+        <div data-skeleton-imagen aria-busy="true"
+             class="w-full max-w-2xl relative overflow-hidden rounded-2xl shadow-md border border-slate-200 bg-white">
+            <div th:replace="~{fragments/skeleton :: relleno('')}"></div>
+            <img src="https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?q=80&w=1470&auto=format&fit=crop"
+                 alt="Manos formando corazones, solidaridad"
+                 onerror="this.closest('[data-skeleton-imagen]').style.display='none'"
+                 class="w-full h-56 sm:h-64 object-cover object-center">
+        </div>
+
+        <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 w-full">
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-3">Propósito y Objetivo</h1>
+            <p class="text-slate-600 leading-relaxed max-w-3xl mx-auto">
+                DonaTrack es una solución digital orientada a organizar, registrar y monitorear las donaciones desde su recepción hasta su entrega a entidades beneficiarias que las requieran, promoviendo la transparencia y eficiencia.
+            </p>
+
+            <!-- CTA principal según estado de sesión -->
+            <div th:if="${session.sesion == null}" class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <a th:href="@{/registro}"
+                   class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover shadow-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    Quiero donar / Registrarme
+                </a>
+                <a th:href="@{/login}"
+                   class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-white text-slate-700 border border-slate-300 font-semibold hover:bg-slate-50 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    Iniciar sesión
+                </a>
+            </div>
+
+            <div th:if="${session.sesion != null}"
+                 th:with="rolLanding=${session.sesion.rol != null ? #strings.replace(session.sesion.rol, 'ROLE_', '').toUpperCase() : ''}"
+                 class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <a th:if="${rolLanding == 'DONANTE'}" th:href="@{/mis-donaciones}"
+                   class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover shadow-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    Ir a Mis Donaciones
+                </a>
+                <a th:if="${rolLanding == 'DONANTE'}" th:href="@{/mi-impacto}"
+                   class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-white text-slate-700 border border-slate-300 font-semibold hover:bg-slate-50 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    Ver Mi Impacto
+                </a>
+                <a th:if="${rolLanding == 'ADMIN' or rolLanding == 'ADMINISTRADOR'}" th:href="@{/disponibles}"
+                   class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover shadow-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    Ver Donaciones en Depósito
+                </a>
+                <a th:if="${rolLanding == 'ENTIDAD_BENEFICIARIA'}" th:href="@{/entidad/donacionesAsignadas}"
+                   class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover shadow-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    Ir a Estado de donaciones
+                </a>
+                <a th:if="${rolLanding == 'CHOFER'}" th:href="@{/chofer/rutas}"
+                   class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover shadow-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    Ir a Mis Rutas
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div th:if="${datosDeEjemplo}"
+         role="status"
+         aria-live="polite"
+         class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+        <span>
+            Estás viendo <strong>donaciones de ejemplo</strong>: el servicio de donaciones no está disponible en este momento.
+        </span>
+    </div>
+
+    <section th:if="${!#lists.isEmpty(fotos)}" aria-label="Fotografías de donaciones entregadas" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <a th:each="donacion : ${fotos}"
+           th:href="@{/donaciones/mapa}"
+           th:aria-label="'Ver en el mapa: ' + ${donacion.descripcion}"
+           class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden hover-scale group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+            <!-- El bg-slate-200 se queda como respaldo: si la foto falla,
+                 el skeleton se va y abajo no queda un hueco blanco. -->
+            <div data-skeleton-imagen aria-busy="true"
+                 class="h-48 relative bg-slate-200 flex items-center justify-center overflow-hidden">
+                <div th:replace="~{fragments/skeleton :: relleno('')}"></div>
+                <img th:src="${donacion.foto}" th:alt="${donacion.descripcion}"
+                     onerror="this.style.display='none'"
+                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+            </div>
+            <div class="p-4 text-center">
+                <span class="text-sm font-medium text-slate-700" th:text="${donacion.descripcion}">Foto donación</span>
+            </div>
+        </a>
+    </section>
+
+    <section class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
+        <div class="flex flex-wrap items-center justify-between mb-1 gap-2">
+            <h2 class="text-xl font-bold text-slate-900">Mapa interactivo</h2>
+            <a th:href="@{/donaciones/mapa}"
+               class="inline-flex items-center min-h-[44px] px-2 rounded-lg text-sm text-primary hover:text-primary-hover font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                Ver en grande
+            </a>
+        </div>
+        <p class="text-sm text-slate-600 mb-4">
+            Cada marcador es una entidad beneficiaria. Tocá o hacé clic para ver qué recibió.
+        </p>
+
+        <div th:replace="~{donaciones/fragments/mapa :: mapa('h-72 sm:h-96')}"></div>
+        <div th:replace="~{donaciones/fragments/mapa :: vacio}"></div>
+    </section>
+
+    <section class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="text-xl font-bold mb-4 text-slate-900">Donaciones destacadas recientes</h2>
+
+        <ul th:if="${!#lists.isEmpty(destacadas)}" class="space-y-3">
+            <li th:each="donacion : ${destacadas}"
+                class="flex items-center p-3 bg-slate-50/60 rounded-xl border border-slate-100">
+                <div class="w-2 h-2 rounded-full bg-accent mr-3 shrink-0" aria-hidden="true"></div>
+                <span class="text-slate-700 font-medium" th:text="|${donacion.descripcion} para ${donacion.entidad}|">
+                    100 paquetes de fideos para el comedor "Escobar Sonrisas"
+                </span>
+            </li>
+        </ul>
+
+        <p th:if="${#lists.isEmpty(destacadas)}" class="text-slate-600 text-center py-6">
+            Todavía no hay donaciones destacadas para mostrar. Cuando se registren entregas, van a aparecer acá.
+        </p>
+    </section>
+
+    <div th:replace="~{donaciones/fragments/mapa :: scripts}"></div>
+
+</div>
+</html>

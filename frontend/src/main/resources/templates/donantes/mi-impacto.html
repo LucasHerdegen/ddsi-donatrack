@@ -1,0 +1,62 @@
+<div th:fragment="contenido">
+    <div class="w-full min-w-0 max-w-4xl mx-auto space-y-8 mt-8">
+
+        <div>
+            <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Mi impacto</h1>
+            <p class="mt-2 text-slate-600">
+                Hola <span class="font-semibold text-slate-800" th:text="${usuarioNombre}">donante</span>,
+                esto es lo que lograste con tus donaciones en DonaTrack.
+            </p>
+        </div>
+
+        <div th:unless="${metricasDisponibles}" class="p-4 text-sm text-amber-900 rounded-xl bg-amber-50 border border-amber-200 flex items-center" role="status">
+            <svg class="w-5 h-5 mr-2 text-amber-700 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+            </svg>
+            <span>Tus métricas no están disponibles en este momento. Probá de nuevo en unos minutos.</span>
+        </div>
+
+        <th:block th:if="${metricasDisponibles}">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-green-50 text-green-700 flex items-center justify-center" aria-hidden="true">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-slate-600">Donaciones realizadas</p>
+                        <p class="text-2xl font-bold text-slate-900" th:text="${datos_incentivos.totalDonaciones()}">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center" aria-hidden="true">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-slate-600">Organizaciones asistidas</p>
+                        <p class="text-2xl font-bold text-slate-900" th:text="${datos_incentivos.totalOrganizacionesAyudadas()}">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center" aria-hidden="true">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-slate-600">Posición en el ranking del mes</p>
+                        <p class="text-2xl font-bold text-slate-900"
+                           th:text="${datos_incentivos.posicionRanking() > 0 ? '#' + datos_incentivos.posicionRanking() : '-'}">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <div th:replace="~{donantes/fragments/tabla-actividad :: tabla}"></div>
+
+            <div class="text-center">
+                <a th:href="@{/mis-incentivos}" class="inline-flex items-center justify-center min-h-[48px] max-w-full whitespace-normal px-5 text-sm font-medium text-white bg-primary rounded-xl hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shadow-sm">
+                    Ver mis misiones e insignias
+                </a>
+            </div>
+        </th:block>
+    </div>
+</div>

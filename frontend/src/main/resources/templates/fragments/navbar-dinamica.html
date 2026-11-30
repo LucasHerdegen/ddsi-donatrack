@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<nav th:fragment="navbarDinamica"
+     th:if="${(session.sesion != null and session.sesion.rol != null) or idEntidad != null or id != null}"
+     th:with="rolNormalizado=${session.sesion != null and session.sesion.rol != null ? #strings.replace(session.sesion.rol, 'ROLE_', '').toUpperCase() : (idEntidad != null or id != null ? 'ENTIDAD_BENEFICIARIA' : null)},
+              entidadId=${idEntidad != null ? idEntidad : (session.sesion != null and session.sesion.id != null ? session.sesion.id : (id != null ? id : 1))},
+              rutaActual=${currentPath != null ? currentPath : ''}"
+     aria-label="Navegación principal"
+     class="bg-slate-50 border-t border-slate-200">
+    <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
+        <div class="flex flex-wrap sm:flex-nowrap sm:overflow-x-auto scrollbar-none gap-x-2 sm:gap-x-8 min-h-[48px]">
+
+            <!-- Navegación para Rol ADMIN / ADMINISTRADOR -->
+            <th:block th:if="${rolNormalizado == 'ADMIN' or rolNormalizado == 'ADMINISTRADOR'}">
+                <a th:href="@{/registro}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/registro') or titulo == 'Crear cuenta' or titulo == 'Registrar Usuario'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Registrar Usuario
+                </a>
+                <a th:href="@{/donantes}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/donantes') or titulo == 'Donantes' or titulo == 'Personas Donantes' or titulo == 'Perfil Donante' or titulo == 'Perfil del Donante'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Personas Donantes
+                </a>
+                <a th:href="@{/rankings}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/rankings') or titulo == 'Ranking de Donantes' or titulo == 'Rankings'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Rankings
+                </a>
+                <a th:href="@{/disponibles}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/disponible') or #strings.startsWith(rutaActual, '/asignaciones') or #strings.startsWith(rutaActual, '/donaciones/nuevo') or titulo == 'Donaciones en Depósito' or titulo == 'Donaciones Disponibles en Depósito' or titulo == 'Donaciones' or titulo == 'Nueva Donación' or titulo == 'Ranking de Algoritmos'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Donaciones
+                </a>
+                <a th:href="@{/camiones}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/camiones') or #strings.startsWith(rutaActual, '/admin/camiones') or titulo == 'Camiones' or titulo == 'Camion' or titulo == 'Camión' or titulo == 'Nuevo Camion' or titulo == 'Nuevo Camión' or titulo == 'Modificar Camión'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Camiones
+                </a>
+                <a th:href="@{/chofer/rutas}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/chofer') or titulo == 'Mis Rutas'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Rutas de Choferes
+                </a>
+            </th:block>
+
+            <!-- Navegación para Rol CHOFER -->
+            <th:block th:if="${rolNormalizado == 'CHOFER'}">
+                <a th:href="@{/chofer/rutas}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/chofer') or titulo == 'Mis Rutas'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Mis Rutas
+                </a>
+            </th:block>
+
+            <!-- Navegación para Rol DONANTE -->
+            <th:block th:if="${rolNormalizado == 'DONANTE'}">
+                <a th:href="@{/mis-donaciones}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/mis-donaciones') or titulo == 'Mis Donaciones'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Mis Donaciones
+                </a>
+                <a th:href="@{/mi-impacto}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/mi-impacto') or titulo == 'Mi Impacto'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Mi Impacto
+                </a>
+                <a th:href="@{/mis-incentivos}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/mis-incentivos') or titulo == 'Mis Incentivos' or titulo == 'Incentivos'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Mis Incentivos
+                </a>
+                <a th:href="@{/busqueda-entidades}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/busqueda-entidades') or titulo == 'Entidades Beneficiarias' or titulo == 'Búsqueda de Entidades'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Búsqueda de Entidades
+                </a>
+            </th:block>
+
+            <!-- Navegación para Rol ENTIDAD_BENEFICIARIA -->
+            <th:block th:if="${rolNormalizado == 'ENTIDAD_BENEFICIARIA'}">
+                <a th:href="@{/entidad/donacionesAsignadas}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/entidad/donaciones') or titulo == 'Estado de donaciones' or vista == 'donaciones' or vista == 'imagenes' or vista == 'formulario-reclamo'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Estado de donaciones
+                </a>
+                <a th:href="@{/entidad/mapaDonaciones}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/entidad/mapa') or titulo == 'Mapa de donaciones' or vista == 'mapa-donaciones'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Mapa de donaciones
+                </a>
+                <a th:href="@{/entidad/necesidades}"
+                   th:with="activo=${#strings.startsWith(rutaActual, '/entidad/necesidades') or titulo == 'Listado de Necesidades' or titulo == 'Mis necesidades' or vista == 'lista' or vista == 'formulario'}"
+                   th:attr="aria-current=${activo ? 'page' : null}"
+                   th:classappend="${activo} ? ' border-primary text-slate-900 font-semibold' : ' border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'"
+                   class="inline-flex items-center min-h-[44px] sm:min-h-[48px] px-1.5 sm:px-2 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
+                    Mis necesidades
+                </a>
+            </th:block>
+
+        </div>
+    </div>
+</nav>
+
+</body>
+</html>

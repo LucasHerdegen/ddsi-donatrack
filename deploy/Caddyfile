@@ -1,0 +1,40 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	# Limite de payload alineado con los uploads de fotos/CSV (50MB + overhead multipart)
+	request_body {
+		max_size 55MB
+	}
+
+	# 1. gRPC-Web y gRPC streaming en vivo: sin compresion ni buffering de frames
+	handle /com.donatrack.logistica.grpc.* {
+		reverse_proxy api-gateway:8086 {
+			flush_interval -1
+		}
+	}
+
+	# 2. API REST, GraphQL y webhooks externos (Route Generator, SendGrid, Twilio)
+	handle /api/* {
+		reverse_proxy api-gateway:8086
+	}
+
+	handle /graphql {
+		reverse_proxy api-gateway:8086
+	}
+
+	# 3. Frontend SSR (Thymeleaf, OAuth2 callbacks, vistas web y estaticos)
+	handle {
+		encode zstd gzip
+		header {
+			Strict-Transport-Security "max-age=31536000; includeSubDomains"
+			X-Content-Type-Options "nosniff"
+			X-Frame-Options "DENY"
+			Referrer-Policy "strict-origin-when-cross-origin"
+			Permissions-Policy "geolocation=(), microphone=(), camera=()"
+			-Server
+		}
+		reverse_proxy frontend:8085
+	}
+}

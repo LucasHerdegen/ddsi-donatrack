@@ -1,0 +1,135 @@
+@startuml
+left to right direction
+' anio + mes --> fecha
+' Categoria X
+' estaCompletada --> recibirDonacion
+' EstadoMision para un mayor detalle
+' fechaFinalizacion X
+' MisionCompletada X (reemplazada por fecha en Insignia)
+
+class Donante
+{
+    - id: Long
+    - nombre: String
+    - mesesEnRacha: int
+    - insigniasVisibles: boolean
+    - historialDonaciones: List<Donacion>
+    - insigniasObtenidas: List<Insignia>
+    - categoria: CategoriaDonante
+    + nuevaDonacion(donacion: Donacion): ResultadoDonacion
+    + completarMision(mision: Mision): void
+    + donacionEntregada(donacionId: Long, entidadBeneficiariaId: Long): void
+    + actualizarVisibilidadInsignias(visible: boolean): void
+    + cantidadMisionesCompletadasEn(anio: int, mes: int): int
+    + donoMes(fecha: LocalDate): boolean
+}
+
+Donante --> "*" Donacion
+Donante --> "*" Insignia
+Donante --> CategoriaDonante
+
+class Donacion
+{
+    - id: Long
+    - entidadBeneficiariaId: Long
+    - categoria: String
+    - entregada: boolean
+    - fecha: LocalDate
+    - cantidadItems: int
+}
+
+class CategoriaDonante
+{
+    - nombre: String
+    - misionactual : mision
+    - siguienteCategoria : String
+    + nuevaDonacion(donante: Donante, donacion: Donacion): ResultadoDonacion
+    + pasarSiguienteCategoria(): void
+    + asignarInsignia(donante: Donante): void
+    + getNombreMisionActual(): String
+}
+
+CategoriaDonante --> "*" Mision
+
+class Insignia <<record>>
+{
+    - nombre: String
+    - descripcion: String
+    - foto: String
+    - fecha: Date
+}
+
+class Ranking
+{
+    - fecha: Date
+    - items: List<RankingItem>
+}
+
+Ranking --> "*" RankingItem
+
+class RankingItem
+{
+    - posicion: int
+    - donanteId: Long
+    - nombre: String
+    - misionesCompletadas: int
+}
+
+RankingItem --> Donante
+
+class Mision
+{
+    - idMision : int
+    - nombre: string
+    - descripcion: string
+    - insignia: Insignia
+    - cantidadTotal: int
+    - tipoMision: TipoMision
+    - sigMision : int
+    + estadoActual(donante: Donante): EstadoMision
+    + recibirDonacion(donante: Donante, donacion: Donacion): boolean
+}
+
+Mision --> TipoMision
+Mision --> Insignia
+
+interface TipoMision
+{
+    + estadoActual(mision: Mision, donante: Donante): EstadoMision
+    + recibirDonacion(mision: Mision, donante: Donante, donacion: Donacion): boolean
+}
+
+TipoMision ..> EstadoMision
+
+class Racha implements TipoMision
+{
+    + estadoActual(mision: Mision, donante: Donante): EstadoMision
+    + recibirDonacion(mision: Mision, donante: Donante, donacion: Donacion): boolean
+}
+
+class Completitud implements TipoMision
+{
+    + estadoActual(mision: Mision, donante: Donante): EstadoMision
+    + recibirDonacion(mision: Mision, donante: Donante, donacion: Donacion): boolean
+}
+
+class HabilDonador implements TipoMision
+{
+    + estadoActual(mision: Mision, donante: Donante): EstadoMision
+    + recibirDonacion(mision: Mision, donante: Donante, donacion: Donacion): boolean
+}
+
+class DonacionesExitosas implements TipoMision
+{
+    + estadoActual(mision: Mision, donante: Donante): EstadoMision
+    + recibirDonacion(mision: Mision, donante: Donante, donacion: Donacion): boolean
+}
+
+class EstadoMision <<Record>>
+{
+    - campo: string
+    - cantidadActual: int
+    - cantidadObjetivo: int
+}
+
+@enduml

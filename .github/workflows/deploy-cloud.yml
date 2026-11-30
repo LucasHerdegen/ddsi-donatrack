@@ -1,0 +1,244 @@
+name: Deploy Multi-Cloud (Azure VM)
+
+on:
+  push:
+    branches:
+      - entrega_6
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'seeds/**'
+      - '.agents/**'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Accion a ejecutar en la VM de Azure"
+        required: true
+        default: "deploy"
+        type: choice
+        options:
+          - deploy
+          - restart
+          - stop
+          - start
+          - status
+          - logs
+      service:
+        description: "Servicio objetivo ('all' aplica a todo el stack)"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - frontend
+          - api-gateway
+          - service-registry
+          - servicio-autenticacion
+          - servicio-donaciones
+          - servicio-incentivos
+          - servicio-logistica
+          - servicio-notificaciones
+          - caddy
+          - n8n
+          - otel-collector
+          - script-camiones
+
+concurrency:
+  group: donatrack-cloud-deploy
+  cancel-in-progress: false
+
+jobs:
+  cloud-ops:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar secretos de despliegue
+        env:
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          VM_USER: ${{ secrets.AZURE_VM_USER }}
+          VM_KEY: ${{ secrets.AZURE_VM_SSH_KEY }}
+        run: |
+          if [ -z "$VM_HOST" ] || [ -z "$VM_USER" ] || [ -z "$VM_KEY" ]; then
+            echo "::error::Faltan secretos en GitHub Actions (AZURE_VM_HOST, AZURE_VM_USER, AZURE_VM_SSH_KEY). Ver deploy/DEPLOY-CLOUD.md."
+            exit 1
+          fi
+
+      - name: Clonar repositorio
+        if: ${{ github.event_name == 'push' || inputs.action == 'deploy' }}
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Resolver accion y servicios objetivo
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_ACTION: ${{ inputs.action || 'deploy' }}
+          INPUT_SERVICE: ${{ inputs.service || 'all' }}
+          BEFORE_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "action=$INPUT_ACTION" >> "$GITHUB_OUTPUT"
+            echo "services=$INPUT_SERVICE" >> "$GITHUB_OUTPUT"
+            echo "sync_code=$([ "$INPUT_ACTION" = "deploy" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Auto-deploy en push: detectar solo los modulos modificados para redeploy rapido (~40s)
+          CHANGED=""
+          if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            CHANGED=$(git diff --name-only "$BEFORE_SHA" "$CURRENT_SHA")
+          else
+            CHANGED=$(git diff-tree --no-commit-id --name-only -r "$CURRENT_SHA")
+          fi
+          echo "Archivos modificados:"
+          echo "$CHANGED"
+
+          # Si cambia el root pom, Dockerfile, compose o deploy/, desplegar todo el stack
+          if echo "$CHANGED" | grep -qE '^(pom\.xml|Dockerfile|docker-compose\.cloud\.yml|deploy/Caddyfile|deploy/otel-)'; then
+            echo "action=deploy" >> "$GITHUB_OUTPUT"
+            echo "services=all" >> "$GITHUB_OUTPUT"
+            echo "sync_code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          SERVICES=""
+          for mod in frontend api-gateway service-registry servicio-autenticacion servicio-donaciones servicio-incentivos servicio-logistica servicio-notificaciones; do
+            if echo "$CHANGED" | grep -qE "^${mod}/"; then
+              SERVICES="${SERVICES} ${mod}"
+            fi
+          done
+          SERVICES=$(echo "$SERVICES" | xargs)
+
+          if [ -z "$SERVICES" ]; then
+            echo "Sin cambios en servicios de aplicacion; solo se sincronizan scripts y se verifica estado."
+            echo "action=status" >> "$GITHUB_OUTPUT"
+            echo "services=all" >> "$GITHUB_OUTPUT"
+            echo "sync_code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Servicios a redeployar: $SERVICES"
+            echo "action=deploy" >> "$GITHUB_OUTPUT"
+            echo "services=$SERVICES" >> "$GITHUB_OUTPUT"
+            echo "sync_code=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configurar clave SSH efimera y comprobar si la VM esta encendida
+        id: vm
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          VM_USER: ${{ secrets.AZURE_VM_USER }}
+          VM_KEY: ${{ secrets.AZURE_VM_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VM_KEY" > ~/.ssh/azure_deploy_key
+          chmod 600 ~/.ssh/azure_deploy_key
+          ssh-keyscan -T 10 -H "$VM_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          if ssh -i ~/.ssh/azure_deploy_key -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new \
+            "${VM_USER}@${VM_HOST}" "echo VM_UP" >/dev/null 2>&1; then
+            echo "reachable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "reachable=false" >> "$GITHUB_OUTPUT"
+            if [ "$EVENT_NAME" = "push" ]; then
+              echo "::warning::La VM de Azure ($VM_HOST) esta apagada o inalcanzable. Se omite el auto-deploy; prendela desde portal.azure.com y ejecuta 'Run workflow' cuando quieras."
+            else
+              echo "::error::No se pudo conectar por SSH a ${VM_USER}@${VM_HOST}. Verifica que la VM este encendida en portal.azure.com."
+              exit 1
+            fi
+          fi
+
+      - name: Sincronizar codigo a la VM (preservando .env.cloud)
+        if: ${{ steps.vm.outputs.reachable == 'true' && steps.plan.outputs.sync_code == 'true' }}
+        env:
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          VM_USER: ${{ secrets.AZURE_VM_USER }}
+        run: |
+          tar -czf - \
+            --exclude='.git' \
+            --exclude='*/target' \
+            --exclude='target' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            . | ssh -i ~/.ssh/azure_deploy_key -o BatchMode=yes "${VM_USER}@${VM_HOST}" \
+              "mkdir -p ~/donatrack && tar -xzf - -C ~/donatrack && chmod +x ~/donatrack/deploy/scripts/*.sh"
+
+      - name: Ejecutar accion en la VM de Azure
+        if: ${{ steps.vm.outputs.reachable == 'true' }}
+        env:
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          VM_USER: ${{ secrets.AZURE_VM_USER }}
+          ACTION: ${{ steps.plan.outputs.action }}
+          SERVICES: ${{ steps.plan.outputs.services }}
+        run: |
+          ssh -i ~/.ssh/azure_deploy_key -o BatchMode=yes -o ServerAliveInterval=30 \
+            "${VM_USER}@${VM_HOST}" \
+            "ACTION='${ACTION}' SERVICES='${SERVICES}' bash -s" <<'EOF'
+          set -euo pipefail
+          cd ~/donatrack
+          COMPOSE="docker compose -f docker-compose.cloud.yml --env-file .env.cloud"
+          PROFILE=""
+          if [ "$SERVICES" = "script-camiones" ]; then
+            PROFILE="--profile simulador"
+          fi
+
+          case "$ACTION" in
+            deploy)
+              if [ "$SERVICES" = "all" ]; then
+                bash deploy/scripts/redeploy.sh --no-pull
+              else
+                # shellcheck disable=SC2086
+                bash deploy/scripts/redeploy.sh --no-pull $SERVICES
+              fi
+              ;;
+            restart)
+              if [ "$SERVICES" = "all" ]; then
+                $COMPOSE restart
+              else
+                # shellcheck disable=SC2086
+                $COMPOSE $PROFILE restart $SERVICES
+              fi
+              $COMPOSE $PROFILE ps
+              ;;
+            stop)
+              if [ "$SERVICES" = "all" ]; then
+                $COMPOSE stop
+              else
+                # shellcheck disable=SC2086
+                $COMPOSE $PROFILE stop $SERVICES
+              fi
+              $COMPOSE $PROFILE ps
+              ;;
+            start)
+              if [ "$SERVICES" = "all" ]; then
+                $COMPOSE start
+              else
+                # shellcheck disable=SC2086
+                $COMPOSE $PROFILE start $SERVICES
+              fi
+              $COMPOSE $PROFILE ps
+              ;;
+            status)
+              $COMPOSE --profile simulador ps
+              free -h
+              ;;
+            logs)
+              if [ "$SERVICES" = "all" ]; then
+                $COMPOSE logs --tail=60
+              else
+                # shellcheck disable=SC2086
+                $COMPOSE $PROFILE logs --tail=120 $SERVICES
+              fi
+              ;;
+            *)
+              echo "Accion desconocida: $ACTION" >&2
+              exit 1
+              ;;
+          esac
+          EOF
+
+      - name: Limpiar clave SSH efimera
+        if: always()
+        run: rm -f ~/.ssh/azure_deploy_key

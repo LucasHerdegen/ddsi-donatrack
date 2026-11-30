@@ -1,0 +1,232 @@
+<div th:fragment="listaNecesidades">
+    <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Mis Necesidades Materiales</h1>
+                <p class="text-sm text-slate-600 mt-1">
+                    Administrá las demandas extraordinarias y recurrentes declaradas por tu entidad.
+                </p>
+            </div>
+            <a th:href="@{/entidad/necesidades/nueva}"
+               class="inline-flex items-center justify-center min-h-[48px] px-5 py-2.5 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary-hover transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                + Agregar necesidad
+            </a>
+        </div>
+
+        <!-- Filtros por categoría y subcategoría -->
+        <div class="flex flex-col sm:flex-row gap-3">
+            <div class="flex-1">
+                <label for="filtro-categoria" class="block text-sm font-medium text-slate-700 mb-1">Categoría</label>
+                <select id="filtro-categoria" class="w-full min-h-[48px] rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700 bg-white">
+                    <option value="">Todas las categorías</option>
+                </select>
+            </div>
+            <div class="flex-1">
+                <label for="filtro-subcategoria" class="block text-sm font-medium text-slate-700 mb-1">Subcategoría</label>
+                <select id="filtro-subcategoria" class="w-full min-h-[48px] rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-sm text-slate-700 bg-white">
+                    <option value="">Todas las subcategorías</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Mensaje cuando los filtros locales no encuentran coincidencias -->
+        <div id="sin-resultados-necesidades"
+             role="status"
+             aria-live="polite"
+             class="hidden bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
+            <p class="text-sm font-medium text-slate-700">No hay necesidades que coincidan con los filtros elegidos.</p>
+            <button type="button"
+                    id="limpiar-filtros-necesidades"
+                    class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                Limpiar filtros
+            </button>
+        </div>
+
+        <div th:if="${necesidades == null or necesidades.isEmpty()}"
+             class="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-3">
+            <h2 class="text-base font-semibold text-slate-800">Todavía no declaraste necesidades</h2>
+            <p class="text-sm text-slate-600">
+                Registrá tu primera necesidad para que pueda ser considerada en el proceso de matchmaking.
+            </p>
+            <div class="pt-2">
+                <a th:href="@{/entidad/necesidades/nueva}"
+                   class="inline-flex items-center justify-center min-h-[48px] px-5 py-2.5 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    Declarar primera necesidad
+                </a>
+            </div>
+        </div>
+
+        <div th:each="necesidad : ${necesidades}"
+             th:data-categoria="${necesidad.subCategoria != null && necesidad.subCategoria.categoria != null ? necesidad.subCategoria.categoria.nombre : ''}"
+             th:data-subcategoria="${necesidad.subCategoria != null ? necesidad.subCategoria.nombre : ''}"
+             class="necesidad-card w-full bg-white rounded-xl border p-5 shadow-sm transition-all duration-200 relative"
+             th:classappend="${necesidad.estaCerrada} ? 'border-emerald-300 bg-emerald-50/20' : (${necesidad.estaSatisfecha} ? 'border-green-300' : 'border-slate-200 hover:border-indigo-300 hover:shadow-md')">
+
+            <div class="flex flex-wrap items-start justify-between mb-4 gap-3">
+                <div>
+                    <h2 th:text="${necesidad.nombre}"
+                        class="text-lg font-semibold text-slate-800">
+                        Alimentos no perecederos
+                    </h2>
+                    <p class="text-sm text-slate-500 mt-0.5">
+                        <span th:text="${necesidad.subcategoriaNombreSeguro()}">Subcategoría</span>
+                        <span class="text-slate-400">·</span>
+                        <span th:text="${necesidad.unidadMedidaSegura()}">unidades</span>
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+                    <span th:if="${necesidad.esRecurrente}"
+                          th:text="'Recurrente · ' + ${necesidad.etiquetaPeriodicidad()}"
+                          class="px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">
+                        Recurrente
+                    </span>
+                    <span th:unless="${necesidad.esRecurrente}"
+                          class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                        Extraordinaria
+                    </span>
+
+                    <span th:if="${necesidad.estaCerrada}"
+                          class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                        Satisfecha y cerrada
+                    </span>
+                    <span th:if="${!necesidad.estaCerrada and necesidad.estaSatisfecha}"
+                          class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                        Satisfecha en este período
+                    </span>
+                    <span th:if="${!necesidad.estaCerrada and !necesidad.estaSatisfecha and necesidad.cantidadRecibida > 0}"
+                          class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                        Parcial — faltan <span th:text="${necesidad.cantidadRestanteSegura()}">0</span>
+                    </span>
+                    <span th:if="${necesidad.cantidadEnCamino > 0}"
+                          class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800">
+                        En camino: <span th:text="${necesidad.cantidadEnCamino + ' ' + necesidad.unidadMedidaSegura()}">0 unidades</span>
+                    </span>
+                    <span th:if="${!necesidad.estaCerrada and necesidad.esUrgente}"
+                          class="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                        Urgente
+                    </span>
+                    <span th:if="${!necesidad.estaCerrada and !necesidad.estaSatisfecha and !necesidad.esUrgente}"
+                          class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                        Activa
+                    </span>
+                </div>
+            </div>
+
+            <p th:text="${necesidad.descripcion}"
+               class="text-sm text-slate-600 mb-4">
+                Descripción de la necesidad.
+            </p>
+
+            <!-- Detalle específico Extraordinaria vs Recurrente -->
+            <div th:if="${!necesidad.esRecurrente and (!necesidad.estaCerrada or (necesidad.motivo != null and !necesidad.motivo.isBlank()) or necesidad.fechaLimite != null)}"
+                 class="mb-4 p-3 rounded-lg bg-amber-50/60 border border-amber-200/80 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+                <div class="flex flex-wrap gap-x-6 gap-y-1">
+                    <span th:if="${necesidad.motivo != null and !necesidad.motivo.isBlank()}">
+                        <strong>Motivo:</strong>
+                        <span th:text="${necesidad.motivo}">Motivo</span>
+                    </span>
+                    <span th:if="${necesidad.fechaLimite != null}">
+                        <strong>Fecha límite:</strong>
+                        <span th:text="${#temporals.format(necesidad.fechaLimite, 'dd/MM/yyyy')}">31/12/2026</span>
+                    </span>
+                </div>
+                <span th:if="${!necesidad.estaCerrada}">
+                    <strong>Cierre definitivo:</strong>
+                    al cubrir
+                    <span th:text="${necesidad.cantidadSolicitada + ' ' + necesidad.unidadMedidaSegura()}">30 unidades</span>
+                </span>
+            </div>
+
+            <div th:if="${necesidad.esRecurrente}"
+                 class="mb-4 p-3 rounded-lg bg-blue-50/60 border border-blue-200/80 text-xs text-blue-950 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+                <div class="flex flex-wrap gap-x-6 gap-y-1">
+                    <span th:if="${necesidad.fechaInicioPeriodo != null}">
+                        <strong>Período vigente:</strong>
+                        <span th:text="${#temporals.format(necesidad.fechaInicioPeriodo, 'dd/MM/yyyy')}">01/11/2026</span>
+                        al
+                        <span th:text="${#temporals.format(necesidad.fechaFinPeriodo, 'dd/MM/yyyy')}">07/11/2026</span>
+                    </span>
+                    <span th:if="${necesidad.proximoPeriodoEfectivo() != null}">
+                        <strong>Demanda vigente próximo período (<span th:text="${#temporals.format(necesidad.proximoPeriodoEfectivo(), 'dd/MM/yyyy')}">08/11/2026</span>):</strong>
+                        <span th:text="${necesidad.cantidadSolicitada + ' ' + necesidad.unidadMedidaSegura() + ' (' + necesidad.etiquetaPeriodicidad() + ')'}">100 paquetes (Semanal)</span>
+                    </span>
+                </div>
+                <span>
+                    <strong>Ciclos renovados:</strong>
+                    <span th:text="${necesidad.periodosRenovados}">0</span>
+                </span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+                <div class="bg-slate-50 rounded-lg p-3">
+                    <p class="text-xs text-slate-500">Recibidas</p>
+                    <p class="text-lg font-semibold text-slate-800">
+                        <span th:text="${necesidad.cantidadRecibida}">0</span>
+                        <span class="text-xs font-normal text-slate-500" th:text="${necesidad.unidadMedidaSegura()}">unidades</span>
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 rounded-lg p-3">
+                    <p class="text-xs text-slate-500">Solicitadas</p>
+                    <p class="text-lg font-semibold text-slate-800">
+                        <span th:text="${necesidad.cantidadSolicitada}">0</span>
+                        <span class="text-xs font-normal text-slate-500" th:text="${necesidad.unidadMedidaSegura()}">unidades</span>
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 rounded-lg p-3">
+                    <p class="text-xs text-slate-500">Restantes</p>
+                    <p class="text-lg font-semibold text-indigo-700">
+                        <span th:text="${necesidad.cantidadRestanteSegura()}">0</span>
+                        <span class="text-xs font-normal text-slate-500" th:text="${necesidad.unidadMedidaSegura()}">unidades</span>
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 rounded-lg p-3">
+                    <p class="text-xs text-slate-500">Creada</p>
+                    <p th:text="${necesidad.fechaCreacion != null ? #temporals.format(necesidad.fechaCreacion, 'dd/MM/yyyy') : 'Sin fecha'}"
+                       class="text-sm font-semibold text-slate-800 mt-1">
+                        15/09/2026
+                    </p>
+                </div>
+            </div>
+
+            <!-- Barra de progreso -->
+            <div class="mb-5">
+                <div class="flex items-center justify-between mb-1">
+                    <p class="text-xs font-medium text-slate-600">Porcentaje de cobertura</p>
+                    <p class="text-xs font-semibold text-slate-800">
+                        <span th:text="${necesidad.porcentajeSeguro()}">0</span>%
+                    </p>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                    <div class="h-2.5 rounded-full transition-all"
+                         role="progressbar"
+                         th:attr="aria-valuenow=${necesidad.porcentajeSeguro()}, aria-valuemin=0, aria-valuemax=100, aria-label='Cobertura de ' + ${necesidad.nombre} + ': ' + ${necesidad.porcentajeSeguro()} + '%'"
+                         th:classappend="${necesidad.estaCerrada or necesidad.estaSatisfecha} ? 'bg-emerald-600' : 'bg-primary'"
+                         th:style="'width: ' + ${necesidad.porcentajeSeguro()} + '%'">
+                    </div>
+                </div>
+                <p class="text-xs text-slate-600 mt-1">
+                    <span th:text="${necesidad.cantidadRecibida}">0</span> /
+                    <span th:text="${necesidad.cantidadSolicitada}">0</span>
+                    <span th:text="${necesidad.unidadMedidaSegura()}">unidades</span>
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                <a th:if="${!necesidad.estaCerrada}"
+                   th:href="@{/entidad/necesidades/{id}/aumentar-cantidad(id=${necesidad.id})}"
+                   class="inline-flex items-center justify-center min-h-[48px] px-5 py-2.5 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    Aumentar cantidad
+                </a>
+
+                <p th:if="${necesidad.estaCerrada}"
+                   class="text-xs font-medium text-emerald-800">
+                    Objetivo completado — esta necesidad extraordinaria quedó cerrada permanentemente.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
