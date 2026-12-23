@@ -1,86 +1,99 @@
-# java-base-project
+# Sweet Medical
 
-## Levantar servicios con Docker Compose
+Aplicación web para reservar turnos médicos. Los pacientes buscan y reservan turnos, con la cobertura de su obra social aplicada, y los médicos administran su agenda y los servicios que ofrecen.
 
-El workflow de publicación de insignias se importa y publica al iniciar n8n.
-Antes, configurar sus tokens en `.env` (ver `n8n.env.example`) y ejecutar
-`docker compose up --build`. n8n queda disponible en `http://localhost:5679`.
+Trabajo práctico grupal de **Desarrollo de Software** (UTN FRBA, primer cuatrimestre de 2026).
 
-Esta es una plantilla de proyecto diseñada para:
+## Qué hace
 
-* Java 21. :warning: Si bien el proyecto no lo limita explícitamente, el comando `mvn verify` no funcionará con versiones más antiguas de Java.
-* JUnit 5. :warning: La versión 5 de JUnit es la más nueva del framework y presenta algunas diferencias respecto a la versión "clásica" (JUnit 4). Para mayores detalles, ver:
-  * [Apunte de herramientas](https://docs.google.com/document/d/1VYBey56M0UU6C0689hAClAvF9ILE6E7nKIuOqrRJnWQ/edit#heading=h.dnwhvummp994)
-  * [Entrada de Blog (en inglés)](https://www.baeldung.com/junit-5-migration)
-  * [Entrada de Blog (en español)](https://www.paradigmadigital.com/dev/nos-espera-junit-5/)
-* Maven 3.9 o superior (recomendado)
+**Pacientes**
 
-## Ejecutar tests
+- Buscan turnos con distintos criterios y reservan varios juntos desde un carrito.
+- Cancelan un turno o proponen otra fecha.
+- Consultan sus turnos y el historial de cada uno.
 
+**Médicos**
+
+- Definen su disponibilidad por día, horario y sede, con control de superposiciones.
+- Administran las especialidades y prácticas que ofrecen.
+- Confirman, cancelan y marcan turnos como realizados.
+
+Los dos reciben notificaciones dentro de la aplicación, con textos en español o inglés.
+
+## Tecnologías
+
+- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind
+- **Backend:** Node.js, Express 5, Mongoose, Zod, JWT
+- **Base de datos:** MongoDB
+- **Tests y calidad:** Jest, Supertest, Cypress, ESLint, GitHub Actions
+
+## Estructura
+
+Es un monorepo con npm workspaces:
+
+```text
+packages/
+├── backend/     API REST: rutas → controladores → servicios → repositorios
+│   ├── models/              dominio
+│   ├── mongoose-schemas/    persistencia
+│   ├── zod-schemas/         validación de entrada
+│   └── diagrams/            clases, casos de uso y secuencias
+└── frontend/    aplicación Next.js
+cypress/         tests de punta a punta
 ```
-mvn test
+
+## Cómo levantarlo
+
+Necesitás Node.js 20 o superior y Docker.
+
+**1. Instalá las dependencias y levantá MongoDB**
+
+```bash
+git clone https://github.com/LucasHerdegen/dds-sweet-medical.git
+cd dds-sweet-medical
+npm install
+docker compose up -d
 ```
 
-## Validar el proyecto de forma exhaustiva
+**2. Creá `packages/backend/.env`**
 
-```
-mvn clean verify
-```
-
-Este comando hará lo siguiente:
-
-1. Ejecutará los tests
-2. Validará las convenciones de formato mediante checkstyle
-3. Detectará la presencia de (ciertos) code smells
-4. Validará la cobertura del proyecto
-
-## Entrega del proyecto
-
-Para entregar el proyecto, crear un tag llamado `entrega-final`. Es importante que antes de realizarlo se corra la validación
-explicada en el punto anterior. Se recomienda hacerlo de la siguiente forma:
-
-```
-mvn clean verify && git tag entrega-final && git push origin HEAD --tags
+```env
+SERVER_PORT=8000
+HOST=localhost
+DB_PORT=27017
+DB_USER=usuario_admin
+DB_PASSWORD=password_secreto
+DB_NAME=sweet_medical
+JWT_SECRET=cambiar_por_una_clave_larga
+ALLOWED_ORIGINS=http://localhost:3000
+IDIOMA=es
 ```
 
-## Configuración del IDE (IntelliJ)
+El usuario y la contraseña son los de `docker-compose.yml`, solo para desarrollo.
 
-### Usar el SDK de Java 21
+**3. Creá `packages/frontend/.env.local`**
 
-1. En **File/Project Structure...**, ir a **Project Settings | Project**
-2. En **Project SDK** seleccionar la versión 21 y en **Project language level** seleccionar el nivel 21 (coincidente con el SDK)
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000/api
+```
 
-![image](https://user-images.githubusercontent.com/39303639/228126065-221b9851-fb96-4f7f-a8e1-010732dc7ef6.png)
+**4. Cargá los datos iniciales y arrancá**
 
-### Usar fin de línea unix
+```bash
+cd packages/backend && node scripts/seed.js && cd ../..
+npm run dev
+```
 
-1. En **File/Settings...**, ir a **Editor | Code Style**.
-2. En la lista **Line separator**, seleccionar `Unix and OS X (\n)`.
+El script carga especialidades, prácticas, sedes y obras sociales. Los usuarios se crean desde la pantalla de registro.
 
-![image](https://user-images.githubusercontent.com/39303639/228126546-352289fa-8feb-4b39-99db-d8b860915fea.png)
+- **Aplicación:** <http://localhost:3000>
+- **Documentación de la API (Swagger):** <http://localhost:8000/swagger>
 
-### Tabular con dos espacios
+## Tests
 
-1. En **File/Settings...**, ir a **Editor | Code Style | Java | Tabs and Indents**.
-2. Cambiar **Tab size**, **Indent** y **Continuation indent** a 2, 2 y 4 respectivamente:
+```bash
+npm run test:backend   # unitarios y de integración
+npm run cypress:run    # punta a punta, con la aplicación levantada
+```
 
-![image](https://user-images.githubusercontent.com/39303639/228127009-8c84ea72-969b-4e05-b311-45e3688a4164.png)
-
-### Ordenar los imports
-
-1. En **File/Settings...**, ir a **Editor | Code Style | Java | Imports**.
-2. Cambiar **Class count to use import with '\*'** y **Names count to use static import with '\*'** a un número muy alto (ej: 99).
-3. En **Import Layout**, dejarlo como se muestra a continuación:
-   - `import static all other imports`
-   - `<blank line>`
-   - `import all other imports`
-
-![image](https://user-images.githubusercontent.com/39303639/228126787-36f9ecff-27f2-4b99-bf11-a6bd89f67087.png)
-
-### Instalar y configurar Checkstyle
-
-1. Instalar el plugin https://plugins.jetbrains.com/plugin/1065-checkstyle-idea
-2. En **File/Settings...**, ir a **Tools | Checkstyle**.
-3. Configurarlo activando los Checks de Google y una versión de Checkstyle compatible con el plugin (alinear con la usada por `maven-checkstyle-plugin` del proyecto).
-
-![image](https://github.com/dds-utn/java-base-project/assets/11719816/b1edc122-4675-4f8d-bffc-9e3d3366fac6)
+El backend tiene 122 tests. Los de integración descargan una versión de MongoDB en memoria la primera vez.
